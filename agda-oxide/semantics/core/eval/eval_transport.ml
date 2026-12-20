@@ -403,25 +403,35 @@ and can_transport st names ~transport ~composition =
   && (not (Term.global st composition).sealed)
   && not (Term.global st transport).sealed
 
-and try_uniform_glue (engine : Operands.engine) st id names size line ~face
-    ~base =
+and try_uniform_glue ?(eliminate = false) (engine : Operands.engine) st id names
+    size line ~face ~base =
   match line with
   | Term.VDef
       (head, [ Term.EApp a; Term.EApp sides; Term.EApp phi; Term.EApp ty; _ ])
     when head >= 0 && head = st.Term.faces.hcomp && st.transp_proof && size > 0
          && size < 4096 && st.operand_capture = None
          && (not (Operands.rewriting_active st))
-         && Interval.interval_endpoint st face = Some Term.Interval_zero
          && Interval.path_transport_ready st names -> (
       match engine.force st (Operands.force_operand st ty) with
       | Term.VSort (Term.VUniverse la) ->
           Term.enter st;
+          let phi = Operands.force_operand st phi
+          and sides = Operands.force_operand st sides
+          and a = Operands.force_operand st a in
           let result =
-            Glue.uniform_universe engine st id names size la
-              (Operands.force_operand st phi)
-              (Operands.force_operand st sides)
-              (Operands.force_operand st a)
-              base
+            if
+              (not eliminate)
+              && Interval.interval_endpoint st face = Some Term.Interval_zero
+            then
+              Glue.uniform_universe engine st id names size la phi sides a base
+            else None
+          in
+          let result =
+            match result with
+            | Some _ -> result
+            | None ->
+                Glue.partial_universe engine st id names size la phi sides a
+                  face base ~eliminate
           in
           st.depth <- st.depth - 1;
           result
@@ -436,7 +446,7 @@ and try_uniform_glue (engine : Operands.engine) st id names size line ~face
           Term.EApp lt;
           Term.EApp la;
         ] )
-    when head >= 0 -> (
+    when head >= 0 && not eliminate -> (
       let equiv = Operands.force_operand st equiv in
       let side = Operands.force_operand st side in
       let phi = Operands.force_operand st phi in

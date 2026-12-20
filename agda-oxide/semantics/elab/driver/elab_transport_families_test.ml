@@ -2,6 +2,33 @@ let accepts, rejects, cubical, interval =
   Elab_check_support_test.(accepts, rejects, cubical, interval)
 
 let register it =
+  it "should compute a partial universe transport at either end" (fun () ->
+      let source direction endpoint =
+        Elab_check_support_test.universe
+        ^ Printf.sprintf
+            {|
+U : I → Set
+U j = primHComp {φ = j} (λ _ _ → Nat) Nat
+start : (j : I) → U j
+start j = prim^glueU {φ = j} {T = λ _ _ → Nat} {A = inS Nat} (λ _ → 0) 0
+up down both : I → Nat
+up j = primTransp (λ i → U (primIMax j i)) i0 (start j)
+down j = prim^unglueU {φ = j} {T = λ _ _ → Nat} {A = inS Nat}
+           (primTransp (λ i → U (primIMax j (primINeg i))) i0 0)
+both j = primTransp (λ i → U (primIMax (primIMax i j)
+                         (primIMin (primINeg i) (primINeg j)))) j
+           (primTransp (λ i → U (primIMax (primIMax j (primINeg j)) (primINeg i))) i0 0)
+test : (j : I) → %s j ≡ %d
+test j i = %d
+|}
+            direction endpoint endpoint
+      in
+      List.iter
+        (fun direction ->
+          Source_cases.accepts ~options:cubical ~bare:true (source direction 0);
+          Source_cases.rejects ~options:cubical ~bare:true (source direction 1)
+            "at the endpoint i0")
+        [ "up"; "down"; "both" ]);
   it "should retain the uniform wall of a universe composition during transport"
     (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in

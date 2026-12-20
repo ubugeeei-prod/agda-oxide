@@ -291,6 +291,16 @@ type call_inference = Unique | Marked of Inference_ids.t | Lossy
 
 val infer_arguments : call_inference -> Inference_ids.elt -> bool
 
+(** The embedded transport proof and the operations on its fibre. *)
+
+type universe_kit = {
+  witness : int;
+  unglue_u : int;
+  sub_in : int;
+  fibre_point : int;
+  fibre_path : int;
+}
+
 (** A single checking session owns these mutable tables and resource limits. *)
 
 type t = {
@@ -329,6 +339,7 @@ type t = {
   mutable retain_calls : bool;
   mutable faces : faces;
   mutable transp_proof : bool;
+  mutable universe_kit : universe_kit option;
   mutable rewrite_rules : rewrite_rule array;
   mutable rewrite_rule_count : int;
   mutable rewriting : rewriting;

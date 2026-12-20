@@ -173,8 +173,7 @@ let rec composition (engine : Operands.engine) st id (names : Term.kan_names)
    the wall at a fresh coordinate, above every live capture and the face,
    and read each leaf of its partial unions at a fresh proof. When every
    leaf exposes suc, keep the unions and the original extent and compose
-   the predecessors over the predecessor of the base. A leaf read without
-   the face constraint has the same head on each component. *)
+   their predecessors over the predecessor of the base. *)
 and compose_successors (engine : Operands.engine) st id level type_ face sides
     base arguments =
   let stuck () = Interval.interval_stuck id arguments [ face; type_; base ] in
@@ -212,6 +211,9 @@ and compose_successors (engine : Operands.engine) st id level type_ face sides
                   engine.apply_global st id [ level; type_; face; walls; pred ];
               };
             ] )
+    | Mixed_walls, _
+      when Interval.literal_walls engine st size face sides literal ->
+        base
     | (Peeled _ | Mixed_walls), _ -> stuck ()
 
 (* One walk over the wall at coordinate [size], reading each leaf of its

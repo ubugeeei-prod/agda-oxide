@@ -346,3 +346,76 @@ and blocked_primitive id arguments = function
   | Term.VFlex (meta, _) | Term.VBlocked (_, _, meta) ->
       Term.VBlocked (id, Term.spine_of arguments, meta)
   | _ -> Term.VBlocked (id, Term.spine_of arguments, Term.rigid)
+
+(* Keep neutral universe transports until elimination. At the head
+   expose only a glued element or a transport from an empty extent
+   followed by one with a single interval literal. *)
+let adjacent_transport (engine : Operands.engine) st id extent base =
+  match base with
+  | Term.VDef (head, _) when head >= 0 && not st.Term.globals.(head).sealed -> (
+      match st.globals.(head).definition with
+      | Term.Primitive (Term.Kan (Term.Glue_universe tr, _)) -> tr = id
+      | Term.Primitive (Term.Kan (Term.Transport, _)) when head = id -> (
+          match base with
+          | Term.VDef (_, [ _; Term.EApp initial; _; _ ]) ->
+              (match extent with
+              | Term.VRigid (_, []) -> true
+              | _ -> (
+                  match interval_view st extent with
+                  | Interval_complement (Term.VRigid (_, [])) -> true
+                  | _ -> false))
+              && interval_endpoint st
+                   (engine.force st (Operands.force_operand st initial))
+                 = Some Term.Interval_zero
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* A wall may expose its numeral only on its face, for example when
+   glueU becomes the partial element there. Restrict each literal of a
+   small join independently. Keep the composition coordinate fresh. *)
+let literal_walls (engine : Operands.engine) st size face sides literal =
+  match literal with
+  | None -> false
+  | Some expected when size > 0 && size < 256 ->
+      let names = st.Term.faces.endpoints in
+      let wall = lazy (Eval_readback.quote engine st size sides) in
+      let check slot endpoint =
+        if slot < 0 || slot >= size || endpoint < 0 then false
+        else (
+          Term.charge st size;
+          let env =
+            List.init size (fun index ->
+                let i = size - 1 - index in
+                let operand_raw =
+                  if i = slot then Term.VDef (endpoint, [])
+                  else Term.VRigid (i, [])
+                in
+                { Term.operand_raw })
+          in
+          let value = engine.eval st env (Lazy.force wall) in
+          let partial = engine.apply st value (Term.VRigid (size, [])) in
+          match
+            engine.force st
+              (engine.apply st partial (Term.VRigid (size + 1, [])))
+          with
+          | Term.VLit number -> Term.equal_literals expected number
+          | _ -> false)
+      in
+      let rec visit depth v =
+        Term.tick st;
+        match engine.force st v with
+        | Term.VRigid (slot, []) -> check slot names.one
+        | v -> (
+            match interval_view st v with
+            | Interval_complement (Term.VRigid (slot, [])) ->
+                check slot names.zero
+            | Interval_join (a, b) when depth > 0 ->
+                visit (depth - 1) a && visit (depth - 1) b
+            (* Constancy on one entire face suffices on its intersection. *)
+            | Interval_meet (a, b) when depth > 0 ->
+                visit (depth - 1) a || visit (depth - 1) b
+            | _ -> false)
+      in
+      visit 3 face
+  | _ -> false

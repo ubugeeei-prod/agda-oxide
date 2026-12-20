@@ -225,6 +225,7 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       retain_calls = false;
       faces = no_faces;
       transp_proof = false;
+      universe_kit = None;
       rewrite_rules = [||];
       rewrite_rule_count = 0;
       rewriting = no_rewriting;
@@ -339,6 +340,7 @@ let fork st ~fuel =
     retain_calls = st.retain_calls;
     faces = st.faces;
     transp_proof = st.transp_proof;
+    universe_kit = st.universe_kit;
     rewrite_rules = Array.copy st.rewrite_rules;
     rewrite_rule_count = st.rewrite_rule_count;
     rewriting = st.rewriting;

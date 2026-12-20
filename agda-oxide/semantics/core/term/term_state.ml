@@ -419,6 +419,14 @@ let infer_arguments mode id =
   | Marked ids -> Inference_ids.mem id ids
   | Lossy -> true
 
+type universe_kit = {
+  witness : int;
+  unglue_u : int;
+  sub_in : int;
+  fibre_point : int;
+  fibre_path : int;
+}
+
 type t = {
   evaluation : evaluation_cache;
   scope : evaluation_scope;
@@ -459,6 +467,7 @@ type t = {
   mutable retain_calls : bool;
   mutable faces : faces;
   mutable transp_proof : bool;
+  mutable universe_kit : universe_kit option;
   (* Every rewrite rule checked in this state, by number, and the rules of
      the modules that the module being checked sees. *)
   mutable rewrite_rules : rewrite_rule array;

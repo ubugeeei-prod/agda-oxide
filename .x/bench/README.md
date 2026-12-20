@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport between partial and total universe faces](history/2026_12_20_cubical_partial_universe/README.md) checks nested transports and records the cost on the circle.
+
 [Functor and Adjunction in Equality](history/2026_12_20_equality_functor_and_adjunction/README.md) brings the additional projects to 5,673 of 9,424.
 
 [Wait for a substitution endpoint before reflecting a path](history/2026_12_20_cubical_substitution_endpoint/README.md) records the four modes for CommAlgebra.Quotient.Base.

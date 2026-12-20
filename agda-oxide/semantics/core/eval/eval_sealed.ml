@@ -454,6 +454,25 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
                 when head = glue ->
                   let base = Operands.force_operand st base in
                   engine.apply_all st base rest
+              | Term.VDef
+                  (head, [ Term.EApp base; Term.EApp psi; Term.EApp family; _ ])
+                as element
+                when head = transport && st.universe_kit <> None
+                     && st.operand_capture = None
+                     && not (Operands.rewriting_active st) -> (
+                  let family =
+                    engine.force st (Operands.force_operand st family)
+                  in
+                  let #(size, line) = engine.open_record_line st family in
+                  match
+                    Transport.try_uniform_glue ~eliminate:true engine st
+                      transport names size line
+                      ~face:(Operands.force_operand st psi)
+                      ~base:(Operands.force_operand st base)
+                  with
+                  | Some v -> engine.apply_all st v rest
+                  | None ->
+                      Interval.interval_stuck id arguments [ face; element ])
               | element ->
                   Interval.interval_stuck id arguments [ face; element ]))
       | ( Term.Kan (Term.Transport, names),

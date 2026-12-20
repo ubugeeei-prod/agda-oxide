@@ -3,6 +3,22 @@ let accepts, rejects, cubical, interval, universe, standing_in =
     (accepts, rejects, cubical, interval, universe, standing_in)
 
 let register it =
+  it "should read the numeral at both ends of a composition wall" (fun () ->
+      let source endpoint =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Nat
+test : (p : 0 ≡ 0) (j : I) →
+  primHComp {φ = primIMax j (primINeg j)} (λ _ _ → p j) 0 ≡ %d
+test p j i = %d
+|}
+          endpoint endpoint
+      in
+      Source_cases.accepts ~options:cubical ~bare:true (source 0);
+      Source_cases.rejects ~options:cubical ~bare:true (source 1)
+        "at the endpoint i0");
   it "should project a type from a parameterized recursor on a composition"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in

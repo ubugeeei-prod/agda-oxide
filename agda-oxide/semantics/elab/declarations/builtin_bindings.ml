@@ -407,7 +407,24 @@ let bind_builtin e token builtin name =
             ()
         | _ -> Session.fail e token (builtin ^ " needs a checked function"));
       bind builtin id;
-      if builtin = "TRANSPPROOF" then core.Term.transp_proof <- true
+      if builtin = "TRANSPPROOF" then (
+        core.Term.transp_proof <- true;
+        if String.equal e.qualifier owner then
+          let known = Signatures.cubical_id e token in
+          let sigma = Term.datatype_info core (known "SIGMA") in
+          match sigma.Term.projections with
+          | [| fibre_point; fibre_path |] ->
+              core.universe_kit <-
+                Some
+                  {
+                    Term.witness = id;
+                    unglue_u = known "prim^unglueU";
+                    sub_in = known "SUBIN";
+                    fibre_point;
+                    fibre_path;
+                  }
+          | _ ->
+              Session.fail e token "transpProof needs the standard SIGMA shape")
   | "PATH" -> (
       (* Agda.Builtin.Cubical.Path, embedded verbatim, defines [_≡_] as
          [PathP (λ i → A)]. *)
