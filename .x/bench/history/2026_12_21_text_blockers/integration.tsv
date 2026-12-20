@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Unsafe/Data/String/Properties/Unsafe.agda	8	13.35	11.92	458457088	92103811773
+cached	.x/fixtures/git/cubical_mini/src/Unsafe/Data/String/Properties/Unsafe.agda	8	11.96	11.60	459309056	92130901790
+native	.x/fixtures/git/cubical_mini/src/Unsafe/Data/String/Properties/Unsafe.agda	8	12.49	11.89	458637312	92155551525
+projection	.x/fixtures/git/cubical_mini/src/Unsafe/Data/String/Properties/Unsafe.agda	8	10.19	9.98	456769536	93188532484

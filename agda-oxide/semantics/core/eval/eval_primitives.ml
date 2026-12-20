@@ -195,7 +195,11 @@ and apply_text (engine : Operands.engine) st id operation arguments =
           else (
             Term.charge st size;
             boolean (Term.equal_text left left_start right right_start))
-      | _ -> blocked left right)
+      (* Agda observes the first argument before the second. A rigid
+         neutral on the left keeps the application stuck even after a
+         hole on the right is solved. Only a literal can advance it. *)
+      | _, Term.VLit _, _ -> blocked left right
+      | _ -> blocked left left)
   | _ -> Term.VDef (id, Term.spine_of arguments)
 
 (* Agda qualifies the constructor of a datatype by the datatype, whose module

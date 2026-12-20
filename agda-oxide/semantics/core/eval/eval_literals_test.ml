@@ -214,6 +214,28 @@ let register it =
       assert_eq
         ~expected:(Term.Lit (Term.text suffix))
         (normal st (Term.App (from_list, characters))));
+  it "should wait on the first nonliteral argument of a binary text operation"
+    (fun () ->
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let x, y = (Term.Var 0, Term.Meta meta) in
+      let check operation literal =
+        let f = text_primitive st "binary" operation in
+        let expect left right expected =
+          let term = Term.App (Term.App (f, left), right) in
+          match Eval.eval st (cells [ Term.VRigid (0, []) ]) term with
+          | Term.VBlocked (_, _, blocker) as value ->
+              equal_int ~expected blocker;
+              assert_eq ~expected:term (Eval.quote st 1 value)
+          | _ -> fail "binary primitive reduced without both literals"
+        in
+        expect x y Term.rigid;
+        expect y x meta;
+        expect (Term.Lit literal) y meta
+      in
+      check Term.String_append (Term.text "");
+      check Term.String_equal (Term.text "a");
+      check Term.Char_equal (Term.Character 97));
   it "should concatenate and compare strings using only their visible bytes"
     (fun () ->
       let st = Term.create () in

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep binary text primitives stuck on a neutral first argument](history/2026_12_21_text_blockers/README.md) adds Cubical Mini's unsafe string properties.
+
 [Compare partial applications under shared binders](history/2026_12_21_partial_argument_binders/README.md) adds three Kripke modules in Club.
 
 [Determine an omitted index before a dependent projection](history/2026_12_21_indexed_projection/README.md) adds Cubical Mini's bounded lexicographic order.
