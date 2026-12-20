@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Stage a direct signature until catchTC commits](history/2026_12_21_trial_declarations/README.md) records the direct signature and rollback probes.
+
 [Verify permutation counts and finite sums](history/2026_12_21_finite_counts/README.md) records five agda-unimath roots after the termination change.
 
 [Bound termination scans of retained arguments](history/2026_12_21_retained_termination/README.md) adds permutations and products in commutative semigroups.

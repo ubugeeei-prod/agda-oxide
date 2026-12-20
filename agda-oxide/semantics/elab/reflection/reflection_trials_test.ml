@@ -19,6 +19,29 @@ instance
 |}
 
 let register it =
+  it "should publish a direct declaration only in the successful alternative"
+    (fun () ->
+      let source first fallback declaration expected =
+        Metaprograms_sources_test.generating
+        ^ Printf.sprintf
+            {|
+setup : Name → TC ⊤
+setup n = bindTC (catchTC (declareDef (vArg n) %s) (%s)) λ _ →
+  defineFun n (clause [] [] (lit (nat 1)) ∷ [])
+%s answer = setup answer
+ok : answer ≡ %d
+ok = refl
+|}
+            first fallback declaration expected
+      in
+      let fresh = "unquoteDecl" and known = "answer : ℕ\nunquoteDef" in
+      accepts (source "natT" "typeError []" fresh 1);
+      accepts (source "natT" "returnTC tt" known 1);
+      accepts (source "(lit (nat 1))" "declareDef (vArg n) natT" fresh 1);
+      rejects
+        (source "(lit (nat 1))" "returnTC tt" fresh 1)
+        "Missing declaration for answer";
+      rejects (source "natT" "typeError []" fresh 2) "!=<");
   it
     "should replay a relation operand only when its tactic blocks on that \
      relation" (fun () ->

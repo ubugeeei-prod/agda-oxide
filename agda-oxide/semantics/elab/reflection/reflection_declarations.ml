@@ -59,11 +59,9 @@ let bind_name ~at_signature e ctx id token =
 (* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
    in the context the declaration runs in, as a written signature is. A
    declared function must then be defined by [defineFun]. *)
-let declare_definition (r : Values.run) ~postulate argument type_ =
+let prepare_definition (r : Values.run) ~postulate argument type_ =
   let e = r.e in
-  let generation =
-    generating r (if postulate then "declarePostulate" else "declareDef")
-  in
+  let generation = Lazy.force r.generation in
   match Values.view r argument with
   | Term.VCon (arg, [ info; name_value ]) when arg = r.kit.arg ->
       let info = Eval.force_operand r.e.Session.core info in
@@ -78,6 +76,9 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
             raise (Values.Failed ("Multiple definitions of " ^ spelling ^ "."))
       in
       let token = Option.value name_token ~default:r.token in
+      if visibility = Term.Instance && !(r.catching) > 0 then
+        Session.unsupported e r.token
+          "declareDef inside catchTC for an instance";
       if visibility = Term.Implicit then
         raise (Values.Failed ("Cannot declare hidden function " ^ spelling));
       if postulate && Options.safe e.Session.options then
@@ -90,26 +91,32 @@ let declare_definition (r : Values.run) ~postulate argument type_ =
       let limit = Term.meta_count e.core in
       let global = Term.global e.core id in
       let closed = Context.close ctx term in
-      global.Term.type_ <- closed;
-      global.type_value <- Eval.eval e.core [] closed;
-      if ctx.Context.level > 0 then
-        Session.Ids.replace e.session.module_parameters id ctx.level;
-      if visibility = Term.Instance then (
-        Instances.register ~prefix:ctx.level e token id;
-        Option.iter (bind_name ~at_signature:true e ctx id) name_token);
-      if e.root then e.session.definitions <- e.session.definitions + 1;
-      generation.dirty <- true;
-      Hashtbl.remove generation.reserved id;
-      generation.told <- id :: generation.told;
-      if not postulate then (
-        global.definition <-
-          Term.Function
-            { Term.tree = None; Term.constant = None; Term.builtin = None };
-        Session.seal e id;
-        Hashtbl.replace generation.definable id ();
-        e.pending <- (id, token) :: e.pending;
-        if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred)
+      let type_value = Eval.eval e.core [] closed in
+      fun () ->
+        global.Term.type_ <- closed;
+        global.type_value <- type_value;
+        if ctx.Context.level > 0 then
+          Session.Ids.replace e.session.module_parameters id ctx.level;
+        if visibility = Term.Instance then (
+          Instances.register ~prefix:ctx.level e token id;
+          Option.iter (bind_name ~at_signature:true e ctx id) name_token);
+        if e.root then e.session.definitions <- e.session.definitions + 1;
+        generation.dirty <- true;
+        Hashtbl.remove generation.reserved id;
+        generation.told <- id :: generation.told;
+        if not postulate then (
+          global.definition <-
+            Term.Function
+              { Term.tree = None; Term.constant = None; Term.builtin = None };
+          Session.seal e id;
+          Hashtbl.replace generation.definable id ();
+          e.pending <- (id, token) :: e.pending;
+          if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred)
   | value -> Values.non_canonical r ~value "argument"
+
+let declare_definition (r : Values.run) ~postulate argument type_ =
+  ignore (generating r (if postulate then "declarePostulate" else "declareDef"));
+  prepare_definition r ~postulate argument type_ ()
 
 type continuation =
   | Done

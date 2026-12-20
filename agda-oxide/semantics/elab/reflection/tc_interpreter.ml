@@ -7,7 +7,10 @@ module Trials = Reflection_trials
 
 let context = Reflection_domains.context
 
-let rec run (r : Values.run) ctx computation continuations =
+let rec run r ctx computation continuations =
+  evaluate None r ctx computation continuations
+
+and evaluate publish (r : Values.run) ctx computation continuations =
   let e = r.e in
   Term.tick e.Session.core;
   (* An instance can decide which TC operation to perform. Resolve only
@@ -338,7 +341,13 @@ let rec run (r : Values.run) ctx computation continuations =
           proceed r ctx (Term.VLit (Term.Name (Term.Defined_name id)))
             continuations
       | Some "AGDATCMDECLAREDEF", [ argument; type_ ] ->
-          Declarations.declare_definition r ~postulate:false argument type_;
+          (match publish with
+          | None ->
+              Declarations.declare_definition r ~postulate:false argument type_
+          | Some slot ->
+              slot :=
+                Declarations.prepare_definition r ~postulate:false argument
+                  type_);
           proceed r ctx (Term.VCon (r.unit, [])) continuations
       | Some "AGDATCMDECLAREPOSTULATE", [ argument; type_ ] ->
           Declarations.declare_definition r ~postulate:true argument type_;
@@ -564,6 +573,18 @@ and catch (r : Values.run) ctx first handler =
   let e = r.e in
   Terms.settle_tactic_instances r;
   let result = ref None in
+  (* Only a direct first operation has no remaining continuation in the
+     trial. Stage its signature until settlement succeeds. Nested actions
+     and speculative computations cannot publish a declaration. *)
+  let publish =
+    if
+      !(r.catching) = 0
+      && (not (r.speculating || r.strict))
+      && r.excluded = Values.No_exclusions
+      && e.core.solution_trail = None
+    then Some (ref (fun () -> ()))
+    else None
+  in
   let pending = ref [] in
   (* Nested alternatives can wake their parents' equations. Keep unrelated
      equations from the enclosing declaration outside the outermost trial. *)
@@ -579,7 +600,9 @@ and catch (r : Values.run) ctx first handler =
         e.core.postponed <- saved;
         within @@ fun () ->
         try
-          result := Some (run (Values.caught r) ctx first Declarations.Done);
+          result :=
+            Some
+              (evaluate publish (Values.caught r) ctx first Declarations.Done);
           settle_new r obligations constructor_obligations;
           (* Retry only the equations introduced by this branch. *)
           let rec recent acc pending =
@@ -624,6 +647,7 @@ and catch (r : Values.run) ctx first handler =
   with
   | Unify.Fits ->
       e.core.postponed <- !pending @ e.core.postponed;
+      Option.iter (fun commit -> !commit ()) publish;
       Option.get !result
   | Unify.Different ->
       restore ();
