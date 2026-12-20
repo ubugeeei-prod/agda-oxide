@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda	g42mbase	1	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	1.08	1.01	0.02	114114560
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda	g42mbase	2	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	1.15	1.10	0.02	114049024
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda	g42u1	1	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	1.09	1.04	0.02	114196480
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda	g42u1	2	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	0.92	0.88	0.02	113999872
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	g42mbase	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	3.72	3.59	0.04	225378304
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	g42mbase	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	3.72	3.54	0.04	225198080
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	g42u1	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	3.75	3.64	0.04	227393536
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	g42u1	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	3.73	3.60	0.04	225689600

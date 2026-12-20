@@ -2,6 +2,80 @@ let assert_eq = Test.assert_eq
 let set, set_value = Unify_fixture_test.(set, set_value)
 
 let register it =
+  it "should restrict the second field only in a checked projected family"
+    (fun () ->
+      let check ?(known = true) ?(projected = true) ?(eta = true)
+          ?(irrelevant = false) ?(erased = false) ?(frozen = false)
+          ?(rollback = false) expected =
+        let st = Term.create ~max_steps:10_000 () in
+        let mk, _, _ = Unify_fixture_test.pair st ~irrelevant in
+        let data = (Term.constructor_info st mk).datatype in
+        (Term.datatype_info st data).eta <- eta;
+        let arg = { (Term.explicit "p") with erased } in
+        let family =
+          Term.Pi (Term.explicit "u", set, Term.Pi (arg, Term.Def data, set))
+        in
+        let record, _ =
+          Unify_fixture_test.record_fixture st ~name:"Family" ~parameters:0 set
+            (fun id -> Term.Pi (Term.explicit "T", family, Term.Def id))
+            [
+              ( "T",
+                false,
+                fun id -> Term.Pi (Term.explicit "r", Term.Def id, family) );
+            ]
+        in
+        let field = (Term.datatype_info st record).projections.(0) in
+        let projection id =
+          if known && id = field then Some (record, 0) else None
+        in
+        let hole = Term.fresh_meta st and inner = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st inner;
+        let slot n = Term.VRigid (n, []) in
+        let prefix = [ slot 0; slot 1; slot 2 ] in
+        let args = Term.spine_of prefix in
+        let body arg = Term.VFlex (inner, Term.spine_of (prefix @ [ arg ])) in
+        let pair =
+          Term.VCon (mk, Unify_fixture_test.cells [ body (slot 3); slot 2 ])
+        in
+        let spine =
+          Term.spine_of [ slot 1; pair ] @ [ Term.EProj (0, field) ]
+        in
+        let value = Term.VRigid (0, spine)
+        and outer = Term.VFlex (hole, args) in
+        let before = Term.meta_count st in
+        let result =
+          Unify.trial ~commit:true st (fun () ->
+              if
+                not
+                  (Unify.restrict_datatype_arguments ~projection ~projected st 4
+                     hole args value)
+              then raise Term.Mismatch;
+              Unify.equate st 4 outer value;
+              assert_eq ~expected:true (Term.meta_solved st hole);
+              if rollback then (
+                Unify.equate st 4 (body (slot 3)) (slot 1);
+                Unify.equate st 4 (body (slot 2)) (slot 2)))
+        in
+        assert_eq ~expected (result = Unify.Fits);
+        assert_eq ~expected (Term.meta_solved st inner);
+        assert_eq ~expected (Term.meta_solved st hole);
+        assert_eq ~expected:(before + Bool.to_int expected) (Term.meta_count st);
+        assert_eq ~expected:[] (Term.postponed st);
+        if expected then (
+          assert_eq ~expected:true (Unify.convertible st 4 outer value);
+          assert_eq ~expected:true
+            (Unify.convertible st 4 (body (slot 3)) (body (slot 2))))
+        else if rollback then
+          Test.require (st.retractions > 0) "Expected rollback"
+      in
+      check true;
+      check ~projected:false false;
+      check ~known:false false;
+      check ~eta:false false;
+      check ~irrelevant:true false;
+      check ~erased:true false;
+      check ~frozen:true false;
+      check ~rollback:true false);
   it "should narrow a field only under a rigid relevant pair match" (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(erased = false)
           ?(frozen = false) ?(blocked = false) ?(escape = false) expected =

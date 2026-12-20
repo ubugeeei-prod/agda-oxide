@@ -213,8 +213,8 @@ let clause_neutral st head =
    independent of [x]. Follow only rigid positions. A pending match
    or rewrite can discard arguments. Addition and multiplication
    require two numerals, so a variable keeps these calls neutral. *)
-let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
-    meta spine value =
+let restrict_datatype_arguments ?projection ?(shared_scope = false)
+    ?(projected = false) st level meta spine value =
   (* Follow only relevant applications outside the projection. A record
      producer can discard its own arguments. *)
   let applied_family data parameters id count =
@@ -361,8 +361,8 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
                 restrict_arguments scope allowed arguments
           | Term.VCon (id, fields)
             when rigid_constructor st id
-                 || Unify_rigid_patterns.rigid_pair st value id fields (fun i ->
-                        contains st i allowed) ->
+                 || Unify_rigid_patterns.rigid_pair ~projected st value id
+                      fields (fun i -> contains st i allowed) ->
               restrict_fields scope allowed fields
           | Term.VBlocked (id, arguments, blocker) ->
               if neutral id arguments blocker then

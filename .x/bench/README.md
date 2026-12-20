@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a hidden pair in a projected family](history/2026_12_21_projected_pair_scope/README.md) checks a relative monadic game in TypeTopology.
+
 [Check alternating sequences and convergent series](history/2026_12_21_series_sequences/README.md) checks two analysis files in Agda Unimath.
 
 [Check the empty elimination rule](history/2026_12_21_empty_elimination/README.md) checks Emptyrec in Graded Type Theory.

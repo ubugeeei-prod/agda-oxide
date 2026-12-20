@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	172	2.67	1.02	124829696	7143591374
+cached	.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	172	1.19	1.11	124813312	7108403811
+native	.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	172	1.12	1.08	124125184	7106130339
+projection	.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	172	1.17	1.12	125403136	7235101644

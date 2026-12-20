@@ -254,6 +254,10 @@ let settle_pending ~defer e =
     if
       resolved || found
       || Term.solved_count e.core <> solved
+      || defer
+         && e.core.call_inference = Term.Unique
+         && Term.postponed e.core <> []
+         && Metas_function_clause.projected_pair e
       || (not defer)
          && Term.postponed e.core <> []
          && Unify.try_stuck_family

@@ -30,7 +30,7 @@ let rigid_constructor st id =
    first field is already in scope, the dependency on an extra local
    can only come from the second field. Follow a nested pair under the
    same conditions, retaining the ordinary occurs and assignment checks. *)
-let rigid_pair st value id fields (allowed @ local) =
+let rigid_pair ~projected st value id fields (allowed @ local) =
   let rec relevant skip ty =
     Term.tick st;
     match ty with
@@ -57,12 +57,33 @@ let rigid_pair st value id fields (allowed @ local) =
     | _ -> false
   in
   let force arg = Eval.force st (Eval.force_operand st arg) in
-  match (value, fields) with
-  | Term.VBlocked (head, [ Term.EApp operand ], blocker), [ second; first ]
-    when blocker = Term.rigid && head >= 0
-         && st.Term.operand_capture = None
-         && (not (Eval.rewriting_active st))
-         && visible head -> (
+  (* The projection lookup in [restrict_datatype_arguments] identifies
+     the field. Require both its remaining arguments to be relevant and
+     its result to be a universe, even when the record has eta. *)
+  let family id =
+    let rec telescope fuel = function
+      | Term.Pi (a, _, Term.Pi (b, _, Term.Sort (Term.Universe _))) ->
+          not (a.irrelevant || a.erased || b.irrelevant || b.erased)
+      | Term.Pi (_, _, body) when fuel > 0 ->
+          Term.tick st;
+          telescope (fuel - 1) body
+      | _ -> false
+    in
+    let field = Term.global st id in
+    (not field.sealed) && telescope 32 field.type_
+  in
+  let retained = function
+    | Term.VBlocked (head, [ Term.EApp operand ], blocker)
+      when blocker = Term.rigid && head >= 0 && visible head ->
+        Some operand
+    | Term.VRigid (head, [ Term.EApp operand; Term.EApp _; Term.EProj (_, p) ])
+      when projected && allowed head && st.Term.faces.path < 0 && family p ->
+        Some operand
+    | _ -> None
+  in
+  match (retained value, fields) with
+  | Some operand, [ second; first ]
+    when st.Term.operand_capture = None && not (Eval.rewriting_active st) -> (
       let constructor = Term.constructor_info st id in
       let info = Term.datatype_info st constructor.datatype in
       info.defined && info.record && info.eta && info.indices = 0

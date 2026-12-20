@@ -100,3 +100,76 @@ let infer ~expect (e : Session.state) ctx blocker family =
   | Term.VBlocked (_, spine, _) -> (
       match index spine with Some arg -> probe arg | None -> false)
   | _ -> false
+
+(* A local equality between two applications can specialize a hidden
+   pair at the endpoints before its common result type has been fixed.
+   In [?B Γ = r.field u (X , ?s Γ y)] inspect the original equation
+   while [y] is still a variable. Only keep a single scope restriction
+   that lets ordinary assignment and conversion solve that equation. *)
+let projected_pair (e : Session.state) =
+  let st = e.core in
+  let projection = Session.Ids.find_opt e.session.fields in
+  let force arg = Eval.force st (Eval.force_operand st arg) in
+  let available m = not (st.metas.(m).kept || Term.meta_frozen st m) in
+  let rec prefix left right =
+    match (left, right) with
+    | [], [] -> true
+    | Term.EApp x :: xs, Term.EApp y :: ys -> (
+        Term.tick st;
+        match (force x, force y) with
+        | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b && prefix xs ys
+        | _ -> false)
+    | _ -> false
+  in
+  let candidate level meta spine value pair =
+    match force pair with
+    | Term.VCon (_, [ second; _ ]) when available meta -> (
+        match force second with
+        | Term.VFlex (inner, Term.EApp fresh :: rest)
+          when inner <> meta && available inner
+               &&
+               match force fresh with
+               | Term.VRigid (y, []) -> y = level - 1 && prefix spine rest
+               | _ -> false ->
+            let solved = st.solved and count = st.meta_count in
+            Unify.trial ~commit:true st (fun () ->
+                if
+                  not
+                    (Unify.restrict_datatype_arguments ~projection
+                       ~projected:true st level meta spine value
+                    && Term.meta_solved st inner)
+                then raise Term.Mismatch;
+                let lhs = Term.VFlex (meta, spine) in
+                Unify.equate st level lhs value;
+                if
+                  st.solved <> solved + 2
+                  || st.meta_count <> count + 1
+                  || not
+                       (Term.meta_solved st meta
+                       && Unify.convertible st level lhs value)
+                then raise Term.Mismatch)
+            = Unify.Fits
+        | _ -> false)
+    | _ -> false
+  in
+  let rec scan limit = function
+    | [] -> false
+    | _ when limit = 0 -> false
+    | (q : Term.postponed) :: rest ->
+        Term.tick st;
+        ((not q.guarded)
+        &&
+        match (Eval.force st q.left, Eval.force st q.right) with
+        | ( Term.VFlex (m, args),
+            (Term.VRigid (_, [ Term.EApp pair; Term.EApp _; Term.EProj _ ]) as v)
+          )
+        | ( (Term.VRigid (_, [ Term.EApp pair; Term.EApp _; Term.EProj _ ]) as v),
+            Term.VFlex (m, args) ) ->
+            candidate q.level m args v pair
+        | _ -> false)
+        || scan (limit - 1) rest
+  in
+  Options.cubical e.options = `None
+  && st.operand_capture = None && st.solution_trail = None
+  && (not (Eval.rewriting_active st))
+  && scan 32 (Term.postponed st)
