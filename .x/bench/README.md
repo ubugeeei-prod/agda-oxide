@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check positive real similarity and the species index](history/2026_12_21_positive_similarity_and_species/README.md) checks similarity on positive reals and the species index.
+
 [Keep the free tail after two index equalities](history/2026_12_21_copied_pair_indices/README.md) checks fresh arguments after two index equalities.
 
 [Check positive addition, real signs and the set theory index](history/2026_12_21_positive_addition_and_set_theory/README.md) checks positive addition, real signs and the set theory index.
