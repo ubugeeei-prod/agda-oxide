@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/Closure.lagda (728 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/LimitPoints.lagda (42 definitions)

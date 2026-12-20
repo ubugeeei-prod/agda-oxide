@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check ordinal closure and limit points](history/2026_12_21_ordinal_closure/README.md) checks two more ordinal modules in TypeTopology.
+
 [Preserve the original opaque block through module copies](history/2026_12_21_copied_opaque_grants/README.md) checks opaque grants on copied definitions.
 
 [Refine a projected field at a constant function](history/2026_12_21_constant_pair_index/README.md) checks constant functions in projected indices.
