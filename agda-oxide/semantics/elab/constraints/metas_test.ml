@@ -144,6 +144,63 @@ lemma = empty %s (λ{()}) .snd
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (closed ())));
+  it "should keep a record retry without opening the whole proof field"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  branch : (Nat → Tree) → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = branch (λ _ → fork (grow n x) (grow n (suc x)))
+
+record Bundle : Set where
+  constructor pack
+  field
+    depth : Nat
+    build : Nat → Tree
+
+data Witness (t : Bundle) (n : Nat) : Set where
+  witness : Witness t n
+
+take : {t : Bundle} → Witness t 10 → Nat
+take w = zero
+
+proof : {n : Nat} → Witness (pack n (λ x → grow 12 x)) %s
+proof = witness
+
+example : Nat
+example = value where
+  value : Nat
+  value = take proof
+|}
+          index
+      in
+      List.iter
+        (fun mode ->
+          let check fuel index =
+            Check.run ~eval_mode:mode ~max_steps:fuel ~path:"Demo.agda"
+              (Source.of_string (source index))
+          in
+          Test.require
+            (Result.is_ok (check 3_000 "n"))
+            "expected the index to fix the depth";
+          let diagnostic = Result.get_error (check 3_000 "10") in
+          Test.assert_eq ~expected:Check.Typing diagnostic.kind;
+          Test.require
+            (Test.contains diagnostic.message "unsolved metavariable")
+            diagnostic.message;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 "n")).kind)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should settle a data constructor without rereading its inferred tree"
     (fun () ->
       let source =

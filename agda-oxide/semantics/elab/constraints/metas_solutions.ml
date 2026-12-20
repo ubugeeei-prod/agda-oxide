@@ -502,8 +502,8 @@ let settle_obligations (e : Session.state) =
                    sort of such a solution when it solves the type. *)
                 && ((not (closed ()))
                     && Metas_checks.may_refine_solution e solution
-                    && solution_has_meta e obligation.obligation_ctx.level
-                         solution
+                    && Metas_checks.retry_solution e
+                         obligation.obligation_ctx.level solution
                    ||
                    match Eval.force e.core solution with
                    | Term.VPi _ -> true

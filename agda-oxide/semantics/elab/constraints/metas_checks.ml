@@ -322,6 +322,42 @@ let solution_has_meta e level solution =
       solution
   else Session.term_has_meta e (Eval.quote e.core level solution)
 
+(* Record fields are adopted even if the entire solution is closed.
+   The extra search here can only keep the parent for another pass.
+   On a large record, conservatively keep it instead of unfolding a
+   proof just to exclude a retry. Never claim the solution is closed
+   at the local limit. *)
+let retry_solution e level solution =
+  let core = e.Session.core in
+  let rec local_field left = function
+    | _ when left = 0 -> false
+    | [] -> false
+    | { Term.operand_raw = Term.VLam _ } :: _ -> true
+    | { Term.operand_raw = Term.VCall (id, _, _) } :: _
+      when id >= core.scope.completed_globals ->
+        true
+    | _ :: rest -> local_field (left - 1) rest
+  in
+  match solution with
+  | Term.VCon (_, fields)
+    when core.faces.path >= 0
+         && core.call_inference = Term.Lossy
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && local_field 16 fields ->
+      let pending id = not (Session.Ids.mem e.session.kept_types id) in
+      let query = Eval.Readback.Pending pending in
+      let remaining = ref 1024 in
+      let rec visit level value =
+        if !remaining = 0 then true
+        else (
+          decr remaining;
+          if !remaining land 63 = 0 then Term.tick core;
+          Eval.readback_occurs core query visit level value)
+      in
+      visit level solution
+  | _ -> solution_has_meta e level solution
+
 (* A large solution can cost more to read back than the whole store.
    Once settlement has spent that much work, check the store instead.
    A positive answer certifies absence only within this settlement.

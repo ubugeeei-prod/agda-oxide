@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound the search for retries in local record solutions](history/2026_12_20_record_retries/README.md) checks inference and rejection under a nested proof field.
+
 [Keep indices in local path signatures](history/2026_12_20_local_path_indices/README.md) measures closing a nested helper over a pair field.
 
 [Keep predicate arguments in applied module members](history/2026_12_20_cubical_zariski_base/README.md) adds ZariskiLattice.Base and checks both predicate receivers.
