@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Replay iterated products and semiring constructions](history/2026_12_21_cartesian_products/README.md) adds eight agda-unimath checks including higher group theory.
+
 [Logical relation symmetry in Graded Type Theory](history/2026_12_21_graded_type_theory_symmetry/README.md) brings the additional projects to 5,784 of 9,424.
 
 [Check sorted lists and tuple sorting](history/2026_12_21_list_permutations/README.md) adds five agda-unimath checks downstream of permutation proofs.

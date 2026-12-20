@@ -1,0 +1,8 @@
+.x/fixtures/git/agda_unimath/src/lists/sorting-algorithms-lists.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/iterated-cartesian-product-types.lagda.md
+.x/fixtures/git/agda_unimath/src/higher-group-theory/iterated-cartesian-products-higher-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/higher-group-theory.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/iterated-cartesian-products-concrete-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/binomial-theorem-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/nilpotent-elements-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/commutative-algebra/nilradicals-commutative-semirings.lagda.md
