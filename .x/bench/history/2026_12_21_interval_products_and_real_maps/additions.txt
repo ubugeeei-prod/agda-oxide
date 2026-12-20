@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-interior-closed-intervals-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/isometry-negation-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/zero-nonnegative-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/uniformly-continuous-endomaps-real-numbers.lagda.md
