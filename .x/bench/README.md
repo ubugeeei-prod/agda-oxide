@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Restrict dependent pair fields under a rigid match](history/2026_12_21_rigid_pair_fields/README.md) adds Schmitty's Boolean solver.
+
 [Keep opaque instance bodies under their checked binders](history/2026_12_21_instance_bodies/README.md) checks four more Cubical Mini category modules.
 
 [Recover the hidden binders of solved instance families](history/2026_12_21_instance_binders/README.md) checks the unital magma category and three reflection tactics.

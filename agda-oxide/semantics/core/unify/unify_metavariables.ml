@@ -273,12 +273,7 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
     | Term.Axiom -> Unify_rigid_patterns.rigid_application st id arguments
     | _ -> false
   in
-  let rigid_constructor id =
-    let info =
-      Term.datatype_info st (Term.constructor_info st id).Term.datatype
-    in
-    (not info.Term.record) && Term.rewrite_rules_for st id = []
-  in
+  let rigid_constructor = Unify_rigid_patterns.rigid_constructor in
   let neutral id arguments blocker =
     blocker = Term.rigid
     && (clause_neutral st id
@@ -305,7 +300,7 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
         && List.for_all
              (function Term.EApp _ -> true | Term.EProj _ -> false)
              arguments
-    | Term.VCon (id, _ :: _) -> rigid_constructor id
+    | Term.VCon (id, _ :: _) -> rigid_constructor st id
     | Term.VBlocked (id, arguments, blocker) -> neutral id arguments blocker
     | Term.VRigid (_, Term.EApp _ :: _) -> true
     (* [?p Γ = lsuc (?l Γ i)] drops only i. A rigid outer
@@ -364,7 +359,10 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false) st level
           | Term.VDef (id, arguments) ->
               if rigid_head id arguments then
                 restrict_arguments scope allowed arguments
-          | Term.VCon (id, fields) when rigid_constructor id ->
+          | Term.VCon (id, fields)
+            when rigid_constructor st id
+                 || Unify_rigid_patterns.rigid_pair st value id fields (fun i ->
+                        contains st i allowed) ->
               restrict_fields scope allowed fields
           | Term.VBlocked (id, arguments, blocker) ->
               if neutral id arguments blocker then

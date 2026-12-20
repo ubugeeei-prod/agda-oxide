@@ -2,6 +2,63 @@ let assert_eq = Test.assert_eq
 let set, set_value = Unify_fixture_test.(set, set_value)
 
 let register it =
+  it "should narrow a field only under a rigid relevant pair match" (fun () ->
+      let check ?(eta = true) ?(irrelevant = false) ?(erased = false)
+          ?(frozen = false) ?(blocked = false) ?(escape = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let data, zero, _ = Unify_fixture_test.naturals st in
+        let nat = Term.Def data in
+        let field = { (Term.explicit "b") with erased; irrelevant } in
+        let receiver id = Term.Pi (Term.explicit "p", Term.Def id, nat) in
+        let pair, mk =
+          Unify_fixture_test.record_fixture st ~name:"Pair" ~parameters:0 set
+            (fun id ->
+              Term.Pi (Term.explicit "a", nat, Term.Pi (field, nat, Term.Def id)))
+            [ ("first", false, receiver); ("second", irrelevant, receiver) ]
+        in
+        (Term.datatype_info st pair).eta <- eta;
+        let split slot data branches =
+          Term.Split { slot; data; branches; index_refinements = None }
+        in
+        let base = Term.Body (Term.Con zero) in
+        let body =
+          if irrelevant || erased then base else Term.Body (Term.Var 0)
+        in
+        let branch = split 1 data [: Some (0, body); Some (1, base) :] in
+        let read =
+          Unify_fixture_test.function_of st "read" (receiver pair)
+            (Term.Bind (split 0 pair [: Some (2, branch) :]))
+        in
+        let hole = Term.fresh_meta st and field = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st field;
+        let x = Term.VRigid (0, []) and y = Term.VRigid (1, []) in
+        let first =
+          if blocked then Term.VFlex (Term.fresh_meta st, [])
+          else if escape then y
+          else x
+        in
+        let nested = Term.VFlex (field, Term.spine_of [ x; y ]) in
+        let arg = Term.VCon (mk, Unify_fixture_test.cells [ nested; first ]) in
+        let value = Eval.apply_global st read [ arg ] in
+        let changed =
+          Unify.Metavariables.restrict_datatype_arguments st 2 hole
+            (Term.spine_of [ x ]) (Eval.force st value)
+        in
+        assert_eq ~expected changed;
+        assert_eq ~expected (Term.meta_solved st field);
+        if changed then (
+          let outer = Term.VFlex (hole, Term.spine_of [ x ]) in
+          Unify.equate st 2 outer value;
+          assert_eq ~expected:true (Term.meta_solved st hole);
+          assert_eq ~expected:true (Unify.convertible st 2 outer value))
+      in
+      check true;
+      check ~eta:false false;
+      check ~irrelevant:true false;
+      check ~erased:true false;
+      check ~frozen:true false;
+      check ~blocked:true false;
+      check ~escape:true false);
   it "should require two relevant eta records before rebuilding three fields"
     (fun () ->
       let check ?(outer = true) ?(inner = true) ?(irrelevant = false)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/schmitty/extra/Kanso/Boolean/SatSolver.agda	21	1.63	0.70	150437888	6213674136
+cached	.x/fixtures/git/schmitty/extra/Kanso/Boolean/SatSolver.agda	21	0.77	0.72	150257664	6168214361
+native	.x/fixtures/git/schmitty/extra/Kanso/Boolean/SatSolver.agda	21	0.77	0.73	150323200	6175851816
+projection	.x/fixtures/git/schmitty/extra/Kanso/Boolean/SatSolver.agda	21	0.77	0.73	150880256	6248912287

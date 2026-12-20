@@ -33,3 +33,30 @@ disjoint (below conflict) left right eq =
   where
   tails : ∀ {h k xs ys} → node h xs ≡ node k ys → xs ≡ ys
   tails refl = refl
+
+module DependentPair where
+  open import Agda.Builtin.Bool using (Bool; true; false)
+  open import Agda.Builtin.Sigma using (Σ; _,_)
+  open import Agda.Builtin.Unit using (⊤; tt)
+
+  P : Bool → Set
+  P true = Bool
+  P false = ⊤
+
+  read : Σ Bool P → Bool
+  read (true , b) = b
+  read (false , _) = true
+
+  mask : Bool → Bool → Bool
+  mask true b = true
+  mask false b = b
+
+  elim : ∀ {a b} → (a ≡ true → ⊤) → (b ≡ true → ⊤) → mask a b ≡ true → ⊤
+  elim {true} f g p = f refl
+  elim {false} f g p = g p
+
+  consume : (x : Σ Bool P) → read x ≡ true → ⊤
+  consume _ _ = tt
+
+  test : (x : Bool) (p : P x) → mask (read (x , p)) false ≡ true → ⊤
+  test x p z = elim (λ q → consume (x , _) q) (λ ()) z
