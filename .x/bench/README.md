@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Select installed sibling fields in prefix applications](history/2026_12_20_cubical_sheaf_cones/README.md) checks sibling projections in two sheaf modules.
+
 [Check the construction and exports of the Rezk completion](history/2026_12_20_cubical_rezk_construction/README.md) records two more upstream Cubical files in all four modes.
 
 [Compare nested boxes before specializing their walls](history/2026_12_20_cubical_natural_compositions/README.md) measures eight nested compositions and a path boundary.

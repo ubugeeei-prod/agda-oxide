@@ -458,3 +458,54 @@ let projection_principal ~supplied (e : Session.state) ctx token record
         | _ -> raise (Term.Internal "projection parameter telescope"))
   in
   go 0 (Term.global e.core projection).type_value values
+
+(* Selecting a field of the current eta record must not rebuild the
+   constructor and evaluate the clause that is doing the selection. *)
+let sibling_field (e : Session.state) data index receiver fallback =
+  if e.active_copatterns = [] then fallback
+  else
+    match Term.spine_view [] receiver with
+    | Term.Def id, arguments
+      when List.mem id e.active_copatterns
+           && not (Term.global e.core id).Term.sealed -> (
+        match Session.Ids.find_opt e.session.copattern_fields id with
+        | Some (owner, fields)
+          when owner = data && fields.(index) <> Term.erased -> (
+            let auxiliary = fields.(index) in
+            match Term.global e.core auxiliary with
+            | {
+             Term.sealed = false;
+             definition = Term.Function { Term.tree = Some _; _ };
+             _;
+            } ->
+                List.fold_left
+                  (fun head arg -> Term.App (head, arg))
+                  (Term.Def auxiliary) arguments
+            | _ -> fallback)
+        | _ -> fallback)
+    | _ -> fallback
+
+(* A prefix application includes the record parameters before the
+   principal. Only simplify at that exact argument, after checking it.
+   A projection passed as a function must keep its remaining telescope. *)
+let prefix_field (e : Session.state) term =
+  match term with
+  | Term.App (fn, ((Term.Def _ | Term.App _) as receiver))
+    when e.active_copatterns <> []
+         && e.core.operand_capture = None
+         && not (Eval.rewriting_active e.core) ->
+      let rec select supplied = function
+        | Term.App (head, _) ->
+            Term.tick e.core;
+            select (supplied + 1) head
+        | Term.Def projection -> (
+            match Session.Ids.find_opt e.session.fields projection with
+            | Some (data, index)
+              when (not (Term.global e.core projection).sealed)
+                   && supplied = (Term.datatype_info e.core data).parameters ->
+                sibling_field e data index receiver term
+            | _ -> term)
+        | _ -> term
+      in
+      select 0 fn
+  | _ -> term

@@ -465,7 +465,7 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
                 Session.argument_value e ctx value
               else Term.VDef (Term.erased, [])
             in
-            let applied = Term.App (term, value) in
+            let applied = Heads.prefix_field e (Term.App (term, value)) in
             let output = Eval.instantiate e.core closure argument_value in
             match (empty_implicit, rest) with
             | None, _ | Some _, [] ->

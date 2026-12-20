@@ -654,6 +654,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     plan term applied_family defer_functions result []
       (Ready argument :: operands)
   in
+  Head_names.prefix_field e
+  @@
   match Order.clause_suffix e ~indexed arguments with
   | None -> plan term false false type_ arguments []
   | Some (prefix, last) ->

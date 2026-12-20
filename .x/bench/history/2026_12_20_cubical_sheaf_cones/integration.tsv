@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Categories/DistLatticeSheaf/Base.agda	303	5.64	5.35	427098112	49784381379
+cached	Cubical/Categories/DistLatticeSheaf/Base.agda	303	5.64	5.34	427245568	49806487813
+native	Cubical/Categories/DistLatticeSheaf/Base.agda	303	4.99	4.93	424542208	49787760375
+projection	Cubical/Categories/DistLatticeSheaf/Base.agda	303	5.11	5.05	428490752	50878542303
+reference	Cubical/Categories/DistLatticeSheaf/Extension.agda	261	9.64	9.16	595525632	85053056485
+cached	Cubical/Categories/DistLatticeSheaf/Extension.agda	261	9.70	9.26	601931776	85051446207
+native	Cubical/Categories/DistLatticeSheaf/Extension.agda	261	8.60	8.49	600031232	85034526508
+projection	Cubical/Categories/DistLatticeSheaf/Extension.agda	261	8.80	8.65	590544896	86779117001

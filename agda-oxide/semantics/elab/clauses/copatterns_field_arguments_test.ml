@@ -2,6 +2,40 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should project a sibling from a field's local definition" (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source first field =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+record R : Set where
+  constructor make
+  field
+    x : Nat
+    y : Nat
+open R
+pair : Nat → R
+x (pair n) = %s
+y (pair n) = read
+  where
+  read : Nat
+  read = %s (pair n)
+|}
+          first field
+      in
+      let test =
+        {|byPattern : R → Nat
+byPattern (make a b) = b
+test : (n : Nat) → byPattern (pair n) ≡ n
+test n i = n
+|}
+      in
+      accepts ~options ~bare:true (source "n" "x" ^ test);
+      rejects ~options ~bare:true
+        (source "suc n" "x" ^ test)
+        "at the endpoint i0";
+      rejects ~options ~bare:true (source "n" "y") "termination checking failed");
   it "should ignore a capture forwarded through both recursive fields"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in

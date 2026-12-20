@@ -420,33 +420,9 @@ let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
       let parameters =
         Context.take info.Term.parameters (Session.arguments_of_spine e spine)
       in
-      (* Evaluating an entire eta constructor in its own clauses would
-         re-enter the field being checked. Only select a visible helper
-         whose clauses are already installed. *)
       let field =
-        let fallback () = Term.Proj (term, index, projection) in
-        if e.active_copatterns = [] then fallback ()
-        else
-          match Term.spine_view [] term with
-          | Term.Def id, arguments
-            when List.mem id e.active_copatterns
-                 && not (Term.global e.core id).Term.sealed -> (
-              match Session.Ids.find_opt e.session.copattern_fields id with
-              | Some (owner, fields)
-                when owner = data && fields.(index) <> Term.erased -> (
-                  let auxiliary = fields.(index) in
-                  match Term.global e.core auxiliary with
-                  | {
-                   Term.sealed = false;
-                   definition = Term.Function { Term.tree = Some _; _ };
-                   _;
-                  } ->
-                      List.fold_left
-                        (fun head arg -> Term.App (head, arg))
-                        (Term.Def auxiliary) arguments
-                  | _ -> fallback ())
-              | _ -> fallback ())
-          | _ -> fallback ()
+        Names.sibling_field e data index term
+          (Term.Proj (term, index, projection))
       in
       (* The field itself retains the checked principal. Its type often
          needs only the record parameters, as in [p i .fst]. Computing
