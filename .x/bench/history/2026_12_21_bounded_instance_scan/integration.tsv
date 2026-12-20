@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DomainTheory/IdealCompletion/Retracts.lagda	953	6.28	6.10	860160000	57178969454
+cached	.x/fixtures/git/type_topology/source/DomainTheory/IdealCompletion/Retracts.lagda	953	6.07	5.93	860585984	57192579802
+native	.x/fixtures/git/type_topology/source/DomainTheory/IdealCompletion/Retracts.lagda	953	5.99	5.85	859947008	57179170104
+projection	.x/fixtures/git/type_topology/source/DomainTheory/IdealCompletion/Retracts.lagda	953	6.02	5.90	810418176	58016973179
+reference	.x/fixtures/git/type_topology/source/Ordinals/CompactnessOfSuprema.lagda	127	13.67	11.63	821903360	104709572375
+cached	.x/fixtures/git/type_topology/source/Ordinals/CompactnessOfSuprema.lagda	127	11.37	10.80	821903360	104679809261
+native	.x/fixtures/git/type_topology/source/Ordinals/CompactnessOfSuprema.lagda	127	13.66	11.79	821886976	104732276425
+projection	.x/fixtures/git/type_topology/source/Ordinals/CompactnessOfSuprema.lagda	127	11.62	10.87	776896512	105661309680
+reference	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsSuprema.lagda	719	17.50	11.77	732512256	104566420613
+cached	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsSuprema.lagda	719	16.72	11.85	732577792	104560039151
+native	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsSuprema.lagda	719	14.75	11.93	732495872	104563207998
+projection	.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsSuprema.lagda	719	13.63	12.09	744407040	105569375753
+reference	.x/fixtures/git/type_topology/source/Ordinals/Taboos.lagda	387	15.38	12.02	794640384	105008708404
+cached	.x/fixtures/git/type_topology/source/Ordinals/Taboos.lagda	387	13.88	12.01	794394624	104979163844
+native	.x/fixtures/git/type_topology/source/Ordinals/Taboos.lagda	387	13.86	11.90	794263552	105006439063
+projection	.x/fixtures/git/type_topology/source/Ordinals/Taboos.lagda	387	13.27	11.81	811958272	105936499615

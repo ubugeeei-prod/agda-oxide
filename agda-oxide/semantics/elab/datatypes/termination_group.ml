@@ -151,6 +151,10 @@ let create e group =
      earlier definitions. This ordering holds for every inference mode.
      Still inspect the original instance terms below. *)
   let rec clause_mentions fuel count found term =
+    let instantiate () =
+      Terms.mentioned_members core functions found
+        (Unify.instantiate_solved core count term)
+    in
     let found =
       if
         (* A previously trusted constant can contain an infinite tail.
@@ -162,25 +166,21 @@ let create e group =
         && not (Eval.rewriting_active core)
       then Terms.clause_members core first_member functions count found term
       else if
-        (* Lossy inference retains family calls whose solutions can share
-           large environments. Ordinary instantiation follows the used
-           arguments without visiting every captured value. *)
-        core.call_inference = Term.Unique
-        && core.scope.completed_globals > 0
+        core.scope.completed_globals > 0
         && Session.Ids.length e.session.instance_terms > 0
         && core.operand_capture = None
         && not (Eval.rewriting_active core)
       then
         (* A completed dictionary can occur in every solved argument of
-           a local definition. Inspect its original instance terms below,
-           and only prune heads preceding both the group and the last
-           completed declaration boundary. *)
-        Terms.clause_members core
-          (min first_member core.scope.completed_globals)
-          functions count found term
-      else
-        Terms.mentioned_members core functions found
-          (Unify.instantiate_solved core count term)
+           a local definition. Always inspect original instances below.
+           For retained calls, stop at the bounded raw probe. A large
+           closure can capture unrelated terms that readback never uses. *)
+        let boundary = min first_member core.scope.completed_globals in
+        if core.call_inference = Term.Unique then
+          Terms.clause_members core boundary functions count found term
+        else if Terms.may_reach_member core boundary [] term then instantiate ()
+        else found
+      else instantiate ()
     in
     let rec metas found = function
       | Term.Meta meta when fuel > 0 -> (

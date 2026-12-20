@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/DomainTheory/IdealCompletion/Retracts.lagda (953 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/CompactnessOfSuprema.lagda (127 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsSuprema.lagda (719 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/Taboos.lagda (387 definitions)

@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/DomainTheory/IdealCompletion/Retracts.lagda
+.x/fixtures/git/type_topology/source/Ordinals/CompactnessOfSuprema.lagda
+.x/fixtures/git/type_topology/source/Ordinals/OrdinalOfOrdinalsSuprema.lagda
+.x/fixtures/git/type_topology/source/Ordinals/Taboos.lagda
