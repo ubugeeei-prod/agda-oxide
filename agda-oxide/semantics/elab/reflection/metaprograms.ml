@@ -441,11 +441,23 @@ let macro e ctx token entity trees expected =
     | Head_term (term, type_) -> (term, type_)
     | _ -> raise (Term.Internal "a macro is a global")
   in
+  let fresh = e.constructor_obligations = [] && e.instance_obligations = [] in
   let tactic =
     Heads.check_application ~check:Expression.check_argument
       ~apply:Expression.apply_arguments e ctx token head head_type arguments
       (Session.eval e ctx (Quotation.tactic_type e token))
   in
+  (* An instance projection in a callback can supply the type needed
+     to disambiguate one of its constructor arguments. Replay only if
+     these queues were empty before checking the macro arguments. *)
+  if
+    fresh
+    && e.constructor_obligations <> []
+    && e.instance_obligations <> []
+    && e.core.solution_trail = None
+    && e.core.operand_capture = None
+    && not (Eval.rewriting_active e.core)
+  then Metas.settle_pending ~defer:true e;
   match (expected, rest) with
   | Some expected, [] ->
       (* An equality endpoint may depend on a postponed family equation or

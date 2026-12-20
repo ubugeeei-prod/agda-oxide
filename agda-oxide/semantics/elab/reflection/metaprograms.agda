@@ -68,3 +68,25 @@ module MixfixQuotation where
 
   value : inferred ≡ 1
   value = refl
+
+module Callback where
+  open import Agda.Builtin.Unit using (⊤)
+  import Agda.Builtin.Reflection as R
+
+  record Monad (M : Set → Set) : Set₁ where
+    field pure : ∀ {A} → A → M A
+  open Monad ⦃ ... ⦄ using (pure)
+
+  instance
+    tc : Monad R.TC
+    Monad.pure tc = R.returnTC
+
+  macro
+    go : (ℕ → R.TC R.Term) → R.Term → R.TC ⊤
+    go f h = R.bindTC (f 0) (R.unify h)
+
+  result : ℕ
+  result = go λ _ → pure (R.lit (R.nat 1))
+
+  law : result ≡ 1
+  law = refl

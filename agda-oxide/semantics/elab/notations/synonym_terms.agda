@@ -98,3 +98,25 @@ module LaterUse where
 
   complete : ∀ bit x y z → read (partial bit x y z) ≡ y
   complete bit x y z = refl
+
+module Nested where
+  data R : Set where
+    mk : ℕ → ℕ → R
+  data S : Set where
+    mk : Bool → ℕ → S
+  pattern wrap x = mk x 0
+  infixr -1 _$_
+  _$_ : {A : Set} {P : A → Set} → ((x : A) → P x) → (x : A) → P x
+  f $ x = f x
+
+  const : {A B : Set} → A → B → A
+  const x y = x
+  id : {A : Set} → A → A
+  id x = x
+  read : (ℕ → R) → ℕ
+  read f with f 0
+  ... | mk x _ = x
+  test : ℕ → ℕ
+  test n = read (const $ id $ wrap n)
+  proof : test 7 ≡ 7
+  proof = refl

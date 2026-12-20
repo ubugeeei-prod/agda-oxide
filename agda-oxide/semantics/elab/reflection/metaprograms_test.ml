@@ -1,5 +1,39 @@
 let () =
   Test.describe "metaprograms" @@ fun it ->
+  it "should disambiguate a constructor under a macro callback's instance"
+    (fun () ->
+      let source action expected =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Reflection using (Term; TC; bindTC; returnTC; unify; lit; nat)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Unit using (⊤)
+
+record Monad (M : Set → Set) : Set₁ where
+  field return : ∀ {A} → A → M A
+open Monad ⦃ ... ⦄
+
+%s
+
+macro
+  go : (Nat → TC Term) → Term → TC ⊤
+  go f h = bindTC (f 0) (unify h)
+
+result : Nat
+result = go λ _ → return (lit (nat 1))
+
+law : result ≡ %d
+law = refl
+|}
+          action expected
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let action = "instance\n  tc : Monad TC\n  Monad.return tc = returnTC" in
+      accepts ~bare:true (source action 1);
+      rejects ~bare:true (source action 2) "1 ≡ 1 !=< 1 ≡ 2";
+      rejects ~bare:true (source "" 1) "No instance");
   it "should resume a binder tactic only when it blocks on the quoted instance"
     (fun () ->
       let source name wait =

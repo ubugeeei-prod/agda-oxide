@@ -80,6 +80,42 @@ app f x = f x
       rejects ~bare:true
         (ambiguous ^ "f : B → B\nf x = app wrap x\n")
         "no constructor of this name builds B");
+  it "should delay a fully applied synonym under dependent application"
+    (fun () ->
+      let source =
+        {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data R : Set where
+  mk : Nat → Nat → R
+data S : Set where
+  mk : Bool → Nat → S
+pattern wrap x = mk x 0
+infixr -1 _$_
+_$_ : {A : Set} {P : A → Set} → ((x : A) → P x) → (x : A) → P x
+f $ x = f x
+
+const : {A B : Set} → A → B → A
+const x y = x
+id : {A : Set} → A → A
+id x = x
+read : (Nat → R) → Nat
+read f with f 0
+... | mk x _ = x
+|}
+      in
+      let call x =
+        source ^ "test : Nat → Nat\ntest n = read (const $ id $ wrap " ^ x
+        ^ ")\n"
+      in
+      accepts ~bare:true (call "n" ^ "proof : test 7 ≡ 7\nproof = refl\n");
+      rejects ~bare:true (call "true") "Bool !=< Nat";
+      rejects ~bare:true
+        (source ^ "test = id $ wrap 1\n")
+        "ambiguous constructor");
   it "should let a fold result determine the constructor under a synonym"
     (fun () ->
       let fold =

@@ -176,19 +176,20 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
                      (Session.show e ctx other))))
   in
   match (missing, synonym.Session.stands_for) with
-  | _ :: _, Session.P_con ((_ :: _ :: _ as ids), fields, _)
-    when (match Eval.force e.core expected with
-         | Term.VPi _ -> true
+  | missing, Session.P_con ((_ :: _ :: _ as ids), fields, _)
+    when (match (missing, Eval.force e.core expected) with
+         | _ :: _, Term.VPi _ | [], Term.VFlex _ -> true
+         | [], Term.VBlocked (_, _, blocker) -> blocker >= 0
          | _ -> false)
          && Option.is_none (Heads.constructor_result_head e ctx.level expected)
          && Option.is_none
               (Heads.constructor_from_arguments e ctx ids
                  (synonym_operands ~apply ~check e place ~reference given ids
                     fields)) ->
-      (* The result family of a dependent application can be fixed by
-         the next argument. Keep the written synonym before eta expansion
-         introduces callbacks for its missing parameters. A constructor
-         already determined by the field count needs no such delay. *)
+      (* A dependent application can determine the result later. Keep the
+         written arguments before either eta expansion or expansion of
+         the pattern itself introduces callbacks that cannot be saved.
+         A constructor known by its field count needs no delay. *)
       Heads.postpone_constructor e ctx token
         ~head:(Session.Synonym_constructor (reference, synonym, place))
         ids arguments expected
