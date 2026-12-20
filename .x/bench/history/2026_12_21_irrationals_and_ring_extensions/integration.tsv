@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/irrational-real-numbers.lagda.md	2	75.54	72.68	2426191872	575585292206
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/irrational-real-numbers.lagda.md	2	76.84	70.47	2430943232	575957695002
+native	.x/fixtures/git/agda_unimath/src/real-numbers/irrational-real-numbers.lagda.md	2	75.52	71.96	2429304832	575857242654
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/irrational-real-numbers.lagda.md	2	66.90	65.37	2765635584	591849010544
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/ring-extensions-rational-numbers.lagda.md	100	75.92	73.29	2747219968	579541680349
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/ring-extensions-rational-numbers.lagda.md	100	76.93	73.06	2748792832	580013233844
+native	.x/fixtures/git/agda_unimath/src/ring-theory/ring-extensions-rational-numbers.lagda.md	100	77.16	70.99	2748416000	580180201993
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/ring-extensions-rational-numbers.lagda.md	100	77.96	75.08	2753921024	596591853125
