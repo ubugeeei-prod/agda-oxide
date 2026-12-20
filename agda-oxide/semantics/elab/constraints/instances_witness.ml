@@ -19,17 +19,20 @@ let mentions_fresh first term = exists_meta (fun meta -> meta >= first) term
 (* A bare definition from a completed group cannot mention the younger
    goal or any of its local variables. Keep that name under the pattern
    binders instead of normalizing every field of a record. *)
+let fresh_closed st id meta spine =
+  id >= 0
+  && id < st.Term.scope.completed_globals
+  && Term.meta_birth st meta >= st.scope.completed_metas
+  && (not (Term.meta_frozen st meta || Term.meta_solved st meta))
+  && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && (not (Eval.rewriting_active st))
+  && List.compare_length_with spine 32 <= 0
+
 let install_closed st target term =
   match (target, term) with
-  | Term.VFlex (meta, spine), Term.Def id
-    when id >= 0
-         && id < st.Term.scope.completed_globals
-         && Term.meta_birth st meta >= st.scope.completed_metas
-         && (not (Term.meta_frozen st meta || Term.meta_solved st meta))
-         && st.operand_capture = None
-         && (not st.scope.reading_line)
-         && (not (Eval.rewriting_active st))
-         && List.compare_length_with spine 32 <= 0 -> (
+  | Term.VFlex (meta, spine), Term.Def id when fresh_closed st id meta spine
+    -> (
       match Unify.argument_heads st [] 0 true spine with
       | Unify.Variables (arity, _, true) ->
           Term.tick st;
@@ -57,9 +60,19 @@ let equate (e : Session.state) (obligation : Session.instance_obligation) term =
              fields
     | _ -> false
   in
+  (* A completed nullary call can still be suspended. Expose the head
+     for the size check, keeping the original name for installation. *)
+  let result =
+    match (term, found, obligation.instance_meta) with
+    | Term.Def head, Term.VCall (id, [], value), Term.VFlex (meta, spine)
+      when head = id && e.core.faces.path < 0
+           && fresh_closed e.core id meta spine ->
+        Eval.force e.core value
+    | _ -> found
+  in
   if
     not
-      (wide_or_branching found
+      (wide_or_branching result
       && install_closed e.core obligation.instance_meta term)
   then
     match

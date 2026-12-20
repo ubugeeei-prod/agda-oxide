@@ -3,8 +3,9 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let register it =
   it "should avoid quoting an unopposed instance before committing it"
     (fun () ->
-      let source result =
-        {|{-# OPTIONS --safe #-}
+      let source options result =
+        "{-# OPTIONS --safe" ^ options
+        ^ {| #-}
 module Demo where
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -34,20 +35,25 @@ test : use ≡ |}
 test = refl
 |}
       in
-      List.iter
-        (fun mode ->
-          let check fuel result =
-            Check.run ~eval_mode:mode ~max_steps:fuel ~path:"Demo.agda"
-              (Source.of_string (source result))
-          in
-          Test.require
-            (Result.is_ok (check 1_000 "5"))
-            "expanded the completed instance";
-          Test.assert_eq ~expected:Check.Typing
-            (Result.get_error (check 1_000 "6")).kind;
-          Test.assert_eq ~expected:Check.Resource
-            (Result.get_error (check 100 "5")).kind)
-        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+      let exercise options =
+        List.iter
+          (fun mode ->
+            let check fuel result =
+              Check.run ~eval_mode:mode ~max_steps:fuel ~path:"Demo.agda"
+                (Source.of_string (source options result))
+            in
+            Test.require
+              (Result.is_ok (check 1_000 "5"))
+              "expanded the completed instance";
+            Test.assert_eq ~expected:Check.Typing
+              (Result.get_error (check 1_000 "6")).kind;
+            Test.assert_eq ~expected:Check.Resource
+              (Result.get_error (check 100 "5")).kind)
+          [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]
+      in
+      exercise "";
+      (* A non-projection candidate is still suspended at the goal. *)
+      exercise " --no-projection-like");
   it "should retain a closed instance only for fresh pattern goals" (fun () ->
       let st = Term.create () in
       let global name =
