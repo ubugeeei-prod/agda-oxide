@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Fin.agda (8 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Nat.agda (63 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Ordinal.agda (74 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Height.agda (92 definitions)

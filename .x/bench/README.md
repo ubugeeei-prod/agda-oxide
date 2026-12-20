@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer an action subject before its local argument](history/2026_12_20_inferred_subjects/README.md) records four more Cubical Mini files in all four evaluators.
+
 [Recover hidden field indices after a split](history/2026_12_20_refined_field_goals/README.md) checks the cost of recovering implicit field indices in Cubical Mini.
 
 [Check the graded interval implementation](history/2026_12_20_graded_interval/README.md) records the integrated graded_type_theory result.

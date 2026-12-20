@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Fin.agda
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Nat.agda
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Ordinal.agda
+.x/fixtures/git/cubical_mini/src/Order/Height.agda

@@ -284,7 +284,7 @@ left x y p _ = dup x
       rejects ~bare:true (source "i1") "at the endpoint");
   it "should use the reversed subject to select an operator section" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let source points domain =
+      let prelude =
         {|open import Agda.Builtin.Bool using (Bool; true; false)
 record Iso (A B : Set) : Set where
   constructor iso
@@ -307,7 +307,9 @@ instance
   constant : Act false Bool Bool Bool
   constant ._$_ b = b
 |}
-        ^ points ^ "test : {A B : Set} → Iso A B → " ^ domain
+      in
+      let source points domain =
+        prelude ^ points ^ "test : {A B : Set} → Iso A B → " ^ domain
         ^ " → A\ntest e = (e ⁻¹) $_\n"
       in
       let point =
@@ -315,6 +317,27 @@ instance
   point ._$_ f = Iso.to f
 |}
       in
+      let composed input extra =
+        prelude ^ point ^ extra
+        ^ {|
+infixr 3 _∘_
+_∘_ : {A : Set} {B : A → Set} {C : (a : A) → B a → Set} →
+        ({a : A} (b : B a) → C a b) → (f : (a : A) → B a) → (a : A) → C a (f a)
+(f ∘ g) a = f (g a)
+id : ∀ {A : Set} → A → A
+id a = a
+data Box (X : Set) : Set where
+  box : X → Box X
+test : {A B : Set} → Iso A (Box |}
+        ^ input ^ {|) → B → A
+test e = ((e ⁻¹) $_) ∘ box ∘ id
+|}
+      in
+      accepts ~bare:true ~options (composed "B" "");
+      rejects ~bare:true ~options (composed "A" "") "No instance of type";
+      rejects ~bare:true ~options
+        (composed "B" "  also : Dual Iso Iso\n  also ._⁻¹ (iso f g) = iso g f\n")
+        "is not a function type";
       accepts ~bare:true ~options (source point "B");
       rejects ~bare:true ~options (source point "A") "A !=< B";
       rejects ~bare:true ~options (source "" "B") "Bool is not a function type";

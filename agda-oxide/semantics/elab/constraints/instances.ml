@@ -50,7 +50,7 @@ let rec search ?(bound = false) e ctx token ~depth ~relevant goal =
 (* [bound]: the goal's generalizable variables are bound now. They are
    frozen metavariables, so a comparison that waits on one is a mismatch, as
    it is in Agda against the bound variable. *)
-and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
+and select ~bound e ctx token ~depth ~relevant goal candidates =
   (* A later goal may fix an applied family or an outer result level.
      Nested goals can also contain fresh variables from a candidate. *)
   let bound =
@@ -172,6 +172,12 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
             first :: drop rest
         | None -> survivors)
     | _ -> survivors
+  in
+  #(bound, checked, survivors)
+
+and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
+  let #(bound, checked, survivors) =
+    select ~bound e ctx token ~depth ~relevant goal candidates
   in
   match survivors with
   | [] ->

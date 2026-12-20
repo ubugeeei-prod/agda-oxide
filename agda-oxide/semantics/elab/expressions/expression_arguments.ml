@@ -652,7 +652,7 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
                 || argument.arg_visibility = Term.Explicit
                    && argument.arg_name = None
                    && (Expression_context.retry_path_action e term blocker
-                      || Expression_context.retry_subject_action e term blocker
+                      || Expression_subject.retry_action e term blocker
                       || Metas.function_clause e ctx blocker type_)) ->
           apply_with_instances rules e ctx token uses pending term type_
             arguments

@@ -317,6 +317,7 @@
  (modules
   expression
   expression_context
+  expression_subject
   expression_waiting
   expression_systems
   expression_binders
