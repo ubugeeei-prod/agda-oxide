@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain indices in directly recursive rewrite heads](history/2026_12_21_recursive_rewrite_heads/README.md) checks a directly recursive rewrite head in Abstract Binding Trees.
+
 [Check limits and completeness for Cauchy sequences](history/2026_12_21_modulated_limits/README.md) checks limits and modulated completeness in Agda Unimath.
 
 [Check the action on modulated Cauchy sequences](history/2026_12_21_modulated_action/README.md) checks the action on modulated Cauchy sequences in Agda Unimath.

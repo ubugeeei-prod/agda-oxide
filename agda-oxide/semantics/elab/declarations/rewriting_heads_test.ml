@@ -207,6 +207,33 @@ test x xs = refl
         (source
        ^ "wrong : ∀ x xs → read (cons x xs) ≡ suc x\nwrong x xs = refl\n")
         "!=<");
+  it "should keep indexed arguments in a directly recursive rewrite head"
+    (fun () ->
+      let source clause result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+open import Agda.Builtin.Nat
+data D (i : Nat) : Set where
+  leaf : D i
+  step : D i → D i
+f : (i : Nat) → D i → D i
+f i leaf = leaf
+f i (step x) = %s
+postulate r : (i : Nat) (x : D i) → f i x ≡ x
+{-# REWRITE r #-}
+check : (i : Nat) (x : D i) → f i x ≡ %s
+check i x = refl
+|}
+          clause result
+      in
+      let recursive = source "step (f i x)" in
+      accepts ~bare:true ~options:rewriting (recursive "x");
+      let reject = rejects ~bare:true ~options:rewriting in
+      reject (recursive "step x") "!=<";
+      reject (source "f i (step x)" "x") "termination";
+      reject (source "step x" "x") "projection-like");
   it "should admit a rule whose function domain uses a type alias" (fun () ->
       accepts ~bare:true ~options:rewriting
         {|

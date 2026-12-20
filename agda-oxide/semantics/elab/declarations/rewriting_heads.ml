@@ -99,6 +99,36 @@ let unchanged_receiver (e : Session.state) ctx written id spine =
       | _ -> false)
   | _ -> false
 
+(* Agda's [makeProjection] excludes recursive definitions. A direct
+   application in a checked clause suffices. Leave indirect calls and
+   unrecognised or deep syntax to the conservative candidate check. *)
+let directly_recursive core id tree =
+  let rec calls depth term =
+    Term.tick core;
+    match term with
+    | Term.App (Term.Def head, _) when head = id -> true
+    | Term.App (fn, argument) when depth > 0 ->
+        calls (depth - 1) fn || calls (depth - 1) argument
+    | _ -> false
+  in
+  let rec branch depth tree =
+    Term.tick core;
+    match tree with
+    | (Term.Bind rest | Term.Bound (_, rest)) when depth > 0 ->
+        branch (depth - 1) rest
+    | Term.Split { branches; _ } when depth > 0 ->
+        Iarray.exists
+          (function
+            | None ->
+                Term.tick core;
+                false
+            | Some (_, body) -> branch (depth - 1) body)
+          branches
+    | Term.Body body -> calls depth body
+    | _ -> false
+  in
+  branch 32 tree
+
 (* Agda's [eligibleForProjectionLike] requires a datatype, record or
    postulate applied to exactly the preceding arguments in order. *)
 let projection_like_candidate (e : Session.state) id =
@@ -138,6 +168,12 @@ let projection_like_candidate (e : Session.state) id =
   Options.projection_like e.Session.options
   && (not (Session.Ids.mem e.session.not_projection_like id))
   && candidate 0 global.type_
+  &&
+  match global.definition with
+  | Term.Function { tree = Some tree; builtin = None; _ } when not global.sealed
+    ->
+      not (directly_recursive e.core id tree)
+  | _ -> true
 
 (* Eta expansion leaves the head neutral when the case tree needs to
    inspect precisely the fresh argument. A split on a captured value
