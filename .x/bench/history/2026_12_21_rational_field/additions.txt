@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/field-of-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-ring-extensions-rational-numbers.lagda.md

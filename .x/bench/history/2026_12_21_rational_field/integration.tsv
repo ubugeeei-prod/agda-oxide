@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/field-of-rational-numbers.lagda.md	4	67.25	63.41	2724429824	576933067614
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/field-of-rational-numbers.lagda.md	4	62.21	60.51	2724397056	576833295946
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/field-of-rational-numbers.lagda.md	4	61.72	60.35	2724773888	576708030042
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/field-of-rational-numbers.lagda.md	4	63.03	61.35	2610036736	594183151745
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-ring-extensions-rational-numbers.lagda.md	2	70.61	65.63	2466856960	595172108155
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-ring-extensions-rational-numbers.lagda.md	2	61.44	60.31	2465382400	594932553682
+native	.x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-ring-extensions-rational-numbers.lagda.md	2	73.69	67.02	2463596544	595244397738
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-ring-extensions-rational-numbers.lagda.md	2	64.44	63.04	2767994880	612411610362

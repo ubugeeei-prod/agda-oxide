@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the rational field and dependent products of extensions](history/2026_12_21_rational_field/README.md) checks rational fields and dependent products in Agda Unimath.
+
 [Check convergent series and uniform homeomorphisms](history/2026_12_21_convergent_series/README.md) checks convergent series and uniform homeomorphisms in Agda Unimath.
 
 [Check set quotients of index two](history/2026_12_21_index_two_quotients/README.md) checks set quotients of index two in Agda Unimath.
