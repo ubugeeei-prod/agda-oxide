@@ -4,6 +4,57 @@ let nat, bool, equality, strict_type =
   Pragmas_builtin_sources_test.(nat, bool, equality, strict_type)
 
 let register it =
+  it "should distinguish the first name words of constructors of one datatype"
+    (fun () ->
+      let header =
+        {|
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Word
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+
+first second : Name → Nat
+first x = primWord64ToNat (fst (primQNameToWord64s x))
+second x = primWord64ToNat (snd (primQNameToWord64s x))
+
+data Flag : Set where
+  on off : Flag
+data State : Set where
+  ready : State
+
+module Choose where
+  data Local : Set where
+    left right : Local
+module Alias = Choose
+
+|}
+      in
+      accepts ~bare:true
+        (header
+       ^ {|
+a : (first (quote on) == first (quote off)) ≡ false
+a = refl
+b : (first (quote off) == first (quote on)) ≡ false
+b = refl
+c : (first (quote on) == first (quote on)) ≡ true
+c = refl
+|}
+        );
+      let reject goal =
+        rejects ~bare:true
+          (header ^ "wrong : " ^ goal ^ "\nwrong = refl\n")
+          "!="
+      in
+      reject "(first (quote on) == first (quote off)) ≡ true";
+      reject "(second (quote on) == second (quote off)) ≡ false";
+      reject "first (quote on) ≡ 0";
+      reject "(first (quote on) == first (quote ready)) ≡ true";
+      reject "(first (quote Alias.left) == first (quote Alias.right)) ≡ true";
+      (* The first word alone cannot distinguish arbitrary globals or copies. *)
+      reject "(first (quote on) == first (quote ready)) ≡ false";
+      reject "(first (quote Alias.left) == first (quote Alias.right)) ≡ false");
   it "should reduce a diagonal name-word proof only through reflexivity"
     (fun () ->
       let source step =

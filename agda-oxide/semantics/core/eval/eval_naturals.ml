@@ -138,23 +138,50 @@ let diagonal_leaf st id body =
         | Null -> false)
     | _ -> false
 
-(* Agda computes two private words for a quoted name. Equality can
-   observe the same component twice without exposing either number.
-   Different names can still share a component. *)
-let same_name_word (engine : Operands.engine) st x y =
+(* Agda's name identifier contains a module-local counter followed by
+   the module hash. Distinct constructors in one declaration share the
+   second component, so their first components must differ. Use the
+   declaration's constructor table, never the printable qualification. *)
+let siblings st l r =
+  match (l, r) with
+  | Term.Defined_name x, Term.Defined_name y
+    when x >= 0 && y >= 0 && x < st.Term.global_count && y < st.global_count
+    -> (
+      match ((Term.global st x).definition, (Term.global st y).definition) with
+      | Term.Constructor a, Term.Constructor b
+        when a.datatype = b.datatype && a.ordinal <> b.ordinal -> (
+          match (Term.global st a.datatype).definition with
+          | Term.Datatype { defined = true; constructors; _ } ->
+              let member i id =
+                i >= 0 && i < Array.length constructors && constructors.(i) = id
+              in
+              member a.ordinal x && member b.ordinal y
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* Keep both words opaque and leave all other comparisons undecided. *)
+let name_word_equality (engine : Operands.engine) st x y =
   let force arg = engine.force st (Operands.force_operand st arg) in
   match (force x, force y) with
-  | ( Term.VDef (a, [ Term.EProj (i, _); Term.EApp p ]),
-      Term.VDef (b, [ Term.EProj (j, _); Term.EApp q ]) )
+  | ( Term.VDef (a, [ Term.EProj (i, f); Term.EApp p ]),
+      Term.VDef (b, [ Term.EProj (j, g); Term.EApp q ]) )
     when a >= 0 && a = b && i = j
          && (i = 0 || i = 1)
          && (Term.global st a).definition = Term.Primitive Term.Name_to_words
          && Term.rewrite_rules_for st a = [] -> (
       match (force p, force q) with
       | Term.VLit (Term.Name u), Term.VLit (Term.Name v) ->
-          Term.compare_names u v = 0
-      | _ -> false)
-  | _ -> false
+          if Term.compare_names u v = 0 then This true
+          else if i = 0 && f = g && siblings st u v then This false
+          else Null
+      | _ -> Null)
+  | _ -> Null
+
+let same_name_word engine st x y =
+  match name_word_equality engine st x y with
+  | This true -> true
+  | This false | Null -> false
 
 (* A private name word cannot be converted to a concrete numeral. For a
    repeated word, prove the result of a checked two-argument recursion
@@ -296,9 +323,10 @@ let builtin_nat (engine : Operands.engine) st id builtin arguments =
         when builtin = Term.Nat_equal && a >= 0 && a = b
              && (Term.global st a).definition
                 = Term.Primitive (Term.Word_operation Term.Word_to_nat)
-             && Term.rewrite_rules_for st a = []
-             && same_name_word engine st x y ->
-          boolean true
+             && Term.rewrite_rules_for st a = [] -> (
+          match name_word_equality engine st x y with
+          | Null -> Null
+          | This equal -> boolean equal)
       (* Keep small numerals in their usual constructor form. Beyond the
          eager prefix, retain a saturated call until a consumer needs the
          next constructor. Rigid tails cannot later become literals. *)

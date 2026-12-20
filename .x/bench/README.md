@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare the first name word of sibling constructors](history/2026_12_21_constructor_name_words/README.md) keeps unrelated reflected name words opaque.
+
 [Delay reflected clauses with unresolved index types](history/2026_12_21_reflected_clauses/README.md) checks reflected clauses against the inferred result type.
 
 [Verify the binomial theorem over commutative semirings](history/2026_12_21_binomial_theorems/README.md) checks three more Agda Unimath constructions.
