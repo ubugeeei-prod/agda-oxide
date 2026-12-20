@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-of-elements-of-w-types.lagda.md	57	54.55	52.34	2763456512	547959314274
+cached	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-of-elements-of-w-types.lagda.md	57	70.01	60.83	2765160448	548495344797
+native	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-of-elements-of-w-types.lagda.md	57	72.73	58.72	2763079680	548385063312
+projection	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-of-elements-of-w-types.lagda.md	57	71.40	59.63	2788376576	561540128182

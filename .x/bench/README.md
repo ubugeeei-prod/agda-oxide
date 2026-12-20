@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the underlying trees of W-type elements](history/2026_12_21_underlying_trees/README.md) records a completed Agda Unimath root after bounding expansion.
+
 [Check injectivity and total separation of ordinals](history/2026_12_21_ordinal_injectivity/README.md) adds two checked TypeTopology inputs.
 
 [Bound expansion of already evaluated arguments](history/2026_12_21_retained_expansion/README.md) measures the cost of renaming in three Agda Unimath modules.
