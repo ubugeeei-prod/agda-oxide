@@ -301,7 +301,8 @@ and transport_data (engine : Operands.engine) st id names size head parameters
           Term.EApp _;
         ] )
     when rest = []
-         && can_transport_box st names ~transport:id ~composition:comp ~face
+         && can_transport_box engine st names ~transport:id ~composition:comp
+              ~face extent
          && is_hit_box engine st head carrier extent ->
       transport_box engine st id comp names level family face
         (Operands.force_operand st extent)
@@ -389,9 +390,19 @@ and transport_edge (engine : Operands.engine) st id names size head parameters
           result)
   | _ -> stuck ()
 
-and can_transport_box st names ~transport ~composition ~face =
-  Interval.interval_endpoint st face = Some Term.Interval_zero
-  && can_transport st names ~transport ~composition
+and can_transport_box engine st names ~transport ~composition ~face extent =
+  can_transport st names ~transport ~composition
+  && (Interval.interval_endpoint st face = Some Term.Interval_zero
+     ||
+     let covered slot =
+       Function.endpoint_faces engine st slot (Operands.force_operand st extent)
+     in
+     match face with
+     | Term.VRigid (i, []) -> covered i
+     | _ -> (
+         match Interval.interval_view st face with
+         | Interval_complement (Term.VRigid (i, [])) -> covered i
+         | _ -> false))
 
 and can_transport st names ~transport ~composition =
   composition >= 0

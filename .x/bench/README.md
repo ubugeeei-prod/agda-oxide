@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Transport higher inductive boxes along a boundary face](history/2026_12_20_cubical_box_faces/README.md) checks both orientations of the hub example.
+
 [Extend adjacent Glue transports on a common coordinate](history/2026_12_20_cubical_glue_fibres/README.md) checks the point and boundary of the extended fibre.
 
 [Transport between partial and total universe faces](history/2026_12_20_cubical_partial_universe/README.md) checks nested transports and records the cost on the circle.
