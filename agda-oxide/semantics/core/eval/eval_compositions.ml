@@ -171,6 +171,46 @@ let specialize (engine : Operands.engine) st size point system =
   in
   try Some (visit 0 system) with Unsupported -> None
 
+(* A wall may expose its numeral only on its face, for example when
+   glueU becomes the partial element there. Restrict each literal of a
+   small join independently. Keep the composition coordinate fresh. *)
+let literal_walls (engine : Operands.engine) st size face sides literal =
+  match literal with
+  | None -> false
+  | Some expected when size > 0 && size < 256 ->
+      let names = st.Term.faces.endpoints in
+      let check slot endpoint =
+        if slot < 0 || slot >= size || endpoint < 0 then false
+        else
+          match specialize engine st slot (Term.VDef (endpoint, [])) sides with
+          | None -> false
+          | Some value -> (
+              let partial = engine.apply st value (Term.VRigid (size, [])) in
+              match
+                engine.force st
+                  (engine.apply st partial (Term.VRigid (size + 1, [])))
+              with
+              | Term.VLit number -> Term.equal_literals expected number
+              | _ -> false)
+      in
+      let rec visit depth v =
+        Term.tick st;
+        match engine.force st v with
+        | Term.VRigid (slot, []) -> check slot names.one
+        | v -> (
+            match Eval_interval.interval_view st v with
+            | Eval_interval.Interval_complement (Term.VRigid (slot, [])) ->
+                check slot names.zero
+            | Eval_interval.Interval_join (a, b) when depth > 0 ->
+                visit (depth - 1) a && visit (depth - 1) b
+            (* Constancy on one entire face suffices on its intersection. *)
+            | Eval_interval.Interval_meet (a, b) when depth > 0 ->
+                visit (depth - 1) a || visit (depth - 1) b
+            | _ -> false)
+      in
+      visit 3 face
+  | _ -> false
+
 (* For an ordinary product the two fields are independent. Require
    the same constructor on the base and both faces, and a closed
    data type in each field so constant transport is the identity. *)

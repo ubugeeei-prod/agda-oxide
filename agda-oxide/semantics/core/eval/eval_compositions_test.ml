@@ -4,6 +4,48 @@ let add, set, transport_fixture = Eval_fixture_test.(add, set, transport_fixture
 module Compositions = Eval.Compositions
 
 let register it =
+  it "should read a literal wall without normalizing the other branch"
+    (fun () ->
+      let st = Term.create () in
+      let names, _ = transport_fixture st in
+      let union =
+        add st "union" set (Term.Primitive (Term.Partial_union names.endpoints))
+      in
+      st.faces <- { st.faces with endpoints = names.endpoints; union };
+      let i = Term.VRigid (0, []) in
+      let neg = Eval.apply_global st names.negation [ i ] in
+      let side body = Term.VLam (Term.explicit "o", { Term.body; env = [] }) in
+      let id = Term.Lam (Term.explicit "x", Term.Var 0) in
+      let rec work n =
+        if n = 0 then Term.Lit (Term.Nat 2) else Term.App (id, work (n - 1))
+      in
+      let branches =
+        Eval.apply_global st union
+          [
+            Term.zero_level;
+            i;
+            neg;
+            Term.set_zero;
+            side (Term.Lit (Term.Nat 1));
+            side (work 256);
+          ]
+      in
+      let walls =
+        Term.VLam
+          ( Term.explicit "j",
+            {
+              Term.body = Term.Var 1;
+              env = Eval_fixture_test.cells [ branches ];
+            } )
+      in
+      let check fuel face value =
+        let st = Term.fork st ~fuel in
+        Compositions.literal_walls Eval.engine st 1 face walls
+          (Some (Term.Nat value))
+      in
+      assert_eq ~expected:true (check 128 i 1);
+      assert_eq ~expected:false (check 128 i 2);
+      assert_eq ~expected:true (check 10000 neg 2));
   it "should specialize the live captures of a universe side" (fun () ->
       let st = Term.create () in
       let names, _ = transport_fixture st in

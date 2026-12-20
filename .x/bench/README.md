@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Restrict numeral walls before reading their values](history/2026_12_20_cubical_literal_capture/README.md) checks the recovered finite permutation computation.
+
 [Compute adjacent Glue transports with empty inner extent](history/2026_12_20_cubical_empty_inner/README.md) checks the empty correction and the two adjacent extents.
 
 [Extend a Glue fibre from a box over parameterized data](history/2026_12_20_cubical_parameterized_fibre/README.md) checks the fibre centre with an arbitrary equivalence.

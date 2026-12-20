@@ -221,7 +221,7 @@ and compose_successors (engine : Operands.engine) st id level type_ face sides
               };
             ] )
     | Mixed_walls, _
-      when Interval.literal_walls engine st size face sides literal ->
+      when Eval_compositions.literal_walls engine st size face sides literal ->
         base
     | (Peeled _ | Mixed_walls), _ -> stuck ()
 
