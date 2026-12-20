@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check dependent function introduction](history/2026_12_21_pi_introduction/README.md) checks the Pi introduction rule in Graded Type Theory.
+
 [Check the dependent product and sum introduction rule](history/2026_12_21_pi_sigma_introduction/README.md) checks Pi-Sigma in Graded Type Theory.
 
 [Check rational intervals enclosing real numbers](history/2026_12_21_enclosing_intervals/README.md) checks enclosing rational intervals in Agda Unimath.
