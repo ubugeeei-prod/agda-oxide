@@ -59,3 +59,107 @@ let infer core level inferred expected =
              (Term.VLevel
                 (0, [ (Term.VRigid (x, []), 0); (Term.VRigid (y, []), 0) ])))
   | _ -> ()
+
+(* A section can infer [m Γ x ⊔ a = n Γ] before the two endpoints
+   instantiate [x] with records. Use the rigid level only when both
+   endpoint equations independently require [m Γ record = a]. Check the
+   join and both witnesses again before committing either solution. *)
+let try_section core first (eq : Term.postponed) =
+  let rec context n = function
+    | [] -> n = 0
+    | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest
+      when i >= 0 && i + 1 = n ->
+        Term.tick core;
+        context i rest
+    | _ -> false
+  in
+  let available id =
+    Term.meta_birth core id >= first
+    && not (Term.meta_solved core id || Term.meta_frozen core id)
+  in
+  let attempt join single =
+    match (join, single) with
+    | ( Term.VLevel
+          ( 0,
+            [
+              ((Term.VFlex (m, xs) as hole), 0);
+              ((Term.VRigid (a, []) as level), 0);
+            ] ),
+        (Term.VFlex (n, ys) as outer) )
+    | ( Term.VLevel
+          ( 0,
+            [
+              ((Term.VRigid (a, []) as level), 0);
+              ((Term.VFlex (m, xs) as hole), 0);
+            ] ),
+        (Term.VFlex (n, ys) as outer) )
+      when n < m && available m && available n && eq.level <= 32 && a >= 0
+           && a + 1 < eq.level
+           && context eq.level xs
+           && context (eq.level - 1) ys ->
+        (* An enclosing application may have solved an earlier level
+           with either the rigid level or the section at an endpoint.
+           Only open an alias applied to this exact outer context. *)
+        let expose = function
+          | Term.VFlex (alias, spine) as value
+            when Term.meta_birth core alias >= first
+                 && Term.meta_solved core alias
+                 && context (eq.level - 1) spine ->
+              Eval.force core value
+          | value -> value
+        in
+        let endpoint left right =
+          match left with
+          | Term.VFlex (id, Term.EApp arg :: rest)
+            when m = id && context (eq.level - 1) rest -> (
+              match right with
+              | Term.VRigid (i, []) when a = i -> (
+                  match Eval.force core (Eval.force_operand core arg) with
+                  | Term.VCon (c, _ :: _) ->
+                      Term.eta_record core
+                        (Term.constructor_info core c).datatype
+                  | _ -> false)
+              | _ -> false)
+          | _ -> false
+        in
+        let verify (q : Term.postponed) =
+          Unify.resume core q (fun () ->
+              if not (Unify.convertible core q.level q.left q.right) then
+                raise Term.Mismatch)
+        in
+        let rec search budget found = function
+          | _ when budget = 0 -> false
+          | [] -> false
+          | (q : Term.postponed) :: rest ->
+              Term.tick core;
+              if
+                (not q.guarded)
+                && q.level + 1 >= eq.level
+                && (match found with
+                   | Some (prior : Term.postponed) -> prior.origin <> q.origin
+                   | None -> true)
+                &&
+                let left = expose q.left and right = expose q.right in
+                endpoint left right || endpoint right left
+              then
+                match found with
+                | Some prior ->
+                    Unify.trial ~commit:true core (fun () ->
+                        Unify.resume core eq (fun () ->
+                            Unify.equate core eq.level hole level;
+                            Unify.equate core eq.level outer level);
+                        if
+                          not
+                            (Term.meta_solved core m && Term.meta_solved core n)
+                        then raise Term.Mismatch;
+                        verify prior;
+                        verify q;
+                        verify eq)
+                    = Unify.Fits
+                | _ -> search (budget - 1) (Some q) rest
+              else search (budget - 1) found rest
+        in
+        search 128 None core.postponed
+    | _ -> false
+  in
+  (not eq.guarded) && (attempt eq.left eq.right || attempt eq.right eq.left)

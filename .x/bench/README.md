@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a section universe from its join and two record endpoints](history/2026_12_21_section_universes/README.md) checks two TypeTopology roots after level inference.
+
 [Recheck functoriality of set quotients](history/2026_12_21_quotient_functoriality/README.md) records the combined run on the pinned Agda Unimath file.
 
 [Check reflected projection clauses and dependent callbacks](history/2026_12_21_extra_callbacks/README.md) adds Tactic.Extra and rechecks three tactics.

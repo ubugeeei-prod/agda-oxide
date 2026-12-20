@@ -24,8 +24,7 @@ let waits_on_goal (e : Session.state) (equation : Term.postponed) =
    subsequently created meta. A surrounding module can still be waiting
    for its own parameters. Inspect a bounded prefix and keep the older
    boundary on any uncertainty. *)
-let remember_completed_group (e : Session.state) =
-  let st = e.core in
+let settled_parameters st deferred =
   let rec settled fuel = function
     | [] -> true
     | (owner, first, limit) :: rest ->
@@ -39,12 +38,16 @@ let remember_completed_group (e : Session.state) =
       (Term.meta_solved st i || Term.meta_frozen st i)
       && parameters (fuel - 1) (i + 1) limit rest)
   in
+  settled 32 deferred
+
+let remember_completed_group (e : Session.state) =
+  let st = e.core in
   if
     e.positivity_start = Term.global_count st
     && e.group = [] && e.pending = [] && e.headers = [] && e.nesting = 0
     && e.positivity_hold = 0 && e.cumulative_mutual = None
     && e.quoted_patterns = None && st.solution_trail = None && st.postponed = []
-    && settled 32 e.deferred
+    && settled_parameters st e.deferred
   then (
     st.scope.completed_globals <- Term.global_count st;
     st.scope.completed_metas <- Term.meta_count st)
@@ -266,7 +269,6 @@ let settle_pending ~defer e =
    Roll back both assignments if either one blocks, and check the original
    equation without solving before keeping the pair. *)
 let try_level_pair core first (eq : Term.postponed) =
-  Term.tick core;
   let available id =
     Term.meta_birth core id >= first
     && not (Term.meta_frozen core id || Term.meta_solved core id)
@@ -419,14 +421,21 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
           if due_obligation obligation then ambiguous_constructor e obligation)
         e.constructor_obligations;
       if
-        complete
-        && Term.postponed e.core <> []
+        Term.postponed e.core <> []
         && e.core.call_inference = Term.Lossy
         && e.core.operand_capture = None
-        && not (Eval.rewriting_active e.core)
+        && (not (Eval.rewriting_active e.core))
+        && (complete
+           || e.nesting = 0 && (not generalizing) && e.quoted_patterns = None
+              && settled_parameters e.core e.deferred)
       then
         while
-          List.exists (try_level_pair e.core mark) (Term.postponed e.core)
+          List.exists
+            (fun eq ->
+              Term.tick e.core;
+              (complete && try_level_pair e.core mark eq)
+              || Metas_universes.try_section e.core mark eq)
+            (Term.postponed e.core)
         do
           settle_and_retry ()
         done;

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda (533 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/SupremaPreservation.lagda (346 definitions)

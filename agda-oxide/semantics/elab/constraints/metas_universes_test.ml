@@ -1,6 +1,82 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the universe of a section from both record endpoints"
+    (fun () ->
+      let check eval_mode max_steps body =
+        let source =
+          {|
+{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record O (a : Level) : Set (lsuc a) where
+  constructor box
+  field T : Set a
+
+data U (a : Level) : Set a where
+
+unit : {a : Level} → O a
+unit {a} = box (U a)
+
+_⊑_ : {a b : Level} → O a → O b → Set (a ⊔ b)
+A ⊑ B = O.T A → O.T B
+
+transport : {a b : Level} {X : Set a} (A : X → Set b) {x y : X}
+          → x ≡ y → A x → A y
+transport A refl z = z
+
+apply : {a : Level} (x : O a) → x ⊑ x → x ⊑ x
+apply x k = k
+
+module _ {a : Level} (e : (x y : O a) → x ≡ y) where
+  β : O a
+  β = unit
+
+|}
+          ^ body
+        in
+        Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      let transfer result =
+        "  f : β ⊑ β → " ^ result
+        ^ {|
+  f k = transport (unit ⊑_) (e unit β) k
+|}
+      in
+      let inferred =
+        {|  f : β ⊑ β → β ⊑ β
+  f k = apply unit (transport (unit ⊑_) (e unit β) k)
+|}
+      in
+      let ambiguous =
+        {|  level : {b : Level} → (O a → Set b) → Level
+  level {b} _ = b
+
+  f : Level
+  f = level (unit ⊑_)
+|}
+      in
+      List.iter
+        (fun mode ->
+          let correct = transfer "β ⊑ β" in
+          Test.require
+            (Result.is_ok (check mode 10_000 correct))
+            "did not recover the section's universe";
+          Test.require
+            (Result.is_ok (check mode 10_000 inferred))
+            "missed a level fixed by the enclosing application";
+          let failure steps body =
+            (Result.get_error (check mode steps body)).kind
+          in
+          Test.assert_eq ~expected:Check.Typing
+            (failure 10_000 (transfer "unit {lsuc a} ⊑ β"));
+          Test.assert_eq ~expected:Check.Typing (failure 10_000 ambiguous);
+          Test.assert_eq ~expected:Check.Resource (failure 100 correct))
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should check a family universe using a bound on its inferred type"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

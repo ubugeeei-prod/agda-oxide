@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	533	16.23	11.94	941473792	107298743742
+cached	.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	533	14.07	11.73	941522944	107282061512
+native	.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	533	12.60	11.70	941522944	107257238407
+projection	.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	533	11.60	11.26	955514880	108574821210
+reference	.x/fixtures/git/type_topology/source/Ordinals/SupremaPreservation.lagda	346	11.05	10.69	902594560	107451105009
+cached	.x/fixtures/git/type_topology/source/Ordinals/SupremaPreservation.lagda	346	10.35	10.15	901562368	107451672001
+native	.x/fixtures/git/type_topology/source/Ordinals/SupremaPreservation.lagda	346	13.09	10.43	901890048	107468018264
+projection	.x/fixtures/git/type_topology/source/Ordinals/SupremaPreservation.lagda	346	12.60	11.76	767098880	107981748945
