@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/rational-modules.lagda.md	23	71.64	67.28	2652749824	598740528741
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/rational-modules.lagda.md	23	86.23	70.92	2652995584	599064159384
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/rational-modules.lagda.md	23	91.10	71.20	2652422144	599068363918
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/rational-modules.lagda.md	23	86.04	70.88	2632499200	615680170850
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/nonnegative-real-numbers.lagda.md	41	85.18	69.96	2815262720	590677957528
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/nonnegative-real-numbers.lagda.md	41	87.36	69.80	2814787584	590759235173
+native	.x/fixtures/git/agda_unimath/src/real-numbers/nonnegative-real-numbers.lagda.md	41	82.26	68.30	2814476288	590597841278
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/nonnegative-real-numbers.lagda.md	41	88.43	70.75	2789244928	607363760239

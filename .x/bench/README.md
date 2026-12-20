@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check rational modules and nonnegative reals](history/2026_12_21_rational_modules_and_nonnegative_reals/README.md) checks rational modules and nonnegative reals in Agda Unimath.
+
 [Defer checked first projections in dependent indices](history/2026_12_21_dependent_projections/README.md) checks three InfinitePigeon modules in TypeTopology.
 
 [Check the combined Sigma introduction module](history/2026_12_21_sigma_substitution/README.md) checks the combined Sigma rules in Graded Type Theory.
