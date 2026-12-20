@@ -152,6 +152,7 @@
   eval_identity_test
   eval_faces_test
   eval_glue_test
+  eval_fibres_test
   eval_function_test
   eval_paths_test
   eval_filler_test

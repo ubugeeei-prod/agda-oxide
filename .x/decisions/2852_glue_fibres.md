@@ -21,3 +21,9 @@ and the face law for composition.
 PinSn still stops at 271. It now exposes a transport along a
 nonempty face over a composition in the truncated circle. See the
 [measurements](../bench/history/2026_12_20_cubical_glue_fibres/README.md).
+
+CI run 50584171769 caught a missing companion unit suite during
+proof discovery. Register a direct adjacency test in addition to
+the source tests. It distinguishes head and eliminated position,
+both polarities, different slots and neutral sources. The focused
+native suites now pass 742 cases.

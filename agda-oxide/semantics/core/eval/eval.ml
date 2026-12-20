@@ -21,6 +21,7 @@ module Clauses = Eval_clauses
 module Deferred = Eval_deferred
 module Faces = Eval_faces
 module Fields = Eval_fields
+module Fibres = Eval_fibres
 module Function = Eval_function
 module Glue = Eval_glue
 module Identity = Eval_identity
