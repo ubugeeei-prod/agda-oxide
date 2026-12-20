@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check series in complete metric abelian groups](history/2026_12_21_complete_series/README.md) checks series in complete metric abelian groups.
+
 [Recognize grouped operands without an extra walk](history/2026_12_21_grouped_operands/README.md) restores the rigid partial call step boundary.
 
 [Check the lift introduction rule](history/2026_12_21_graded_lift/README.md) checks Lift in Graded Type Theory.

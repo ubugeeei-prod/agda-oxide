@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/analysis/series-complete-metric-abelian-groups.lagda.md (4 definitions)
