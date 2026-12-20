@@ -492,7 +492,10 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
       Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ) ->
       (match arg_tree with
       | Mixfix.Leaf { form = Parse.Paren _; _ } -> true
-      | _ -> Head_operands.macro_consumer e ctx arg_tree)
+      | _ ->
+          Head_operands.macro_consumer e ctx arg_tree
+          || Options.cubical e.options <> `None
+             && Head_operands.clausal_operand arg_tree)
       && shared hidden input
   | ( Waiting
         ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },

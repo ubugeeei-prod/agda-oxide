@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Data/AF.agda (0 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Constructions.agda (64 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/AF/Examples.agda (44 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Maybe.agda (78 definitions)

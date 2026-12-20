@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer the source before splitting a relation into clauses](history/2026_12_21_af_relations/README.md) checks four Cubical Mini roots through AF constructions.
+
 [Check the packaged map before a family using its projection](history/2026_12_21_projected_map_family/README.md) checks structure equivalences of set magmoids.
 
 [Reflect dependent products and reduce repeated word proofs](history/2026_12_21_repeated_word_proofs/README.md) checks all four modes of Tactic.J.

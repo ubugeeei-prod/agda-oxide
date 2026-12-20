@@ -124,6 +124,15 @@ let map_before_proof (e : Session.state) expected arguments =
       last rest
   | _ -> false
 
+(* A pattern-defined relation may have to wait for a later source
+   witness before either of its arguments can be split. *)
+let relation_clauses (e : Session.state) (ctx : Context.t) domain first rest =
+  Options.two_level e.options
+  && Head_order.has_clauses first
+  && List.exists Head_order.has_clauses rest
+  && Head_operands.unknown_domain e ctx.level domain
+  && Head_order.returns_type e ctx.level domain
+
 (* For an inverse and two laws, the section only observes the
    forward map at images of the inverse. Let the target pair fix that map
    before either law can specialize it to a particular image. *)

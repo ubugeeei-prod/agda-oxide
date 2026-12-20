@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Data/AF.agda
+.x/fixtures/git/cubical_mini/src/Data/AF/Constructions.agda
+.x/fixtures/git/cubical_mini/src/Data/AF/Examples.agda
+.x/fixtures/git/cubical_mini/src/Order/Constructions/Maybe.agda

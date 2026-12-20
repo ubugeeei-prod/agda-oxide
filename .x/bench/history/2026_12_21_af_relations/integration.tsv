@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/AF.agda	0	4.53	4.38	232914944	39164583073
+cached	.x/fixtures/git/cubical_mini/src/Data/AF.agda	0	4.40	4.24	231292928	39234918396
+native	.x/fixtures/git/cubical_mini/src/Data/AF.agda	0	4.42	4.21	230588416	39197122026
+projection	.x/fixtures/git/cubical_mini/src/Data/AF.agda	0	4.28	4.15	229769216	39485846400
+reference	.x/fixtures/git/cubical_mini/src/Data/AF/Constructions.agda	64	5.08	4.09	237092864	39188734414
+cached	.x/fixtures/git/cubical_mini/src/Data/AF/Constructions.agda	64	4.39	4.11	238092288	39188817706
+native	.x/fixtures/git/cubical_mini/src/Data/AF/Constructions.agda	64	4.20	4.09	236027904	39175395342
+projection	.x/fixtures/git/cubical_mini/src/Data/AF/Constructions.agda	64	4.76	4.48	239239168	39513160520
+reference	.x/fixtures/git/cubical_mini/src/Data/AF/Examples.agda	44	10.90	10.41	481869824	91412469409
+cached	.x/fixtures/git/cubical_mini/src/Data/AF/Examples.agda	44	11.98	11.23	481820672	91589913724
+native	.x/fixtures/git/cubical_mini/src/Data/AF/Examples.agda	44	12.69	11.66	482033664	91646837225
+projection	.x/fixtures/git/cubical_mini/src/Data/AF/Examples.agda	44	12.64	11.41	479870976	92494241723
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Maybe.agda	78	13.51	11.05	430931968	82497356301
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Maybe.agda	78	11.61	10.52	430243840	82570570775
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Maybe.agda	78	10.79	10.07	430424064	82536508569
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Maybe.agda	78	9.55	9.21	434012160	83373682044

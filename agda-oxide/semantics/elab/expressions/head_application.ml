@@ -397,7 +397,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         :: rest )
       when binder.visibility = Term.Explicit
            && (not binder.irrelevant)
-           && (Operands.path_macro e ctx domain argument
+           && (Head_records.relation_clauses e ctx domain argument rest
+              || Operands.path_macro e ctx domain argument
               || Operands.returns_clauses e arg_tree
                  && Operands.unknown_domain e ctx.level domain
               || Operands.unknown_result e ~through_explicit:false ctx.level
@@ -407,9 +408,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
               || List.exists Order.has_lambda rest
                  && Operands.unknown_result e ~through_explicit:true ctx.level
                       domain) ->
-        (* In [cong pad p], the result can choose the constructor of
-           [pattern pad xs = false ∷ xs]. Keep the written operand in
-           this application until then, before synthesizing its lambda. *)
+        (* The result can disambiguate [pad] in [cong pad p]. *)
         let synonym =
           match domain with Term.VPi _ -> not binder.erased | _ -> false
         in
@@ -422,6 +421,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         if
           Operands.path_macro e ctx domain argument
+          || Head_records.relation_clauses e ctx domain argument rest
           || overloaded || defer_functions
           || (not binder.erased)
              && (rest <> [] || function_result)

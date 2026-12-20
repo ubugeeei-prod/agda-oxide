@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should check the producer before splitting a composed relation" (fun () ->
+      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
+      let source branch =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (zero)
+record Box (P Q : Bool → Bool → Set) : Set₁ where
+  field step : (x y : Bool) → P x y → Q x y
+make : {P Q : Bool → Bool → Set} → ((x y : Bool) → P x y → Q x y) → (p : Box P Q) → Box P Q
+make f _ .Box.step = f
+_∘_ : {A : Set₁} {B : A → Set₁} {C : (a : A) → B a → Set₁}
+      → ({a : A} (b : B a) → C a b) → (f : (a : A) → B a) → (a : A) → C a (f a)
+(f ∘ g) x = f (g x)
+id : {A : Set₁} → A → A
+id x = x
+test : Box (λ _ _ → Bool) (λ _ _ → Bool) → Box (λ _ _ → Bool) (λ _ _ → Bool)
+test = make (λ { true x b → %s ; false x b → b }) ∘ id
+|}
+          branch
+      in
+      accepts ~options ~bare:true (source "b");
+      rejects ~options ~bare:true (source "zero") "Nat !=< Bool");
   it "should infer the result of a pair section after a dependent map"
     (fun () ->
       let source first =
