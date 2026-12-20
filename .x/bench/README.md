@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Probe complete applications in large clause scans](history/2026_12_20_cubical_clause_spines/README.md) checks both the head and an argument after 4,096 long spines.
+
 [Reuse retained call comparisons inside one equation](history/2026_12_20_cubical_homology_calls/README.md) checks the Homology identity law in all four modes.
 
 [Reuse completed function field comparisons during settlement](history/2026_12_20_cubical_homology_fields/README.md) measures the Homology composition law and repeated record checks.

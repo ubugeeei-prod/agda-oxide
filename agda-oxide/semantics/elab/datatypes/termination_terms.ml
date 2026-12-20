@@ -182,7 +182,7 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
        A possible member aborts the walk before the visit is published. *)
     | Term.App (fn, argument) when !remaining < 0 ->
         Visited.visit core (applications ()) term ~hit:() (fun () ->
-            syntax fn;
+            prefix fn;
             syntax argument)
         [@nontail]
     | Term.App (fn, argument) ->
@@ -191,6 +191,15 @@ let raw_references ~clause (core : Term.t) first_member (scan @ local) =
     | Term.Proj (record, _, _) -> syntax record
     | Term.Sort (Term.Universe l | Term.Proposition l | Term.Strict l) ->
         syntax l
+  (* Probe the complete application once. Its left prefixes have the same
+     head and compete for the same slots on long spines. Charge every
+     prefix and let each argument start its own ordinary syntax walk. *)
+  and prefix = function
+    | Term.App (fn, arg) ->
+        step ();
+        prefix fn;
+        syntax arg
+    | head -> syntax head
   in
   match scan value syntax with
   | () -> Earlier

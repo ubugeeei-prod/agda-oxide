@@ -68,6 +68,28 @@ let run () =
         (members identity (call identity (Term.Def member)));
       Test.assert_eq ~expected:[ member ]
         (members constant (call later (Term.Var 0))));
+  it "should scan every argument without probing each application prefix"
+    (fun () ->
+      let rec spine n head =
+        if n = 0 then head else spine (n - 1) (Term.App (head, Term.Var 0))
+      in
+      let rec tree depth =
+        if depth = 0 then spine 48 (Term.Def 0)
+        else Term.App (tree (depth - 1), tree (depth - 1))
+      in
+      let prefix = Term.App (spine 12 (Term.Def 1), Term.Def 2) in
+      let clause = Term.App (tree 12, spine 12 prefix) in
+      let scan max_steps =
+        let core = Term.create ~max_steps () in
+        Termination.clause_members core 1
+          [ (1, (), (), ()); (2, (), (), ()) ]
+          1 [] clause
+      in
+      Test.assert_eq ~expected:[ 2; 1 ] (scan 3500);
+      Test.raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (scan 128)));
   it "should bound table work on a tree of distinct applications" (fun () ->
       let rec tree depth start =
         if depth = 0 then Term.Def start
