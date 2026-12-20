@@ -480,6 +480,20 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
         apply_shapes env
           (Eval.project core value index field)
           (Context.drop width arguments)
+    | Term.VCon (id, fields) as value when inputs = [] -> (
+        (* A captured inductive record may already be split. Select only a
+           bare field variable. Never run a computed function for descent. *)
+        let info = Term.constructor_info core id in
+        match Session.Ids.find_opt e.session.fields field with
+        | Some (data, _)
+          when data = info.datatype
+               && Session.Ids.mem e.session.inductive_records data
+               && List.compare_length_with fields info.fields = 0 -> (
+            match Eval.project core value index field with
+            | Term.VRigid (_, []) as fn ->
+                apply_shapes env fn (Context.drop width arguments)
+            | _ -> opaque)
+        | _ -> opaque)
     | _ -> opaque
   and applications = function
     | [] -> true

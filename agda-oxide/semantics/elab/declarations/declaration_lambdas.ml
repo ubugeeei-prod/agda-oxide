@@ -371,6 +371,54 @@ let feeds_constructor (e : Session.state) (ctx : Session.ctx) expected =
       | _ -> false)
   | _ -> false
 
+(* A private pattern lambda can capture a record rebuilt by an enclosing
+   split as well as its individual fields. Preserve the shape only when
+   the complete telescope is passed unchanged. As for local definitions,
+   the reconstructed slot contributes no row or column of its own. *)
+let remember_records (e : Session.state) (ctx : Session.ctx) id reference =
+  let rec complete count = function
+    | Term.App (fn, Term.Var index) when index = count ->
+        Term.tick e.core;
+        complete (count + 1) fn
+    | Term.Def head -> head = id && count = ctx.level
+    | _ -> false
+  in
+  let earlier slot field =
+    Term.tick e.core;
+    match field.Term.operand_raw with
+    | Term.VRigid (level, ([] | [ Term.EProj _ ])) -> level >= 0 && level < slot
+    | _ -> false
+  in
+  let captured slot = function
+    | Term.VCon (constructor, fields) ->
+        let data = (Term.constructor_info e.core constructor).Term.datatype in
+        Session.Ids.mem e.session.inductive_records data
+        && (not (Term.eta_record e.core data))
+        && List.for_all (earlier slot) fields
+    | _ -> false
+  in
+  if
+    e.nesting > 0 && e.where_prefix = 0 && List.exists not ctx.bound
+    && complete 0 reference
+  then (
+    let captures =
+      lazy
+        (Term.charge e.core ctx.level;
+         Array.make ctx.level None)
+    in
+    let slot = ref ctx.level in
+    List.iter2
+      (fun accessible cell ->
+        Term.tick e.core;
+        decr slot;
+        if (not accessible) && captured !slot cell.Term.operand_raw then
+          (Lazy.force captures).(!slot) <- Some cell.operand_raw)
+      ctx.bound ctx.env;
+    if Lazy.is_val captures then
+      e.termination_captures <-
+        (id, Iarray.of_array (Lazy.force captures)) :: e.termination_captures);
+  reference
+
 (* A pattern-matching lambda is an auxiliary function over the context.
    Its signature keeps the family calls of the expected type for lossy
    inference, as a split's signature does. *)
@@ -537,5 +585,6 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
       (* A path boundary can already have saved a call to the helper
          with every capture. Keep its arity until those equations run. *)
       | _ when Term.postponed e.core != before ->
-          fst (Heads.global_reference e ctx id ctx.level)
-      | _ -> lambda_reference e ctx id)
+          remember_records e ctx id
+            (fst (Heads.global_reference e ctx id ctx.level))
+      | _ -> remember_records e ctx id (lambda_reference e ctx id))

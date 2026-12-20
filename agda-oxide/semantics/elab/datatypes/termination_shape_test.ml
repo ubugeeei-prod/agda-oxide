@@ -36,6 +36,43 @@ bad f = bad |}
       in
       reject "(F.next (f zero))";
       reject "next\n  where open F (f zero)");
+  it "should track a split field through a local open in a pattern lambda"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(receiver = "b") argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+mutual
+  data Tree : Set where
+    leaf : Tree
+    node : Branch → Tree
+  record Branch : Set where
+    inductive
+    no-eta-equality
+    pattern
+    constructor branch
+    field next : Nat → Tree
+          tag : Nat
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+go : Tree → Nat
+go leaf = zero
+go (node b@(branch f n)) with n
+... | zero = zero
+... | suc k = case k of λ { zero → zero ; (suc j) → go %s }
+  where open Branch %s using (next)
+|}
+          argument receiver
+      in
+      accepts ~bare:true ~options (source "(next j)");
+      let reject ?receiver argument =
+        rejects ~bare:true ~options
+          (source ?receiver argument)
+          "termination checking failed"
+      in
+      reject "(node b)";
+      reject ~receiver:"(branch (λ _ → node b) n)" "(next j)");
   it "should keep the receiver of a locally opened projection" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(receiver = "b") call =
