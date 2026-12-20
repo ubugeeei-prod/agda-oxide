@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check limits and completeness for Cauchy sequences](history/2026_12_21_modulated_limits/README.md) checks limits and modulated completeness in Agda Unimath.
+
 [Check the action on modulated Cauchy sequences](history/2026_12_21_modulated_action/README.md) checks the action on modulated Cauchy sequences in Agda Unimath.
 
 [Check negation of real numbers](history/2026_12_21_real_negation/README.md) checks negation of real numbers in Agda Unimath.

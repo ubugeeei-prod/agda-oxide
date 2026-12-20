@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-cauchy-sequences-metric-spaces.lagda.md	7	72.29	66.74	2791342080	581985997980
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-cauchy-sequences-metric-spaces.lagda.md	7	66.26	64.65	2792292352	581931231705
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-cauchy-sequences-metric-spaces.lagda.md	7	60.96	59.85	2790965248	581966322892
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-cauchy-sequences-metric-spaces.lagda.md	7	69.22	66.49	2756149248	597645113994
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-complete-metric-spaces.lagda.md	8	67.54	64.10	2774335488	584140202808
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-complete-metric-spaces.lagda.md	8	63.05	61.99	2768404480	584199557878
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-complete-metric-spaces.lagda.md	8	70.10	65.18	2768191488	584428298122
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/modulated-cauchy-sequences-complete-metric-spaces.lagda.md	8	69.71	67.55	2692251648	600361283623
