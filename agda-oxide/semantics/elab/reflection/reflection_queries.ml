@@ -179,11 +179,10 @@ let definition (r : Values.run) ctx id =
         if Session.Ids.mem e.session.erased id then r.kit.quantity_zero
         else r.kit.quantity
       in
+      let data = (Session.constructor_of e id).Term.datatype in
       constructor "AGDADEFINITIONDATACONSTRUCTOR"
         [
-          Term.VLit
-            (Term.Name
-               (Term.Defined_name (Session.constructor_of e id).Term.datatype));
+          Term.VLit (Term.Name (Term.Defined_name data));
           Term.VCon (quantity, []);
         ]
   | Term.Axiom -> constructor "AGDADEFINITIONPOSTULATE" []
@@ -196,8 +195,11 @@ let definition (r : Values.run) ctx id =
 (* Recover a field domain or the result of the clause telescope using
    the original checked syntax and the clause's rigid substitution. *)
 let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
-  let e = r.e in
-  let core = e.core in
+  let e, core = (r.e, r.e.core) in
+  let body owner =
+    Quotation.signature_in_context core ctx ctx.level
+      (Term.global core owner).type_
+  in
   let exception Unavailable in
   let variable = function
     | Term.VRigid (slot, [])
@@ -449,11 +451,13 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
            && direct ~initial:true p.target -> (
         match Option.bind (Reflected_clauses.copattern_goal e p) reflect with
         | Some _ as goal -> goal
-        | None ->
-            let signature = (Term.global core p.owner).type_ in
-            Option.bind
-              (Quotation.signature_in_context core ctx ctx.level signature)
-              reflect)
+        | None -> (
+            match body p.owner with
+            | Some term -> reflect term
+            | None when p.flexible = 0 ->
+                let ty = (Term.global core p.owner).type_ in
+                reflect (domain ~result:true [] ty (List.rev p.exposed))
+            | None -> None))
     | Some (token, fn, target), _, _
       when token = r.token && direct ~initial:true target -> (
         let rec field_at n signature =
@@ -584,10 +588,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
       when p.flexible > 0 && Terms.direct_slots p && clause_goal p row
            && direct ~initial:true p.target
            && Option.is_some (Session.path_type e type_) ->
-        Option.bind
-          (Quotation.signature_in_context core ctx ctx.level
-             (Term.global core p.owner).type_)
-          reflect
+        Option.bind (body p.owner) reflect
     | _, This ({ rows = row :: _; _ } as p), _
       when clause_goal p row
            && (p.flexible = 0 || Values.single_pattern p
@@ -602,9 +603,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           match signature with
           | Term.Pi (_, _, body) when n > 0 -> lifted (n - 1) body
           | _ when n = 0 ->
-              fixed_head
-                ~projection:(p.flexible > 0 && p.exposed = [])
-                signature []
+              let projection = p.flexible > 0 && p.exposed = [] in
+              fixed_head ~projection signature []
           | _ -> None
         in
         if p.flexible > 0 then lifted ctx.level signature

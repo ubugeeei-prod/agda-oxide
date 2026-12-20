@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Lex.agda (255 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Vec.agda (16 definitions)
+checked .x/fixtures/git/cubical_mini/src/Order/Constructions/String.agda (77 definitions)

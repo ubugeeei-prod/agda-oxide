@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover restricted goals after a constructor split](history/2026_12_20_split_goal_families/README.md) adds three Cubical Mini paths and measures a reflection control.
+
 
 
 [Preserve small instance solutions in HIR](history/2026_12_20_small_witnesses/README.md) checks original snapshots and the readback budget.

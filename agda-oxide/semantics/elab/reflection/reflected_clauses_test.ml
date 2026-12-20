@@ -4,6 +4,34 @@ let header, run, generating, declared, identity =
   Metaprograms_sources_test.(header, run, generating, declared, identity)
 
 let register it =
+  it "should substitute a split constructor in an excluded goal family"
+    (fun () ->
+      let source =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+F : Bool → Set
+F b = Nat
+inspect : Term → TC Term
+inspect (def (quote F) (arg _ (con (quote %s) []) ∷ [])) = returnTC (lit (nat 1))
+inspect _ = typeError (strErr "wrong constructor" ∷ [])
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (withReduceDefs (false , quote F ∷ [])
+    (bindTC (inferType h) λ t → bindTC (reduce t) λ u → inspect u)) (unify h)
+answer : (b x : Bool) → F b
+answer false x = solve
+answer true x = 0
+|}
+      in
+      accepts ~bare:true (source "false");
+      rejects ~bare:true (source "true") "wrong constructor");
   it "should substitute a pair's first argument in the reflected path goal"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex.agda	255	9.11	8.25	428556288	81536752548
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex.agda	255	8.35	8.24	428032000	81654090441
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex.agda	255	8.35	8.25	428097536	81633306151
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex.agda	255	8.39	8.31	428212224	82530728963
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Vec.agda	16	8.92	8.48	430473216	83605535920
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Vec.agda	16	8.54	8.44	431177728	83710134166
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Vec.agda	16	8.57	8.46	430194688	83705319669
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/Lex/Vec.agda	16	8.59	8.52	429670400	84625203539
+reference	.x/fixtures/git/cubical_mini/src/Order/Constructions/String.agda	77	9.12	9.02	439173120	88373904821
+cached	.x/fixtures/git/cubical_mini/src/Order/Constructions/String.agda	77	9.12	9.01	439287808	88500088984
+native	.x/fixtures/git/cubical_mini/src/Order/Constructions/String.agda	77	9.14	9.04	439353344	88497825431
+projection	.x/fixtures/git/cubical_mini/src/Order/Constructions/String.agda	77	9.17	9.09	441499648	89482931193
