@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Empty.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Unit.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Universe.agda
