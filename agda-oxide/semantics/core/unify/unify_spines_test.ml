@@ -44,6 +44,61 @@ let register it =
       check ~registered:false (variable 1) false;
       check ~irrelevant:true (variable 1) false;
       check ~frozen:true (variable 1) false);
+  it "should apply every checked Pi in order and charge each consumed argument"
+    (fun () ->
+      let set = Unify_fixture_test.set in
+      let pi name body = Term.Pi (Term.explicit name, set, body) in
+      let check st result spine =
+        let type_ = pi "A" (pi "B" (pi "C" result)) in
+        let id =
+          Term.add_global st ~name:"f" ~type_ ~type_value:(eval st [] type_)
+            Term.Axiom
+        in
+        Unify.applied_type st (Term.global st id) spine
+      in
+      let args = Term.spine_of [ variable 7; variable 4; variable 2 ] in
+      List.iteri
+        (fun index expected ->
+          let st = Term.create ~max_steps:3 () in
+          assert_eq ~expected:(variable expected)
+            (check st (Term.Var index) args);
+          equal_int ~expected:0 st.fuel)
+        [ 2; 4; 7 ];
+      (match check (Term.create ~max_steps:2 ()) (Term.Var 0) args with
+      | exception Term.Resource_exhausted Term.Steps -> ()
+      | _ -> fail "lost the application step limit");
+      (match check (Term.create ~max_depth:0 ()) (Term.Var 0) args with
+      | exception Term.Resource_exhausted Term.Depth -> ()
+      | _ -> fail "lost the application depth limit");
+      let mixed =
+        Term.EApp { Term.operand_raw = variable 7 }
+        :: Term.EProj (0, 1)
+        :: Term.spine_of [ variable 4 ]
+      in
+      match check (Term.create ()) (Term.Var 0) mixed with
+      | exception Term.Mismatch -> ()
+      | _ -> fail "accepted projection as a checked argument");
+  it "should skip intermediate Pi domains but still evaluate a demanded result"
+    (fun () ->
+      let set = Unify_fixture_test.set in
+      let binder = Term.explicit "A" in
+      let identity i = Term.App (Term.Lam (binder, Term.Var 0), Term.Var i) in
+      let check result =
+        let st = Term.create ~max_depth:1 () in
+        let type_ =
+          Term.Pi (binder, set, Term.Pi (Term.explicit "x", identity 0, result))
+        in
+        let id =
+          Term.add_global st ~name:"id" ~type_ ~type_value:(eval st [] type_)
+            Term.Axiom
+        in
+        Unify.applied_type st (Term.global st id)
+          (Term.spine_of [ variable 0; variable 1 ])
+      in
+      assert_eq ~expected:(variable 0) (check (Term.Var 1));
+      match check (identity 1) with
+      | exception Term.Resource_exhausted Term.Depth -> ()
+      | _ -> fail "skipped the result of a dependent application");
   it "should keep the common positions of two linear variable spines" (fun () ->
       let st = Term.create ~max_steps:4096 () in
       let meta = Term.fresh_meta st in

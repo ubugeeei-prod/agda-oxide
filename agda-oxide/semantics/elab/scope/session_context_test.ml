@@ -7,6 +7,46 @@ let register it =
     | Error diagnostic -> diagnostic
     | Ok _ -> failf "accepted:\n%s" body
   in
+  it "should instantiate the local signature with the declared prefix only"
+    (fun () ->
+      let source depth result local =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k (suc n))
+data Input (t : Tree) : Set where
+  accept : Input t
+test : (n : Nat) → Input (grow %d n) → (k : Nat) → %s
+test n _ = λ k → aux k
+  where
+    aux : Nat → %s
+    aux _ = refl
+|}
+          depth result local
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth result local =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (Source.of_string (source depth result local))
+          in
+          require
+            (Result.is_ok (check 5_000 8 "n ≡ n" "n ≡ n"))
+            "reopened the unused intermediate domain";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 8 "n ≡ n" "n ≡ n")).kind;
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 5_000 2 "k ≡ k" "n ≡ n")).kind;
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 5_000 2 "n ≡ n" "n ≡ suc n")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should use a refined first projection when inferring the second's type"
     (fun () ->
       let declaration =

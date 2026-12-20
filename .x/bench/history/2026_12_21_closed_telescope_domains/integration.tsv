@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinT.lagda	54	1.56	0.69	108150784	5927439576
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinT.lagda	54	0.79	0.77	107905024	5900390814
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinT.lagda	54	0.84	0.79	108412928	5902780244
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinT.lagda	54	0.81	0.79	109297664	6029978814
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/UCinT.lagda	53	0.83	0.80	109674496	5872141656
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/UCinT.lagda	53	0.86	0.80	109150208	5873310890
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/UCinT.lagda	53	0.83	0.77	108216320	5872213436
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/UCinT.lagda	53	0.84	0.80	110854144	6004191246
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/ComputationExperiments.lagda	21	0.83	0.80	107872256	5910010193
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/ComputationExperiments.lagda	21	0.80	0.77	108199936	5911937999
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/ComputationExperiments.lagda	21	0.84	0.79	108216320	5911050971
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/ComputationExperiments.lagda	21	0.79	0.76	109019136	6029114941

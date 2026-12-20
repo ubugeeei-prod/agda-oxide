@@ -576,3 +576,61 @@ let expose_solution engine st value =
       | Some solution -> solve_spine engine st value meta solution spine
       | None -> value)
   | _ -> value
+
+(* A closed telescope with a syntactic Pi at each application needs no
+   reduction to expose its intermediate binders. Those domains were checked
+   at declaration time. Open the result under exactly the consumed arguments. *)
+let telescope_body st type_ count =
+  match type_ with
+  | Term.VPi (_, _, { Term.env = []; body })
+    when count >= 2 && count <= 64
+         && st.Term.call_inference = Term.Unique
+         && st.faces.path < 0 && st.operand_capture = None
+         && (not st.scope.reading_line)
+         && (not st.scope.reading_endpoint)
+         && not (Operands.rewriting_active st) ->
+      let rec skip n = function
+        | result when n = 0 -> This result
+        | Term.Pi (_, _, rest) -> skip (n - 1) rest
+        | _ -> Null
+      in
+      skip (count - 1) body
+  | _ -> Null
+
+let applied_type (engine : Operands.engine) st type_ spine =
+  let consume type_ = function
+    | Term.EApp argument -> (
+        let argument = Operands.force_operand st argument in
+        Term.tick st;
+        match engine.force st type_ with
+        | Term.VPi (_, _, closure) -> engine.instantiate st closure argument
+        | Term.VDef (id, [ _; _; Term.EApp family; _ ])
+          when id = st.Term.faces.path ->
+            let family = Operands.force_operand st family in
+            engine.apply st family argument
+        | _ -> raise Term.Mismatch)
+    | Term.EProj _ -> raise Term.Mismatch
+  in
+  let ordinary () = List.fold_left consume type_ (List.rev spine) in
+  let value =
+    match spine with
+    | Term.EApp argument :: (_ :: _ as rest)
+      when List.compare_length_with rest 63 <= 0 -> (
+        let count = 1 + List.length rest in
+        match telescope_body st type_ count with
+        | This body
+          when List.for_all (function Term.EApp _ -> true | _ -> false) rest ->
+            Term.charge st count;
+            let env =
+              List.map
+                (function
+                  | Term.EApp operand -> operand
+                  | Term.EProj _ -> raise Term.Mismatch)
+                rest
+            in
+            instantiate_body engine st env body
+              (Operands.force_operand st argument)
+        | _ -> ordinary ())
+    | _ -> ordinary ()
+  in
+  engine.force st value

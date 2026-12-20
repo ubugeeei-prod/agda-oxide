@@ -3,6 +3,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination term visits" @@ fun it ->
+  it "should distinguish an indexed predecessor from its reconstruction"
+    (fun () ->
+      let source arg =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k (suc n))
+data Input (t : Tree) : Set where
+  accept : Input t
+data W : Nat → Set where
+  z : W zero
+  s : (k : Nat) → W k → W (suc k)
+test : (n : Nat) → Input (grow 4 n) → (m : Nat) → W m → Nat
+test n p m w = aux m w
+  where
+    aux : (i : Nat) → W i → Nat
+    aux .zero z = n
+    aux .(suc k) (s k v) = aux %s
+|}
+          arg
+      in
+      accepts ~bare:true (source "k v");
+      rejects ~bare:true (source "(suc k) (s k v)")
+        "termination checking failed for aux");
   it "should find a later member after a run of shared subtrees" (fun () ->
       let core = Term.create ~max_steps:4096 () in
       let rec repeat n id =

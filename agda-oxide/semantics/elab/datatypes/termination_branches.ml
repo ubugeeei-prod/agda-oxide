@@ -285,15 +285,32 @@ let create (e : Session.state) captures (group : Termination_group.t)
         && List.for_all (fun (bound, _) -> not (may_call functions bound)) lets
     | _ -> false
   in
-  let rec walk ~remaining ~types caller tree env size parameters lets =
+  (* Outside size and path checking, the initial domains are used only to
+     recover fields of indexed constructors. Reopen the original telescope
+     on demand, before applying this branch's index refinements. *)
+  let initial_type caller slot =
+    let rec get remaining size =
+      match remaining with
+      | None -> None
+      | Some type_ when size = slot -> (
+          match Eval.force core type_ with
+          | Term.VPi (_, domain, _) ->
+              List.assoc_opt slot (remember_type size domain [])
+          | _ -> None)
+      | _ -> get (fst (argument remaining [] size)) (size + 1)
+    in
+    if slot < 0 then None
+    else get (Some (Term.global core caller).Term.type_value) 0
+  in
+  let rec walk ~prefix ~remaining ~types caller tree env size parameters lets =
     match tree with
     | Term.Bind rest ->
         let remaining, types = argument remaining types size in
-        walk ~remaining ~types caller rest
+        walk ~prefix ~remaining ~types caller rest
           ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
           (size + 1) (size :: parameters) lets
     | Term.Bound (term, rest) ->
-        walk ~remaining ~types caller rest
+        walk ~prefix ~remaining ~types caller rest
           ({ Term.operand_raw = shape env term } :: env)
           (size + 1) parameters ((term, size) :: lets)
     | Term.Unreachable | Term.Copattern _ -> ()
@@ -304,7 +321,7 @@ let create (e : Session.state) captures (group : Termination_group.t)
         | Term.Lam (_, body) ->
             (* A lambda at the start of the body is one more parameter. *)
             let remaining, types = argument remaining types size in
-            walk ~remaining ~types caller (Term.Body body)
+            walk ~prefix ~remaining ~types caller (Term.Body body)
               ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
               (size + 1) (size :: parameters) lets
         | term ->
@@ -350,9 +367,10 @@ let create (e : Session.state) captures (group : Termination_group.t)
         Iarray.iter
           (fun (_, subtree) ->
             Term.tick core;
-            walk ~remaining ~types caller subtree env size parameters lets)
+            walk ~prefix ~remaining ~types caller subtree env size parameters
+              lets)
           cases;
-        walk ~remaining ~types caller fallback env size parameters lets
+        walk ~prefix ~remaining ~types caller fallback env size parameters lets
     | Term.Split { slot; data; branches; index_refinements } ->
         let info = Option.get (Session.datatype_of e data) in
         let descend ?(types = types) ordinal subtree ~refresh env size =
@@ -383,7 +401,7 @@ let create (e : Session.state) captures (group : Termination_group.t)
               refresh_environment core size env
             else env
           in
-          walk ~remaining ~types caller subtree env size parameters lets
+          walk ~prefix ~remaining ~types caller subtree env size parameters lets
         in
         Iarray.iteri
           (fun ordinal branch ->
@@ -397,16 +415,23 @@ let create (e : Session.state) captures (group : Termination_group.t)
                 with
                 | Term.VRigid (variable, []) ->
                     let types, aliases =
-                      match List.assoc_opt variable types with
-                      | Some type_
-                        when sized
-                             || count > 0 && info.indices > 0
-                                && Option.is_some
-                                     (Term.constructor_info core constructor)
-                                       .Term.index_fields ->
-                          field_types info data constructor type_ env size count
-                            types
-                      | _ -> (types, [])
+                      if
+                        sized
+                        || count > 0 && info.indices > 0
+                           && Option.is_some
+                                (Term.constructor_info core constructor)
+                                  .Term.index_fields
+                      then
+                        let type_ =
+                          if variable < prefix then initial_type caller variable
+                          else List.assoc_opt variable types
+                        in
+                        match type_ with
+                        | Some type_ ->
+                            field_types info data constructor type_ env size
+                              count types
+                        | None -> (types, [])
+                      else (types, [])
                     in
                     (* Build the pattern with its rigid aliases in place.
                        An outer constructor will read this entire value
@@ -494,39 +519,64 @@ let create (e : Session.state) captures (group : Termination_group.t)
      can be [z ∷ ys], whose fields are the remaining fresh parameters.
      Its matrix row and column above are both unknown. *)
   let start caller tree =
-    let remaining = Some (Term.global core caller).Term.type_value in
-    match List.assoc_opt caller captures with
-    | None -> walk ~remaining ~types:[] caller tree [] 0 [] []
-    | Some capture ->
-        let arity = Iarray.length capture in
-        let rec prefix ~remaining ~types tree env size parameters =
-          if size = arity then
-            let refined =
-              List.mapi
-                (fun index original ->
-                  Term.tick core;
-                  match Iarray.get capture (size - 1 - index) with
-                  | None -> original
-                  | Some value ->
-                      let term = Eval.quote core size value in
-                      {
-                        Term.operand_raw =
-                          (if Session.Ids.length e.session.higher_inductive = 0
-                           then shape env term
-                           else forced_shape env term);
-                      })
-                env
-            in
-            walk ~remaining ~types caller tree refined size parameters []
-          else
-            match tree with
-            | Term.Bind rest ->
-                let remaining, types = argument remaining types size in
-                prefix ~remaining ~types rest
-                  ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
-                  (size + 1) (size :: parameters)
-            | _ -> raise (Term.Internal "termination capture prefix")
-        in
-        prefix ~remaining ~types:[] tree [] 0 []
+    let type_ = (Term.global core caller).Term.type_value in
+    let capture = List.assoc_opt caller captures in
+    let arity = match capture with Some xs -> Iarray.length xs | None -> 0 in
+    let rec begin_at ~prefix ~remaining ~types tree env size parameters =
+      match capture with
+      | None ->
+          walk ~prefix ~remaining ~types caller tree env size parameters []
+      | Some capture when size = arity ->
+          let refined =
+            List.mapi
+              (fun index original ->
+                Term.tick core;
+                match Iarray.get capture (size - 1 - index) with
+                | None -> original
+                | Some value ->
+                    let term = Eval.quote core size value in
+                    {
+                      Term.operand_raw =
+                        (if Session.Ids.length e.session.higher_inductive = 0
+                         then shape env term
+                         else forced_shape env term);
+                    })
+              env
+          in
+          walk ~prefix ~remaining ~types caller tree refined size parameters []
+      | Some _ -> (
+          match tree with
+          | Term.Bind rest ->
+              let remaining, types = argument remaining types size in
+              begin_at ~prefix ~remaining ~types rest
+                ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
+                (size + 1) (size :: parameters)
+          | _ -> raise (Term.Internal "termination capture prefix"))
+    in
+    let ordinary () =
+      begin_at ~prefix:0 ~remaining:(Some type_) ~types:[] tree [] 0 []
+    in
+    let limit = if Option.is_some capture then min arity 64 else 64 in
+    let rec consume count = function
+      | Term.Bind rest when count < limit -> consume (count + 1) rest
+      | rest -> (
+          match Eval.Application.telescope_body core type_ count with
+          | This body ->
+              Term.charge core count;
+              let last = count - 1 in
+              let levels = List.init last (fun i -> last - 1 - i) in
+              let env =
+                List.map
+                  (fun i -> { Term.operand_raw = Term.VRigid (i, []) })
+                  levels
+              in
+              let x = Term.VRigid (last, []) in
+              let remaining = Some (Eval.instantiate_body core env body x) in
+              begin_at ~prefix:count ~remaining ~types:[] rest
+                ({ Term.operand_raw = x } :: env)
+                count (last :: levels)
+          | Null -> ordinary ())
+    in
+    if sized || core.faces.path >= 0 then ordinary () else consume 0 tree
   in
   start

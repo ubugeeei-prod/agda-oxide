@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Open closed telescope prefixes without rebuilding intermediate domains](history/2026_12_21_closed_telescope_domains/README.md) checks both UCinT modules and ComputationExperiments.
+
 [Link the result levels of inherited function families](history/2026_12_21_inherited_family_universes/README.md) restores quotation and generalization in Sigma-cong.
 
 [Keep copied pair indices under new binders](history/2026_12_21_copied_indices_under_binders/README.md) checks rejection of a projected function under hidden binders.

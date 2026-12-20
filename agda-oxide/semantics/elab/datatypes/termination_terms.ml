@@ -426,13 +426,30 @@ let structural_parameters e type_ =
             | _ -> Option.is_some (Sizes.size_type e type_)))
     | _ -> false
   in
+  (* A saturated, non-rewriting datatype is structural before and after
+     evaluating its indices. Use the original identity environment for the
+     remaining binders, as successive instantiations would. *)
+  let rec datatype count = function
+    | Term.App (fn, _) when count < 32 -> datatype (count + 1) fn
+    | Term.Def id when id >= 0 -> (
+        match (Term.global core id).Term.definition with
+        | Term.Datatype info -> info.parameters + info.indices = count
+        | _ -> false)
+    | _ -> false
+  in
+  let plain =
+    core.faces.path < 0
+    && core.call_inference = Term.Unique
+    && core.operand_capture = None
+    && (not core.scope.reading_line)
+    && (not core.scope.reading_endpoint)
+    && not (Eval.rewriting_active core)
+  in
   let rec telescope level type_ =
     Term.tick core;
     match Eval.force core type_ with
     | Term.VPi (_, domain, closure) ->
-        target level domain
-        :: telescope (level + 1)
-             (Eval.instantiate core closure (Term.VRigid (level, [])))
+        target level domain :: more level closure.Term.env closure.body
     | value -> (
         match Session.path_type e value with
         | Some (_, family, _, _) ->
@@ -441,6 +458,13 @@ let structural_parameters e type_ =
             :: telescope (level + 1)
                  (Eval.apply core family (Term.VRigid (level, [])))
         | None -> [])
+  and more level env body =
+    let x = Term.VRigid (level, []) in
+    match body with
+    | Term.Pi (_, domain, rest) when plain && datatype 0 domain ->
+        Term.tick core;
+        true :: more (level + 1) ({ Term.operand_raw = x } :: env) rest
+    | _ -> telescope (level + 1) (Eval.instantiate_body core env body x)
   in
   Array.of_list (telescope 0 type_)
 

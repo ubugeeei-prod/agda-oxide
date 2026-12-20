@@ -439,10 +439,35 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
     if keep_bound then min slot ctx.first_partial else ctx.first_partial
   in
   let recent = ctx.level - min flexible first_partial in
+  (* Types in the unchanged prefix can only mention earlier levels. A
+     definition or an earlier refinement can refer to a newer constructor
+     field, so stop at the first slot that is no longer its own variable. *)
+  let type_limit =
+    if
+      ctx.level <= 64 && first_partial = max_int && (not keep_bound)
+      && core.Term.call_inference = Term.Unique
+      && core.faces.path < 0
+      && core.operand_capture = None
+      && (not core.scope.reading_line)
+      && (not core.scope.reading_endpoint)
+      && not (Eval.rewriting_active core)
+    then
+      let rec earlier pos first env bound =
+        match (env, bound) with
+        | [], [] -> first
+        | { Term.operand_raw = Term.VRigid (i, []) } :: env, true :: bound
+          when i = pos ->
+            earlier (pos - 1) first env bound
+        | _ :: env, _ :: bound -> earlier (pos - 1) (min first pos) env bound
+        | _ -> 0
+      in
+      min recent (ctx.level - earlier (ctx.level - 1) slot ctx.env ctx.bound)
+    else recent
+  in
   let renew_recent quote skip values =
     List.mapi
       (fun i value ->
-        if i < recent && i <> skip then
+        if i < type_limit && i <> skip then
           Eval.eval core env (quote core ctx.level value)
         else value)
       values

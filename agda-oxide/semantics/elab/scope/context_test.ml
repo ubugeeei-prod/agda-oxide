@@ -292,6 +292,31 @@ let () =
         (fresh (pair_with 2 (Term.VRigid (1, []))) = whole)
         "a variable was treated as a call");
   Context_pairs_test.register ~three ~set it;
+  it "should renew types that refer to newer fields through an earlier split"
+    (fun () ->
+      let check keep_bound =
+        let core = state () in
+        let bind ctx name ty = Context.bind core ctx name (binder name) ty in
+        let ctx = bind (Context.empty ()) "A" set in
+        let ctx = bind ctx "p" (Context.slot_value core ctx 0) in
+        let ctx = bind (bind ctx "B" set) "C" set in
+        let refined =
+          Context.refine core ctx ~keep_bound ~flexible:0 0
+            (Context.slot_value core ctx 2)
+        in
+        Test.assert_eq
+          ~expected:(Term.VRigid (2, []))
+          (Context.slot_type refined 1);
+        let final =
+          Context.refine core refined ~flexible:0 2
+            (Context.slot_value core refined 3)
+        in
+        Test.assert_eq
+          ~expected:(Term.VRigid (3, []))
+          (Context.slot_type final 1)
+      in
+      check false;
+      check true);
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in

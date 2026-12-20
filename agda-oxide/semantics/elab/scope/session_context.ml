@@ -297,14 +297,36 @@ let capture_let_value e id =
       capture_reference generalizing id
   | _ -> ()
 
+(* A local signature closes over the surrounding slots with a prefix of
+   Pi binders. When opening that same prefix under the current context,
+   the intermediate domains were already checked. Read only its result
+   in exactly the environment that successive instantiations would build. *)
+let instantiate_prefix e ctx prefix type_value =
+  let body =
+    if e.nesting > 0 then
+      Eval.Application.telescope_body e.core type_value prefix
+    else Null
+  in
+  match body with
+  | This body ->
+      Term.charge e.core (prefix - 1);
+      let env = Context.drop (ctx.Context.level - prefix + 1) ctx.env in
+      Eval.instantiate_body e.core env body
+        (Context.slot_value e.core ctx (prefix - 1))
+  | Null ->
+      let type_ = ref type_value in
+      for slot = 0 to prefix - 1 do
+        type_ := instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
+      done;
+      !type_
+
 let reference_with_type e ctx id prefix type_value =
   let prefix = min prefix ctx.Context.level in
   let term = ref (Term.Def id) in
-  let type_ = ref type_value in
   for slot = 0 to prefix - 1 do
-    term := Term.App (!term, Term.Var (ctx.level - 1 - slot));
-    type_ := instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
+    term := Term.App (!term, Term.Var (ctx.level - 1 - slot))
   done;
+  let type_ = instantiate_prefix e ctx prefix type_value in
   let term =
     match e.generalizing with
     | Some { captured_references = Some references; _ }
@@ -317,7 +339,7 @@ let reference_with_type e ctx id prefix type_value =
         else quote e ctx value
     | _ -> !term
   in
-  (term, !type_)
+  (term, type_)
 
 let global_reference e ctx id prefix =
   reference_with_type e ctx id prefix (Term.global e.core id).Term.type_value

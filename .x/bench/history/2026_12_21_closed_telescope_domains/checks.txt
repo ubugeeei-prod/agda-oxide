@@ -1,0 +1,3 @@
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinT.lagda (54 definitions)
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/UCinT.lagda (53 definitions)
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/ComputationExperiments.lagda (21 definitions)

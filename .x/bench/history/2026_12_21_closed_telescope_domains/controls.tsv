@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda	s5base	1	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda (84 definitions)	0.73	0.70	0.02	103104512	s5base_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda	s5base	2	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda (84 definitions)	0.82	0.76	0.02	103251968	s5base_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda	s5p7	1	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda (84 definitions)	0.70	0.68	0.01	101384192	s5p7_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda	s5p7	2	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/Fan.lagda (84 definitions)	0.69	0.65	0.01	101253120	s5p7_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda	s5base	1	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda (86 definitions)	0.76	0.72	0.01	103432192	s5base_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda	s5base	2	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda (86 definitions)	0.79	0.74	0.02	103301120	s5base_tt_ctrl1_2_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda	s5p7	1	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda (86 definitions)	0.83	0.75	0.02	104202240	s5p7_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda	s5p7	2	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/Fan.lagda (86 definitions)	0.82	0.76	0.02	104153088	s5p7_tt_ctrl1_2_reference

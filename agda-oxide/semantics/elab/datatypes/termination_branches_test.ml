@@ -26,6 +26,37 @@ f (suc n) |}
           "= pass (suc n) λ x → f x";
           "using p ← f (suc n) = pass n λ x → pass p λ y → y";
         ]);
+  it "should compare captured parameters through an indirect recursive call"
+    (fun () ->
+      let source arg =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k (suc n))
+data Input (t : Tree) : Set where
+  accept : Input t
+test : (n : Nat) → Input (grow 4 n) → Nat → Nat
+test zero _ _ = zero
+test (suc n) p m = aux m
+  where
+    mutual
+      aux : Nat → Nat
+      aux zero = n
+      aux (suc k) = step %s
+      step : Nat → Nat
+      step j = aux j
+|}
+          arg
+      in
+      accepts ~bare:true (source "k");
+      rejects ~bare:true (source "(suc k)")
+        "termination checking failed for aux");
   it "should compare a where helper over the variables of its enclosing pattern"
     (fun () ->
       let source pattern argument =

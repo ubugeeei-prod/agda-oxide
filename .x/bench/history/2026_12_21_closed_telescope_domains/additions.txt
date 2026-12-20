@@ -1,0 +1,3 @@
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinT.lagda
+.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/UCinT.lagda
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/ComputationExperiments.lagda

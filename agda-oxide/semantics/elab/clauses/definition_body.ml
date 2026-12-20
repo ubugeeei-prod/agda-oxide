@@ -89,11 +89,10 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
   in
   let mark = Term.meta_count e.core in
   let global = Term.global e.core id in
-  let target = ref global.Term.type_value in
-  for slot = 0 to ctx.Context.level - 1 do
-    target :=
-      Session.instantiate_pi e !target (Context.slot_value e.core ctx slot)
-  done;
+  let target =
+    ref
+      (Session.instantiate_prefix e ctx ctx.Context.level global.Term.type_value)
+  in
   (match (global.type_, nodes) with
   | ( Term.Meta m,
       [
