@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the decomposability module](history/2026_12_21_taboos_decomposability/README.md) checks Taboos.Decomposability in TypeTopology.
+
 [Retain the free fields after two consecutive index splits](history/2026_12_21_adjacent_indices/README.md) checks adjacent indexed splits in a dependent pair.
 
 [Check modulated Cauchy sequences](history/2026_12_21_modulated_cauchy/README.md) checks modulated Cauchy sequences in Agda Unimath.

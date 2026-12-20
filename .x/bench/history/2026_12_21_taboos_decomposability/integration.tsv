@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Taboos/Decomposability.lagda	474	13.14	12.00	310738944	92279320065
+cached	.x/fixtures/git/type_topology/source/Taboos/Decomposability.lagda	474	12.72	12.41	309362688	92235697792
+native	.x/fixtures/git/type_topology/source/Taboos/Decomposability.lagda	474	10.62	10.30	309821440	92232889449
+projection	.x/fixtures/git/type_topology/source/Taboos/Decomposability.lagda	474	11.63	11.36	314556416	93095392017
