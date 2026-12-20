@@ -329,8 +329,7 @@ and heterogeneous_composition (engine : Operands.engine) st ~transport
         (engine.eval st (Build.environment builder) (term 0))
         rest
 
-(* A first split returning a dependent path has a generated hcomp
-   clause. The result type follows the filler of the input box. *)
+(* A dependent result follows the filler of the input box. *)
 and split_path_composition (engine : Operands.engine) st fn data comp face sides
     base rest codomain =
   let transport = st.Term.faces.transport in
@@ -355,18 +354,10 @@ and split_path_composition (engine : Operands.engine) st fn data comp face sides
       let motive = Term.VLam (Term.explicit "x", codomain) in
       let x = Term.VRigid (Limits.rigid_bound engine st motive, []) in
       match
-        Operands.observed st
+        Eval_compositions.motive_level engine st data x
           (engine.force st (engine.instantiate st codomain x))
       with
-      | Term.VDef
-          ( p,
-            [
-              Term.EApp _;
-              Term.EApp _;
-              Term.EApp _;
-              Term.EApp { Term.operand_raw = Term.VLevel (_, []) as target };
-            ] )
-        when p = st.faces.path ->
+      | This target ->
           let b = Build.create () in
           let cap = Build.capture b in
           let l = cap level
@@ -418,7 +409,7 @@ and split_path_composition (engine : Operands.engine) st fn data comp face sides
           in
           st.depth <- st.depth - 1;
           This result
-      | _ -> Null)
+      | Null -> Null)
   | _ -> Null
 
 and has_path_branch st constructors branches i =

@@ -2,6 +2,33 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should follow a dependent section over a circle box" (fun () ->
+      let source endpoint =
+        Elab_check_support_test.universe
+        ^ Printf.sprintf
+            {|
+data S : Set where
+  b : S
+  loop : b ≡ b
+D : S → Set
+D b = Nat
+D (loop i) = Nat
+f : (x : S) → D x
+f b = 0
+f (loop i) = 0
+box : I → S
+box j = primHComp {φ = j} (λ _ _ → b) b
+down : I → Nat
+down j = primTransp
+  (λ i → D (primHComp {φ = primIMax j i} (λ _ _ → b) b)) i0 (f (box j))
+test : (j : I) → down j ≡ %d
+test j i = %d
+|}
+            endpoint endpoint
+      in
+      Source_cases.accepts ~options:cubical ~bare:true (source 0);
+      Source_cases.rejects ~options:cubical ~bare:true (source 1)
+        "at the endpoint i0");
   it "should eliminate and transport a box in a partial universe" (fun () ->
       let source direction endpoint =
         Elab_check_support_test.universe

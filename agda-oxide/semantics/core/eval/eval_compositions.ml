@@ -5,6 +5,30 @@ let ( <@> ) = Build.( <@> )
 
 type kit = { hcomp : int; transport : int; union : int; names : Term.kan_names }
 
+(* A dependent split into a path or a family F x with a closed
+   universe can use a constant level along the input filler. *)
+let motive_level (engine : Operands.engine) st data x = function
+  | Term.VDef
+      ( p,
+        [
+          _; _; _; Term.EApp { Term.operand_raw = Term.VLevel (_, []) as level };
+        ] )
+    when p = st.Term.faces.path ->
+      This level
+  | Term.VBlocked (f, [ Term.EApp arg ], blocker)
+    when blocker = Term.rigid && f >= 0
+         && (not (Term.global st f).sealed)
+         && Operands.force_operand st arg == x -> (
+      match engine.force st (Term.global st f).type_value with
+      | Term.VPi (_, Term.VDef (d, []), ty)
+        when d = data && not (Term.free_in 0 ty.body) -> (
+          match engine.force st (engine.instantiate st ty x) with
+          | Term.VSort (Term.VUniverse (Term.VLevel (_, []) as level)) ->
+              This level
+          | _ -> Null)
+      | _ -> Null)
+  | _ -> Null
+
 (* The captured operands of hcomp {ℓ} {R} {φ} u u₀. *)
 type box = {
   level : Build.built;

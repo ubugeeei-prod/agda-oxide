@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compose a section over a higher inductive box](history/2026_12_20_cubical_dependent_section/README.md) checks the motive along the filler.
+
 [Eliminate boxes in a partial universe](history/2026_12_20_cubical_universe_boxes/README.md) checks transport and elimination on boxes.
 
 [Transport higher inductive boxes along a boundary face](history/2026_12_20_cubical_box_faces/README.md) checks both orientations of the hub example.
