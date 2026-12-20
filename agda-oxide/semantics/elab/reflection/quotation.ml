@@ -100,18 +100,20 @@ let rec reflect e kit level env types term expected =
           list kit (omitted @ applied);
         ]
   | Term.Lam (binder, body) when arguments = [] ->
-      let domain, codomain =
+      let visibility, domain, codomain =
         match Option.map (Eval.force e.core) expected with
-        | Some (Term.VPi (_, domain, closure)) ->
-            ( Some domain,
+        | Some (Term.VPi (formal, domain, closure)) ->
+            ( (if kit.instance_binders then formal.visibility
+               else binder.visibility),
+              Some domain,
               Some (Eval.instantiate e.core closure (Term.VRigid (level, [])))
             )
-        | _ -> (None, None)
+        | _ -> (binder.visibility, None, None)
       in
       construct kit.lam
         [
           Term.Con
-            (match binder.Term.visibility with
+            (match visibility with
             | Term.Explicit -> kit.visible
             | Term.Implicit -> kit.hidden
             | Term.Instance -> kit.instance);

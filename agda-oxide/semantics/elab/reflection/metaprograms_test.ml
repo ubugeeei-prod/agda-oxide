@@ -66,6 +66,110 @@ use A x = app x
       accepts ~bare:true (source "tag" "blockOnMeta m");
       rejects ~bare:true (source "Tag" "blockOnMeta m") "wrong instance";
       rejects ~bare:true (source "tag" "typeError []") "withheld reflection");
+  it "should recover the hidden binder of an inferred instance family"
+    (fun () ->
+      let source visibility =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --erased-cubical #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Tag (P : Nat → Set) : Set₁ where
+  field val : Nat
+instance
+  tag : {F : {n : Nat} → Set} → Tag (λ n → F {n})
+  tag .Tag.val = zero
+see : Term → Term → TC ⊤
+see (def (quote tag) (arg _ (lam %s _) ∷ [])) h = unify h (con (quote zero) [])
+see (meta m _) _ = blockOnMeta m
+see _ _ = typeError (strErr "wrong visibility" ∷ [])
+solve : {P : Nat → Set} → Tag P → Term → TC ⊤
+solve i h = bindTC (quoteTC i) λ t → see t h
+app : {P : Nat → Set} → ⦃ i : Tag P ⦄ → Nat → {@(tactic solve i) k : Nat} → Nat
+app x {k} = k
+use : Nat
+use = app {λ n → n ≡ n} 0
+|}
+          visibility
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (source "hidden");
+      rejects ~bare:true (source "visible") "wrong visibility");
+  it "should preserve a reflected definition at a polymorphic domain" (fun () ->
+      let source signature lhs arguments =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --erased-cubical #-}
+module test where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality using (_≡_; refl)
+id : %s
+id %s = x
+test : ({X : Set} → X → X) → Nat
+test f = f 4
+macro
+  go : Term → TC ⊤
+  go h = unify h (def (quote test) (arg (arg-info visible (modality relevant quantity-ω)) (def (quote id) %s) ∷ []))
+result : Nat
+result = go
+proof : result ≡ 4
+proof = refl
+|}
+          signature lhs arguments
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let argument =
+        "(arg (arg-info visible (modality relevant quantity-ω)) (lit (nat 0)) \
+         ∷ [])"
+      in
+      accepts ~bare:true (source "{X : Set} → X → X" "x" "[]");
+      accepts ~bare:true (source "Nat → {X : Set} → X → X" "_ x" argument);
+      rejects ~bare:true (source "Nat → Nat" "x" "[]") "Nat → Nat !=<";
+      rejects ~bare:true
+        (source "Nat → Nat → Nat" "_ x" argument)
+        "Nat → Nat !=<");
+  it "should unquote a blocked instance argument without exposing its numeral"
+    (fun () ->
+      let source pattern rhs expected =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --erased-cubical #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Tag (n : Nat) : Set where
+  field val : Nat
+instance
+  tag : {n : Nat} → Tag n
+  tag {n} .Tag.val = n
+see : Term → Term → TC ⊤
+see (def (quote tag) (arg _ %s ∷ [])) h = unify h %s
+see (meta m _) _ = blockOnMeta m
+see _ _ = typeError (strErr "wrong instance" ∷ [])
+solve : {n : Nat} → Tag n → Term → TC ⊤
+solve i h = bindTC (quoteTC i) λ t → see t h
+app : {n : Nat} → ⦃ i : Tag n ⦄ → Nat → {@(tactic solve i) k : Nat} → Nat
+app x {k} = k
+use : Nat
+use = app {suc zero} 0
+proof : use ≡ %d
+proof = refl
+|}
+          pattern rhs expected
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (source "t" "t" 1);
+      rejects ~bare:true (source "t" "t" 2) "1 ≡ 1 !=< 1 ≡ 2";
+      rejects ~bare:true
+        (source "(lit (nat 1))" "(lit (nat 1))" 1)
+        "withheld reflection");
   it "should use the result path when an omitted tactic blocks on its instance"
     (fun () ->
       let source witness endpoint =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover the hidden binders of solved instance families](history/2026_12_21_instance_binders/README.md) checks the unital magma category and three reflection tactics.
+
 [Replay the complete packages after the retained-call changes](history/2026_12_21_complete_replay/README.md) rechecks all 1,937 files of the 16 complete projects.
 
 [Discard local argument holes only on speculative rollback](history/2026_12_21_discarded_arguments/README.md) checks Tactic.ReduceDec after rollback.

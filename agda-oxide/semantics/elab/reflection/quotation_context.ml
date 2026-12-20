@@ -576,12 +576,16 @@ and under ~read_back e token level env body =
 
 (* Finish visiting the whole argument even when its syntax must be
    withheld. A later unsolved hole still blocks the quotation. *)
-let macro_source e token level env term =
+let instance_source e token level env term =
   let unavailable = ref false in
   let source =
     instantiate ~read_back:(Macro_argument unavailable) e token level env term
   in
-  if !unavailable then None else Some source
+  (source, !unavailable)
+
+let macro_source e token level env term =
+  let source, unavailable = instance_source e token level env term in
+  if unavailable then None else Some source
 
 let instantiate ~read_back =
   instantiate ~read_back:(if read_back then Read_back else Saved_only)

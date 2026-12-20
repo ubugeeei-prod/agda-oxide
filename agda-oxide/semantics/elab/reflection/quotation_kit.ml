@@ -6,6 +6,8 @@ type kit = {
   order : context_order option;
   (* The size of the context in which the term is quoted. *)
   outer : int;
+  (* Solved instance operands can have anonymous lambda binders. *)
+  instance_binders : bool;
   term_type : int;
   var : int;
   con : int;
@@ -69,6 +71,7 @@ let kit e token ~outer =
     token;
     order = None;
     outer;
+    instance_binders = false;
     term_type = need "AGDATERM";
     var = need "AGDATERMVAR";
     con = need "AGDATERMCON";

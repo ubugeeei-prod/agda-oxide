@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital/Category.agda	89	10.84	8.26	413122560	64239796323
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital/Category.agda	89	9.67	8.31	411795456	64291487562
+native	.x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital/Category.agda	89	9.15	8.20	411500544	64277438845
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital/Category.agda	89	10.63	8.43	411598848	64843111704

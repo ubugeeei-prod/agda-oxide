@@ -1,0 +1,1 @@
+checked .x/fixtures/git/cubical_mini/src/Algebra/Magma/Unital/Category.agda (89 definitions)

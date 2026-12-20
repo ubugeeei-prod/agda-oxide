@@ -122,17 +122,23 @@ let quoted_instance (r : Reflection_values.run) (ctx : Context.t) first_meta m
       let term =
         Quotation.map_variables ~expand core (fun d i -> Term.var (d + i)) term
       in
-      let term =
-        Quotation.instantiate ~read_back:true e r.token ctx.level ctx.env term
+      let term, numbers =
+        Quotation.instance_source e r.token ctx.level ctx.env term
       in
       if
         not
           (Unify.convertible core ctx.level instance (Session.eval e ctx term))
       then unavailable ();
+      let kit = { r.kit with instance_binders = true } in
       match
-        Quotation.reflect_tc_term ~operand:true e ctx r.kit term (lazy ty)
+        Quotation.reflect_tc_term ~operand:true e ctx kit term (lazy ty)
       with
-      | Some source -> Session.eval e ctx source
+      | Some source ->
+          let source =
+            if numbers then Reflection_domains.withhold_numbers r ctx source
+            else source
+          in
+          Session.eval e ctx source
       | None -> unavailable ())
 
 (* A final omitted tactic can explicitly block on an instance whose

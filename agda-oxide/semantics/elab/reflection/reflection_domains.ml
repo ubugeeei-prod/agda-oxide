@@ -2,6 +2,32 @@ module Values = Reflection_values
 module Queries = Reflection_queries
 module Declarations = Reflection_declarations
 
+(* Reading back an instance can collapse [suc zero] and [1] into
+   the same number. Hide the entire reflected [Term] for each such
+   literal. The interpreter can unquote the closed natural at its
+   checked type, but cannot distinguish the two spellings. *)
+let withhold_numbers (r : Values.run) ctx source =
+  let e = r.e and kit = r.kit in
+  let ty = lazy (Term.VDef (Values.need e r.token "NATURAL", [])) in
+  let rec visit term =
+    Term.tick e.core;
+    match term with
+    | Term.App
+        ( Term.Con lit,
+          Term.App (Term.Con nat, Term.Lit ((Term.Nat _ | Term.Wide_nat _) as n))
+        )
+      when lit = kit.lit && nat = kit.literal_nat ->
+        Session.quote e ctx (Values.withhold r ctx (Term.VLit n) ty)
+    | Term.App (head, arg) ->
+        let depth = Term.depth e.core in
+        Term.enter e.core;
+        let result = Term.App (visit head, visit arg) in
+        Term.restore_depth e.core depth;
+        result
+    | _ -> term
+  in
+  visit source
+
 (* Recover a single direct field reference under a module's only
    parameter. No pattern compilation or reduction may change the
    original clause, telescope or binder names. *)
