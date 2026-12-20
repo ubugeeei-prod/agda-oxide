@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/category-theory.lagda.md	0	17.40	16.34	881606656	142781874667
+cached	.x/fixtures/git/agda_unimath/src/category-theory.lagda.md	0	20.12	17.40	877527040	142893749549
+native	.x/fixtures/git/agda_unimath/src/category-theory.lagda.md	0	18.33	16.51	877740032	142730458916
+projection	.x/fixtures/git/agda_unimath/src/category-theory.lagda.md	0	22.93	16.95	864534528	148568827400
+reference	.x/fixtures/git/agda_unimath/src/foundation/exponents-set-quotients.lagda.md	61	21.52	21.33	502071296	233057596541
+cached	.x/fixtures/git/agda_unimath/src/foundation/exponents-set-quotients.lagda.md	61	21.19	21.01	502661120	233087664974
+native	.x/fixtures/git/agda_unimath/src/foundation/exponents-set-quotients.lagda.md	61	21.12	20.99	502071296	233087915036
+projection	.x/fixtures/git/agda_unimath/src/foundation/exponents-set-quotients.lagda.md	61	22.84	22.63	503955456	237942563649
+reference	.x/fixtures/git/agda_unimath/src/trees.lagda.md	0	56.66	55.38	2780463104	541312716956
+cached	.x/fixtures/git/agda_unimath/src/trees.lagda.md	0	51.10	50.53	2773368832	541303308856
+native	.x/fixtures/git/agda_unimath/src/trees.lagda.md	0	50.31	49.76	2773630976	541242408378
+projection	.x/fixtures/git/agda_unimath/src/trees.lagda.md	0	51.29	50.76	2712436736	553753321844

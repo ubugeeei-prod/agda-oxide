@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/category-theory.lagda.md
+.x/fixtures/git/agda_unimath/src/foundation/exponents-set-quotients.lagda.md
+.x/fixtures/git/agda_unimath/src/trees.lagda.md

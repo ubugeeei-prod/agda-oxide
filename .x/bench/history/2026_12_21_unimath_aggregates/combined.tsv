@@ -1,0 +1,4 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/category-theory.lagda.md	0	15.65	15.26	877314048	142663852263
+reference	.x/fixtures/git/agda_unimath/src/foundation/exponents-set-quotients.lagda.md	61	22.03	21.80	503431168	233051400877
+reference	.x/fixtures/git/agda_unimath/src/trees.lagda.md	0	50.37	49.80	2777169920	541189202116

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the category theory and trees imports alongside quotient exponents](history/2026_12_21_unimath_aggregates/README.md) adds three agda-unimath roots.
+
 [Compare projected calls of rigid selectors](history/2026_12_21_projected_selectors/README.md) adds twelve PCF modules in TypeTopology.
 
 [Use equality evidence before checking a congruence map](history/2026_12_21_congruence_evidence/README.md) adds Kripke.Kripke in Club.
