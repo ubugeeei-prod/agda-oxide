@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Weakening.agda (2323 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion.agda (1702 definitions)
