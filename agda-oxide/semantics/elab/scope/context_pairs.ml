@@ -45,6 +45,40 @@ let parameter_tail core ~level ~env ~bound variable owner constructor depth
   in
   follow depth right
 
+let rec tail_path core second count = function
+  | [] -> count = 0
+  | Term.EProj (1, p) :: rest when p = second && count > 0 ->
+      Term.tick core;
+      tail_path core second (count - 1) rest
+  | _ -> false
+
+(* The index of a witness may be an earlier projection already passed
+   to the meta. Its other argument must be a fresh bound variable.
+   Only drop the witness if the exact free suffix follows it. *)
+let projected_witness core ~level ~bound owner first second index depth =
+  function
+  | [
+      { Term.operand_raw = Term.VRigid (slot, suffix) };
+      {
+        Term.operand_raw =
+          Term.VCon
+            ( _,
+              [
+                { Term.operand_raw = Term.VRigid (x, []) };
+                {
+                  Term.operand_raw =
+                    Term.VRigid (source, Term.EProj (0, p) :: rest);
+                };
+              ] );
+      };
+    ]
+    when slot = owner && source = owner && p = first && x > owner && x < level
+         && tail_path core second index rest
+         && tail_path core second depth suffix ->
+      Term.charge core (level - x);
+      List.nth bound (level - 1 - x)
+  | _ -> false
+
 (* An indexed split can fix the first head and a later witness
    with constructors over the other bound variables. Keep the free
    projections between them and the exact suffix after the witness.
@@ -81,13 +115,6 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
   else
     match indices 1 tail with
     | Some (count, first, second) when List.for_all rigid args ->
-        let rec path count = function
-          | [] -> count = 0
-          | Term.EProj (1, p) :: rest when p = second && count > 0 ->
-              Term.tick core;
-              path (count - 1) rest
-          | _ -> false
-        in
         let rec walk depth remaining acc prefix = function
           | Term.VCon (id, [ right; left ]) when id = constructor && depth < 8
             -> (
@@ -96,7 +123,7 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
               match left.Term.operand_raw with
               | Term.VRigid (slot, Term.EProj (0, p) :: rest)
                 when remaining = count && slot = owner && p = first
-                     && path depth rest ->
+                     && tail_path core second depth rest ->
                   walk (depth + 1) remaining
                     (Term.App (acc, Term.Proj (prefix, 0, first)))
                     next right.Term.operand_raw
@@ -110,8 +137,15 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
                   else
                     match right.Term.operand_raw with
                     | Term.VRigid (slot, rest)
-                      when slot = owner && path (depth + 1) rest ->
+                      when slot = owner
+                           && tail_path core second (depth + 1) rest ->
                         Term.App (acc, next)
+                    | Term.VCon (nested, fields)
+                      when depth + 2 <= 8
+                           && nested = constructor && depth > count
+                           && projected_witness core ~level ~bound owner first
+                                second count (depth + 2) fields ->
+                        Term.App (acc, Term.Proj (next, 1, second))
                     | _ -> ordinary ())
               | _ -> ordinary ())
           | _ -> ordinary ()
@@ -210,5 +244,31 @@ let apply core ~level ~env ~bound fn variable owner constructor first fields =
                 Term.Proj (Term.Proj (variable, 1, second), 1, second)
               in
               Term.App (Term.App (heads, Term.Proj (prefix, 0, first)), tail))
-      | _ -> heads)
+      | _ ->
+          (* A witness for the first free index can follow a sequence of
+             independent heads. Keep those heads and the remaining tail. *)
+          let rec walk depth acc prefix id fields =
+            Term.tick core;
+            match fields with
+            | [
+             { Term.operand_raw = Term.VCon (id', args') };
+             {
+               Term.operand_raw = Term.VRigid (slot, Term.EProj (0, p) :: rest);
+             };
+            ]
+              when id = constructor && depth < 7 && owner = slot && first = p
+                   && tail_path core second depth rest ->
+                walk (depth + 1)
+                  (Term.App (acc, Term.Proj (prefix, 0, first)))
+                  (Term.Proj (prefix, 1, second))
+                  id' args'
+            | _
+              when id = constructor
+                   && projected_witness core ~level ~bound owner first second 0
+                        (depth + 1) fields ->
+                Term.App (acc, Term.Proj (prefix, 1, second))
+            | _ -> heads
+          in
+          let prefix = Term.Proj (Term.Proj (variable, 1, second), 1, second) in
+          walk 2 heads prefix third args)
   | _ -> head

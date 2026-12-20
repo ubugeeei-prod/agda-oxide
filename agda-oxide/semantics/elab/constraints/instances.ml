@@ -631,7 +631,10 @@ let resolve ?meta e ctx token ~irrelevant domain =
     | None when irrelevant -> irrelevant_evidence e ctx token
     | None ->
         Term.set_origin e.Session.core token;
-        Context.fresh_meta e.core ctx
+        (* A relevant goal keeps its spine in the instance obligation.
+           Generalization reconstructs the original bound slots instead. *)
+        if Option.is_some e.generalizing then Context.fresh_meta e.core ctx
+        else Context.fresh_typed_meta e.core ctx
   in
   Term.set_origin e.core token;
   require e ctx token ~depth:0 ~relevant:(not irrelevant)

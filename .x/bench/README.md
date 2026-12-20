@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve dependent pair arguments after matching indexed witnesses](history/2026_12_21_projected_witnesses/README.md) checks instance inference through dependent pair refinements.
+
 [Check real differences and saturation of inequality](history/2026_12_21_real_difference_and_saturation/README.md) checks real differences, saturation and cofinal maps.
 
 [Check the additive group, nonpositive reals and strict inequalities](history/2026_12_21_real_order_operations/README.md) checks the additive group of reals and order properties.

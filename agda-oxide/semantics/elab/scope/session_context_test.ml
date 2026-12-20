@@ -74,7 +74,7 @@ law = λ (_ , _ , _ , _ , _ , wu , wv , rest) →
       rejects ~bare:true (source "_") "unsolved metavariable");
   it "should infer the hidden fields after resolving both constructor tags"
     (fun () ->
-      let source ?(same = false) result =
+      let source ?(same = false) ?(evidence = "") result =
         let variables, right = if same then ("t", "t") else ("t u", "u") in
         Printf.sprintf
           {|
@@ -101,19 +101,71 @@ P : ∀ p {a b} → W a → W b → Set
 P p (w {s = s} {p = q}) (w {s = s′} {p = r}) = (s ≡ true) × (s′ ≡ true) × (q ≡ p) × (r ≡ p) × Nat × Nat
 U : Nat → Set
 U p = Σ T λ u → Σ T λ v → Nat × Nat × Nat × Σ (W u) (λ wu → Σ (W v) (P p wu))
-law : ∀ p → (t : U p) → R p (fst t) (fst (snd t))
+record Evidence : Set where
+  field value : Nat
+use : ⦃ e : Evidence ⦄ → Nat → Nat
+use ⦃ e ⦄ n = Evidence.value e
+law : %s∀ p → (t : U p) → R p (fst t) (fst (snd t))
 law p = λ (_ , _ , _ , _ , _ , wu , wv , rest) →
   case singleton wu of λ {
     (w , refl) → case singleton wv of λ {
       (w , refl) → case rest of λ {
         (refl , refl , refl , refl , f , g) → %s } } }
 |}
-          variables right result
+          variables right evidence result
       in
+      let local = source ~evidence:"⦃ e : Evidence ⦄ → " in
+      accepts ~bare:true (local "w (use f) g");
+      rejects ~bare:true (local "w (use f) refl") "!=<";
+      rejects ~bare:true (local "w (use _) g") "unsolved";
+      rejects ~bare:true (source "w (use f) g") "No instance";
       accepts ~bare:true (source "w f g");
       rejects ~bare:true (source "w f refl") "!=<";
       rejects ~bare:true (source "w f _") "unsolved";
       rejects ~bare:true (source ~same:true "w f g") "!=<");
+  it "should infer a type after matching a witness of a surviving projection"
+    (fun () ->
+      let source result =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K --hidden-argument-puns #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+singleton : {A : Set} → (x : A) → Σ A (λ y → x ≡ y)
+singleton x = x , refl
+open import Agda.Builtin.Bool using (Bool; true)
+data T : Set where
+  prod : Bool → Nat → Nat → T
+data W : T → Set where
+  w : ∀ {s p t} → W (prod s p t)
+  ne : ∀ {u} → Nat → W u
+U : Set
+U = Σ T λ u → Σ T λ v → Nat × Nat × Nat × W u × W v × Nat
+id : ∀ {A : Set} → A → A
+id x = x
+law : U → Nat
+law = λ (_ , _ , _ , _ , _ , wu , wv , rest) →
+  case singleton wu of λ {
+    (ne x , refl) → case singleton wv of λ {
+      (w , refl) → id rest ;
+      (ne y , refl) → id y } ;
+    (w , refl) → case singleton wv of λ {
+      (ne y , refl) → id %s ;
+      (w , refl) → rest } }
+|}
+          result
+      in
+      accepts ~bare:true (source "rest");
+      accepts ~bare:true (source "y");
+      rejects ~bare:true (source "true") "!=<";
+      rejects ~bare:true (source "_") "unsolved");
   it "should ensure that diagnostics point at the offending token" (fun () ->
       let found = diagnostic "x : ℕ\nx = missing\n" in
       equal_int ~expected:8 found.line;
