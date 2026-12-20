@@ -1,0 +1,1 @@
+Cubical/AlgebraicGeometry/ZariskiLattice/UniversalProperty.agda

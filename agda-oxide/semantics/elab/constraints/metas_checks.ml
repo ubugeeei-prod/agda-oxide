@@ -329,10 +329,24 @@ let solution_has_meta e level solution =
    at the local limit. *)
 let retry_solution e level solution =
   let core = e.Session.core in
+  (* A call at a variable or inferred parameter can expose a whole
+     structure, including the proofs of all of its laws. Inspect the
+     retained application without forcing the parameter. *)
   let rec local_field left = function
     | _ when left = 0 -> false
     | [] -> false
     | { Term.operand_raw = Term.VLam _ | Term.VCon (_, _ :: _) } :: _ -> true
+    | {
+        Term.operand_raw =
+          Term.VCall
+            ( _,
+              Term.EApp
+                { Term.operand_raw = Term.VRigid (_, []) | Term.VFlex _ }
+              :: _,
+              Term.VCon (_, _ :: _) );
+      }
+      :: _ ->
+        true
     | { Term.operand_raw = Term.VCall (_, _, Term.VDef (head, _)) } :: _
       when head >= 0
            &&

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the universal property of the Zariski lattice](history/2026_12_20_cubical_zariski_universal_property/README.md) adds 734 checked definitions in all four modes.
+
 [Decide independence from retained result calls](history/2026_12_20_independent_calls/README.md) measures a closed index in an operand type.
 
 [Check both sections of opened binary methods before path endpoints](history/2026_12_20_opened_sections/README.md) checks a prefix of the Zariski lattice universal property.

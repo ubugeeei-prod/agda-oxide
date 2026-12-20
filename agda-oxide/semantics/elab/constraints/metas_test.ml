@@ -166,6 +166,9 @@ record Box : Set where
   constructor hold
   field run : Nat → Tree
 
+buildBox : Nat → Box
+buildBox n = hold (λ x → grow 12 x)
+
 keep : Tree → Nat → Tree
 keep t _ = t
 
@@ -217,6 +220,7 @@ example = value where
         [
           ("Nat → Tree", "λ x → grow 12 x");
           ("Box", "hold (λ x → grow 12 x)");
+          ("Box", "buildBox n");
           ("Nat → Tree", "make n");
         ]);
   it "should settle a data constructor without rereading its inferred tree"

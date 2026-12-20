@@ -4,6 +4,54 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should retain the tree index of a projection opened in a local block"
+    (fun () ->
+      let check depth index =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  branch : (Nat → Tree) → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = branch (λ _ → fork (grow n x) (grow n (suc x)))
+
+data Ix {A : Set} (t : A) : Set where
+  hit : Ix t
+
+At : {A : Set} → A → Set
+At t = Ix t
+
+record Box : Set where
+  constructor pack
+  field
+    tree : Tree
+    proof : At tree
+
+make : Nat → Box
+make n = pack (grow %d n) hit
+
+example : (n : Nat) → At (%s)
+example n = proof
+  where open Box (make n)
+|}
+            depth index
+        in
+        Check.run ~max_steps:3000 ~path:"Demo.agda" (Source.of_string source)
+      in
+      Test.require
+        (Result.is_ok (check 12 "grow 12 n"))
+        "opening the proof field expanded the tree";
+      let error = Result.get_error (check 2 "leaf n") in
+      Test.assert_eq ~expected:Check.Typing error.kind;
+      Test.require (Test.contains error.message "!=<") error.message);
   it "should keep predicate arguments under applied explicit members" (fun () ->
       let source argument receiver =
         {|{-# OPTIONS --cubical --lossy-unification #-}
