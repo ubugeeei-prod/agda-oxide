@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/foundation/functoriality-set-quotients.lagda.md (47 definitions)
