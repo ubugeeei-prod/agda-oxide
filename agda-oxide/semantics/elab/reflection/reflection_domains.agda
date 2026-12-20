@@ -10,7 +10,7 @@ open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Reflection
   using (Term; TC; bindTC; inferType; pi; arg; def; abs; getContext; unify;
-         lit; nat; typeError; strErr; agda-sort; con)
+         lit; nat; typeError; strErr; agda-sort; con; var)
 
 macro
   inspect : Term → Term → TC ⊤
@@ -46,3 +46,25 @@ module Closed where
   value = infer
   proof : value ≡ 1
   proof = refl
+
+data Key (i : Nat) : Set where
+  key : Key i
+
+identity : (A : Set) → A → A
+identity A a = a
+
+macro
+  expect : Term → Term → TC ⊤
+  expect t h = bindTC (inferType h) λ where
+    (pi (arg _ (def (quote Key) (arg _ (var 0 []) ∷ []))) _) →
+      bindTC (inferType t) λ where
+        (pi (arg _ (def (quote Key) (arg _ (var 0 []) ∷ [])))
+            (abs _ (def (quote Key) (arg _ (var 1 []) ∷ [])))) → unify h t
+        _ → typeError (strErr "wrong tail" ∷ [])
+    _ → typeError (strErr "wrong goal" ∷ [])
+
+module Example (k : Nat) where
+  test : (i : Nat) → Key i → Key i
+  test i = expect (identity (Key i))
+  law : test k key ≡ key
+  law = refl

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reflect dependent products and reduce repeated word proofs](history/2026_12_21_repeated_word_proofs/README.md) checks all four modes of Tactic.J.
+
 [Bound the inspection of solved arguments in retained calls](history/2026_12_21_bounded_instance_scan/README.md) checks the ordinal family and restores the pushout control.
 
 [Check forwarded rewrite relations and rigid equality endpoints](history/2026_12_21_rewrite_relations/README.md) checks rewrite rules for pushouts.

@@ -64,10 +64,20 @@ let rec erase_endpoints (engine : Operands.engine) st left right =
 
 and apply_injective (engine : Operands.engine) st id refl arguments =
   match arguments with
-  | [ _; _; proof ] -> (
+  | [ left; right; proof ] -> (
       Term.tick st;
       match engine.force st proof with
       | Term.VCon (constructor, []) when constructor = refl ->
+          Term.VCon (refl, [])
+      | Term.VBlocked (fn, [ Term.EApp _; Term.EApp y; Term.EApp x ], blocker)
+        when blocker = Term.rigid && id >= 0 && id < st.global_count
+             && (not st.globals.(id).sealed)
+             && (Term.global st id).definition
+                = Term.Primitive
+                    (Term.Conversion_injective (Term.Word_to_nat_injective, refl))
+             && Term.rewrite_rules_for st id = []
+             && Eval_naturals.repeated_word_proof engine st refl left right fn x
+                  y ->
           Term.VCon (refl, [])
       | proof -> blocked_primitive id arguments proof)
   | _ -> Term.VDef (id, Term.spine_of arguments)

@@ -79,7 +79,7 @@ let rec run (r : Values.run) ctx computation continuations =
           let result =
             match Values.view r term with
             | Term.VCon (id, _) when id = r.kit.def && not normalising -> (
-                match Reflection_domains.signature r ctx checked sort with
+                match Reflection_domains.signature r ctx checked type_ sort with
                 | Some source -> Session.eval e ctx source
                 | None -> Values.withhold r ctx type_ sort)
             | Term.VCon (id, _) when id = r.kit.meta && not normalising -> (

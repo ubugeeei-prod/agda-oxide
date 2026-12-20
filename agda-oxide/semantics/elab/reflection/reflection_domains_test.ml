@@ -60,4 +60,42 @@ sample : Nat
 sample = inspect
 witness : sample ≡ 1
 witness = refl
-|})
+|});
+  it "should shift the arguments of a dependent product under its binder"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection
+  using (Term; TC; bindTC; inferType; pi; arg; abs; def; var; unify; typeError; strErr)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Key (i : Nat) : Set where
+  key : Key i
+
+identity : (A : Set) → A → A
+identity A a = a
+
+macro
+  inspect : Term → Term → TC ⊤
+  inspect t h = bindTC (inferType h) λ where
+    (pi (arg _ (def (quote Key) (arg _ (var 0 []) ∷ []))) _) →
+      bindTC (inferType t) λ where
+        (pi (arg _ (def (quote Key) (arg _ (var 0 []) ∷ [])))
+            (abs _ (def (quote Key) (arg _ (var %d []) ∷ [])))) → unify h t
+        _ → typeError (strErr "wrong tail" ∷ [])
+    _ → typeError (strErr "wrong goal" ∷ [])
+
+module Example (k : Nat) where
+  test : (i : Nat) → Key i → Key i
+  test i = inspect (identity (Key i))
+  law : test k key ≡ key
+  law = refl
+|}
+          index
+      in
+      accepts ~bare:true (source 1);
+      rejects ~bare:true (source 0) "wrong tail")

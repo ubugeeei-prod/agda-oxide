@@ -4,6 +4,45 @@ let nat, bool, equality, strict_type =
   Pragmas_builtin_sources_test.(nat, bool, equality, strict_type)
 
 let register it =
+  it "should reduce a diagonal name-word proof only through reflexivity"
+    (fun () ->
+      let source step =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; false; true)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _==_)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Word using (Word64; primWord64ToNat)
+open import Agda.Builtin.Word.Properties using (primWord64ToNatInjective)
+open import Agda.Builtin.Reflection using (primQNameToWord64s)
+open import Agda.Builtin.Sigma using (fst)
+
+data Empty : Set where
+T : Bool → Set
+T true = ⊤
+T false = Empty
+
+map : ∀ {a} {A : Set a} {b} {B : Set b} (f : A → B) {x y} → x ≡ y → f x ≡ f y
+map f refl = %s
+
+same : ∀ m n → T (m == n) → m ≡ n
+same zero zero _ = refl
+same (suc m) (suc n) p = map suc (same m n p)
+
+w : Word64
+w = fst (primQNameToWord64s (quote Nat))
+
+lemma : w ≡ w
+lemma = primWord64ToNatInjective w w (same (primWord64ToNat w) (primWord64ToNat w) tt)
+
+law : lemma ≡ refl
+law = refl
+|}
+          step
+      in
+      accepts ~bare:true (source "refl");
+      rejects ~bare:true (source "stopped where postulate stopped : _") "!=<");
   it "should ensure that an arithmetic builtin must satisfy its equations"
     (fun () ->
       let plus = "_+_ : N → N → N\nz + n = n\ns m + n = s (m + n)\n" in

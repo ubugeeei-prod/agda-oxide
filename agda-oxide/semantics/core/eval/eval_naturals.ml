@@ -156,6 +156,122 @@ let same_name_word (engine : Operands.engine) st x y =
       | _ -> false)
   | _ -> false
 
+(* A private name word cannot be converted to a concrete numeral. For a
+   repeated word, prove the result of a checked two-argument recursion
+   by inspecting its diagonal branches. The zero branch must return
+   refl. The successor branch must map the recursive proof through a
+   function that itself pattern matches on refl and returns refl. *)
+let repeated_word_proof (engine : Operands.engine) st refl left right fn x y =
+  let active id =
+    id >= 0 && id < st.Term.global_count
+    && (not st.globals.(id).Term.sealed)
+    && Term.rewrite_rules_for st id = []
+  in
+  let preserves_refl prefix =
+    let rec count n = function
+      | Term.App (term, _) ->
+          Term.tick st;
+          count (n + 1) term
+      | Term.Def head when active head -> (
+          let rec split i = function
+            | Term.Bind rest when i <= n ->
+                Term.tick st;
+                split (i + 1) rest
+            | Term.Split
+                {
+                  slot;
+                  data;
+                  branches = [: Some (0, Term.Body (Term.Con result)) :];
+                  _;
+                }
+              when i = n + 1 && slot = n && result = refl ->
+                (Term.constructor_info st refl).datatype = data
+            | _ -> false
+          in
+          match (Term.global st head).definition with
+          | Term.Function { tree = Some tree; builtin = None; _ } ->
+              split 0 tree
+          | _ -> false)
+      | _ -> false
+    in
+    count 0 prefix
+  in
+  (* Each successor pushes its field and an alias. With the witness
+     in slot zero the two predecessor aliases are four and one. *)
+  let step = function
+    | Term.App
+        ( prefix,
+          Term.App
+            ( Term.App (Term.App (Term.Def call, Term.Var 4), Term.Var 1),
+              Term.Var 0 ) ) ->
+        call = fn && preserves_refl prefix
+    | _ -> false
+  in
+  let diagonal data zero suc =
+    match (zero, suc) with
+    | ( Term.Bind
+          (Term.Split
+            {
+              slot = 1;
+              data = a;
+              branches =
+                [: Some (0, Term.Bind (Term.Body (Term.Con base))); _ :];
+              _;
+            }),
+        Term.Bind
+          (Term.Split
+            {
+              slot = 3;
+              data = b;
+              branches =
+                [:
+                  _;
+                  Some (1, Term.Bound (Term.Var 0, Term.Bind (Term.Body body)));
+                :];
+              _;
+            }) ) ->
+        a = data && b = data && base = refl && step body
+    | _ -> false
+  in
+  let same () =
+    let force arg = engine.force st (Operands.force_operand st arg) in
+    match (force x, force y) with
+    | ( Term.VBlocked (a, [ Term.EApp u ], _),
+        Term.VBlocked (b, [ Term.EApp v ], _) ) ->
+        a = b && active a
+        && (Term.global st a).definition
+           = Term.Primitive (Term.Word_operation Term.Word_to_nat)
+        && same_name_word engine st u v
+        && same_name_word engine st u { Term.operand_raw = left }
+        && same_name_word engine st v { Term.operand_raw = right }
+    | _ -> false
+  in
+  active fn && active refl && st.nat_zero >= 0 && st.nat_suc >= 0
+  && (not (Operands.rewriting_active st))
+  &&
+  match (Term.global st fn).definition with
+  | Term.Function
+      {
+        builtin = None;
+        tree =
+          Some
+            (Term.Bind
+              (Term.Split
+                {
+                  slot = 0;
+                  data;
+                  branches =
+                    [: Some (0, zero); Some (1, Term.Bound (Term.Var 0, suc)) :];
+                  _;
+                }));
+        _;
+      } ->
+      let z = Term.constructor_info st st.nat_zero
+      and s = Term.constructor_info st st.nat_suc in
+      z.datatype = data && s.datatype = data && z.ordinal = 0 && s.ordinal = 1
+      && diagonal data zero suc && same ()
+  | _ -> false
+
 let builtin_nat (engine : Operands.engine) st id builtin arguments =
   let boolean value =
     if st.Term.bool_true < 0 || st.bool_false < 0 then Null

@@ -73,10 +73,25 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
       | _ -> None)
   | _ -> None
 
-(* Preserve a checked telescope tail only if independent of the supplied
-   operands. A dependent tail would require their unreduced syntax. *)
-let signature (r : Values.run) ctx checked sort =
+(* For dependent products preserve the checked arguments before any
+   reduction. Substitute only rigid variables and datatype applications
+   to those variables, then verify conversion against the inferred type. *)
+let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
   let core = r.e.core in
+  let head, inputs = Term.spine_view [] checked in
+  let rigid = function
+    | Term.Var i when i < ctx.level && i >= 0 ->
+        Quotation.variable_slot core ctx.level ctx.env i
+    | _ -> false
+  in
+  let written arg =
+    Term.tick core;
+    match Term.spine_view [] arg with
+    | Term.Def id, (_ :: _ as args)
+      when id >= 0 && Option.is_some (Session.datatype_of r.e id) ->
+        List.for_all rigid args
+    | _ -> rigid arg
+  in
   let rec apply supplied arguments signature =
     Term.tick core;
     match (arguments, signature) with
@@ -87,10 +102,22 @@ let signature (r : Values.run) ctx checked sort =
         Quotation.reflect_tc_term r.e ctx r.kit signature sort
     | [], Term.Pi _ when not (Term.free_in_prefix supplied signature) ->
         Quotation.reflect_tc_term r.e ctx r.kit signature sort
+    | [], Term.Pi _
+      when r.excluded = Values.No_exclusions
+           && r.kit.order = None && r.inserted = [] && r.clause = None
+           && r.origin.env == ctx.env
+           && List.for_all written inputs ->
+        let result =
+          Quotation.substitute ~lambda_annotations:true core (List.rev inputs)
+            signature
+        in
+        if Unify.convertible core ctx.level (Session.eval r.e ctx result) value
+        then Quotation.reflect_tc_term r.e ctx r.kit result sort
+        else None
     | _ :: rest, Term.Pi (_, _, body) -> apply (supplied + 1) rest body
     | _ -> None
   in
-  match Term.spine_view [] checked with
+  match (head, inputs) with
   | Term.Def id, arguments when id <> Term.erased -> (
       let signature = (Term.global core id).Term.type_ in
       match (arguments, signature) with
