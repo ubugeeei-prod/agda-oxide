@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/Injectivity.lagda (1226 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/TotallySeparated.lagda (268 definitions)

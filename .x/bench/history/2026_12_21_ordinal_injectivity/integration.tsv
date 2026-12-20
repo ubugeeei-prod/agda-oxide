@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Injectivity.lagda	1226	10.98	10.76	974815232	111918794235
+cached	.x/fixtures/git/type_topology/source/Ordinals/Injectivity.lagda	1226	15.54	13.13	990134272	112099903684
+native	.x/fixtures/git/type_topology/source/Ordinals/Injectivity.lagda	1226	13.84	12.73	990281728	112051002405
+projection	.x/fixtures/git/type_topology/source/Ordinals/Injectivity.lagda	1226	15.60	12.89	876232704	112773919319
+reference	.x/fixtures/git/type_topology/source/Ordinals/TotallySeparated.lagda	268	15.88	13.12	815808512	111641118164
+cached	.x/fixtures/git/type_topology/source/Ordinals/TotallySeparated.lagda	268	16.90	12.66	814989312	111676330667
+native	.x/fixtures/git/type_topology/source/Ordinals/TotallySeparated.lagda	268	15.72	12.47	815071232	111665234208
+projection	.x/fixtures/git/type_topology/source/Ordinals/TotallySeparated.lagda	268	16.01	12.55	860520448	112703721978

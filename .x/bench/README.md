@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check injectivity and total separation of ordinals](history/2026_12_21_ordinal_injectivity/README.md) adds two checked TypeTopology inputs.
+
 [Bound expansion of already evaluated arguments](history/2026_12_21_retained_expansion/README.md) measures the cost of renaming in three Agda Unimath modules.
 
 [Recheck the ordinal infimum and cumulative hierarchy](history/2026_12_21_inferred_ordinal_endpoints/README.md) records two more TypeTopology importers.
