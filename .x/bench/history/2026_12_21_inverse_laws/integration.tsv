@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/multivariable-loop-spaces.lagda.md	109	7.87	6.82	670498816	63980799338
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/multivariable-loop-spaces.lagda.md	109	6.76	6.53	670253056	64032409119
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/multivariable-loop-spaces.lagda.md	109	6.75	6.59	670990336	63993359877
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/multivariable-loop-spaces.lagda.md	109	8.09	7.23	677298176	65424790143

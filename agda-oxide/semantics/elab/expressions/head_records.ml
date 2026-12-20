@@ -124,6 +124,39 @@ let map_before_proof (e : Session.state) expected arguments =
       last rest
   | _ -> false
 
+(* For an inverse and two laws, the section only observes the
+   forward map at images of the inverse. Let the target pair fix that map
+   before either law can specialize it to a particular image. *)
+let inverse_map (e : Session.state) expected domain (closure : Term.closure)
+    (rest : Operators.argument list) =
+  match (domain, rest, closure.body) with
+  | ( Term.VPi ({ visibility = Term.Explicit; _ }, _, _),
+      [
+        { arg_visibility = Term.Explicit; _ };
+        { arg_visibility = Term.Explicit; _ };
+      ],
+      Term.Pi
+        ( { visibility = Term.Explicit; _ },
+          section,
+          Term.Pi
+            ( { visibility = Term.Explicit; _ },
+              retraction,
+              Term.App (_, Term.Var 3) ) ) )
+    when Options.cubical e.options = `None -> (
+      (* In [f g H K] the result is indexed by [f]. Both laws
+         mention the two maps. Inferred parameters may capture all
+         variables, so this test only determines the checking order. *)
+      let budget = ref 1024 in
+      Term.term_reads budget 0 retraction land 0b110 = 0b110
+      && Term.term_reads budget 0 section land 0b11 = 0b11
+      && !budget >= 0
+      &&
+      match Eval.force e.core expected with
+      | Term.VDef (id, _) when id >= 0 && Term.eta_record e.core id ->
+          Array.length (Term.datatype_info e.core id).projections = 2
+      | _ -> false)
+  | _ -> false
+
 (* A dependent index can select a proof type before a trailing hidden
    binder. Let the target record supply the path carrier before checking
    the independent proof, including any nested reflexivity witnesses. *)

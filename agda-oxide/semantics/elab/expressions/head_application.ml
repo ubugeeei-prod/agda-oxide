@@ -366,6 +366,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
       when (map_before_proof
            || Operands.maps_macro e ctx domain expected rest
+           || Head_records.inverse_map e expected domain closure rest
            || Head_records.indexed_path_record e expected closure rest
            || Order.indexed_lambda e closure rest)
            && binder.visibility = Term.Explicit

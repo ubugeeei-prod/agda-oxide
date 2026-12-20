@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the forward map before its inverse laws](history/2026_12_21_inverse_laws/README.md) records the inverse law checks on multivariable loop spaces.
+
 [Embedding and neutral terms in Graded Type Theory](history/2026_12_21_graded_type_theory_embedding_and_neutral/README.md) brings the additional projects to 5,701 of 9,424.
 
 [Logical relation conversion in Graded Type Theory](history/2026_12_21_graded_type_theory_conversion/README.md) brings the additional projects to 5,699 of 9,424.
