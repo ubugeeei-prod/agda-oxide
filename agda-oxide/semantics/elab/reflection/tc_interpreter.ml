@@ -188,23 +188,25 @@ and evaluate publish (r : Values.run) ctx computation continuations =
               match normal with
               | Some term when !(r.normalising) -> Session.eval e ctx term
               | Some _ -> Values.withhold r ctx value (lazy type_)
-              | None -> (
-                  match Eval.force e.core value with
-                  | Term.VFlex (_, spine)
-                    when (not !(r.normalising))
-                         && List.exists
-                              (function Term.EProj _ -> true | _ -> false)
-                              spine ->
-                      (* A pending instance projection can carry a function
-                         argument that discards a withheld input. Read back
-                         the spine, then check it again before retaining it.
-                         Keep the unresolved application opaque. *)
-                      let term = Eval.quote e.core ctx.level value in
-                      if Quotation.contains_stand_in e.core term then reject ();
-                      let reduced = Session.eval e ctx term in
-                      if Queries.mentions_stand_in r reduced then reject ()
-                      else Values.withhold r ctx reduced (lazy type_)
-                  | _ -> reject ())
+              | None ->
+                  (* Read back a pending field or its reduced helper. *)
+                  let candidate () =
+                    match Eval.force e.core value with
+                    | Term.VFlex (_, spine) ->
+                        List.exists
+                          (function Term.EProj _ -> true | _ -> false)
+                          spine
+                    | Term.VDef (id, Term.EApp _ :: _) ->
+                        Queries.completed_function e.core id
+                    | _ -> false
+                  in
+                  if (not !(r.normalising)) && candidate () then (
+                    let term = Eval.quote e.core ctx.level value in
+                    if Quotation.contains_stand_in e.core term then reject ();
+                    let reduced = Session.eval e ctx term in
+                    if Queries.mentions_stand_in r reduced then reject ()
+                    else Values.withhold r ctx reduced (lazy type_))
+                  else reject ()
             else if !(r.normalising) then
               Queries.quote_value r ctx ~normalising:true value (lazy type_)
             else

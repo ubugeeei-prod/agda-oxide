@@ -28,6 +28,13 @@ let mentions_level e value level =
   let quoted = Eval.quote e.Session.core (level + 1) value in
   Term.free_in 0 quoted
 
+let completed_function core id =
+  id >= 0
+  &&
+  match (Term.global core id).definition with
+  | Term.Function { tree = Some (Term.Bind _); builtin = None; _ } -> true
+  | _ -> false
+
 let can_reflect (r : Values.run) value =
   (not !(r.withheld)) || not (mentions_stand_in r value)
 

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recheck discarded captures of reduced record fields](history/2026_12_21_reduced_field_quotations/README.md) checks the quotation of a reduced field with a discarded capture.
+
 [Check positive real similarity and the species index](history/2026_12_21_positive_similarity_and_species/README.md) checks similarity on positive reals and the species index.
 
 [Keep the free tail after two index equalities](history/2026_12_21_copied_pair_indices/README.md) checks fresh arguments after two index equalities.

@@ -1,5 +1,38 @@
 let () =
   Test.describe "metaprograms" @@ fun it ->
+  it "should recheck captures after a field reduces to a helper" (fun () ->
+      let source definition =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+record R : Set where
+  field f : (Nat → Nat) → Nat → Nat
+r : R
+r = λ where .R.f g n → g n
+%s
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType (lit (nat 1))) λ t →
+    bindTC (quoteTC (R.f r (λ n → ignore n t))) (unify h)
+y : Nat → Nat
+y = probe
+|}
+          definition
+      in
+      let valid = source "ignore : Nat → Term → Nat\nignore n _ = n" in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (valid ^ "ok : y 2 ≡ 2\nok = refl\n");
+      rejects ~bare:true
+        (valid ^ "bad : y 2 ≡ 1\nbad = refl\n")
+        "2 ≡ 2 !=< 2 ≡ 1";
+      rejects ~bare:true
+        (source "postulate ignore : Nat → Term → Nat")
+        "quoteTC of a value that holds a withheld term");
   it "should disambiguate a constructor under a macro callback's instance"
     (fun () ->
       let source action expected =
