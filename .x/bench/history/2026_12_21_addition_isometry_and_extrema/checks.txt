@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/isometry-addition-real-numbers.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/binary-maximum-nonnegative-real-numbers.lagda.md (24 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/binary-minimum-nonnegative-real-numbers.lagda.md (18 definitions)
