@@ -233,6 +233,33 @@ let quote_binder (engine : Operands.engine) st level binder closure =
 
 exception Escaping_argument
 
+(* A solved instance can be a constant function returning a checked
+   dictionary. Keep its closed name just as for a direct call. Any
+   extra argument, projection or other body requires normal readback. *)
+let completed_solution st meta spine =
+  let done_ id =
+    if
+      id >= 0
+      && id < st.Term.scope.completed_globals
+      && not (Term.global st id).sealed
+    then (
+      Term.tick st;
+      This id)
+    else Null
+  in
+  let rec unwrap fuel term spine =
+    match (term, spine) with
+    | Term.Def id, [] -> done_ id
+    | Term.Lam (_, inner), Term.EApp _ :: tail when fuel > 0 ->
+        unwrap (fuel - 1) inner tail
+    | _ -> Null
+  in
+  match (st.metas.(meta).solution, spine) with
+  | Some (Term.VLam (_, { body; env = [] })), Term.EApp _ :: tail ->
+      unwrap 31 body tail
+  | Some (Term.VCall (id, [], _)), [] -> done_ id
+  | _ -> Null
+
 let rec quote_shared (engine : Operands.engine) st quotation level value =
   match value with
   | Term.VRigid (variable, _)
@@ -267,6 +294,10 @@ and read_back (engine : Operands.engine) st quotation level value =
                 && id >= 0
                 && id < st.Term.scope.completed_globals ->
           value
+      | Term.VFlex (meta, spine) when quotation.calls = Completed -> (
+          match completed_solution st meta spine with
+          | This id -> Term.VDef (id, [])
+          | Null -> Readback.force_for_quote engine st value)
       | _ -> Readback.force_for_quote engine st value
     with
     | Term.VCall (id, spine, _) ->

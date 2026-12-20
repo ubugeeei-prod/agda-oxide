@@ -130,6 +130,30 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
       && match read with Inspect { replay = false; _ } -> true | _ -> false)
   | _ -> false
 
+(* A checked nullary call can be the entire solution of a fresh
+   pattern. It cannot refer to the newer meta or to a local variable.
+   Keep the name of a wide record as instance search does, so a second
+   use does not compare separate copies of every method. *)
+let assign_record st level meta spine original forced =
+  match (original, forced) with
+  | Term.VCall (id, [], _), Term.VCon (constructor, fields)
+    when st.Term.call_inference = Term.Unique
+         && st.retain_calls && st.faces.path < 0 && st.operand_capture = None
+         && (not st.scope.reading_line)
+         && (not st.scope.reading_endpoint)
+         && id >= 0
+         && id < st.scope.completed_globals
+         && Term.meta_birth st meta >= st.scope.completed_metas
+         && (not (Term.meta_frozen st meta || Term.meta_solved st meta))
+         && (not (Eval.rewriting_active st || (Term.global st id).sealed))
+         && List.compare_length_with fields 8 > 0
+         && Term.eta_record st (Term.constructor_info st constructor).datatype
+         && level <= 32
+         && Rename.full_context level spine ->
+      Term.tick st;
+      Unify_metavariables.install st meta level (Term.Def id)
+  | _ -> false
+
 (* Prefix projections may keep the defining call around their value. *)
 let field_value st cell =
   match Eval.force_operand st cell with

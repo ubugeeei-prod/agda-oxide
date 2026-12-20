@@ -29,6 +29,73 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it "should keep a completed wide record only for a fresh full pattern"
+    (fun () ->
+      let check eval_mode =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let n, zero, suc = F.naturals st in
+        let nat = Term.Def n in
+        let fields =
+          List.init 9 (fun i ->
+              ("field" ^ string_of_int i, false, fun _ -> nat))
+        in
+        let record, constructor =
+          F.record_fixture st ~name:"Wide" ~parameters:0 F.set
+            (fun r ->
+              List.fold_right
+                (fun _ t -> Term.Pi (Term.explicit "x", nat, t))
+                fields (Term.Def r))
+            fields
+        in
+        let body value =
+          List.fold_left
+            (fun t _ -> Term.App (t, value))
+            (Term.Con constructor) fields
+        in
+        let make name =
+          F.function_of st name (Term.Def record)
+            (Term.Body (body (Term.Con zero)))
+        in
+        let early = make "early" in
+        let old = Term.fresh_meta st in
+        st.scope.completed_globals <- Term.global_count st;
+        st.scope.completed_metas <- Term.meta_count st;
+        let late = make "late" in
+        let target m = Term.VFlex (m, Term.spine_of [ F.variable 0 ]) in
+        let equate m id swap =
+          let a = target m and b = Eval.apply_global st id [] in
+          if swap then Unify.equate st 1 b a else Unify.equate st 1 a b
+        in
+        let folded m =
+          match st.metas.(m).solution with
+          | Some (Term.VLam (_, { body = Term.Def _; _ })) -> true
+          | Some (Term.VLam _) -> false
+          | _ -> fail "expected a solved pattern"
+        in
+        let m = Term.fresh_meta st in
+        assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false st (fun () -> equate m early false));
+        assert_eq ~expected:false (Term.meta_solved st m);
+        equate m early false;
+        assert_eq ~expected:true (folded m);
+        let other = Term.fresh_meta st in
+        equate other early true;
+        assert_eq ~expected:true (folded other);
+        let changed =
+          F.eval st [] (body (Term.App (Term.Con suc, Term.Con zero)))
+        in
+        F.mismatch (fun () -> Unify.equate st 1 (target m) changed);
+        equate old early false;
+        assert_eq ~expected:false (folded old);
+        let recent = Term.fresh_meta st in
+        equate recent late true;
+        assert_eq ~expected:false (folded recent)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should inspect eta-equal arguments of completed calls before duplication"
     (fun () ->
       let check eval_mode =

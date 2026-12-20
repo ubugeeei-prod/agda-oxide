@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/logrel_mltt/Definition/Conversion/Consequences/Completeness.agda	13	33.22	31.37	917127168	248711029141
+cached	.x/fixtures/git/logrel_mltt/Definition/Conversion/Consequences/Completeness.agda	13	30.71	28.90	919224320	248837317458
+native	.x/fixtures/git/logrel_mltt/Definition/Conversion/Consequences/Completeness.agda	13	39.84	32.68	914833408	249014365257
+projection	.x/fixtures/git/logrel_mltt/Definition/Conversion/Consequences/Completeness.agda	13	36.73	32.50	917307392	253259916771
+reference	.x/fixtures/git/logrel_mltt/Definition/Typed/Decidable.agda	2	48.51	39.09	1630306304	301081972455
+cached	.x/fixtures/git/logrel_mltt/Definition/Typed/Decidable.agda	2	34.00	33.51	1628209152	300639779179
+native	.x/fixtures/git/logrel_mltt/Definition/Typed/Decidable.agda	2	40.51	37.60	1629028352	300992481195
+projection	.x/fixtures/git/logrel_mltt/Definition/Typed/Decidable.agda	2	38.36	36.83	1635106816	306753870939

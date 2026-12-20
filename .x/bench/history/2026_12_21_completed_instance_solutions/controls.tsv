@@ -1,0 +1,9 @@
+control	build	definitions	wall_s	user_s	sys_s	max_rss_bytes	instructions
+.x/fixtures/git/logrel_mltt/Definition/Typed/EqRelInstance.agda	a1	1	1.35	1.20	0.06	171999232	8780764499
+.x/fixtures/git/logrel_mltt/Definition/Typed/EqRelInstance.agda	b1	1	1.28	1.20	0.05	172097536	8737953673
+.x/fixtures/git/logrel_mltt/Definition/Typed/EqRelInstance.agda	b2	1	1.31	1.22	0.05	172032000	8779091926
+.x/fixtures/git/logrel_mltt/Definition/Typed/EqRelInstance.agda	a2	1	1.40	1.23	0.05	172163072	8752810840
+many_lets.agda	a1	3098	0.06	0.04	0.01	31604736	437358082
+many_lets.agda	b1	3098	0.06	0.04	0.01	30064640	389617989
+many_lets.agda	b2	3098	0.07	0.05	0.01	30064640	391295645
+many_lets.agda	a2	3098	0.06	0.04	0.01	31604736	437924186

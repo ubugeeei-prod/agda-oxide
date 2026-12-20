@@ -4,6 +4,30 @@ let require, equal_int, raises, fail, assert_eq =
 let cells, set, add, booleans = Eval_fixture_test.(cells, set, add, booleans)
 
 let register it =
+  it "should keep exactly applied closed solutions only in let types" (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Unique;
+      st.retain_calls <- true;
+      let x = Term.explicit "x" in
+      let identity = Term.Lam (x, Term.Var 0) in
+      let module F = Eval_fixture_test in
+      let early = add st "id" (Term.Pi (x, set, set)) (F.function_ ()) in
+      F.install st early (Term.Body identity);
+      st.scope.completed_globals <- Term.global_count st;
+      let applied body args =
+        let id = Term.fresh_meta st in
+        st.metas.(id).solution <-
+          Some (Eval.eval st [] (Term.Lam (x, Term.Lam (x, body))));
+        Term.VFlex (id, Term.spine_of args)
+      in
+      let v = Term.VRigid (0, []) in
+      let read = Eval.quote_let st 1 in
+      let solved = applied (Term.Def early) [ v; v ] in
+      assert_eq ~expected:(Term.Def early) (read solved);
+      assert_eq ~expected:identity (Eval.quote st 1 solved);
+      assert_eq ~expected:(Term.Var 0)
+        (read (applied (Term.Def early) [ v; v; v ]));
+      assert_eq ~expected:(Term.Var 0) (read (applied (Term.Var 1) [ v; v ])));
   it "should keep only in-scope completed calls in inferred let signatures"
     (fun () ->
       let st = Term.create () in

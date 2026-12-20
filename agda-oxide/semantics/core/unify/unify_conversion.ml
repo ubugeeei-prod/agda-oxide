@@ -305,9 +305,8 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
           if st.solved <> before then
             unify engine st Spines.Solve level left right
           else engine.postpone st Spines.Solve level left right)
-    (* A frozen generalized variable is rigid. Compare a record with
-       it field by field, as for an ordinary variable, without solving
-       the parameter or assigning through a projection. *)
+    (* A frozen generalized variable is rigid. Compare fields without
+       solving the parameter or assigning through a projection. *)
     | (Term.VFlex (meta, _) as parameter), Term.VCon (constructor, fields)
       when Spines.can_solve mode && st.metas.(meta).Term.frozen
            && st.metas.(meta).Term.kept
@@ -322,10 +321,12 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
         Spines.unify_eta engine st mode level constructor fields parameter true
     | Term.VFlex (meta, spine), other ->
         if not (Spines.can_solve mode) then raise Term.Mismatch;
-        Metavariables.solve engine st level meta spine other left right
+        if not (Unify_calls.assign_record st level meta spine y other) then
+          Metavariables.solve engine st level meta spine other left right
     | other, Term.VFlex (meta, spine) ->
         if not (Spines.can_solve mode) then raise Term.Mismatch;
-        Metavariables.solve engine st level meta spine other left right
+        if not (Unify_calls.assign_record st level meta spine x other) then
+          Metavariables.solve engine st level meta spine other left right
     | left, right
       when Interval.interval_expression st left
            || Interval.interval_expression st right ->
