@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-rings.lagda.md (8 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-integers.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/fundamental-theorem-of-arithmetic.lagda.md (101 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/jacobi-symbol.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/euclid-mullin-sequence.lagda.md (4 definitions)

@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/binomial-theorem-commutative-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/binomial-theorem-integers.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/fundamental-theorem-of-arithmetic.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/jacobi-symbol.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/euclid-mullin-sequence.lagda.md

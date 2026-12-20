@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check prime factorization and the integer binomial theorem](history/2026_12_21_prime_decomposition/README.md) adds five independent Agda Unimath results.
+
 [Check for group references before inlining continuations](history/2026_12_21_earlier_continuations/README.md) checks 800 definitions in graded heap weakening.
 
 [Validity of levels and variables in Graded Type Theory](history/2026_12_21_graded_type_theory_level_variables/README.md) brings the additional projects to 5,833 of 9,424.
