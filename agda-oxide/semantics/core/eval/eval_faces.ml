@@ -456,7 +456,10 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
     when (not root.sealed)
          && (not (Term.global st data).Term.sealed)
          && (not (Operands.rewriting_active st))
-         && (slot = 0 || rest = []) -> (
+         && (slot = 0 || rest = []
+            || slot <= 32 && st.operand_capture = None
+               && st.call_inference = Term.Unique
+               && List.compare_length_with rest 1 = 0) -> (
       (* A recursor can take its result type and its point and line
          cases before it splits. Only follow ordinary binders to the
          first split. Their values stay fixed over the composition. *)
@@ -499,6 +502,7 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
           else Null
       | This codomain -> (
           let map ?(transport = false) ?(projection = projection) level target =
+            let rest, later = if transport then ([], rest) else (rest, []) in
             let builder = Build.create () in
             let call =
               Build.applied (Build.global fn)
@@ -533,7 +537,7 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
                   ~transport:st.faces.transport ~composition:comp names
                   (Fields.constant_line level)
                   (Fields.constant_line target)
-                  face mapped start []
+                  face mapped start later
               in
               st.depth <- st.depth - 1;
               This answer)
@@ -631,13 +635,7 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
           | None, Term.VDef (head, (Term.EApp _ :: _ as params)), []
             when slot <= 32 && st.operand_capture = None
                  && st.call_inference = Term.Unique
-                 && comp = st.faces.hcomp && st.faces.transport >= 0
-                 && (not (Term.global st comp).sealed)
-                 && (not (Term.global st st.faces.transport).sealed)
-                 && (match (Term.global st st.faces.transport).definition with
-                    | Term.Primitive (Term.Kan (Term.Transport, other)) ->
-                        other = names
-                    | _ -> false)
+                 && Eval_compositions.transport_ready st comp names
                  && (if head = data then Paths.suspension_edge st head <> Null
                      else Paths.plain_data st head)
                  && List.compare_length_with params
@@ -645,18 +643,19 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
                     = 0
                  && List.for_all
                       (function Term.EApp _ -> true | _ -> false)
-                      params ->
-              let rec apply ty args =
-                Term.tick st;
-                match (engine.force st ty, args) with
-                | Term.VPi (_, _, body), x :: xs ->
-                    apply (engine.instantiate st body x) xs
-                | Term.VSort (Term.VUniverse level), [] ->
-                    map ~transport:true level result
-                | _ -> Null
-              in
-              apply (Term.global st head).type_value
-                (Operands.arguments_of st params)
+                      params -> (
+              match Eval_compositions.data_level engine st head params with
+              | This level -> map ~transport:true level result
+              | Null -> Null)
+          | None, Term.VPi (_, domain, body), [ arg ]
+            when slot > 0
+                 && Eval_compositions.transport_ready st comp names
+                 && Interval.path_transport_ready st names -> (
+              match
+                Eval_compositions.arrow_level engine st data domain body arg
+              with
+              | This level -> map ~transport:true level result
+              | Null -> Null)
           | _ when slot <> 0 -> Null
           | None, Term.VPi (_, Term.VDef (id, []), body), [ arg ]
             when id = data && not (Term.free_in 0 body.Term.body) ->

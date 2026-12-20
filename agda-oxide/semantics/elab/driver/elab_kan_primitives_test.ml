@@ -2,6 +2,30 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should compose a recursor returning a function before applying it"
+    (fun () ->
+      let source arg =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_; primHComp to hcomp)
+open import Agda.Builtin.Cubical.Path
+data H (A : Set) : Set where
+  pt : A → H A
+  edge : (a : A) → pt a ≡ pt a
+rec : (A : Set) → H A → H A → H A
+rec A (pt x) = λ v → v
+rec A (edge x i) = λ v → v
+module _ (A : Set) (x y z : H A) (k : I) where
+  box = hcomp {φ = k ∨ ~ k} (λ _ _ → x) x
+  image = primComp (λ _ → H A → H A) {φ = k ∨ ~ k} (λ _ _ → rec A x) (rec A x)
+  test : rec A box y ≡ image %s
+  test _ = image %s
+|}
+          arg arg
+      in
+      Source_cases.accepts ~options:cubical ~bare:true (source "y");
+      Source_cases.rejects ~options:cubical ~bare:true (source "z")
+        "at the endpoint i0");
   it "should compose the fields of an inductive product on opposite faces"
     (fun () ->
       let source left right =

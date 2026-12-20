@@ -6,6 +6,49 @@ let ( <@> ) = Build.( <@> )
 
 type kit = { hcomp : int; transport : int; union : int; names : Term.kan_names }
 
+let transport_ready st comp names =
+  comp >= 0 && comp = st.Term.faces.hcomp && st.faces.transport >= 0
+  && (not (Term.global st comp).sealed)
+  && (not (Term.global st st.faces.transport).sealed)
+  &&
+  match (Term.global st st.faces.transport).definition with
+  | Term.Primitive (Term.Kan (Term.Transport, other)) -> other = names
+  | _ -> false
+
+let data_level (engine : Operands.engine) st head params =
+  let rec apply ty args =
+    Term.tick st;
+    match (engine.force st ty, args) with
+    | Term.VPi (_, _, body), x :: xs -> apply (engine.instantiate st body x) xs
+    | Term.VSort (Term.VUniverse level), [] -> This level
+    | _ -> Null
+  in
+  apply (Term.global st head).type_value (Operands.arguments_of st params)
+
+(* A nondependent function between applications of the same HIT
+   can be composed before applying its final argument. *)
+let arrow_level (engine : Operands.engine) st data domain body arg =
+  let level v =
+    match engine.force st v with
+    | Term.VDef (head, (_ :: _ as params))
+      when head = data
+           && List.compare_length_with params 8 <= 0
+           && List.compare_length_with params
+                (Term.datatype_info st data).parameters
+              = 0
+           && List.for_all (function Term.EApp _ -> true | _ -> false) params ->
+        data_level engine st head params
+    | _ -> Null
+  in
+  if Term.free_in 0 body.Term.body then Null
+  else
+    match level domain with
+    | Null -> Null
+    | This a -> (
+        match level (engine.instantiate st body arg) with
+        | Null -> Null
+        | This b -> This (Eval_levels.level_maximum engine st a b))
+
 (* A dependent split into a path or a family F x with a closed
    universe can use a constant level along the input filler. *)
 let motive_level (engine : Operands.engine) st data x = function

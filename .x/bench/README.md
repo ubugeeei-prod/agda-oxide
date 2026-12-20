@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Apply the result of a higher inductive recursor after composition](history/2026_12_20_cubical_function_section/README.md) checks a recursor with one remaining argument.
+
 [Compose inductive products across opposite faces](history/2026_12_20_cubical_product_walls/README.md) adds EPA2020 in all four modes.
 
 [Check the Klein bottle public module](history/2026_12_20_cubical_klein_exports/README.md) checks both public imports.
