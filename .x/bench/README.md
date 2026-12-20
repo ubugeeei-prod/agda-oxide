@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Share costly calls when comparing structure paths](history/2026_12_20_cubical_algebra_univalence/README.md) checks 100 definitions in Cubical Algebra.Univalence in four modes.
+
 [Probe complete applications in large clause scans](history/2026_12_20_cubical_clause_spines/README.md) checks both the head and an argument after 4,096 long spines.
 
 [Reuse retained call comparisons inside one equation](history/2026_12_20_cubical_homology_calls/README.md) checks the Homology identity law in all four modes.

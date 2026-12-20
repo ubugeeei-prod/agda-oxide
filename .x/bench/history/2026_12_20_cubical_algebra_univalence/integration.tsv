@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Algebra/Algebra/Univalence.agda	100	33.14	28.61	2084077568	291020196418
+cached	Cubical/Algebra/Algebra/Univalence.agda	100	32.78	28.69	2084716544	291283979372
+native	Cubical/Algebra/Algebra/Univalence.agda	100	32.16	28.63	2084421632	291293386437
+projection	Cubical/Algebra/Algebra/Univalence.agda	100	32.40	29.03	2114551808	295009379301

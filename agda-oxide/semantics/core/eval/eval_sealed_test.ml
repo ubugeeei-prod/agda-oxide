@@ -328,11 +328,31 @@ let register it =
         Term.release_instances st;
         Retained.save st ~epoch:(st.retractions - 1) big [ x ] expected;
         assert_eq ~expected:false (reused ());
-        (* Unique inference never reads or saves the table. *)
+        (* A regular unique evaluation has no call retention. *)
         st.call_inference <- Term.Unique;
         Term.release_instances st;
         ignore (run ());
-        equal_int ~expected:0 (Array.length st.scope.retained)
+        equal_int ~expected:0 (Array.length st.scope.retained);
+        st.retain_calls <- true;
+        st.faces <- { st.faces with path = pair };
+        let unique () = Eval.apply_global st big [ x ] in
+        let saved = unique () in
+        (match saved with
+        | Term.VCall (id, [ Term.EApp arg ], _) ->
+            equal_int ~expected:big id;
+            require (arg.operand_raw == x) "lost the supplied argument"
+        | _ -> fail "lost the expensive call");
+        require (unique () == saved) "recomputed a shared application";
+        let y = Term.VRigid (1, []) in
+        require (Eval.apply_global st big [ y ] != saved) "ignored the input";
+        st.scope.reading_line <- true;
+        require (unique () != saved) "retained a call while reading a line";
+        st.scope.reading_line <- false;
+        st.call_inference <- Term.Lossy;
+        require (unique () != saved) "aliased two inference modes";
+        st.call_inference <- Term.Unique;
+        Term.withhold_definitions st;
+        require (unique () != saved) "reused a call after withholding"
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

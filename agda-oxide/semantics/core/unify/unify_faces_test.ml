@@ -505,6 +505,20 @@ let register it =
         Eval.apply_global st union
           [ set_value; a; b; set_value; wall (complement i); wall point ]
       in
+      let fn =
+        let tree = Term.Bind (Term.Bind (Term.Body (Term.Var 1))) in
+        Term.add_global st ~name:"first" ~type_:set ~type_value:set_value
+          (Term.Function { tree = Some tree; builtin = None; constant = None })
+      in
+      let partial = Eval.apply_global st fn [ i ] in
+      let retained = Term.VCall (fn, Term.spine_of [ i; j ], i) in
+      let kan = { Term.interval = -1; endpoints = names; negation = neg } in
+      let comp = add "hcomp" (Term.Kan (Term.Homogeneous_composition, kan)) in
+      let box =
+        Term.VDef
+          ( comp,
+            Term.spine_of [ Term.zero_level; set_value; i; wall (wall j); j ] )
+      in
       let system = sides (join (complement i) j) i in
       let overlap = sides i (complement j) in
       let open_interval =
@@ -536,7 +550,15 @@ let register it =
                   (Eval.quote st 2 v)
               in
               assert_eq ~expected:(observe expected) (observe (restrict map v)))
-            [ wall point; system; overlap; open_interval ])
+            [
+              wall point;
+              system;
+              overlap;
+              open_interval;
+              wall partial;
+              wall retained;
+              wall box;
+            ])
         [ [ (0, true) ]; [ (0, false) ]; [ (1, true) ]; [ (1, false) ] ];
       require
         (restrict [ (0, true) ] open_interval == open_interval)

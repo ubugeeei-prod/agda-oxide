@@ -222,6 +222,15 @@ let restrict_face_operand st ~nested names level map value =
                     | Term.Kan (Term.Transport, _) ),
                   _ ) ->
                   Eval.reapply st i ys
+              (* An unapplied wall can capture the restricted variable in
+                 an argument. Replay the changed spine, then reduce its
+                 enclosing composition with the new extent. *)
+              | ( ( Term.Function _
+                  | Term.Primitive (Term.Kan (Term.Homogeneous_composition, _))
+                    ),
+                  Term.VDef _ )
+                when nested ->
+                  Eval.reapply st i ys
               | _ -> raise Full)
         | Term.VSort (Term.VUniverse a | Term.VStrict a | Term.VProposition a)
           ->
@@ -230,6 +239,14 @@ let restrict_face_operand st ~nested names level map value =
             List.iter (fun (a, _) -> if visit depth a != a then raise Full) xs;
             v
         | Term.VSort _ | Term.VLit _ -> v
+        | Term.VCall (i, xs, _) when nested ->
+            (* Only the supplied arguments of a closed definition can
+               depend on this point. Never reuse a changed image. *)
+            let ys = spine depth xs in
+            if ys == xs then v
+            else if i < 0 || i >= st.global_count || st.globals.(i).Term.sealed
+            then raise Full
+            else Eval.reapply st i ys
         | Term.VCall _ | Term.VPending _ -> raise Full
       and cells ?(direct = false) depth = function
         | [] -> []
@@ -525,8 +542,14 @@ let compare_faces st names level maps left right (compare @ local) =
       else
         let branch = face_branch st names level map value in
         match
-          if branch != value || expensive_face st then
-            restrict_face_operand st ~nested:true names level map branch
+          (* A retained path can already dominate this comparison's
+             readback cost before the first expensive reduction. *)
+          if
+            branch != value || expensive_face st
+            || st.retain_calls
+               && st.scope.retained_at = st.retractions
+               && Array.length st.scope.retained > 0
+          then restrict_face_operand st ~nested:true names level map branch
           else None
         with
         | Some v -> v

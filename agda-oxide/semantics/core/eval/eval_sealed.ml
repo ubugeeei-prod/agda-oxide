@@ -192,6 +192,14 @@ end
 module Calls = Eval_limits.Calls
 module Retained = Eval_limits.Retained
 
+(* Cubical sessions open the same structure path in separate reductions
+   of one declaration. Keep ordinary evaluation for capture, rewriting
+   and line readback. Termination also turns off call retention. *)
+let[@inline] share_path_calls st =
+  st.Term.retain_calls && st.faces.path >= 0 && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && not (Operands.rewriting_active st)
+
 let rec global_value (engine : Operands.engine) st id =
   match st.Term.globals.(id).Term.definition with
   | Term.Function { Term.constant = Some value; _ } -> value
@@ -316,6 +324,30 @@ and reduce_call (engine : Operands.engine) st id definition arguments =
           if start - st.fuel >= Retained.minimum_cost then
             Retained.save st ~epoch id arguments value;
           value)
+  | Term.Function _
+    when st.call_inference = Term.Unique
+         && arguments <> [] && share_path_calls st -> (
+      (* Keep unique results separate from lossy ones. Both share the
+         declaration lifetime and retraction checks of [Retained]. *)
+      let key = max_int - id in
+      match Retained.find st key arguments with
+      | This value -> value
+      | Null ->
+          let epoch = st.retractions and before = st.fuel in
+          let value = apply_definition engine st id definition arguments in
+          if before - st.fuel < 1024 then value
+          else
+            (* A short spine bounds the free variables of the image even
+               when that image contains an entire structure equivalence. *)
+            let value =
+              match value with
+              | (Term.VDef (_, _ :: _) | Term.VLam _ | Term.VCon (_, _ :: _))
+                when List.compare_length_with arguments 24 <= 0 ->
+                  Term.VCall (id, Term.spine_of arguments, value)
+              | _ -> value
+            in
+            Retained.save st ~epoch key arguments value;
+            value)
   | _ -> apply_definition engine st id definition arguments
 
 and apply_definition (engine : Operands.engine) st id definition arguments =
@@ -560,7 +592,8 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
    from calls, a deferred call, or one that may skip evaluation. *)
 let[@inline] indirect_call st id global =
   st.Term.call_inference <> Term.Unique
-  || Operands.defers_call st id || Canonical.qualifies global
+  || share_path_calls st || Operands.defers_call st id
+  || Canonical.qualifies global
 
 (* Termination checking passed for the function: a call with closed
    arguments may then skip evaluation when its result type has a single
