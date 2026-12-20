@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the graded interval implementation](history/2026_12_20_graded_interval/README.md) records the integrated graded_type_theory result.
+
 [Recover restricted goals after a constructor split](history/2026_12_20_split_goal_families/README.md) adds three Cubical Mini paths and measures a reflection control.
 
 

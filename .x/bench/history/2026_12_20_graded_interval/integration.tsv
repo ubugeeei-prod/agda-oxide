@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Set/Interval/Implementation.agda	620	11.17	10.94	1571536896	91437584279
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Set/Interval/Implementation.agda	620	11.12	10.93	1569292288	91474246135
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Set/Interval/Implementation.agda	620	11.14	10.94	1572044800	91429332300
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Set/Interval/Implementation.agda	620	11.11	10.87	1577156608	92853916704
