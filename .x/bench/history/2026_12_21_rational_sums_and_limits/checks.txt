@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/sums-of-finite-sequences-of-rational-numbers.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-modulated-cauchy-sequences-metric-spaces.lagda.md (50 definitions)

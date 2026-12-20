@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check finite rational sums and Cauchy limits](history/2026_12_21_rational_sums_and_limits/README.md) checks finite sums and limits in Agda Unimath.
+
 [Check three importers of decomposability](history/2026_12_21_decomposability_imports/README.md) checks three TypeTopology importers of decomposability.
 
 [Check zero in the real numbers](history/2026_12_21_zero_real_numbers/README.md) checks zero in the real numbers in Agda Unimath.

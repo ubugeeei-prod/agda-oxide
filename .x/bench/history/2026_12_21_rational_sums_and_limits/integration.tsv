@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/sums-of-finite-sequences-of-rational-numbers.lagda.md	6	70.54	69.18	3022454784	660199785824
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/sums-of-finite-sequences-of-rational-numbers.lagda.md	6	64.97	64.28	3021684736	660477939132
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/sums-of-finite-sequences-of-rational-numbers.lagda.md	6	68.48	67.15	3021340672	660483304143
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/sums-of-finite-sequences-of-rational-numbers.lagda.md	6	75.56	73.67	3054338048	684310750929
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-modulated-cauchy-sequences-metric-spaces.lagda.md	50	59.43	58.56	2805874688	577460746516
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-modulated-cauchy-sequences-metric-spaces.lagda.md	50	53.81	53.35	2805891072	577537000084
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-modulated-cauchy-sequences-metric-spaces.lagda.md	50	63.42	61.64	2803367936	577957710854
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/limits-of-modulated-cauchy-sequences-metric-spaces.lagda.md	50	64.12	62.71	2769846272	595275414177
