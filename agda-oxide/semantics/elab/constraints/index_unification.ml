@@ -332,16 +332,18 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
                      (Term.Var (ctx.level - 1 - slot))) ->
           solve_projection slot field projection variable
       | ( Term.VRigid
-            ( slot,
-              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
-               as spine) ),
+            (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)),
           ((Term.VCon _ | Term.VRigid (_, [])) as value) )
       | ( ((Term.VCon _ | Term.VRigid (_, [])) as value),
           Term.VRigid
-            ( slot,
-              (Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _
-               as spine) ) )
-        when slot >= flexible && prefer_tail e ctx ~flexible slot value -> (
+            (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)) )
+        when slot >= flexible
+             &&
+             match (value, spine) with
+             (* Two-step constructor matches use solve_nested below. *)
+             | Term.VRigid _, [ _; _ ] | _, _ :: _ :: Term.EProj (1, _) :: _ ->
+                 prefer_tail e ctx ~flexible slot value
+             | _ -> false -> (
           match tail_field e ctx ~domain slot spine value with
           | Some refined -> refine_record slot refined
           | None -> undecided ())

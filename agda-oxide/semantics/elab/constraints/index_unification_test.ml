@@ -25,7 +25,10 @@ law n = λ (_ , _ , m , eq , p) → case eq of λ { refl → same }
       rejects ~bare:true (source "zero") "!=<");
   it "should refine a nested index when the pair depends on the other endpoint"
     (fun () ->
-      let source equation rhs =
+      let source ?(shallow = false) equation rhs =
+        let prefix, wildcard =
+          if shallow then ("", "") else ("Σ Nat λ _ → ", "_ , ")
+        in
         Printf.sprintf
           {|{-# OPTIONS --safe --without-K #-}
 module test where
@@ -35,12 +38,15 @@ open import Agda.Builtin.Nat using (Nat; zero)
 case_of_ : {A B : Set} → A → (A → B) → B
 case x of f = f x
 T : Nat → Set
-T n = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ m → Σ (%s) λ _ → m ≡ m
+T n = Σ Nat λ _ → %sΣ Nat λ m → Σ (%s) λ _ → m ≡ m
 law : ∀ n → T n → n ≡ %s
-law n = λ (_ , _ , m , eq , p) → case eq of λ { refl → p }
+law n = λ (_ , %sm , eq , p) → case eq of λ { refl → p }
 |}
-          equation rhs
+          prefix equation rhs wildcard
       in
+      accepts ~bare:true (source ~shallow:true "n ≡ m" "n");
+      accepts ~bare:true (source ~shallow:true "m ≡ n" "n");
+      rejects ~bare:true (source ~shallow:true "n ≡ m" "zero") "!=<";
       accepts ~bare:true (source "n ≡ m" "n");
       accepts ~bare:true (source "m ≡ n" "n");
       rejects ~bare:true (source "n ≡ m" "zero") "!=<");
