@@ -464,8 +464,23 @@ let path_boundary slot at_zero at_one =
    in the target or either endpoint. Later arguments may still need these
    heads for lossy inference. Signature readback checks their scope. *)
 let refresh_target e ctx target =
-  Eval.eval e.Session.core ctx.Context.env
-    (Eval.quote_signature e.core ctx.level target)
+  let core = e.Session.core in
+  (* A constructor split in a local helper can specialize a type whose
+     expanded arguments duplicate a large proof. Read completed calls by
+     name in this ordinary context. The checked operands are still read
+     within the telescope and evaluated in the refined environment. *)
+  let quote =
+    if
+      e.nesting > 1
+      && core.call_inference = Term.Unique
+      && core.faces.path < 0
+      && (not core.scope.reading_line)
+      && (not core.scope.reading_endpoint)
+      && core.scope.completed_globals > 0
+    then Eval.quote_let
+    else Eval.quote_signature
+  in
+  Eval.eval core ctx.Context.env (quote core ctx.level target)
 
 let apply_endpoint (e : Session.state) p ctx boundary endpoint =
   let first =

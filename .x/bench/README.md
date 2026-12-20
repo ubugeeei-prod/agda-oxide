@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain completed calls across local constructor splits](history/2026_12_21_slice_identities/README.md) checks five Slice modules in TypeTopology.
+
 [Check the rational ring extension and similarity on nonnegative reals](history/2026_12_21_rational_extension_and_similarity/README.md) checks the rational ring extension and similarity on nonnegative reals.
 
 [Check rational modules and nonnegative reals](history/2026_12_21_rational_modules_and_nonnegative_reals/README.md) checks rational modules and nonnegative reals in Agda Unimath.

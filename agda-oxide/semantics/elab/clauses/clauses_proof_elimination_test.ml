@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain a completed family across a nested constructor split"
+    (fun () ->
+      let source depth index =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k (suc n))
+data Wrap (P : Nat → Set) : Set where
+  box : Wrap P
+F : Nat → Set
+F n = Wrap (λ k → grow %d n ≡ grow %d k)
+choose : (n : Nat) → F n
+choose n = aux zero
+  where
+    aux : Nat → F %s
+    aux zero = box
+    aux (suc k) = box
+|}
+          depth depth index
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth index =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (Source.of_string (source depth index))
+          in
+          Test.require
+            (Result.is_ok (check 6_500 8 "n"))
+            "expanded the local result family";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 200 8 "n")).kind;
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 6_500 2 "(suc n)")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should preserve a retained call when restricting either path endpoint"
     (fun () ->
       let source depth left right =

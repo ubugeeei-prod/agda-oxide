@@ -1,0 +1,5 @@
+checked .x/fixtures/git/type_topology/source/Slice/Algebras.lagda (76 definitions)
+checked .x/fixtures/git/type_topology/source/Slice/Embedding.lagda (27 definitions)
+checked .x/fixtures/git/type_topology/source/Slice/IdentityViaSIP.lagda (35 definitions)
+checked .x/fixtures/git/type_topology/source/Slice/Monad.lagda (49 definitions)
+checked .x/fixtures/git/type_topology/source/Slice/index.lagda (0 definitions)

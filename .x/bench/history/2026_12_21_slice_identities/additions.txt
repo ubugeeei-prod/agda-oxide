@@ -1,0 +1,5 @@
+.x/fixtures/git/type_topology/source/Slice/Algebras.lagda
+.x/fixtures/git/type_topology/source/Slice/Embedding.lagda
+.x/fixtures/git/type_topology/source/Slice/IdentityViaSIP.lagda
+.x/fixtures/git/type_topology/source/Slice/Monad.lagda
+.x/fixtures/git/type_topology/source/Slice/index.lagda
