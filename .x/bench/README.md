@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Settle projected endpoints before comparing their images](history/2026_12_21_projected_images/README.md) checks Mather's second cube theorem in all four modes.
+
 [Infer a list from a complete neutral pair call](history/2026_12_21_neutral_pair_calls/README.md) adds six Cubical Mini files and compares an unchanged input.
 
 [Keep pair field parameters until the map becomes a pattern](history/2026_12_20_pruned_pair_fields/README.md) adds the descent data map to the pinned Agda Unimath results.

@@ -331,7 +331,31 @@ let settle_composed_function e token original reduced =
       | Null -> ())
   | _ -> ()
 
+(* Before reflexivity equates two images, settle their projections.
+   A lossy call comparison might otherwise identify distinct records. *)
+let settle_images e term expected =
+  let core = e.Session.core in
+  if
+    core.call_inference = Term.Lossy
+    && Term.postponed core <> []
+    && core.operand_capture = None
+    && not (Eval.rewriting_active core)
+  then
+    match (term, Eval.force core expected) with
+    | Term.Con _, Term.VDef (id, Term.EApp y :: Term.EApp x :: _)
+      when Session.builtin e "EQUALITY" = Some id -> (
+        let image arg =
+          Eval.expose_solution core (Eval.force_operand core arg)
+        in
+        match (image x, image y) with
+        | Term.VCall (f, _, _), Term.VCall (g, _, _) when f = g ->
+            Metas.settle e;
+            Metas.retry_equations e
+        | _ -> ())
+    | _ -> ()
+
 let check_implicit e ctx token term type_ expected =
+  settle_images e term expected;
   let #(term, type_, original, pending) =
     insert_hidden ~expected:(This expected) e ctx [] term type_
   in

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/mathers-second-cube-theorem.lagda.md	30	4.17	3.28	340361216	34391881015
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/mathers-second-cube-theorem.lagda.md	30	3.37	3.31	340131840	34367562345
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/mathers-second-cube-theorem.lagda.md	30	3.34	3.27	339722240	34377937355
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/mathers-second-cube-theorem.lagda.md	30	3.62	3.44	339460096	35148044923

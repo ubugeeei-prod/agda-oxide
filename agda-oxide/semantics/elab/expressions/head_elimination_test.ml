@@ -3,6 +3,28 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should settle projected endpoints before comparing their images"
+    (fun () ->
+      let options = "{-# OPTIONS --lossy-unification #-}\n" in
+      let source proof =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+ap : {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+ap f refl = refl
+T = Σ Nat (λ _ → Nat)
+proj : T → Nat
+proj x = snd x
+postulate
+  pair : {x y : T} → fst x ≡ fst y → snd x ≡ snd y → x ≡ y
+  test : (a b c d : Nat) (p : a ≡ b) (q : c ≡ d) → ap proj (pair p %s) ≡ refl
+|}
+          proof
+      in
+      accepts ~bare:true ~options (source "(refl {x = c})");
+      rejects ~bare:true ~options (source "q") "!=<");
   it "should infer both universe levels from a later family argument" (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
       let source index =
