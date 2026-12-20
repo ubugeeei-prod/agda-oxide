@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/radicals-of-ideals-commutative-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/commutative-algebra/radical-ideals-generated-by-subsets-commutative-rings.lagda.md

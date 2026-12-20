@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/radicals-of-ideals-commutative-rings.lagda.md (46 definitions)
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/radical-ideals-generated-by-subsets-commutative-rings.lagda.md (6 definitions)

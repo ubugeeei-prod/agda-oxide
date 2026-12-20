@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/radicals-of-ideals-commutative-rings.lagda.md	46	59.29	58.67	2956050432	626423201957
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/radicals-of-ideals-commutative-rings.lagda.md	46	59.70	59.11	2974941184	626333016683
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/radicals-of-ideals-commutative-rings.lagda.md	46	61.62	60.82	2974941184	626350243805
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/radicals-of-ideals-commutative-rings.lagda.md	46	66.18	65.08	3005415424	642031673324
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/radical-ideals-generated-by-subsets-commutative-rings.lagda.md	6	58.12	57.57	2854780928	626504424708
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/radical-ideals-generated-by-subsets-commutative-rings.lagda.md	6	61.46	60.57	2854797312	626826734066
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/radical-ideals-generated-by-subsets-commutative-rings.lagda.md	6	59.80	59.14	2854567936	626896943949
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/radical-ideals-generated-by-subsets-commutative-rings.lagda.md	6	71.83	69.41	2826305536	642039882659
