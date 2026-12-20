@@ -1,7 +1,7 @@
 module Values = Reflection_values
 
-let telescope_names = Reflected_clauses.telescope_names
-let direct_slots = Reflected_clauses.direct_slots
+let telescope_names, direct_slots =
+  Reflected_clauses.(telescope_names, direct_slots)
 
 (* A dot in a freshName hint does not change its enclosing module. *)
 let free_parameters (r : Values.run) (ctx : Session.ctx) id =
@@ -430,23 +430,11 @@ and pattern_lambda (r : Values.run) ctx clauses spine expected =
                     { absurd with form = Parse.Double_braces absurd }
               in
               settle_tactic_instances r;
-              (* A written [λ { () }]: it waits for its domain as Agda's
-                 postponed lambda does. *)
-              Expression.check e ctx
-                {
-                  absurd with
-                  form =
-                    Parse.Ext_lambda
-                      ( None,
-                        [
-                          {
-                            patterns = [ pattern ];
-                            body = None;
-                            local_where = None;
-                          };
-                        ] );
-                }
-                expected
+              let clause : Parse.lam_clause =
+                { patterns = [ pattern ]; body = None; local_where = None }
+              in
+              let form = Parse.Ext_lambda (None, [ clause ]) in
+              Expression.check e ctx { absurd with form } expected
           | _ ->
               Session.unsupported e r.token
                 "unquoting a pattern-matching lambda")
@@ -627,12 +615,23 @@ and argument (r : Values.run) value =
       }
   | value -> Values.non_canonical r ~value "argument"
 
-(* Postpone pattern lambdas until later arguments settle their domains. *)
+(* A sole absurd clause needs only its domain. Inspect the raw spine
+   without forcing an operand while planning the application. *)
 and stand_in (r : Values.run) item =
+  let arg = Values.placeholder r.token in
   match Values.view r item with
-  | Term.VCon (id, _) when id = Lazy.force r.pattern_lambda ->
-      { (Values.placeholder r.token) with form = Parse.Ext_lambda (None, []) }
-  | _ -> Values.placeholder r.token
+  | Term.VCon (id, [ clauses; _ ]) when id = Lazy.force r.pattern_lambda -> (
+      let delayed = { arg with form = Parse.Ext_lambda (None, []) } in
+      match clauses.Term.operand_raw with
+      | Term.VCon (c, [ t; h ]) when c = r.kit.cons -> (
+          match (h.operand_raw, t.operand_raw) with
+          | Term.VCon (a, _), Term.VCon (n, [])
+            when n = r.kit.nil && a = Values.need r.e r.token "AGDACLAUSEABSURD"
+            ->
+              arg
+          | _ -> delayed)
+      | _ -> delayed)
+  | _ -> arg
 
 and apply ~infer (r : Values.run) ctx term type_ spine expected =
   let items = Values.items r spine in
