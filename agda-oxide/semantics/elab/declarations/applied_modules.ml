@@ -458,7 +458,9 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                   when e.shadowing && Option.is_some site
                        && e.core.call_inference = Term.Unique ->
                     Eval.quote_for_split e.core ctx.level type_
-                | None when hidden_member ->
+                | None
+                  when Option.is_none site && Option.is_some contents.telescope
+                  ->
                     Eval.quote_signature e.core ctx.level type_
                 | None -> Session.quote e ctx type_
               in

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep predicate calls when a module argument is constructed](history/2026_12_20_constructed_section_arguments/README.md) checks membership predicates under a successor.
+
 [Check the whole spine before pruning neutral arguments](history/2026_12_20_projected_spines/README.md) measures the readbacks avoided after a projection.
 
 [Bounded distributive lattice on natural numbers with infinity](history/2026_12_20_graded_type_theory_bounded_lattice/README.md) brings the additional projects to 5,675 of 9,424.
