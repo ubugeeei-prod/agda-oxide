@@ -212,7 +212,7 @@ let same_partial core depth inner left right =
     &&
     (* Match in the needle's context. Retain binders common to both
        arguments and reject any use of an intervening binder. *)
-    match (if depth = 0 then left else lower depth inner left) with
+    match if depth = 0 then left else lower depth inner left with
     | exception Exit -> false
     | left ->
         Term.charge core !size;
@@ -304,7 +304,8 @@ let expose_rewrite e size equality needle goal target =
   in
   match (target, head needle) with
   | Term.App (Term.App (family, left), right), Term.Def id
-    when id >= 0 && head family = Term.Def equality
+    when id >= 0
+         && head family = Term.Def equality
          && (head left = Term.Def id || head right = Term.Def id) -> (
       match Eval.force core goal with
       | Term.VDef (eq, Term.EApp y :: Term.EApp x :: Term.EApp a :: _)
