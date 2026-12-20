@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-group-of-rational-numbers.lagda.md (28 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-group-of-rational-numbers.lagda.md	28	60.32	58.57	2779299840	578615078015
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-group-of-rational-numbers.lagda.md	28	63.46	61.87	2778955776	578876218096
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-group-of-rational-numbers.lagda.md	28	65.43	63.17	2775875584	578889876099
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplicative-group-of-rational-numbers.lagda.md	28	67.19	64.40	2788769792	595194806531
