@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/commutative-algebra/products-radical-ideals-commutative-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/commutative-algebra/intersections-radical-ideals-commutative-rings.lagda.md

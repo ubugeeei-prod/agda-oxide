@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/products-radical-ideals-commutative-rings.lagda.md	13	67.16	65.45	2885206016	627014360894
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/products-radical-ideals-commutative-rings.lagda.md	13	68.99	67.17	2889940992	627291066105
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/products-radical-ideals-commutative-rings.lagda.md	13	66.77	65.38	2889089024	627189605437
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/products-radical-ideals-commutative-rings.lagda.md	13	69.20	67.42	2976808960	645751160167
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/intersections-radical-ideals-commutative-rings.lagda.md	42	76.56	71.45	2964029440	635729559267
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/intersections-radical-ideals-commutative-rings.lagda.md	42	81.92	72.38	2964340736	636184568397
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/intersections-radical-ideals-commutative-rings.lagda.md	42	79.57	71.71	2961195008	636210200442
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/intersections-radical-ideals-commutative-rings.lagda.md	42	89.36	75.49	2979807232	652392914141

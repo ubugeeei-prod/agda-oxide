@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check products and intersections of radical ideals](history/2026_12_21_radical_products/README.md) adds two Agda Unimath results for radical ideals.
+
 [Infer the predecessor of a blocked function index](history/2026_12_21_function_clause_indices/README.md) checks UF.Truncations and two importers.
 
 [Check singleton reflected absurd clauses in argument order](history/2026_12_21_absurd_arguments/README.md) restores the agda2hs replay digest.

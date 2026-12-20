@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/products-radical-ideals-commutative-rings.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/intersections-radical-ideals-commutative-rings.lagda.md (42 definitions)
