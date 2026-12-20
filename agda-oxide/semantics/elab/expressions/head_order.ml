@@ -163,7 +163,7 @@ let has_clauses (argument : Operators.argument) =
 (* After a named hidden argument, intervening indices can leave holes
    in a continuation. The application result may determine those holes
    before the final pattern lambda opens a nested definition. *)
-let clause_suffix (e : Session.state) arguments =
+let clause_suffix (e : Session.state) ~indexed arguments =
   let rec split count = function
     | [ last ] when has_clauses last -> Some (List.take count arguments, last)
     | _ :: (_ :: _ as rest) ->
@@ -172,6 +172,7 @@ let clause_suffix (e : Session.state) arguments =
     | _ -> None
   in
   match arguments with
+  | [ a; b; last ] when indexed -> Some ([ a; b ], last)
   | [
    ({ Operators.arg_visibility = Term.Explicit; _ } as index);
    ({ arg_visibility = Term.Explicit; arg_tree = Mixfix.Leaf atom; _ } as motive);

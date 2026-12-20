@@ -1,14 +1,14 @@
 include Head_operands.Plan
 
-(* Independent arguments can wait for the target. For example,
-   [of λ ()] against [Reflects ⊥ false] learns the absurd domain.
-   Dependent operands can wait through typed placeholders. *)
+(* Independent arguments can wait for the target, as in [of λ ()]
+   against [Reflects ⊥ false]. Dependent operands need typed placeholders. *)
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     term type_ (arguments : Operators.argument list) expected =
   let module Order = Head_order in
   let module InstanceOrder = Head_instances in
   let module Operands = Head_operands in
   let module Elimination = Head_elimination in
+  let indexed = Head_records.indexed_macro e ctx arguments in
   let checked operand =
     match operand with
     | Ready argument -> argument
@@ -43,7 +43,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     | End -> ()
     | Prepared entry ->
         entry.delayed <-
-          Operands.waits e ctx expected entry.operand
+          indexed
+          || Operands.waits e ctx expected entry.operand
           || (constrained && Operands.singleton_lambda e ctx entry.operand);
         let constrained =
           match entry.operand with Constrained _ -> true | _ -> constrained
@@ -658,7 +659,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     plan term applied_family defer_functions result []
       (Ready argument :: operands)
   in
-  match Order.clause_suffix e arguments with
+  match Order.clause_suffix e ~indexed arguments with
   | None -> plan term false false type_ arguments []
   | Some (prefix, last) ->
       let term, type_ = apply e ctx token term type_ prefix in

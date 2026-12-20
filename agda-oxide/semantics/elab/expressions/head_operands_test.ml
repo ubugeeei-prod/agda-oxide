@@ -43,6 +43,21 @@ macro
   solve _ h = bindTC (inferType h) λ t → bindTC (normalise t) λ v → inspect v h
 |}
   in
+  it "should infer two indices before a function proof inspects its goal"
+    (fun () ->
+      let source endpoint =
+        path_macro
+        ^ {|
+build : (A B : Set) → (Nat → A) → B → A
+build A B proof b = proof 0
+
+example : Nat → 0 ≡ |}
+        ^ endpoint ^ {|
+example = build _ _ λ _ → solve tt
+|}
+      in
+      accepts ~bare:true (source "0");
+      rejects ~bare:true (source "1") "0 0 !=< PathP");
   it "should settle the endpoints before a path macro inspects its goal"
     (fun () ->
       let source target =

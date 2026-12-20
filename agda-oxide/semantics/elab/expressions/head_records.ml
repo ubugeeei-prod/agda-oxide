@@ -38,6 +38,50 @@ let record_law (e : Session.state) expected (atom : Parse.expr) =
       | _ -> false)
   | _ -> false
 
+(* The proof in [f _ _ (λ i → ...)] can run a macro which inspects
+   its goal. Let the target fix the two holes before checking its body.
+   Only look through a bounded number of written applications. *)
+let indexed_macro (e : Session.state) ctx (arguments : Operators.argument list)
+    =
+  let hole (arg : Operators.argument) =
+    match arg.arg_tree with
+    | Mixfix.Leaf { form = Parse.Underscore; _ } ->
+        arg.arg_visibility = Term.Explicit && arg.arg_checker = None
+    | _ -> false
+  in
+  match arguments with
+  | [
+   a;
+   b;
+   {
+     arg_tree = Mixfix.Leaf { form = Parse.Lambda (_, body); _ };
+     arg_visibility = Term.Explicit;
+     arg_checker = None;
+     arg_binders = [];
+     _;
+   };
+  ]
+    when hole a && hole b
+         && Options.cubical e.options <> `None
+         && Session.Ids.length e.session.macros > 0 ->
+      let remaining = ref 64 in
+      let rec contains (expr : Parse.expr) =
+        if !remaining = 0 then false
+        else (
+          decr remaining;
+          Term.tick e.core;
+          match expr.form with
+          | Parse.Raw_app parts -> scan parts
+          | Parse.Paren inner -> contains inner
+          | Parse.Ident -> Option.is_some (Head_names.macro_entity e ctx expr)
+          | _ -> false)
+      and scan = function
+        | [] -> false
+        | part :: rest -> !remaining > 0 && (contains part || scan rest)
+      in
+      contains body
+  | _ -> false
+
 (* In [combine _ ... (pass λ { ... })], the result can fix the
    missing map before the clauses apply it to a constructor. Scan
    once after a leading explicit hole. *)

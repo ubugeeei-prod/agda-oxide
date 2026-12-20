@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer two indices before inspecting a proof goal](history/2026_12_20_cubical_indexed_macro/README.md) checks the reflected proof and an incompatible endpoint.
+
 [Natural numbers with infinity in Graded Type Theory](history/2026_12_20_graded_type_theory_nat_plus_infinity/README.md) brings the additional projects to 5,674 of 9,424.
 
 [Compute the winding number in the PinSn section](history/2026_12_20_cubical_winding_section/README.md) checks the winding proof through line 271.
