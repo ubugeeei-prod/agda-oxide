@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check insertion sort through the lists umbrella](history/2026_12_21_insertion_sort/README.md) records five new Agda Unimath checks.
+
 [Keep completed calls in specialized module signatures](history/2026_12_21_applied_members/README.md) checks seven more TypeTopology roots.
 
 [Weakening and conversion in Graded Type Theory](history/2026_12_21_graded_type_theory_weakening_conversion/README.md) brings the additional projects to 5,803 of 9,424.

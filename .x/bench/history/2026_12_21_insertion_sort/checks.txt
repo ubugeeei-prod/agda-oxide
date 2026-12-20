@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/lists/sort-by-insertion-tuples.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/lists/sort-by-insertion-lists.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/lists.lagda.md (0 definitions)
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/geometric-sequences-commutative-semirings.lagda.md (22 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/nilpotent-elements-rings.lagda.md (10 definitions)
