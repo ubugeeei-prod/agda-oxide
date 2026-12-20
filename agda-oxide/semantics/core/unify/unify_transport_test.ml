@@ -98,6 +98,47 @@ let register it =
       reject (equation ~left:1 0);
       reject (equation ~right:1 0);
       reject (equation ~face:2 0));
+  it "should key a unique inspection by ordered inputs and binder level"
+    (fun () ->
+      let st = Term.create () in
+      let make i =
+        Term.VCall
+          (1, Term.spine_of [ variable (Sys.opaque_identity i) ], set_value)
+      in
+      let left = make 0 and right = make 0 in
+      Eval.with_record_lines st (fun () ->
+          let mode = Unify.inspect st in
+          let visits = ref 0 in
+          let check (mode @ local) level a b (action @ local) =
+            Transport.compare_calls st mode level a b (fun () ->
+                incr visits;
+                Term.charge st 4096;
+                action ())
+            [@nontail]
+          in
+          let plain () = () in
+          (match check mode 2 left right (fun () -> raise Term.Mismatch) with
+          | exception Term.Mismatch -> ()
+          | _ -> Test.fail "lost the first mismatch");
+          check mode 2 left right (fun () -> ignore (Unify.can_solve mode));
+          check mode 2 left right plain;
+          equal_int ~expected:2 !visits;
+          check mode 3 left right plain;
+          check mode 2 right left plain;
+          check mode 2 left (make 1) plain;
+          check (Unify.inspect st) 2 left right plain;
+          equal_int ~expected:6 !visits;
+          Term.withhold_definitions st;
+          check mode 2 left right plain;
+          equal_int ~expected:7 !visits;
+          st.fuel <- 0;
+          (match check mode 2 left right plain with
+          | exception Term.Resource_exhausted Term.Steps -> ()
+          | _ -> Test.fail "lost the step limit");
+          equal_int ~expected:7 !visits;
+          match mode with
+          | Unify.Inspect p -> require p.replay "lost the replay request"
+          | _ -> Test.fail "missing inspector"));
   it "should share closed pairs only inside one lossy inspection" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode ~max_steps:200_000 () in

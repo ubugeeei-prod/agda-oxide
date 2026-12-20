@@ -126,24 +126,27 @@ let completed st level left right limit =
 
 let call_capacity = 8
 
-let can_inspect st =
+let can_inspect st level =
   let scope = st.Term.scope in
-  st.call_inference = Term.Lossy
-  && st.faces.path < 0 && scope.opening_at >= 0
-  && scope.opening_at < st.solved
-  && (not scope.reading_line)
+  (st.call_inference = Term.Unique
+  || level = 0
+     && st.call_inference = Term.Lossy
+     && scope.opening_at < st.solved)
+  && st.faces.path < 0 && scope.opening_at >= 0 && (not scope.reading_line)
   && (not scope.reading_endpoint)
   && scope.flexible_scrutinee = Null
   && st.operand_capture = None
   && not (Eval.rewriting_active st)
 
-(* Only one inspector owns these pairs, so its replay request also
-   covers any previous visit. Never transfer a hit to another read. *)
-let rec read_call st left right = function
+(* A call beneath a binder can recur in several argument positions.
+   Only one inspector owns these ordered pairs, so its replay request
+   covers every visit. Never transfer a hit to another level or read. *)
+let rec read_call st level left right = function
   | [] -> false
   | entry :: rest ->
       if
-        entry.Term.base_left == left
+        entry.Term.base_level = level
+        && entry.Term.base_left == left
         && entry.base_right == right && same_context st entry
         && entry.base_bound <= st.max_depth - st.depth - 256
       then (
@@ -151,7 +154,7 @@ let rec read_call st left right = function
         st.scope.depth_bound <-
           max st.scope.depth_bound (st.depth + entry.base_bound);
         true)
-      else read_call st left right rest
+      else read_call st level left right rest
 
 (* The same inferred group can expose a costly comparison in several
    fields of one equation. Check both spines and both images. A change
@@ -159,8 +162,8 @@ let rec read_call st left right = function
 let compare_calls st (mode @ local) level left right (perform @ local) =
   match (mode, st.Term.scope.call_checks, left, right) with
   | Spines.Inspect p, _, Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
-    when i = j && level = 0 && left != right && can_inspect st ->
-      if not (read_call st left right p.calls) then (
+    when i = j && left != right && can_inspect st level ->
+      if not (read_call st level left right p.calls) then (
         let before = st.fuel
         and reads = st.scope.argument_reads
         and epoch = st.retractions
@@ -172,7 +175,8 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
           before - st.fuel >= 1024
           && reads = st.scope.argument_reads
           && epoch = st.retractions && count = st.meta_count
-          && solved = st.solved && pending == st.postponed && can_inspect st
+          && solved = st.solved && pending == st.postponed
+          && can_inspect st level
         then
           p.calls <-
             completed st level left right call_capacity

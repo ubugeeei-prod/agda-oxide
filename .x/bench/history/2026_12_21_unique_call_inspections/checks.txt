@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda (72 definitions)
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/index.lagda (0 definitions)

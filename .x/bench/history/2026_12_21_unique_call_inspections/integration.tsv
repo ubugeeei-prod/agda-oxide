@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	72	1.79	0.83	113180672	6126459341
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	72	0.80	0.77	113344512	6096781561
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	72	0.83	0.76	113819648	6096411768
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	72	0.83	0.79	110346240	6174404649
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/index.lagda	0	2.07	1.99	261406720	16735858430
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/index.lagda	0	2.08	1.98	258080768	16656582259
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/index.lagda	0	2.27	2.04	257687552	16680566601
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/index.lagda	0	2.38	2.19	260489216	17238113993
