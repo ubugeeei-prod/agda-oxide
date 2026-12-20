@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare the sides and bases of nested natural number compositions"
+    (fun () ->
+      let source value =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical #-}
+module Demo where
+open import Agda.Primitive.Cubical
+open import Agda.Builtin.Nat
+
+postulate f : Nat → Nat → Nat → Nat
+
+box : I → Nat → Nat
+box i x = primHComp {φ = i} (λ j → λ { (i = i1) → f 1 x x }) (f 1 x x)
+
+stack : I → Nat → Nat
+stack i x = box i (box i (box i (box i (box i (box i (box i (box i x)))))))
+
+postulate A : Nat → Set
+test : (i : I) → A (stack i 1) → A (stack i %d)
+test i p = p
+|}
+          value
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps value =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (Source.of_string (source value))
+          in
+          Test.require (Result.is_ok (check 2048 1)) "equal nested compositions";
+          let error = Result.get_error (check 1_000_000 2) in
+          Test.assert_eq ~expected:Check.Typing error.kind)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should retry a family applied to projections of its recursive call"
     (fun () ->
       let source arg k =

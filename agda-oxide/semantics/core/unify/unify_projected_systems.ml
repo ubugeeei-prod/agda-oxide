@@ -236,8 +236,20 @@ and unify_composition (engine : Spines.engine) st (mode @ local) level names
       let other = Eval.force_operand st other in
       let sides' = Eval.force_operand st sides' in
       engine.unify_spine st mode level prefix prefix';
-      unify_composition_system engine st mode level names face sides sides' base
-        other
+      (* Two copies of a nested box may share no numeral cells. Compare
+         both complete graphs before restricting the sides to the face.
+         A miss leaves the ordinary comparison and its solving order intact. *)
+      let same_box =
+        match carrier with
+        | Term.VDef (_, []) ->
+            st.call_inference = Term.Unique
+            && Eval.can_reuse_opening st
+            && Spines.matching_equations st 4096 sides base sides' other
+        | _ -> false
+      in
+      if not same_box then
+        unify_composition_system engine st mode level names face sides sides'
+          base other
   | _ -> engine.unify_spine st mode level left right
 
 and unify_composition_system (engine : Spines.engine) st (mode @ local) level

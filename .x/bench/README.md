@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare nested boxes before specializing their walls](history/2026_12_20_cubical_natural_compositions/README.md) measures eight nested compositions and a path boundary.
+
 [Check the universal property of the Zariski lattice](history/2026_12_20_cubical_zariski_universal_property/README.md) adds 734 checked definitions in all four modes.
 
 [Decide independence from retained result calls](history/2026_12_20_independent_calls/README.md) measures a closed index in an operand type.
