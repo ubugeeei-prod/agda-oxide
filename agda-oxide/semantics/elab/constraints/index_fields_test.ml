@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should recover the next projected endpoint after a dependent split"
+    (fun () ->
+      let source goal =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Nat using (Nat)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+T : Nat → Nat → Set
+T a b = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ _ →
+  Σ Nat λ x → Σ Nat λ y → Σ (a ≡ x) λ _ → Σ (b ≡ y) λ _ → x ≡ y
+via : ∀ {a b : Nat} → a ≡ b → a ≡ b
+via p = p
+law : ∀ a b → T a b → %s
+law a b = λ (_ , _ , _ , x , y , ax , by , xy) →
+  case via ax of λ { refl → case via by of λ { refl → xy } }
+|}
+          goal
+      in
+      accepts ~bare:true (source "a ≡ b");
+      rejects ~bare:true (source "b ≡ a") "!=<");
   it
     "should contract projected index functions over exactly their fresh \
      arguments" (fun () ->
