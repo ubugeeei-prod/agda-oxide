@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/distances-located-metric-spaces.lagda.md	11	67.76	64.31	2795995136	591992942116
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/distances-located-metric-spaces.lagda.md	11	67.15	64.18	2794881024	592003229859
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/distances-located-metric-spaces.lagda.md	11	65.02	63.22	2794553344	591937979491
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/distances-located-metric-spaces.lagda.md	11	63.97	61.97	2791342080	608150254104
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/complex-numbers.lagda.md	18	66.95	64.49	2793406464	591096726036
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/complex-numbers.lagda.md	18	71.84	66.46	2793193472	591528967690
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/complex-numbers.lagda.md	18	72.32	67.12	2792439808	591465659184
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/complex-numbers.lagda.md	18	61.18	60.33	2815590400	612171161116
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/similarity-complex-numbers.lagda.md	15	55.52	54.98	2802745344	590844285176
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/similarity-complex-numbers.lagda.md	15	64.99	62.66	2804498432	591252319313
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/similarity-complex-numbers.lagda.md	15	71.15	66.06	2801221632	591322148031
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/similarity-complex-numbers.lagda.md	15	79.70	68.47	2806235136	608765531501
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/raising-universe-levels-complex-numbers.lagda.md	5	74.44	65.97	2794127360	591804420876
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/raising-universe-levels-complex-numbers.lagda.md	5	64.95	62.38	2790981632	591557809046
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/raising-universe-levels-complex-numbers.lagda.md	5	67.67	61.11	2791817216	591710151016
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/raising-universe-levels-complex-numbers.lagda.md	5	78.39	67.18	2817753088	613203093491
