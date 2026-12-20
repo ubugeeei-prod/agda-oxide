@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/increasing-sequences-real-numbers.lagda.md	4	81.02	69.33	2485796864	594021114607
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/increasing-sequences-real-numbers.lagda.md	4	75.61	67.64	2486484992	594192877744
+native	.x/fixtures/git/agda_unimath/src/real-numbers/increasing-sequences-real-numbers.lagda.md	4	74.16	68.48	2485288960	594227752411
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/increasing-sequences-real-numbers.lagda.md	4	79.84	70.93	2828353536	610677102238
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inequalities-addition-and-subtraction-real-numbers.lagda.md	24	80.90	68.83	2780725248	589737965387
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inequalities-addition-and-subtraction-real-numbers.lagda.md	24	75.30	67.64	2780790784	589942534386
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inequalities-addition-and-subtraction-real-numbers.lagda.md	24	73.34	68.15	2779856896	589806576534
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inequalities-addition-and-subtraction-real-numbers.lagda.md	24	81.65	70.63	2792570880	606089038618
