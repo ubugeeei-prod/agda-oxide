@@ -22,6 +22,41 @@ test n m rewrite law %s = refl
       accepts ~bare:true (source "f (suc n) ≡ suc" "n");
       accepts ~bare:true (source "suc ≡ f (suc n)" "n");
       rejects ~bare:true (source "f (suc n) ≡ suc" "m") "!=<");
+  it "should check a blocked split and still refine a matching goal" (fun () ->
+      let source tree goal branch =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Bool → Tree
+  node : Tree → Tree → Tree
+grow : Nat → Bool → Tree
+grow zero b = leaf b
+grow (suc n) b = node (grow n b) (grow n b)
+choose : (Bool → Tree) → Bool → Bool
+choose _ true = true
+choose _ false = false
+data Result : Bool → Set where
+  yes : Result true
+  no : Result false
+test : (b : Bool) → Result %s
+test b with choose (λ c → %s c) b
+... | true = yes
+... | false = %s
+|}
+          goal tree branch
+      in
+      let check body = Check.run ~max_steps:2_000 (Source.of_string body) in
+      Result.iter_error
+        (fun e -> Test.failf "%s" e.Check.message)
+        (check (source "grow 14" "true" "yes"));
+      let error = Result.get_error (check (source "grow 14" "true" "no")) in
+      Test.assert_eq ~expected:Check.Typing error.kind;
+      Test.assert_eq ~expected:"Result false !=< Result true" error.message;
+      let dependent = source "leaf" "(choose (λ c → leaf c) b)" in
+      accepts ~bare:true (dependent "no");
+      rejects ~bare:true (dependent "yes") "Result true !=< Result false");
   it "should refine enclosing arguments used by separate with branches"
     (fun () ->
       let source left right =

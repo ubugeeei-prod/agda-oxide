@@ -328,6 +328,61 @@ let expose_rewrite e size equality needle goal target =
       | _ -> target)
   | _ -> target
 
+(* A blocked defined head survives ordinary quotation. Neither eta
+   contraction nor argument conversion in [same_shifted] can supply a
+   missing defined head. Only a constructor can eta-match a variable.
+   When every own variable is witnessed in the scrutinee, the whole
+   telescope precedes it and no later types need replacement. *)
+let independent_split core size bound value target =
+  match value with
+  | Term.VBlocked (id, _ :: _, blocker)
+    when blocker = Term.rigid && id >= 0
+         && id < core.Term.scope.completed_globals
+         && core.call_inference = Term.Unique
+         && core.operand_capture = None
+         && not (Eval.rewriting_active core) -> (
+      let exception Spent in
+      let remaining = ref 512 in
+      let visit () =
+        if !remaining = 0 then raise Spent;
+        decr remaining;
+        Term.tick core
+      in
+      let rec absent term =
+        visit ();
+        match term with
+        | Term.Def head -> head <> id
+        | Term.Lam (_, body)
+        | Term.Proj (body, _, _)
+        | Term.Sort
+            (Term.Universe body | Term.Proposition body | Term.Strict body) ->
+            absent body
+        | Term.App (fn, arg) -> absent fn && absent arg
+        | Term.Pi (binder, domain, body) ->
+            (not (Term.binder_uses (fun term -> not (absent term)) binder))
+            && absent domain && absent body
+        | _ -> true
+      in
+      let occurs slot =
+        let rec witness level value =
+          visit ();
+          match Eval.force_for_quote core value with
+          (* [free_levels] ignores binder annotations and level
+             normalization can merge atoms. Require a different witness. *)
+          | Term.VPi _ | Term.VLevel _ -> false
+          | value ->
+              Eval.readback_occurs core (Eval.Readback.Parent slot) witness
+                level value
+        in
+        witness size value
+      in
+      let depth = Term.depth core in
+      try absent target && List.for_all occurs bound
+      with Spent ->
+        Term.restore_depth core depth;
+        false)
+  | _ -> false
+
 let rec replace e needle placeholder depth term =
   if same_shifted e depth 0 term needle then placeholder
   else

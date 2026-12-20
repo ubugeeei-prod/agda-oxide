@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complete the pinned Logrel-MLTT inventory](history/2026_12_21_complete_logrel_mltt/README.md) checks the last two Logrel-MLTT roots in all four modes.
+
 [Inherit an outer index after splitting a record](history/2026_12_21_inherited_coalgebra_indices/README.md) checks the variant indexed coalgebra in Equality.
 
 [Bound the scan of completed instance solutions](history/2026_12_21_completed_instance_clauses/README.md) restores 175 definitions in Logrel-MLTT and checks the addition isometry.

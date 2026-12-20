@@ -110,7 +110,22 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
     | _ -> target
   in
   let target = ref target in
-  let needles = Array.map (fun item -> quote_here item.item_value) items in
+  (* Without transport, equations, boundaries or later items, a plain
+     scrutinee only partitions the telescope and replaces itself in the
+     target. Keep passing the checked argument to the helper in both cases. *)
+  let independent =
+    match items with
+    | [| { item_equation = Plain; item_value; _ } |]
+      when capture = None && arguments = [] && p.boundaries = []
+           && inline_count = 0 ->
+        Abstraction_terms.independent_split core size own_bound item_value
+          !target
+    | _ -> false
+  in
+  let needles =
+    if independent then [||]
+    else Array.map (fun item -> quote_here item.item_value) items
+  in
   (* Later item types must expose occurrences of earlier scrutinees. *)
   let item_types =
     Array.mapi
@@ -191,14 +206,16 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
       needed := level :: !needed;
       List.iter need (dependencies level))
   in
-  Array.iteri
-    (fun index _ ->
-      List.iter need (free_levels size needles.(index));
-      List.iter need (free_levels size item_types.(index));
-      Array.iter
-        (fun term -> List.iter need (free_levels size term))
-        equation_terms.(index))
-    items;
+  if independent then List.iter need own_bound
+  else
+    Array.iteri
+      (fun index _ ->
+        List.iter need (free_levels size needles.(index));
+        List.iter need (free_levels size item_types.(index));
+        Array.iter
+          (fun term -> List.iter need (free_levels size term))
+          equation_terms.(index))
+      items;
   let sort members =
     let visited = ref [] in
     let result = ref [] in
@@ -263,7 +280,7 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
     in
     equation_types.(index) <- Some proposition
   in
-  for index = count - 1 downto 0 do
+  for index = Array.length needles - 1 downto 0 do
     let needle = needles.(index) in
     let placeholder = Term.Var (-1 - index) in
     let substitute =

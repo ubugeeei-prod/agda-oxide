@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/logrel_mltt/Application/NegativeAxioms/Canonicity.agda	36	34.86	31.55	1012121600	248006234898
+cached	.x/fixtures/git/logrel_mltt/Application/NegativeAxioms/Canonicity.agda	36	37.05	31.87	1007845376	248001551121
+native	.x/fixtures/git/logrel_mltt/Application/NegativeAxioms/Canonicity.agda	36	33.19	30.80	1013776384	247953988363
+projection	.x/fixtures/git/logrel_mltt/Application/NegativeAxioms/Canonicity.agda	36	35.29	31.76	1000931328	251923527370
+reference	.x/fixtures/git/logrel_mltt/Logrel-MLTT.agda	0	41.33	38.11	1727823872	299978627476
+cached	.x/fixtures/git/logrel_mltt/Logrel-MLTT.agda	0	42.11	37.47	1731198976	300194615238
+native	.x/fixtures/git/logrel_mltt/Logrel-MLTT.agda	0	42.91	38.27	1729789952	300294455297
+projection	.x/fixtures/git/logrel_mltt/Logrel-MLTT.agda	0	38.92	36.86	1737244672	305133148948

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/logrel_mltt/Application/NegativeAxioms/Canonicity.agda (36 definitions)
+checked .x/fixtures/git/logrel_mltt/Logrel-MLTT.agda (0 definitions)
