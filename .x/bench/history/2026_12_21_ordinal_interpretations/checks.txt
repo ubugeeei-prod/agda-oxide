@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesVariationInterpretations.lagda (421 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/ToppedAdditionProperties.lagda (167 definitions)

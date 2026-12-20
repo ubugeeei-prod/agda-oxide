@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesVariationInterpretations.lagda	421	15.71	15.18	508051456	114349054555
+cached	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesVariationInterpretations.lagda	421	15.59	15.23	507887616	114423314438
+native	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesVariationInterpretations.lagda	421	15.69	15.20	508461056	114463421052
+projection	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesVariationInterpretations.lagda	421	15.46	15.07	513916928	116108896907
+reference	.x/fixtures/git/type_topology/source/Ordinals/ToppedAdditionProperties.lagda	167	14.79	14.64	509034496	115009119268
+cached	.x/fixtures/git/type_topology/source/Ordinals/ToppedAdditionProperties.lagda	167	15.61	14.79	508755968	115177277122
+native	.x/fixtures/git/type_topology/source/Ordinals/ToppedAdditionProperties.lagda	167	15.55	15.03	508919808	115145316554
+projection	.x/fixtures/git/type_topology/source/Ordinals/ToppedAdditionProperties.lagda	167	15.89	15.41	524189696	117191833021

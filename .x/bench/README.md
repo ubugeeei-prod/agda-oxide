@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Brouwer code interpretations and topped addition](history/2026_12_21_ordinal_interpretations/README.md) checks two more ordinal constructions in TypeTopology.
+
 [Check rational real numbers](history/2026_12_21_rational_reals/README.md) checks rational real numbers in Agda Unimath.
 
 [Compare projected opaque families at their public types](history/2026_12_21_withheld_telescope/README.md) checks projected opaque families in Agda Unimath.

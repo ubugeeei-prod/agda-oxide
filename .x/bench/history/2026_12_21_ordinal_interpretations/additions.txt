@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesVariationInterpretations.lagda
+.x/fixtures/git/type_topology/source/Ordinals/ToppedAdditionProperties.lagda
