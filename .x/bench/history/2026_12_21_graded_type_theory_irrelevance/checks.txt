@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Irrelevance.agda (2019 definitions)

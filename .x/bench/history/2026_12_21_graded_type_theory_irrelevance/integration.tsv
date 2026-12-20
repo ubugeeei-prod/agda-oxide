@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Irrelevance.agda	2019	29.39	18.93	2319794176	197514319188
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Irrelevance.agda	2019	18.83	18.35	2309734400	197496841013
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Irrelevance.agda	2019	16.34	15.50	2306768896	197517400703
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Irrelevance.agda	2019	28.53	20.77	2306228224	201473603721
