@@ -56,6 +56,20 @@ let specialized_member_type core ~shift arguments count type_ =
   in
   drop count type_
 
+(* A complete application inside a section can put the same proof in
+   many members. Keep calls to completed definitions in those signatures.
+   The readback still unfolds a call whose arguments would escape. *)
+let member_quotation e (ctx : Session.ctx) ~complete =
+  let core = e.Session.core in
+  if
+    complete && ctx.level > 0 && (not e.defer_local_types) && (not e.shadowing)
+    && core.faces.path < 0
+    && core.call_inference = Term.Unique
+    && (not core.scope.reading_line)
+    && List.for_all Fun.id ctx.bound
+  then Eval.quote_let core ctx.level
+  else Eval.quote_signature core ctx.level
+
 (* A projection applied to variables or their fields needs only substitution.
    Quoting its result can unfold large, shared record indices. Use the
    actual slots after hidden argument inference, never the unsolved syntax.

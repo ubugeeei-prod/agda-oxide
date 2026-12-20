@@ -1,0 +1,7 @@
+checked .x/fixtures/git/type_topology/source/DedekindReals/Type.lagda (209 definitions)
+checked .x/fixtures/git/type_topology/source/DomainTheory/Examples/ExtendedPartialDedekindReals.lagda (600 definitions)
+checked .x/fixtures/git/type_topology/source/Field/Rationals.lagda (5 definitions)
+checked .x/fixtures/git/type_topology/source/Field/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/MetricSpaces/Rationals.lagda (51 definitions)
+checked .x/fixtures/git/type_topology/source/MetricSpaces/Type.lagda (52 definitions)
+checked .x/fixtures/git/type_topology/source/Various/DedekindNonAxiomatic.lagda (445 definitions)

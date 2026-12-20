@@ -343,8 +343,10 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
           lazy (Arguments.projection_arguments e ctx prefix values)
         in
         let remaining = count - supplied in
+        let quote_member =
+          Arguments.member_quotation e ctx ~complete:(remaining = 0)
+        in
         let datatype_copies = Hashtbl.create 4 in
-
         let rec bound count tree =
           if count = 0 then tree else bound (count - 1) (Term.Bind tree)
         in
@@ -460,7 +462,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                   when e.shadowing && Option.is_some site
                        && e.core.call_inference = Term.Unique ->
                     Eval.quote_for_split e.core ctx.level type_
-                | None -> Eval.quote_signature e.core ctx.level type_
+                | None -> quote_member type_
               in
               let as_bound = Context.close ctx type_ in
               let closed =

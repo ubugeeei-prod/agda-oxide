@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/type_topology/source/Various/Dedekind.lagda	nabase	1	checked .x/fixtures/git/type_topology/source/Various/Dedekind.lagda (665 definitions)	2.44	1.46	0.03	159727616
+.x/fixtures/git/type_topology/source/Various/Dedekind.lagda	nabase	2	checked .x/fixtures/git/type_topology/source/Various/Dedekind.lagda (665 definitions)	1.45	1.40	0.02	159662080
+.x/fixtures/git/type_topology/source/Various/Dedekind.lagda	na1	1	checked .x/fixtures/git/type_topology/source/Various/Dedekind.lagda (665 definitions)	1.45	1.41	0.02	158318592
+.x/fixtures/git/type_topology/source/Various/Dedekind.lagda	na1	2	checked .x/fixtures/git/type_topology/source/Various/Dedekind.lagda (665 definitions)	1.48	1.43	0.02	159219712
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	nabase	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	3.06	2.98	0.03	244662272
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	nabase	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.93	2.88	0.03	242810880
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	na1	1	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.86	2.80	0.03	229359616
+.x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda	na1	2	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)	2.90	2.83	0.03	228573184

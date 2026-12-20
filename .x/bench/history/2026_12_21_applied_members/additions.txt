@@ -1,0 +1,7 @@
+.x/fixtures/git/type_topology/source/DedekindReals/Type.lagda
+.x/fixtures/git/type_topology/source/DomainTheory/Examples/ExtendedPartialDedekindReals.lagda
+.x/fixtures/git/type_topology/source/Field/Rationals.lagda
+.x/fixtures/git/type_topology/source/Field/index.lagda
+.x/fixtures/git/type_topology/source/MetricSpaces/Rationals.lagda
+.x/fixtures/git/type_topology/source/MetricSpaces/Type.lagda
+.x/fixtures/git/type_topology/source/Various/DedekindNonAxiomatic.lagda

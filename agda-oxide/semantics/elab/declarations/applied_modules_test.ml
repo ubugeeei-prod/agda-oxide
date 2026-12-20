@@ -4,6 +4,55 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should keep completed calls while specializing a bound section" (fun () ->
+      let source depth arg index =
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+build : Nat → Nat → Tree
+build n = λ z → fork (leaf n) (grow %d z)
+data Box (v : Nat → Tree) : Set where
+  box : Box v
+module Family (n : Nat) where
+  proof : Box (build n)
+  proof = box
+module Applied (m : Nat) where
+  open Family %s
+  result : Box (build %s)
+  result = proof
+|}
+             depth arg index)
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth arg index =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (source depth arg index)
+          in
+          let index = "(suc m)" in
+          Test.require
+            (Result.is_ok (check 3_500 12 index index))
+            "unfolded the member's index";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 12 index index)).kind;
+          let reject argument result expected =
+            let error = Result.get_error (check 3_500 3 argument result) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message expected) error.message
+          in
+          reject index "m" "!=<";
+          reject "_" index "unsolved metavariable";
+          reject "(suc missing)" index "not in scope: missing")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should retain the tree index of a projection opened in a local block"
     (fun () ->
       let check depth index =
