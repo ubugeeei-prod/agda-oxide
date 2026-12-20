@@ -64,6 +64,7 @@ type clause_scope = {
 }
 
 type quotation_origin =
+  | Instance_body of Session.ctx
   | Other_context
   | Original_context
   | Inferred_hole

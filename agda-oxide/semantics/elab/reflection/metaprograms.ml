@@ -130,9 +130,7 @@ let quoted_instance (r : Reflection_values.run) (ctx : Context.t) first_meta m
           (Unify.convertible core ctx.level instance (Session.eval e ctx term))
       then unavailable ();
       let kit = { r.kit with instance_binders = true } in
-      match
-        Quotation.reflect_tc_term ~operand:true e ctx kit term (lazy ty)
-      with
+      match Reflection_domains.instance_term r ctx kit term ty with
       | Some source ->
           let source =
             if numbers then Reflection_domains.withhold_numbers r ctx source

@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Category.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Group/Category.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative/Category.agda
+.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian/Category.agda

@@ -39,6 +39,7 @@ type clause_scope = {
 }
 
 type quotation_origin =
+  | Instance_body of Session.ctx
   | Other_context
   | Original_context
   | Inferred_hole
@@ -65,9 +66,8 @@ type run = {
   unit : int;
   operations : (int * string) list;
   pattern_lambda : int Lazy.t;
-  (* Whether the computation received a withheld reflection. *)
   withheld : bool ref;
-  (* The withheld terms, by key: term, type, context size and origin. *)
+  (* Term, type, context size and origin by key. *)
   stand_ins :
     (int, Term.term * Term.term Lazy.t * int * quotation_origin) Hashtbl.t;
   (* [withNormalisation]'s setting for operations that process their result. *)
@@ -166,10 +166,8 @@ let checkpoint r =
   in
   (within, restore)
 
-(* A withheld term: the reflection of [value], of type [type_], which Agda
-   would build from the unreduced term it holds and agx cannot. It is an
-   application of the erased stand-in to a key, which no computation can
-   take apart. Unquoted, it is the value it stands for. *)
+(* A keyed stand-in can be unquoted at its checked type. The tactic
+   cannot inspect the unavailable syntax. *)
 let withhold_as origin r (ctx : Session.ctx) value type_ =
   let key = Hashtbl.length r.stand_ins in
   let core = r.e.core in
@@ -177,7 +175,9 @@ let withhold_as origin r (ctx : Session.ctx) value type_ =
     ( Eval.quote core ctx.Context.level value,
       lazy (Eval.quote core ctx.level (Lazy.force type_)),
       ctx.level,
-      if ctx.env != r.origin.env then Other_context else origin );
+      match origin with
+      | Instance_body _ -> origin
+      | _ -> if ctx.env != r.origin.env then Other_context else origin );
   r.withheld := true;
   Term.VDef
     ( Term.erased,

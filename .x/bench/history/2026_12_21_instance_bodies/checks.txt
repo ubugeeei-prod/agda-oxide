@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_mini/src/Algebra/Monoid/Category.agda (99 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Group/Category.agda (87 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative/Category.agda (79 definitions)
+checked .x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian/Category.agda (78 definitions)

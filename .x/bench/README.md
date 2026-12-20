@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep opaque instance bodies under their checked binders](history/2026_12_21_instance_bodies/README.md) checks four more Cubical Mini category modules.
+
 [Recover the hidden binders of solved instance families](history/2026_12_21_instance_binders/README.md) checks the unital magma category and three reflection tactics.
 
 [Replay the complete packages after the retained-call changes](history/2026_12_21_complete_replay/README.md) rechecks all 1,937 files of the 16 complete projects.

@@ -28,6 +28,83 @@ let withhold_numbers (r : Values.run) ctx source =
   in
   visit source
 
+(* A checked instance can contain a lambda with an opaque body. Expose
+   the binder, but only replay the body under that same telescope. *)
+let instance_term (r : Values.run) (ctx : Session.ctx) kit term ty =
+  let e = r.e in
+  let reflect source expected =
+    Quotation.reflect_tc_term ~operand:true e ctx kit source (lazy expected)
+  in
+  match reflect term ty with
+  | Some _ as found -> found
+  | None -> (
+      let exception Unavailable in
+      let core = e.core in
+      let argument source domain =
+        match reflect source domain with
+        | Some t -> t
+        | None -> (
+            match (source, Eval.force core domain) with
+            | Term.Lam (written, body), Term.VPi (binder, input, result)
+              when (not (binder.erased || binder.irrelevant))
+                   && (not (Quotation.contains_stand_in core body))
+                   && not (Instances.exists_meta (fun _ -> true) body) ->
+                let binder = { binder with Term.name = written.name } in
+                let scope = Session.bind e ctx binder.name binder input in
+                let value = Session.eval e scope body in
+                let codomain =
+                  lazy
+                    (Eval.instantiate core result (Term.VRigid (ctx.level, [])))
+                in
+                let opaque =
+                  Values.withhold_as (Values.Instance_body scope) r scope value
+                    codomain
+                in
+                let visibility =
+                  match binder.visibility with
+                  | Term.Explicit -> kit.visible
+                  | Term.Implicit -> kit.hidden
+                  | Term.Instance -> kit.instance
+                in
+                Quotation.construct kit.lam
+                  [
+                    Term.Con visibility;
+                    Quotation.abstraction kit binder
+                      (Session.quote e scope opaque);
+                  ]
+            | _ -> raise Unavailable)
+      in
+      let rec go acc type_ = function
+        | [] -> List.rev acc
+        | arg :: rest -> (
+            Term.tick core;
+            match Eval.force core type_ with
+            | Term.VPi (binder, domain, next) ->
+                let quoted = Quotation.arg kit binder (argument arg domain) in
+                go (quoted :: acc)
+                  (Eval.instantiate core next (Session.eval e ctx arg))
+                  rest
+            | _ -> raise Unavailable)
+      in
+      match Term.spine_view [] term with
+      | Term.Def id, args
+        when id >= 0 && ctx.env == r.origin.env && r.kit.order = None
+             && r.inserted = [] && r.clause = None
+             && (not (Session.Ids.mem e.session.fields id))
+             && Quotation.free_parameters e kit id = 0
+             && Option.is_some
+                  (reflect (Term.Def id) (Term.global core id).type_value) -> (
+          match go [] (Term.global core id).type_value args with
+          | quoted ->
+              Some
+                (Quotation.construct kit.def
+                   [
+                     Term.Lit (Term.Name (Term.Defined_name id));
+                     Quotation.list kit quoted;
+                   ])
+          | exception Unavailable -> None)
+      | _ -> None)
+
 (* Recover a single direct field reference under a module's only
    parameter. No pattern compilation or reduction may change the
    original clause, telescope or binder names. *)

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Category.agda	99	8.86	7.70	414040064	66403492252
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Category.agda	99	7.87	7.61	416563200	66365038571
+native	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Category.agda	99	7.66	7.47	415203328	66345450176
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Category.agda	99	7.78	7.54	416251904	66986958615
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Group/Category.agda	87	7.78	7.55	358989824	68750739134
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Group/Category.agda	87	8.85	8.35	360267776	68879808799
+native	.x/fixtures/git/cubical_mini/src/Algebra/Group/Category.agda	87	9.86	8.83	358121472	68889600545
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Group/Category.agda	87	12.70	9.20	358744064	69478078990
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative/Category.agda	79	9.49	8.55	418463744	67322606348
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative/Category.agda	79	10.09	8.68	421576704	67421159447
+native	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative/Category.agda	79	11.05	8.75	420446208	67443361647
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Monoid/Commutative/Category.agda	79	9.66	8.68	418873344	67953458225
+reference	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian/Category.agda	78	10.48	8.96	370737152	70010894178
+cached	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian/Category.agda	78	8.37	8.12	370360320	70062864639
+native	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian/Category.agda	78	8.86	8.36	371032064	70046953540
+projection	.x/fixtures/git/cubical_mini/src/Algebra/Group/Abelian/Category.agda	78	9.43	8.71	370262016	70667580792
