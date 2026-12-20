@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check alternating sequences and convergent series](history/2026_12_21_series_sequences/README.md) checks two analysis files in Agda Unimath.
+
 [Check the empty elimination rule](history/2026_12_21_empty_elimination/README.md) checks Emptyrec in Graded Type Theory.
 
 [Replay all seventeen complete projects](history/2026_12_21_seventeen_projects/README.md) rechecks all 2,483 paths in the seventeen complete projects.

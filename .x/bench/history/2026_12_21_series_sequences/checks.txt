@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/analysis/alternation-sequences-metric-abelian-groups.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/analysis/convergent-series-metric-abelian-groups.lagda.md (16 definitions)

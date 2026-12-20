@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/analysis/alternation-sequences-metric-abelian-groups.lagda.md	7	73.39	70.51	3076866048	661456005714
+cached	.x/fixtures/git/agda_unimath/src/analysis/alternation-sequences-metric-abelian-groups.lagda.md	7	77.82	73.55	3074326528	661765302060
+native	.x/fixtures/git/agda_unimath/src/analysis/alternation-sequences-metric-abelian-groups.lagda.md	7	87.23	80.95	3076325376	661955258035
+projection	.x/fixtures/git/agda_unimath/src/analysis/alternation-sequences-metric-abelian-groups.lagda.md	7	90.02	87.43	3127410688	678988567340
+reference	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-metric-abelian-groups.lagda.md	16	83.34	81.75	3079356416	658923876159
+cached	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-metric-abelian-groups.lagda.md	16	88.67	85.53	3079307264	659378780557
+native	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-metric-abelian-groups.lagda.md	16	89.71	85.20	3080306688	659276338044
+projection	.x/fixtures/git/agda_unimath/src/analysis/convergent-series-metric-abelian-groups.lagda.md	16	91.91	87.58	3129819136	676070771096

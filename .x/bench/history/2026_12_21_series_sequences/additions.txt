@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/analysis/alternation-sequences-metric-abelian-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/analysis/convergent-series-metric-abelian-groups.lagda.md
