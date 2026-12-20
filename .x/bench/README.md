@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check addition across signs of real numbers](history/2026_12_21_signed_addition/README.md) checks negative and mixed addition on real numbers.
+
 [Check located distances and three complex number modules](history/2026_12_21_located_distances_and_complex_numbers/README.md) checks located distances, complex numbers, similarity and universe lifting.
 
 [Infer module levels before a trailing parameter pattern](history/2026_12_21_pattern_module_parameters/README.md) checks indexed container functions in Equality.

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/addition-negative-real-numbers.lagda.md	4	84.35	68.70	2716680192	612794543537
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/addition-negative-real-numbers.lagda.md	4	73.36	66.80	2707161088	612770758177
+native	.x/fixtures/git/agda_unimath/src/real-numbers/addition-negative-real-numbers.lagda.md	4	66.70	64.07	2710126592	612695460637
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/addition-negative-real-numbers.lagda.md	4	62.52	61.79	2738798592	629322658189
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/addition-positive-and-negative-real-numbers.lagda.md	2	67.41	64.23	2794881024	592096088652
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/addition-positive-and-negative-real-numbers.lagda.md	2	71.61	66.38	2795995136	592343831032
+native	.x/fixtures/git/agda_unimath/src/real-numbers/addition-positive-and-negative-real-numbers.lagda.md	2	77.61	66.84	2795536384	592577837572
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/addition-positive-and-negative-real-numbers.lagda.md	2	78.25	68.21	2807988224	611960192860
