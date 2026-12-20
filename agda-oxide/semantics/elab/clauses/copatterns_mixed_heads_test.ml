@@ -2,6 +2,51 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   let options = Copatterns_sources_test.safe in
+  it "should check the first pair in each branch before its dependent law"
+    (fun () ->
+      let prefix =
+        {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+ap : {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+ap f refl = refl
+data T : Set where
+  root step : Nat → T
+P = Σ Nat (λ _ → Nat)
+law : (m : Nat) (v : T) → Σ P (λ x → x ≡ x)
+fst (fst (law m (root n))) = zero
+snd (fst (law m (root n))) = m
+snd (law m (root n)) = refl
+|}
+      in
+      let pair = "fst (law m (step n)) = suc n , suc m\n" in
+      let law value =
+        "snd (law m (step n)) = ap (λ y → suc n , " ^ value ^ ") refl\n"
+      in
+      accepts ~bare:true ~options (prefix ^ pair ^ law "suc y");
+      rejects ~bare:true ~options (prefix ^ pair ^ law "suc (suc y)") "!=<";
+      rejects ~bare:true ~options
+        (prefix ^ law "suc y" ^ pair)
+        "unsolved metavariable");
+  it "should keep a parenthesized variable in its projection clause" (fun () ->
+      let source =
+        {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+pack : Nat → Nat → Σ Nat (λ _ → Nat)
+fst (pack zero b) = zero
+snd (pack zero (b)) = b
+pack (suc n) b = n , b
+check : pack zero 2 ≡ (zero , 2)
+check = refl
+|}
+      in
+      accepts ~bare:true ~options source;
+      rejects ~bare:true ~options
+        (source ^ "bad : pack zero 2 ≡ (zero , 1)\nbad = refl\n")
+        "!=<");
   it "should split a dependent pair before checking a nested path field"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

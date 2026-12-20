@@ -108,6 +108,52 @@ let branch_fields (e : Session.state) ctx data clauses =
         | None -> None)
   in
   let pairs fields =
+    (* The first component can itself be given by a complete pair of
+       projections. Recognize that run for the branch test only. The
+       lambda still checks both original clauses at the refined type. *)
+    let same_arg a b =
+      match (a, b) with
+      | Mixfix.Leaf a, Mixfix.Leaf b -> same_atom e a b
+      | _ -> false
+    in
+    let nested, clauses =
+      match clauses with
+      | ( tok,
+          a,
+          Patterns.Lhs_field
+            ( (Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), [ f ], _, [])
+               as inner),
+              [ i ],
+              _,
+              [] ) )
+        :: ( _,
+             b,
+             Patterns.Lhs_field
+               ( Patterns.Lhs_field
+                   (Patterns.Lhs_name (_, _, more), [ g ], _, []),
+                 [ j ],
+                 _,
+                 [] ) )
+        :: rest
+        when f = fields.(0)
+             && f = g && i = f
+             && j = fields.(1)
+             && plain b
+             && List.equal same_arg args more ->
+          (true, (tok, a, inner) :: rest)
+      | _ -> (false, clauses)
+    in
+    let argument = function
+      | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom)
+        :: (_ :: _ as rest)
+        when nested
+             &&
+             match Patterns.pattern_of e ctx atom with
+             | Session.P_var _ -> true
+             | _ -> false ->
+          branch_argument rest
+      | args -> branch_argument args
+    in
     let seen = Session.Ids.create 4 in
     let rec collect start complete = function
       | [] -> complete
@@ -124,7 +170,7 @@ let branch_fields (e : Session.state) ctx data clauses =
           match inner with
           | Patterns.Lhs_field
               (Patterns.Lhs_name (_, _, args), [ field ], _, after) -> (
-              match branch_argument args with
+              match argument args with
               | None -> false
               | Some arg ->
                   if field = fields.(0) then
@@ -139,7 +185,9 @@ let branch_fields (e : Session.state) ctx data clauses =
                     && collect start true rest)
           | _ -> false)
     in
-    collect None false clauses && Session.Ids.length seen > 1
+    (nested || nested_branches clauses)
+    && collect None false clauses
+    && Session.Ids.length seen > 1
   in
   let run fields =
     let count = Array.length fields in
@@ -178,8 +226,7 @@ let branch_fields (e : Session.state) ctx data clauses =
     when info.Term.record && info.eta && info.defined
          && not (Session.Ids.mem e.session.coinductive data) ->
       run info.projections
-      || Array.length info.projections = 2
-         && nested_branches clauses && pairs info.projections
+      || (Array.length info.projections = 2 && pairs info.projections)
   | _ -> false
 
 (* A split can determine that just one branch returns a record. Group
@@ -414,7 +461,8 @@ let mixed_branches e ctx clauses =
              | _ -> false ->
           Term.tick e.core;
           take (expr :: suffix) rest
-      | Mixfix.Leaf ({ Parse.form = Ident | Underscore | Dot _; _ } as expr)
+      | Mixfix.Leaf
+          ({ Parse.form = Ident | Underscore | Dot _ | Paren _; _ } as expr)
         :: rest
         when match Patterns.argument_form expr with
              | #(_, (Braces _ | Double_braces _)) -> false

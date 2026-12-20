@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Split complete nested pairs before checking dependent branches](history/2026_12_21_nested_pair_branches/README.md) checks a dependent law after both inner fields.
+
 [Reflect checked domains and infer fresh types in speculative actions](history/2026_12_21_inferred_trial_types/README.md) records the four checks of Tactic.Try.
 
 [Check the forward map before its inverse laws](history/2026_12_21_inverse_laws/README.md) records the inverse law checks on multivariable loop spaces.

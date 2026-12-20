@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-elements-coalgebras-polynomial-endofunctors.lagda.md	109	13.62	12.31	1741537280	128130857372
+cached	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-elements-coalgebras-polynomial-endofunctors.lagda.md	109	12.67	12.21	1741848576	128102700322
+native	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-elements-coalgebras-polynomial-endofunctors.lagda.md	109	12.29	12.02	1742536704	127950264800
+projection	.x/fixtures/git/agda_unimath/src/trees/underlying-trees-elements-coalgebras-polynomial-endofunctors.lagda.md	109	12.40	12.13	1743192064	130180640148

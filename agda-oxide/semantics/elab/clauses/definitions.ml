@@ -181,6 +181,14 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
     in
     match mine with
     | (_, _, Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), _, _, _)) :: _
+    | ( _,
+        _,
+        Patterns.Lhs_field
+          ( Patterns.Lhs_field (Patterns.Lhs_name (_, _, args), _, _, []),
+            _,
+            _,
+            [] ) )
+      :: _
       when candidate args -> (
         let target = ref (Term.global e.core id).Term.type_value in
         for slot = 0 to ctx.Context.level - 1 do

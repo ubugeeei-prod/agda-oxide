@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/trees/underlying-trees-elements-coalgebras-polynomial-endofunctors.lagda.md (109 definitions)
