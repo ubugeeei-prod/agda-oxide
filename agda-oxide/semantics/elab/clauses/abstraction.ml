@@ -119,6 +119,12 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
       items
   in
   let equality = lazy (equality_type e token) in
+  (match items with
+  | [| { item_equation = Rewrite_equation _; _ } |] ->
+      target :=
+        Abstraction_terms.expose_rewrite e size (Lazy.force equality)
+          needles.(0) p.target !target
+  | _ -> ());
   let equation_terms =
     Array.map
       (fun item ->

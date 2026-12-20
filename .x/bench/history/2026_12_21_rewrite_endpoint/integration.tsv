@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Lemmas.agda	23	1.04	0.14	52101120	1291107651
+cached	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Lemmas.agda	23	0.16	0.14	52117504	1276353766
+native	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Lemmas.agda	23	0.16	0.14	52133888	1277895649
+projection	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Lemmas.agda	23	0.16	0.14	52543488	1291561681
+reference	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Model.agda	14	0.17	0.15	54132736	1365130282
+cached	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Model.agda	14	0.17	0.15	54083584	1364958087
+native	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Model.agda	14	0.17	0.15	54099968	1366693576
+projection	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Model.agda	14	0.19	0.16	54247424	1379579852
+reference	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Soundness.agda	22	0.18	0.15	53198848	1343217514
+cached	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Soundness.agda	22	0.18	0.16	53788672	1357929100
+native	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Soundness.agda	22	0.17	0.15	53231616	1345353226
+projection	.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Soundness.agda	22	0.19	0.16	53215232	1354007133

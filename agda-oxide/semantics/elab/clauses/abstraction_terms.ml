@@ -276,6 +276,43 @@ let rec same_shifted e depth inner term needle =
   | Term.Sort Term.Size_universe, Term.Sort Term.Size_universe -> true
   | _ -> false
 
+(* A partial application can hide recursive calls until its last
+   argument arrives. Expose just that binder on an equality endpoint
+   headed by the function being rewritten. [replace] must still find
+   the complete occurrence under the binder. *)
+let expose_rewrite e size equality needle goal target =
+  let core = e.Session.core in
+  let rec head = function
+    | Term.App (fn, _) ->
+        Term.tick core;
+        head fn
+    | term -> term
+  in
+  match (target, head needle) with
+  | Term.App (Term.App (family, left), right), Term.Def id
+    when id >= 0 && head family = Term.Def equality
+         && (head left = Term.Def id || head right = Term.Def id) -> (
+      match Eval.force core goal with
+      | Term.VDef (eq, Term.EApp y :: Term.EApp x :: Term.EApp a :: _)
+        when eq = equality -> (
+          match Eval.force core (Eval.force_operand core a) with
+          | Term.VPi (binder, _, _)
+            when binder.visibility = Term.Explicit
+                 && not (binder.irrelevant || binder.erased) ->
+              let expose term value =
+                if head term <> Term.Def id || same_shifted e 0 0 term needle
+                then term
+                else
+                  let fn = Eval.force_operand core value in
+                  let body = Eval.apply core fn (Term.VRigid (size, [])) in
+                  Term.Lam
+                    (Term.explicit binder.name, Eval.quote core (size + 1) body)
+              in
+              Term.App (Term.App (family, expose left x), expose right y)
+          | _ -> target)
+      | _ -> target)
+  | _ -> target
+
 let rec replace e needle placeholder depth term =
   if same_shifted e depth 0 term needle then placeholder
   else

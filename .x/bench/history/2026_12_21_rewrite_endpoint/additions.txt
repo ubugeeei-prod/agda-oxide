@@ -1,0 +1,3 @@
+.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Lemmas.agda
+.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Model.agda
+.x/fixtures/git/club/lectures/henkin-kripke-STLC/Henkin/Soundness.agda

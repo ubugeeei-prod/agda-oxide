@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose recursive calls under the last binder of a rewrite goal"
+    (fun () ->
+      let source goal index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+f : Nat → Nat → Nat
+f zero x = x
+f (suc n) x = suc (f n x)
+postulate law : ∀ n → f n ≡ (λ x → x)
+
+test : ∀ n (m : Nat) → %s
+test n m rewrite law %s = refl
+|}
+          goal index
+      in
+      accepts ~bare:true (source "f (suc n) ≡ suc" "n");
+      accepts ~bare:true (source "suc ≡ f (suc n)" "n");
+      rejects ~bare:true (source "f (suc n) ≡ suc" "m") "!=<");
   it "should refine enclosing arguments used by separate with branches"
     (fun () ->
       let source left right =

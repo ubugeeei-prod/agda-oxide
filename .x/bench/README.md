@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Expose recursive calls in function equality rewrites](history/2026_12_21_rewrite_endpoint/README.md) adds three Henkin modules in Club.
+
 [Restrict dependent pair fields under a rigid match](history/2026_12_21_rigid_pair_fields/README.md) adds Schmitty's Boolean solver.
 
 [Keep opaque instance bodies under their checked binders](history/2026_12_21_instance_bodies/README.md) checks four more Cubical Mini category modules.
