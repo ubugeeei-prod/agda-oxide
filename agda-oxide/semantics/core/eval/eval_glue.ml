@@ -9,6 +9,102 @@ module Build = Operands.Build
 
 let ( <@> ) = Operands.( <@> )
 
+(* Specialize only the environment of a universe side. A side may
+   capture previous fillers which unfold into large terms when read
+   back under fresh binders. Preserve its code and specialize calls
+   only if one of their arguments actually changes. *)
+let specialize (engine : Operands.engine) st size point system =
+  let exception Unsupported in
+  let fuel = ref 32768 in
+  let cache = lazy (Array.make 2048 None) in
+  let rec visit depth value =
+    if depth > 128 || !fuel = 0 then raise Unsupported;
+    decr fuel;
+    Term.tick st;
+    match value with
+    | Term.VRigid (k, []) when k = size -> point
+    | Term.VRigid (_, [])
+    | Term.VLit _
+    | Term.VLevel (_, [])
+    | Term.VCon (_, [])
+    | Term.VDef (_, []) ->
+        value
+    | _ when !fuel > 32704 -> node (depth + 1) value
+    | _ -> (
+        let table = Lazy.force cache in
+        let slot = Hashtbl.hash value land 2047 in
+        match table.(slot) with
+        | Some (v, result) when v == value -> result
+        | _ ->
+            let result = node (depth + 1) value in
+            table.(slot) <- Some (value, result);
+            result)
+  and node depth value =
+    let changed = ref false in
+    let cell x =
+      let v = Operands.force_operand st x in
+      let result = visit depth v in
+      if result == v then x
+      else (
+        changed := true;
+        { Term.operand_raw = result })
+    in
+    let rec map mask n cells =
+      match cells with
+      | [] -> []
+      | _ when mask = 0 -> cells
+      | x :: rest when n > 0 ->
+          let x = if mask land 1 = 0 then x else cell x in
+          x :: map (mask asr 1) (n - 1) rest
+      | _ -> raise Unsupported
+    in
+    match value with
+    | Term.VLam (p, c) ->
+        let slots =
+          match (p.tactic, p.transport_levels) with
+          | None, (Term.Unknown_levels | Term.Closed_levels _) ->
+              Limits.closure_slots c.body
+          | _ -> -1
+        in
+        let env = map slots 512 c.env in
+        if !changed then Term.VLam (p, { c with env }) else value
+    | Term.VCon (id, fields) ->
+        let fields = map (-1) 64 fields in
+        if !changed then Term.VCon (id, fields) else value
+    | Term.VDef (id, args)
+    | Term.VBlocked (id, args, _)
+    | Term.VCall (id, args, _)
+      when id >= 0 ->
+        let rec read n acc = function
+          | [] -> acc
+          | Term.EApp x :: xs when n > 0 ->
+              read (n - 1) (Term.EApp (cell x) :: acc) xs
+          | Term.EProj (i, p) :: xs when n > 0 ->
+              read (n - 1) (Term.EProj (i, p) :: acc) xs
+          | _ -> raise Unsupported
+        in
+        let args = read 64 [] args in
+        if not !changed then value
+        else
+          let rec apply f = function
+            | [] -> f
+            | Term.EApp x :: xs ->
+                apply (engine.apply st f (Operands.force_operand st x)) xs
+            | Term.EProj (i, p) :: xs -> apply (engine.project st f i p) xs
+          in
+          let rec start acc = function
+            | Term.EApp x :: xs -> start (Operands.force_operand st x :: acc) xs
+            | rest -> apply (engine.apply_global st id (List.rev acc)) rest
+          in
+          Term.enter st;
+          let result = start [] args in
+          st.depth <- st.depth - 1;
+          result
+    | _ when Limits.component_fits engine st size value -> value
+    | _ -> raise Unsupported
+  in
+  try Some (visit 0 system) with Unsupported -> None
+
 (* The checked equivalence function can itself be a projection applied
    to its fifth binder. Its parameter terms may mention all five inputs,
    but a saturated field body reads only the record. *)
@@ -140,18 +236,44 @@ let rec transport_universe (engine : Operands.engine) st id
   in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
-  let levels = line la and system = line sides in
+  let levels = line la and system = lazy (line sides) in
+  let use point =
+    match
+      if st.operand_capture = None && not (Operands.rewriting_active st) then
+        specialize engine st size point sides
+      else None
+    with
+    | Some v -> v
+    | None -> engine.apply st (Lazy.force system) point
+  in
   let source =
     Interval.transport_back engine st names id
       (engine.apply st levels zero)
-      (engine.apply st system zero)
-      base
+      (use zero) base
   in
-  let target = engine.apply_global st id [ levels; line a; zero; source ] in
+  (* A nested universe with the same two endpoint faces already
+     lives under this fresh binder. Keep it open for the next step. *)
+  let target =
+    match a with
+    | Term.VDef (op, [ _; _; _; _; _ ])
+      when op = st.faces.hcomp && op >= 0 && st.operand_capture = None
+           && (not (Operands.rewriting_active st))
+           && not (Term.global st op).sealed -> (
+        match Function.transport_line engine st names size a with
+        | `Universe (la, sides, a) ->
+            Term.enter st;
+            Term.tick st;
+            let result =
+              transport_universe engine st id names size la sides a source
+            in
+            st.depth <- st.depth - 1;
+            result
+        | _ -> engine.apply_global st id [ levels; line a; zero; source ])
+    | _ -> engine.apply_global st id [ levels; line a; zero; source ]
+  in
   Interval.transport_side engine st names id ~reverse:false
     (engine.apply st levels one)
-    (engine.apply st system one)
-    target
+    (use one) target
 
 (* For a total system at both ends of the line, unglueU at zero
    transports back down the initial side. A common face needs both

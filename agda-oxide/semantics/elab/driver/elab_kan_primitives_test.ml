@@ -2,6 +2,38 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should unglue a composition and a transport at zero" (fun () ->
+      let source (element, face) endpoint =
+        Elab_check_support_test.universe
+        ^ Printf.sprintf
+            {|
+open import Agda.Builtin.Cubical.Glue
+eq : Nat ≃ Nat
+eq = pathToEquiv (λ _ → Nat)
+G : I → Set
+G j = primGlue Nat {φ = j} (λ _ → Nat) (λ _ → eq)
+start : (j : I) → G j
+start j = prim^glue {φ = j} {T = λ _ → Nat} {e = λ _ → eq} (λ _ → 0) 0
+box line : (j k : I) → G j
+box j k = primHComp {A = G j} {φ = k} (λ _ _ → start j) (start j)
+line j k = primTransp (λ i → G (primIMax j (primINeg i))) i0 0
+move : (j : I) → G j → G j
+move j = primTransp (λ _ → G j) i0
+twice : (j k : I) → G j
+twice j k = move j (move j (start j))
+down : I → I → Nat
+down j k = prim^unglue {φ = j} {T = λ _ → Nat} {e = λ _ → eq} (%s j k)
+test : (j k : I) → down %s k ≡ %d
+test j k i = %d
+|}
+            element face endpoint endpoint
+      in
+      List.iter
+        (fun name ->
+          Source_cases.accepts ~options:cubical ~bare:true (source name 0);
+          Source_cases.rejects ~options:cubical ~bare:true (source name 1)
+            "at the endpoint i0")
+        [ ("box", "j"); ("line", "j"); ("twice", "(primIMax j (primINeg j))") ]);
   it "should follow a dependent section over a circle box" (fun () ->
       let source endpoint =
         Elab_check_support_test.universe

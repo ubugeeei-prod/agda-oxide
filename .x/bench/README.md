@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compute winding through nested Glue and universe boxes](history/2026_12_20_cubical_klein_winding/README.md) adds KleinBottle.Properties in all four modes.
+
 [Compose a section over a higher inductive box](history/2026_12_20_cubical_dependent_section/README.md) checks the motive along the filler.
 
 [Eliminate boxes in a partial universe](history/2026_12_20_cubical_universe_boxes/README.md) checks transport and elimination on boxes.

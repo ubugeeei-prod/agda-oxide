@@ -438,6 +438,22 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
                   let base = Operands.force_operand st base in
                   engine.apply_all st base rest
               | Term.VDef
+                  ( h,
+                    [ Term.EApp x; Term.EApp u; Term.EApp psi; Term.EApp ty; _ ]
+                  )
+                when h = st.faces.hcomp && h >= 0 && st.operand_capture = None
+                     && (not (Operands.rewriting_active st))
+                     && Interval.path_transport_ready st names
+                     && Eval_function.glue_domain st
+                          (engine.force st (Operands.force_operand st ty)) ->
+                  let force x = Operands.force_operand st x in
+                  let result =
+                    Eval_fibres.unglue_box engine st id names
+                      (Equivalence (equiv_fun, lt, equiv))
+                      la face family base (force psi) (force u) (force x)
+                  in
+                  engine.apply_all st result rest
+              | Term.VDef
                   (head, [ Term.EApp base; Term.EApp psi; Term.EApp family; _ ])
                 as element
                 when head = st.faces.transport && st.operand_capture = None
@@ -493,8 +509,9 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
                          | Term.VSort (Term.VUniverse _) -> true
                          | _ -> false ->
                       let result =
-                        Eval_fibres.unglue_box engine st id names transport
-                          level face family sub (force carrier) (force psi)
+                        Eval_fibres.unglue_box engine st id names
+                          (Reversed (transport, sub))
+                          level face family (force carrier) (force psi)
                           (force u) (force x)
                       in
                       engine.apply_all st result rest
