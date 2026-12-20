@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/zero-real-numbers.lagda.md	9	79.28	73.04	1979695104	583300993306
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/zero-real-numbers.lagda.md	9	78.57	75.41	1931329536	583529393741
+native	.x/fixtures/git/agda_unimath/src/real-numbers/zero-real-numbers.lagda.md	9	65.24	63.88	1930838016	583368192344
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/zero-real-numbers.lagda.md	9	61.34	60.69	2028388352	602080297353

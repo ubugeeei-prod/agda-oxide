@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check zero in the real numbers](history/2026_12_21_zero_real_numbers/README.md) checks zero in the real numbers in Agda Unimath.
+
 [Refine a nested eta field with a natural literal](history/2026_12_21_nested_natural/README.md) checks nested fields constrained by natural indices.
 
 [Check a recursive source type in partial composition](history/2026_12_21_recursive_composition_source/README.md) checks recursive composition sources in TypeTopology.
