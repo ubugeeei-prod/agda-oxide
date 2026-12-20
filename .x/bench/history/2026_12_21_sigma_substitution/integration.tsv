@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma.agda	800	158.59	134.21	2821767168	1048447688047
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma.agda	800	135.30	129.91	2835791872	1048129323068
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma.agda	800	141.16	130.38	2819031040	1048194020814
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Sigma.agda	800	170.47	137.84	2820931584	1066090525099
