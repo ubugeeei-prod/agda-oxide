@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/standard_library_meta/Tactic/Constrs.agda	14	6.22	5.08	352043008	40599149311
+cached	.x/fixtures/git/standard_library_meta/Tactic/Constrs.agda	14	5.63	5.31	352043008	40662117853
+native	.x/fixtures/git/standard_library_meta/Tactic/Constrs.agda	14	5.51	5.25	352698368	40666280630
+projection	.x/fixtures/git/standard_library_meta/Tactic/Constrs.agda	14	5.41	5.21	350322688	43010101763

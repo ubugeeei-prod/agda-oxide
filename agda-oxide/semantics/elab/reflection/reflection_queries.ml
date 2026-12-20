@@ -582,7 +582,9 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
               || (e.shadowing && p.flexible = ctx.level && p.exposed = []))
            && direct
                 ~initial:
-                  (p.flexible > 0 || Session.Ids.mem e.with_parents p.owner)
+                  (p.flexible > 0
+                  || Session.Ids.mem e.with_parents p.owner
+                  || Reflection_holes.closed_alias r ctx checked p)
                 p.target -> (
         let signature = (Term.global core p.owner).type_ in
         let rec lifted n signature =

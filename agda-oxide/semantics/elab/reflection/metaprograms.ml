@@ -447,17 +447,18 @@ let macro e ctx token entity trees expected =
       ~apply:Expression.apply_arguments e ctx token head head_type arguments
       (Session.eval e ctx (Quotation.tactic_type e token))
   in
-  (* An instance projection in a callback can supply the type needed
-     to disambiguate one of its constructor arguments. Replay only if
-     these queues were empty before checking the macro arguments. *)
+  (* Callback projections need their instances before the tactic runs.
+     A resolved instance can also disambiguate a constructor argument.
+     Replay only queues started by the macro application. *)
   if
     fresh
-    && e.constructor_obligations <> []
     && e.instance_obligations <> []
     && e.core.solution_trail = None
     && e.core.operand_capture = None
     && not (Eval.rewriting_active e.core)
-  then Metas.settle_pending ~defer:true e;
+  then
+    if e.constructor_obligations <> [] then Metas.settle_pending ~defer:true e
+    else if arguments <> [] then ignore (Metas.settle_instances e);
   match (expected, rest) with
   | Some expected, [] ->
       (* An equality endpoint may depend on a postponed family equation or

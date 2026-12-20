@@ -40,7 +40,8 @@ let local_hole (r : Values.run) ctx hole type_ source =
   in
   r.holes := Session.Generated.add meta (hole, type_, ctx, source) !(r.holes);
   let reflected =
-    if ctx.level > r.origin.level then syntax r ctx meta hole
+    if ctx.level > r.origin.level || Option.is_some source then
+      syntax r ctx meta hole
     else
       Term.App
         ( Term.App (Term.Con r.kit.meta, Term.Lit (Term.Metavariable meta)),
@@ -110,7 +111,7 @@ let trial_hole (r : Values.run) (ctx : Session.ctx) domain =
     domain None
 
 let matches (r : Values.run) (ctx : Session.ctx) value id args
-    (domain, _, (scope : Session.ctx), _) =
+    (domain, _, (scope : Session.ctx), source) =
   let exact term = Term.equal_terms (Session.quote r.e ctx value) term in
   if Session.Generated.mem id !(r.local_domains) then
     scope.env == ctx.env
@@ -119,4 +120,24 @@ let matches (r : Values.run) (ctx : Session.ctx) value id args
   else if scope.level > r.origin.level then
     (scope.env == ctx.env || equivalent r scope ctx)
     && exact (syntax r scope id domain)
+  else if Option.is_some source then
+    scope.env == ctx.env && exact (syntax r scope id domain)
   else args = [] && scope.env == ctx.env
+
+(* Forcing a closed goal through an alias loses pointer identity. *)
+let closed_alias (r : Values.run) (ctx : Session.ctx) checked
+    (p : Session.problem) =
+  let e, core = (r.e, r.e.core) in
+  ctx.level = 0 && p.exposed = [] && e.operand_goal = None
+  && r.excluded = Values.No_exclusions
+  && r.clause = None && r.inserted = [] && r.kit.order = None
+  &&
+  match (checked, Session.Generated.min_binding_opt !(r.holes)) with
+  | Term.Meta m, Some (first, (hole, _, _, _))
+    when m = first && hole == checked && not (Term.meta_solved core m) -> (
+      match Term.spine_view [] (Term.global core p.owner).type_ with
+      | Term.Def fn, args ->
+          Option.is_some
+            (Reflected_clauses.restricted_clause ~alias:true e 0 [] fn args)
+      | _ -> false)
+  | _ -> false

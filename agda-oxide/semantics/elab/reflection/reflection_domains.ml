@@ -66,6 +66,172 @@ let definition (r : Values.run) (ctx : Session.ctx) id =
       | _ -> fallback ())
   | _ -> fallback ()
 
+(* Reconstruct the hidden parameters of a constructor checked against
+   a written datatype. Preserve unreduced arguments, including through
+   a transparent definition with a single unsplit body. *)
+let reconstructed (r : Values.run) (ctx : Session.ctx) term ty =
+  let e = r.e in
+  let core = e.core and kit = r.kit in
+  let refuse () =
+    Session.unsupported e r.token "reconstructing this constructor"
+  in
+  let view arg = Values.view r (Eval.force_operand core arg) in
+  let supplied =
+    match Values.view r term with
+    | Term.VCon (tag, [ _; args ]) when tag = kit.con ->
+        Values.items r (Eval.force_operand core args)
+    | _ -> refuse ()
+  in
+  let unknown arg =
+    match Values.view r arg with
+    | Term.VCon (tag, [ _; t ]) when tag = kit.arg -> (
+        match view t with Term.VCon (id, []) -> id = kit.unknown | _ -> false)
+    | _ -> false
+  in
+  if not (List.for_all unknown supplied && Queries.can_reflect r ty) then
+    refuse ();
+  let source = fst (Reflected_terms.type_of r ctx ty) in
+  let expected = Session.eval e ctx source in
+  let first = Term.meta_count core in
+  let checked = Reflected_terms.unreflect r ctx term expected in
+  let substitute = Quotation.substitute ~lambda_annotations:true core in
+  let instantiated t = Unify.instantiate_solved core ctx.level t in
+  (* Ordinary quotation drops constructor and projection parameters.
+     Reuse it only when the nested terms have none to reconstruct. *)
+  let rec direct term =
+    Term.tick core;
+    let depth = Term.depth core in
+    Term.enter core;
+    let result =
+      match term with
+      | Term.App (fn, arg) -> direct fn && direct arg
+      | Term.Lam (_, body) -> direct body
+      | Term.Def id ->
+          id >= 0
+          && (not (Session.Ids.mem e.session.fields id))
+          && Quotation.free_parameters e kit id = 0
+      | Term.Con id -> id >= 0 && (Term.constructor_info core id).parameters = 0
+      | Term.Var _ | Term.Lit _ -> true
+      | _ -> false
+    in
+    Term.restore_depth core depth;
+    result
+  in
+  let rec parameters fuel data count source =
+    Term.tick core;
+    match Term.spine_view [] source with
+    | Term.Def owner, args
+      when owner = data && List.compare_length_with args count >= 0 ->
+        Context.take count args
+    | Term.Def fn, args when fuel > 0 -> (
+        match
+          Reflected_clauses.restricted_clause ~alias:true e ctx.level [] fn args
+        with
+        | Some direct -> parameters (fuel - 1) data count direct
+        | None -> refuse ())
+    | _ -> refuse ()
+  in
+  match (Term.spine_view [] checked, Eval.force core expected) with
+  | (Term.Con id, fields), Term.VDef (data, spine) when id >= 0 && data >= 0 ->
+      let info = Term.constructor_info core id in
+      if
+        info.datatype <> data
+        || Quotation.free_parameters e kit id <> 0
+        || List.compare_length_with fields info.fields <> 0
+        || List.compare_length_with supplied (info.parameters + info.fields)
+           <> 0
+        || Term.rewrite_rules_for core id <> []
+      then refuse ();
+      let params = parameters 2 data info.parameters (instantiated source) in
+      let actual =
+        Context.take info.parameters (Session.arguments_of_spine e spine)
+      in
+      if
+        List.compare_lengths params actual <> 0
+        || not
+             (List.for_all2
+                (fun written value ->
+                  direct written
+                  && Unify.convertible core ctx.level
+                       (Session.eval e ctx written)
+                       value)
+                params actual)
+      then refuse ();
+      let rec args previous sig_ params fields acc =
+        Term.tick core;
+        match sig_ with
+        | Term.Pi (binder, raw, body)
+          when (not (binder.erased || binder.irrelevant))
+               && binder.visibility <> Term.Instance -> (
+            let domain = substitute previous raw in
+            let domain =
+              match domain with
+              | Term.App (Term.Lam (_, body), arg) -> substitute [ arg ] body
+              | _ -> domain
+            in
+            let ty = Session.eval e ctx domain in
+            let append term rest fields t =
+              args (term :: previous) body rest fields
+                (Quotation.arg kit binder t :: acc)
+            in
+            match (params, fields) with
+            | p :: rest, _ -> (
+                match Quotation.reflect_tc_term e ctx kit p (lazy ty) with
+                | Some t -> append p rest fields t
+                | None -> refuse ())
+            | [], f :: rest -> (
+                match Term.spine_view [] f with
+                | Term.Meta k, _
+                  when k >= first && not (Term.meta_solved core k) ->
+                    let reflected =
+                      Reflection_holes.local_hole r ctx f ty (Some domain)
+                    in
+                    append f [] rest (Session.quote e ctx reflected)
+                | _ -> refuse ())
+            | _ -> refuse ())
+        | _ when params = [] && fields = [] -> List.rev acc
+        | _ -> refuse ()
+      in
+      let arguments = args [] (Term.global core id).type_ params fields [] in
+      let head = Term.Lit (Term.Name (Term.Defined_name id)) in
+      Session.eval e ctx
+        (Quotation.construct kit.con [ head; Quotation.list kit arguments ])
+  | _ -> refuse ()
+
+(* The only supported reconstruction is checkType on a constructor.
+   A caller may surround this operation with inert normalisation and
+   reduction settings. Reject every other computation. *)
+let reconstruct (r : Values.run) ctx flag computation =
+  let e = r.e in
+  let refuse () =
+    Session.unsupported e r.token "this withReconstructed computation"
+  in
+  let rec inspect fuel value =
+    Term.tick e.core;
+    if fuel <= 0 then refuse ()
+    else
+      match Eval.force e.core value with
+      | Term.VDef (id, spine) -> (
+          match (List.assoc_opt id r.operations, Values.arguments r spine) with
+          | Some "AGDATCMWITHNORMALISATION", [ _; _; n; next ]
+            when not (Queries.boolean r n) ->
+              inspect (fuel - 1) next
+          | Some "AGDATCMWITHREDUCEDEFS", [ _; _; opts; next ]
+            when Declarations.exclusions r opts = Values.No_exclusions ->
+              inspect (fuel - 1) next
+          | Some "AGDATCMCHECKTYPE", [ term; ty ] -> reconstructed r ctx term ty
+          | _ -> refuse ())
+      | _ -> refuse ()
+  in
+  if
+    (not (Queries.boolean r flag))
+    || r.excluded <> Values.No_exclusions
+    || r.speculating || !(r.normalising) || r.inserted <> [] || r.clause <> None
+    || r.kit.order <> None
+    || ctx.Context.env != r.origin.env
+  then refuse ();
+  inspect 3 computation
+
 let rec plain e = function
   | Term.Pi (_, domain, body) ->
       Term.tick e.Session.core;

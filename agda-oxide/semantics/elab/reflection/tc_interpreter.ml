@@ -295,6 +295,10 @@ let rec run (r : Values.run) ctx computation continuations =
                    { Term.operand_raw = Queries.bool_value r false };
                  ] ))
             continuations
+      | Some "AGDATCMWITHRECONSTRUCTED", [ _; _; flag; computation ] ->
+          proceed r ctx
+            (Reflection_domains.reconstruct r ctx flag computation)
+            continuations
       | Some "AGDATCMWITHNORMALISATION", [ _; _; flag; computation ] ->
           let previous = !(r.normalising) in
           r.normalising := Queries.boolean r flag;

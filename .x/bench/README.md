@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reconstruct checked constructor parameters for tactics](history/2026_12_21_reconstructed_constructors/README.md) checks Tactic.Constrs and rechecks Tactic.Extra.
+
 [Check the underlying trees of W-type elements](history/2026_12_21_underlying_trees/README.md) records a completed Agda Unimath root after bounding expansion.
 
 [Check injectivity and total separation of ordinals](history/2026_12_21_ordinal_injectivity/README.md) adds two checked TypeTopology inputs.
