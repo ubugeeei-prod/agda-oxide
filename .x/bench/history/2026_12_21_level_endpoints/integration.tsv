@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	484	11.93	11.43	338034688	101448034974
+cached	.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	484	11.83	11.33	339312640	101515605018
+native	.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	484	11.37	11.05	338395136	101490759549
+projection	.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	484	12.06	11.28	336248832	102862471044

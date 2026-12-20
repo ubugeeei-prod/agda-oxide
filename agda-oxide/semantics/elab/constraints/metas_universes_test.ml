@@ -77,6 +77,163 @@ module _ {a : Level} (e : (x y : O a) → x ≡ y) where
           Test.assert_eq ~expected:Check.Typing (failure 10_000 ambiguous);
           Test.assert_eq ~expected:Check.Resource (failure 100 correct))
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it
+    "should infer the level of transport across a dependent pair in ordinary \
+     mode" (fun () ->
+      let check eval_mode max_steps ~paired lhs =
+        let source =
+          {|
+{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+back : ∀ {a b} {X : Set a} (P : X → Set b) {x y : X} → x ≡ y → P y → P x
+back P refl p = p
+data Unit {a : Level} : Set a where
+ tt : Unit
+Ord : (a : Level) → Set (lsuc a)
+Ord a = Σ (Set a) (λ X → X → X)
+box : ∀ {a} → Set a → Ord a
+box X = X , (λ x → x)
+el : ∀ {a} → Ord a → Set a
+el = Σ.fst
+one : ∀ {a} → Ord a
+one = box Unit
+infixl 6 _+_
+_+_ : ∀ {a} → Ord a → Ord a → Ord a
+x + y = box (el x → el y)
+two : ∀ {a} → Ord a
+two = one + one
+infix 4 _≤_
+_≤_ : ∀ {a b} → Ord a → Ord b → Set (a ⊔ b)
+|}
+          ^ (if paired then
+               {|
+x ≤ y = Σ (el x → el y) (λ _ → el x → el y)
+same : ∀ {a} (x : Ord a) → x ≤ x
+same x = (λ i → i) , (λ i → i)
+|}
+             else
+               {|
+x ≤ y = el x → el y
+same : ∀ {a} (x : Ord a) → x ≤ x
+same x t = t
+|})
+          ^ {|
+module _ {a : Level} (X : Set a) where
+ P : Ord a
+ P = box X
+ outer : P ≡ one → one {a} + one ≤ P + one
+ outer p = back (λ z → |}
+          ^ lhs ^ {| + one ≤ z + one) p (same two)
+|}
+        in
+        Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          Test.require
+            (Result.is_ok (check mode 100_000 ~paired:true "one"))
+            "missed the endpoint equated through a shared join";
+          Test.require
+            (Result.is_ok (check mode 100_000 ~paired:false "one"))
+            "missed the two direct endpoints";
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check mode 100_000 ~paired:true "one {lsuc a}"))
+              .kind;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check mode 100 ~paired:true "one")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should require two independent endpoint equations before solving a join"
+    (fun () ->
+      let core = Term.create () in
+      let add name def =
+        Term.add_global core ~name
+          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+          ~type_value:Term.set_zero def
+      in
+      let field = add "field" Term.Axiom in
+      let datatype =
+        add "Box"
+          (Term.Datatype
+             {
+               parameters = 0;
+               indices = 0;
+               constructors = [||];
+               record = true;
+               eta = true;
+               projections = [| field |];
+               transport_parameters = [||];
+               irrelevant = [| false |];
+               positive = [||];
+               defined = true;
+             })
+      in
+      let box =
+        add "box"
+          (Term.Constructor
+             {
+               datatype;
+               ordinal = 0;
+               parameters = 0;
+               fields = 1;
+               index_fields = None;
+             })
+      in
+      (Term.datatype_info core datatype).constructors <- [| box |];
+      let outer = Term.fresh_meta core in
+      let section = Term.fresh_meta core in
+      let level = Term.VRigid (0, []) in
+      let app operand_raw = Term.EApp { Term.operand_raw } in
+      let family x = Term.VFlex (section, [ app x; app level ]) in
+      let join x = Term.VLevel (0, [ (family x, 0); (level, 0) ]) in
+      let record operand_raw = Term.VCon (box, [ { Term.operand_raw } ]) in
+      let x = record level and y = record (Term.VLevel (0, [])) in
+      let equation origin left right =
+        {
+          Term.level = 2;
+          origin;
+          left;
+          right;
+          inversion = 0;
+          arguments = 0;
+          guarded = false;
+        }
+      in
+      let eq =
+        equation 0
+          (join (Term.VRigid (1, [])))
+          (Term.VFlex (outer, [ app level ]))
+      in
+      let direct = equation 1 (family x) level in
+      let bound = equation 2 (join y) level in
+      let other = equation 2 (join y) (family y) in
+      let check expected evidence =
+        core.postponed <- eq :: evidence;
+        Test.assert_eq ~expected
+          (Metas.try_level_equation ~complete:true core 0 eq);
+        Test.assert_eq ~expected (Term.meta_solved core section);
+        Test.assert_eq ~expected (Term.meta_solved core outer)
+      in
+      check false [ direct; bound ];
+      check false [ direct; other ];
+      check false [ bound; other ];
+      check false [ direct; bound; { other with guarded = true } ];
+      check false [ direct; bound; { other with origin = 3 } ];
+      check false [ direct; bound; { other with left = join x } ];
+      check false [ direct; bound; { other with right = family x } ];
+      check false [ { direct with origin = 2 }; bound; other ];
+      let evidence = [ direct; bound; other ] in
+      core.postponed <- eq :: evidence;
+      Test.assert_eq ~expected:Unify.Fits
+        (Unify.trial ~commit:false core (fun () ->
+             Test.assert_eq ~expected:true
+               (Metas.try_level_equation ~complete:true core 0 eq)));
+      Test.assert_eq ~expected:false (Term.meta_solved core section);
+      Test.assert_eq ~expected:false (Term.meta_solved core outer);
+      check true evidence);
   it "should check a family universe using a bound on its inferred type"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

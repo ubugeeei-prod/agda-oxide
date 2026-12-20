@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check universe levels at both endpoints of a section](history/2026_12_21_level_endpoints/README.md) checks endpoint levels for transport in TypeTopology.
+
 [Check inequality of real numbers](history/2026_12_21_real_inequality/README.md) checks inequality of real numbers in Agda Unimath.
 
 [Check accumulation points and the image of a Cauchy sequence](history/2026_12_21_metric_accumulation/README.md) checks accumulation points and Cauchy sequences in Agda Unimath.

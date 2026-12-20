@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	h128base	1	checked .x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda (533 definitions)	10.24	9.91	0.06	262520832
+.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	h128base	2	checked .x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda (533 definitions)	9.80	9.51	0.05	261586944
+.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	h128p4	1	checked .x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda (533 definitions)	10.13	9.78	0.06	264028160
+.x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda	h128p4	2	checked .x/fixtures/git/type_topology/source/Ordinals/AdditionProperties.lagda (533 definitions)	10.03	9.76	0.06	263454720
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	h128base	1	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda (172 definitions)	0.81	0.79	0.01	124682240
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	h128base	2	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda (172 definitions)	0.82	0.80	0.01	125157376
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	h128p4	1	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda (172 definitions)	0.84	0.81	0.01	124796928
+.x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda	h128p4	2	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependentRelativeMonadic.lagda (172 definitions)	0.81	0.79	0.01	123879424

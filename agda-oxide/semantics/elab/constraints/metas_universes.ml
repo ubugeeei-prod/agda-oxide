@@ -127,9 +127,69 @@ let try_section core first (eq : Term.postponed) =
               if not (Unify.convertible core q.level q.left q.right) then
                 raise Term.Mismatch)
         in
+        let check prior q extra =
+          Unify.trial ~commit:true core (fun () ->
+              Unify.resume core eq (fun () ->
+                  Unify.equate core eq.level hole level;
+                  Unify.equate core eq.level outer level);
+              if not (Term.meta_solved core m && Term.meta_solved core n) then
+                raise Term.Mismatch;
+              verify prior;
+              verify q;
+              Option.iter verify extra;
+              verify eq)
+          = Unify.Fits
+        in
+        (* A dependent pair can compare the same join twice at the
+           second endpoint: j = a and j = m Γ record. A bound alone
+           does not determine the section. Compare the joins before
+           solving, then replay both equations in the same trial. *)
+        let indirect (prior : Term.postponed) =
+          let joined accept = function
+            | Term.VLevel (0, [ (x, 0); (y, 0) ]) ->
+                (endpoint x y && accept x) || (endpoint y x && accept y)
+            | _ -> false
+          in
+          let rec find budget accept = function
+            | [] -> None
+            | _ when budget = 0 -> None
+            | (q : Term.postponed) :: rest ->
+                Term.tick core;
+                if
+                  (not q.guarded) && q.level = eq.level
+                  && q.origin <> prior.origin && accept q
+                then Some q
+                else find (budget - 1) accept rest
+          in
+          let match_join (q : Term.postponed) =
+            match q.right with
+            | Term.VRigid (i, []) -> i = a && joined (fun _ -> true) q.left
+            | _ -> false
+          in
+          match find 128 match_join core.postponed with
+          | None -> false
+          | Some q -> (
+              match
+                find 128
+                  (fun p ->
+                    p.origin = q.origin && endpoint p.right level
+                    && Unify.resume core p (fun () ->
+                           joined
+                             (Unify.convertible core p.level p.right)
+                             p.left
+                           && Unify.convertible core q.level q.left p.left))
+                  core.postponed
+              with
+              | None -> false
+              | Some p -> check prior q (Some p))
+        in
         let rec search budget found = function
+          | [] -> (
+              match found with
+              | Some prior when core.call_inference = Term.Unique ->
+                  indirect prior
+              | _ -> false)
           | _ when budget = 0 -> false
-          | [] -> false
           | (q : Term.postponed) :: rest ->
               Term.tick core;
               if
@@ -143,19 +203,7 @@ let try_section core first (eq : Term.postponed) =
                 endpoint left right || endpoint right left
               then
                 match found with
-                | Some prior ->
-                    Unify.trial ~commit:true core (fun () ->
-                        Unify.resume core eq (fun () ->
-                            Unify.equate core eq.level hole level;
-                            Unify.equate core eq.level outer level);
-                        if
-                          not
-                            (Term.meta_solved core m && Term.meta_solved core n)
-                        then raise Term.Mismatch;
-                        verify prior;
-                        verify q;
-                        verify eq)
-                    = Unify.Fits
+                | Some prior -> check prior q None
                 | _ -> search (budget - 1) (Some q) rest
               else search (budget - 1) found rest
         in

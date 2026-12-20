@@ -272,7 +272,8 @@ let settle_pending ~defer e =
    In particular the two levels of a Sigma can each be the whole maximum.
    Roll back both assignments if either one blocks, and check the original
    equation without solving before keeping the pair. *)
-let try_level_pair core first (eq : Term.postponed) =
+let try_level_equation ~complete core first (eq : Term.postponed) =
+  Term.tick core;
   let available id =
     Term.meta_birth core id >= first
     && not (Term.meta_frozen core id || Term.meta_solved core id)
@@ -298,7 +299,11 @@ let try_level_pair core first (eq : Term.postponed) =
         = Unify.Fits
     | _ -> false
   in
-  (not eq.guarded) && (pair eq.left eq.right || pair eq.right eq.left)
+  complete
+  && core.call_inference = Term.Lossy
+  && (not eq.guarded)
+  && (pair eq.left eq.right || pair eq.right eq.left)
+  || Metas_universes.try_section core first eq
 
 (* Cumulativity leaves the universe of an implicit argument underconstrained.
    Default only level metas whose remaining constraints permit zero. A level
@@ -426,7 +431,10 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
         e.constructor_obligations;
       if
         Term.postponed e.core <> []
-        && e.core.call_inference = Term.Lossy
+        && (e.core.call_inference = Term.Lossy
+           || complete
+              && e.core.call_inference = Term.Unique
+              && e.core.faces.path < 0)
         && e.core.operand_capture = None
         && (not (Eval.rewriting_active e.core))
         && (complete
@@ -435,10 +443,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
       then
         while
           List.exists
-            (fun eq ->
-              Term.tick e.core;
-              (complete && try_level_pair e.core mark eq)
-              || Metas_universes.try_section e.core mark eq)
+            (try_level_equation ~complete e.core mark)
             (Term.postponed e.core)
         do
           settle_and_retry ()
