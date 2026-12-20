@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Reduction.agda (1852 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties.agda (171 definitions)

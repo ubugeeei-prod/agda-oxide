@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reduction and logical relation properties in Graded Type Theory](history/2026_12_21_graded_type_theory_reduction_properties/README.md) brings the additional projects to 5,795 of 9,424.
+
 [Logical relation transitivity in Graded Type Theory](history/2026_12_21_graded_type_theory_transitivity/README.md) brings the additional projects to 5,793 of 9,424.
 
 [Replay iterated products and semiring constructions](history/2026_12_21_cartesian_products/README.md) adds eight agda-unimath checks including higher group theory.
