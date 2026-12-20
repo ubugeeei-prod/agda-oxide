@@ -54,6 +54,8 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
   let rigid (arg : Term.operand) =
     Term.tick core;
     match arg.operand_raw with
+    (* An equality split can have replaced an index by a closed tag. *)
+    | Term.VCon (_, []) -> true
     | Term.VRigid (x, []) when x >= 0 && x < level && x <> owner ->
         Term.charge core (level - x);
         List.nth bound (level - 1 - x)

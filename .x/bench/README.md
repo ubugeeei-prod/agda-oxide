@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain free fields after matching a constructor tag](history/2026_12_21_fixed_constructor_tags/README.md) checks closed tags after dependent pair refinements.
+
 [Check the multiplicative group of rational numbers](history/2026_12_21_rational_group/README.md) checks rational multiplication in Agda Unimath.
 
 [Check finite rational sums and Cauchy limits](history/2026_12_21_rational_sums_and_limits/README.md) checks finite sums and limits in Agda Unimath.
