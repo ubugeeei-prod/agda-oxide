@@ -495,6 +495,7 @@
   elab_constructor_and_face_test
   elab_transport_families_test
   elab_kan_primitives_test
+  elab_glue_fibres_test
   elab_check_support_test
   elab_interval_differential_test)
  (libraries

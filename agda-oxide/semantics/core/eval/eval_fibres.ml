@@ -106,13 +106,12 @@ let transport (engine : Operands.engine) st id (names : Term.kan_names) size la
             (adjacent st id extent base eliminate
             || stationary
             || Interval.interval_endpoint st extent = Some Term.Interval_zero
-               && constant_data a
                &&
                match engine.force st base with
-               | Term.VCon _ | Term.VLit _ -> eliminate
+               | Term.VCon _ | Term.VLit _ -> eliminate && constant_data a
                | Term.VDef (h, [ _; _; _; _; _ ]) -> h = st.faces.hcomp
-               | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ]) when h = id
-                 ->
+               | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ])
+                 when h = id && constant_data a ->
                    adjacent st id
                      (Operands.force_operand st r)
                      (Operands.force_operand st v)
