@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Restrict the ordinary instance scan to unique inference](history/2026_12_21_lossy_instance_terms/README.md) restores the previously checked pushout dependency.
+
 [Preserve the arguments of local reflection holes](history/2026_12_21_extended_holes/README.md) records the checked variable arguments used by Tactic.Intro.
 
 [Read the declared sort of a nullary function result](history/2026_12_21_nullary_sort/README.md) checks a generalized comparator in Cubical Mini.

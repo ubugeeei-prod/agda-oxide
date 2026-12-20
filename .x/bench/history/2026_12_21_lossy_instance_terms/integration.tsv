@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-equivalence-types-over-pushouts.lagda.md	28	8.84	7.76	549912576	70192397229
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-equivalence-types-over-pushouts.lagda.md	28	7.75	7.54	552288256	70169227805
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-equivalence-types-over-pushouts.lagda.md	28	8.72	8.01	552878080	70183978094
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/descent-data-equivalence-types-over-pushouts.lagda.md	28	9.69	8.60	553336832	71169448766

@@ -162,7 +162,11 @@ let create e group =
         && not (Eval.rewriting_active core)
       then Terms.clause_members core first_member functions count found term
       else if
-        core.scope.completed_globals > 0
+        (* Lossy inference retains family calls whose solutions can share
+           large environments. Ordinary instantiation follows the used
+           arguments without visiting every captured value. *)
+        core.call_inference = Term.Unique
+        && core.scope.completed_globals > 0
         && Session.Ids.length e.session.instance_terms > 0
         && core.operand_capture = None
         && not (Eval.rewriting_active core)

@@ -6,9 +6,9 @@ let run () =
   it
     "should keep recursive edges in ordinary solved arguments beside an \
      instance" (fun () ->
-      let source argument =
+      let source options argument =
         Printf.sprintf
-          {|{-# OPTIONS --safe #-}
+          {|{-# OPTIONS --safe%s #-}
 module Demo where
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 record Step : Set where
@@ -28,10 +28,15 @@ mutual
   g : Nat → Nat
   g n = peek (box (next (f (%s))))
 |}
-          argument
+          options argument
       in
-      accepts ~bare:true (source "n");
-      rejects ~bare:true (source "suc n") "termination checking failed for f");
+      let check options =
+        accepts ~bare:true (source options "n");
+        rejects ~bare:true (source options "suc n")
+          "termination checking failed for f"
+      in
+      check "";
+      check " --lossy-unification");
   let grove_with options =
     options
     ^ {|
