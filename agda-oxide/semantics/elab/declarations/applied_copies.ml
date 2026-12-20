@@ -1,17 +1,20 @@
-(* A field opened by [let open R r in …] is still a projection in
-   an abstract signature. Only the forwarding definition is local to
-   the let. Keep the original field's unfolding permissions. *)
+(* A module application introduces forwarding definitions, not new members
+   of the surrounding opaque block. Keep the seal on the original so an
+   explicit unfolding of its copy reaches exactly that block. A projection
+   opened by [let open R r in …] in an abstract signature likewise belongs
+   to the original record. *)
 let add_applied_copy (e : Session.state) namespace site name closed =
-  if
-    e.shadowing
-    && e.sealing = Session.Sealing_abstract
-    && namespace = None && Option.is_some site
-  then (
-    e.sealing <- Session.Transparent;
-    Fun.protect
-      ~finally:(fun () -> e.sealing <- Session.Sealing_abstract)
-      (fun () -> Session.add_closed_function e name closed))
-  else Session.add_closed_function e name closed
+  let sealing = e.sealing in
+  match sealing with
+  | Session.Transparent -> Session.add_closed_function e name closed
+  | Session.Sealing_abstract
+    when not (e.shadowing && namespace = None && Option.is_some site) ->
+      Session.add_closed_function e name closed
+  | Session.Sealing_opaque _ | Session.Sealing_abstract ->
+      e.sealing <- Session.Transparent;
+      Fun.protect
+        ~finally:(fun () -> e.sealing <- sealing)
+        (fun () -> Session.add_closed_function e name closed)
 
 (* A named application puts the copy in its new namespace. Renaming changes
    the spelling in scope, while quotation shows the copied member's original

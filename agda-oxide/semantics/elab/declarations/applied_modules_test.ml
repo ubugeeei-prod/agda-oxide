@@ -4,6 +4,58 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should unfold a copied name only in the block that requests it" (fun () ->
+      let source grant body =
+        Printf.sprintf
+          {|
+module Origin (A : Set) (a : A) where
+  opaque
+    f : A → A
+    f x = x
+opaque
+  outer : (A : Set) (a : A) → a ≡ a
+  outer A a = %s
+    where
+    open Origin A a renaming (f to g)
+    opaque
+      %s
+      q : g a ≡ a
+      q = refl
+|}
+          body grant
+      in
+      Source_cases.accepts (source "unfolding g" "refl");
+      Source_cases.rejects (source "" "refl") "!=<";
+      Source_cases.rejects (source "unfolding g" "q") "!=<");
+  it "should preserve the original opaque block through downstream copies"
+    (fun () ->
+      let source grant lhs =
+        Printf.sprintf
+          {|
+module Origin (A : Set) (a : A) where
+  opaque
+    f : A → A
+    f x = x
+module Forward (A : Set) (a : A) where
+  opaque
+    module Copy = Origin A a
+    other : A
+    other = a
+opaque
+  outer : (A : Set) (a : A) → a ≡ a
+  outer A a = refl
+    where
+    module Local = Forward A a
+    opaque
+      unfolding Local.%s
+      q : Local.%s ≡ a
+      q = refl
+|}
+          grant lhs
+      in
+      Source_cases.accepts (source "Copy.f" "Copy.f a");
+      Source_cases.rejects (source "Copy.f" "other") "!=<";
+      Source_cases.rejects (source "other" "Copy.f a") "!=<");
   it "should keep completed calls while specializing a bound section" (fun () ->
       let source depth arg index =
         Source.of_string

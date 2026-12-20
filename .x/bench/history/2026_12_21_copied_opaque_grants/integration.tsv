@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Equivalent.agda	2787	75.79	71.30	2311045120	626447531743
+cached	.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Equivalent.agda	2787	76.84	69.18	2312536064	626792532410
+native	.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Equivalent.agda	2787	76.50	72.15	2313175040	626653297498
+projection	.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Equivalent.agda	2787	73.16	71.07	2321678336	628978854946

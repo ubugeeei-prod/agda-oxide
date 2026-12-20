@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Equivalent.agda (2787 definitions)

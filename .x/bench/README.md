@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve the original opaque block through module copies](history/2026_12_21_copied_opaque_grants/README.md) checks opaque grants on copied definitions.
+
 [Refine a projected field at a constant function](history/2026_12_21_constant_pair_index/README.md) checks constant functions in projected indices.
 
 [Check arithmetic of topped ordinals](history/2026_12_21_topped_arithmetic/README.md) checks arithmetic of topped ordinals in TypeTopology.
