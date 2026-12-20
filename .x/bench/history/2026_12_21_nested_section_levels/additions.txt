@@ -1,0 +1,1 @@
+.x/fixtures/git/equality/src/Container/Indexed/Coalgebra.agda

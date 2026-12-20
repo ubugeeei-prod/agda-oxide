@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer levels of nested sections from their applications](history/2026_12_21_nested_section_levels/README.md) checks nested levels in indexed coalgebras.
+
 [Infer both endpoints of a split pair of indexed witnesses](history/2026_12_21_paired_endpoint_witnesses/README.md) checks inference for two indexed endpoint witnesses.
 
 [Check rational harmonic series and positive reals](history/2026_12_21_harmonic_series_and_positive_reals/README.md) checks rational harmonic series and positive reals.

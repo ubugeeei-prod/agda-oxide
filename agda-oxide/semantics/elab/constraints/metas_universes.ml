@@ -60,6 +60,138 @@ let infer core level inferred expected =
                 (0, [ (Term.VRigid (x, []), 0); (Term.VRigid (y, []), 0) ])))
   | _ -> ()
 
+(* A nested section can leave [m Γ x ⊔ i ⊔ ... = n Γ]. After applying
+   the section to a function, separate equations can give both the
+   precise level of [m] and the entire join for [n]. Infer only a
+   rigid level shared by the original context and those applications.
+   Recheck all three equations before keeping either assignment. *)
+let try_nested_section core first (eq : Term.postponed) =
+  let available id =
+    Term.meta_birth core id >= first
+    && not (Term.meta_solved core id || Term.meta_frozen core id)
+  in
+  let rec prefix limit = function
+    | [] -> true
+    | Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: xs
+      when x >= 0 && x < limit ->
+        Term.tick core;
+        prefix x xs
+    | _ -> false
+  in
+  let rec substitution slot pattern actual =
+    Term.tick core;
+    match (pattern, actual) with
+    | [], [] -> slot
+    | ( Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: xs,
+        Term.EApp y :: ys ) -> (
+        match Eval.force core (Eval.force_operand core y) with
+        | Term.VRigid (z, []) when x = if slot >= 0 then z else z + 1 ->
+            substitution slot xs ys
+        | Term.VLam _ when slot < 0 -> substitution x xs ys
+        | _ -> -1)
+    | _ -> -1
+  in
+  let find level id args accept =
+    let side left right =
+      match Eval.force core left with
+      | Term.VFlex (h, spine) when h = id ->
+          let slot = substitution (-1) args spine in
+          if slot < 0 then None
+          else
+            let value = Eval.force core right in
+            if accept slot value then Some (slot, value) else None
+      | _ -> None
+    in
+    let rec search fuel = function
+      | [] -> None
+      | _ when fuel = 0 -> None
+      | (q : Term.postponed) :: qs -> (
+          Term.tick core;
+          let result =
+            if q.guarded || q.level <> level then None
+            else
+              Unify.resume core q (fun () ->
+                  match side q.left q.right with
+                  | Some _ as found -> found
+                  | None -> side q.right q.left)
+          in
+          match result with
+          | Some v -> Some (q, v)
+          | None -> search (fuel - 1) qs)
+    in
+    search 64 core.postponed
+  in
+  let verify (q : Term.postponed) =
+    Unify.resume core q (fun () ->
+        if not (Unify.convertible core q.level q.left q.right) then
+          raise Term.Mismatch)
+  in
+  let solve n outer ys m hole xs rigid =
+    let expected = Term.VLevel (0, rigid) in
+    let member slot = function
+      | Term.VRigid (x, []) ->
+          List.for_all
+            (function
+              | Term.VRigid (i, []), 0 -> i >= 0 && i < slot | _ -> false)
+            rigid
+          && List.exists
+               (function Term.VRigid (y, []), 0 -> x = y | _ -> false)
+               rigid
+      | _ -> false
+    in
+    match find (eq.level - 1) m xs member with
+    | None -> false
+    | Some (inner, (slot, level)) -> (
+        let agrees i value =
+          i = slot && Unify.convertible core (eq.level - 2) expected value
+        in
+        match find (eq.level - 2) n ys agrees with
+        | None -> false
+        | Some (parent, _) ->
+            Unify.trial ~commit:true core (fun () ->
+                Unify.resume core eq (fun () ->
+                    Unify.equate core eq.level hole level;
+                    Unify.equate core eq.level outer expected);
+                if not (Term.meta_solved core m && Term.meta_solved core n) then
+                  raise Term.Mismatch;
+                verify inner;
+                verify parent;
+                verify eq)
+            = Unify.Fits)
+  in
+  let attempt join single =
+    match (join, single) with
+    | ( Term.VLevel (0, (([ _; _; _ ] | [ _; _; _; _ ]) as atoms)),
+        (Term.VFlex (n, ys) as outer) )
+      when available n && prefix eq.level ys ->
+        let rec collect rigid hole = function
+          | [] -> (
+              match hole with
+              | Some (m, value, xs) -> solve n outer ys m value xs rigid
+              | None -> false)
+          | ((Term.VRigid (_, []), 0) as x) :: rest ->
+              collect (x :: rigid) hole rest
+          | ((Term.VFlex (m, (Term.EApp _ :: tail as xs)) as value), 0) :: rest
+            when hole = None && n < m && available m && prefix eq.level xs
+                 && List.equal
+                      (fun a b ->
+                        Term.tick core;
+                        match (a, b) with
+                        | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
+                            Term.EApp { Term.operand_raw = Term.VRigid (j, []) }
+                          ) ->
+                            i = j
+                        | _ -> false)
+                      ys tail ->
+              collect rigid (Some (m, value, xs)) rest
+          | _ -> false
+        in
+        collect [] None atoms
+    | _ -> false
+  in
+  (not eq.guarded) && eq.level <= 32
+  && (attempt eq.left eq.right || attempt eq.right eq.left)
+
 (* A section can infer [m Γ x ⊔ a = n Γ] before the two endpoints
    instantiate [x] with records. Use the rigid level only when both
    endpoint equations independently require [m Γ record = a]. Check the
@@ -211,3 +343,8 @@ let try_section core first (eq : Term.postponed) =
     | _ -> false
   in
   (not eq.guarded) && (attempt eq.left eq.right || attempt eq.right eq.left)
+
+let try_sections ~complete core first eq =
+  (complete || core.Term.call_inference = Term.Lossy)
+  && try_section core first eq
+  || (core.call_inference = Term.Unique && try_nested_section core first eq)

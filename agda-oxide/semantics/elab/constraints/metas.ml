@@ -303,7 +303,7 @@ let try_level_equation ~complete core first (eq : Term.postponed) =
   && core.call_inference = Term.Lossy
   && (not eq.guarded)
   && (pair eq.left eq.right || pair eq.right eq.left)
-  || Metas_universes.try_section core first eq
+  || Metas_universes.try_sections ~complete core first eq
 
 (* Cumulativity leaves the universe of an implicit argument underconstrained.
    Default only level metas whose remaining constraints permit zero. A level
@@ -432,9 +432,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
       if
         Term.postponed e.core <> []
         && (e.core.call_inference = Term.Lossy
-           || complete
-              && e.core.call_inference = Term.Unique
-              && e.core.faces.path < 0)
+           || (e.core.call_inference = Term.Unique && e.core.faces.path < 0))
         && e.core.operand_capture = None
         && (not (Eval.rewriting_active e.core))
         && (complete
