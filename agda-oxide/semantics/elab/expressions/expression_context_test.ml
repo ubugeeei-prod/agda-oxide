@@ -1,6 +1,38 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check a pair section against the selected dependent family"
+    (fun () ->
+      let options = "{-# OPTIONS --erased-cubical #-}\n" in
+      let source tag =
+        {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Unit using (⊤)
+
+data Sum (A B : Set) : Set where
+  left : A → Sum A B
+  right : B → Sum A B
+
+postulate
+  Dec : Set → Set
+  dmap : {P Q : Set} → (P → Q) → ((P → ⊤) → Q → ⊤) → Dec P → Dec Q
+  [_,_] : {A B C : Set} → (A → C) → (B → C) → Sum A B → C
+  _∘_ : {A : Set} {B : A → Set} {C : (a : A) → B a → Set} →
+        ({a : A} (b : B a) → C a b) → (f : (a : A) → B a) → (a : A) → C a (f a)
+
+test : (P : Bool → Set) → Dec (Sum (P false) (P true)) → Dec (Σ Bool P)
+test P d = dmap ([ (false ,_) , (|}
+        ^ tag
+        ^ {| ,_) ]) (_∘ go) d
+  where
+  go : _
+  go (false , x) = left x
+  go (true , x) = right x
+|}
+      in
+      accepts ~bare:true ~options (source "true");
+      rejects ~bare:true ~options (source "false") "P true !=< P false");
   it "should check an indexed constructor section under congruence" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source head =

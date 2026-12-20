@@ -13,7 +13,12 @@ let waits_for_section ~leading e ctx name origin args expected =
   Expression_context.waits_for_section ~leading e expected
   &&
   match Operators.operator_entry e ctx name origin with
-  | Some { entity = Session.Constructors [ _ ]; _ } when not leading -> false
+  | Some { entity = Session.Constructors [ { constructor; _ } ]; _ }
+    when not leading ->
+      (* A pair section needs its expected family before its second
+         field supplies a domain. An indexed constructor can supply its own. *)
+      Term.eta_record e.core
+        (Session.constructor_of e constructor).Term.datatype
   | Some { entity = Session.Global { id; prefix; _ }; _ } ->
       let op = Term.global e.core id in
       let rec explicit ty =

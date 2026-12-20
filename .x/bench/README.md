@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Delay pair sections until the field family is known](history/2026_12_20_cubical_mini_pair_sections/README.md) restores the vector predicate and adds the vector operations properties.
+
 [Check constructor patterns in repeated with clauses](history/2026_12_20_with_constructor_heads/README.md) distinguishes ordinary argument splits from changes in projection syntax.
 
 [Preserve open families during structure comparisons](history/2026_12_20_cubical_open_families/README.md) restores the Ordinal check while preserving the concrete permutation check.

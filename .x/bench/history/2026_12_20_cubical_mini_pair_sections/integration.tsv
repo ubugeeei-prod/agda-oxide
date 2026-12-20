@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations/Properties.agda	33	8.06	7.64	410632192	61375276574
+cached	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations/Properties.agda	33	9.88	8.30	410353664	61551399519
+native	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations/Properties.agda	33	8.81	8.01	412188672	61467041968
+projection	.x/fixtures/git/cubical_mini/src/Data/Vec/Inductive/Operations/Properties.agda	33	9.11	8.11	373686272	62153571354
