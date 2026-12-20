@@ -41,8 +41,7 @@ module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
 module Transport = Eval_transport
 
-(* Share the recursive entry points between the reduction rules. The
-   record is constructed once and contains no evaluator state. *)
+(* Share one stateless record of recursive entry points across rules. *)
 let rec engine : Operands.engine @ portable =
   {
     eval;

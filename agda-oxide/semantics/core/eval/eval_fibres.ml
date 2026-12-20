@@ -43,14 +43,50 @@ let transport (engine : Operands.engine) st id (names : Term.kan_names) size la
       match st.Term.universe_kit with None -> raise Unsupported | Some k -> k
     in
     require (st.faces.path_elim >= 0 && st.faces.union >= 0);
+    let constant_data () =
+      match engine.force st a with
+      | Term.VDef (head, []) when head >= 0 && not st.globals.(head).sealed -> (
+          match st.globals.(head).definition with
+          | Term.Datatype d ->
+              d.defined && (not d.record) && d.parameters = 0 && d.indices = 0
+          | _ -> false)
+      | _ -> false
+    in
+    let literal = function
+      | Term.VRigid (_, []) -> true
+      | x -> (
+          match Interval.interval_view st x with
+          | Interval_complement (Term.VRigid (_, [])) -> true
+          | _ -> false)
+    in
     let extension =
       match system with
       | Universe ->
           require
-            (eliminate || Interval.adjacent_transport engine st id extent base);
+            (eliminate
+            || Interval.adjacent_transport engine st id extent base
+            || constant_data ()
+               && (literal extent
+                  ||
+                  match engine.force st base with
+                  | Term.VDef (op, [ _; _; _; _; _ ]) -> op = st.faces.hcomp
+                  | _ -> false));
           None
       | Glue (g, lt, equiv) ->
-          require (adjacent st id extent base eliminate);
+          require
+            (adjacent st id extent base eliminate
+            || (not eliminate)
+               && Interval.interval_endpoint st extent = Some Term.Interval_zero
+               && constant_data ()
+               &&
+               match engine.force st base with
+               | Term.VDef (h, [ Term.EApp v; Term.EApp r; _; _ ]) when h = id
+                 ->
+                   adjacent st id
+                     (Operands.force_operand st r)
+                     (Operands.force_operand st v)
+                     true
+               | _ -> false);
           (* Keep dependent base families neutral. Reopening their
              fillers here can expand a hierarchy of transported proofs. *)
           require
@@ -228,3 +264,52 @@ let transport (engine : Operands.engine) st id (names : Term.kan_names) size la
            (call (global st.faces.hcomp)
               [ last; carrier; join (p <@> e) psi; lam "j" side; target ]))
   with Unsupported -> None
+
+(* The eliminated hcompU rule from doHCompUKanOp. The outer box
+   contributes the unglued walls. On the inner face fill the outer
+   box up to i before transporting back down the universe side. *)
+let unglue_box (engine : Operands.engine) st id (names : Term.kan_names)
+    transport level face family sub carrier extent sides base =
+  let b = Build.create () in
+  let cap = Build.capture b in
+  let l = cap level and p = cap face and t = cap family and a = cap sub in
+  let ty = cap carrier and r = cap extent and u = cap sides and x = cap base in
+  let global, lam, call = Build.(global, lambda, applied) in
+  let neg i = global names.negation <@> i in
+  let join i j = global names.endpoints.max <@> i <@> j in
+  let meet i j = global names.endpoints.min <@> i <@> j in
+  let proof = global Term.erased in
+  let partial v = lam ~irrelevant:true "o" (fun _ -> v) in
+  let union ty left right v w =
+    call
+      (global st.Term.faces.union)
+      [ l; left; right; partial ty; partial v; partial w ]
+  in
+  let compose ty f walls start =
+    call (global st.faces.hcomp) [ l; ty; f; lam "i" walls; start ]
+  in
+  let unglue y = call (global id) [ l; p; t; a; y ] in
+  let side i = t <@> i <@> proof in
+  let wall i = u <@> i <@> proof in
+  let fill i =
+    let target = side (global names.endpoints.one) in
+    compose target
+      (join r (neg i))
+      (fun j -> union target r (neg i) (wall (meet i j)) x)
+      x
+  in
+  let back i =
+    call (global transport)
+      [
+        lam "j" (fun _ -> l);
+        lam "j" (fun j -> side (neg j));
+        global names.endpoints.zero;
+        fill i;
+      ]
+  in
+  let walls i = union ty r p (unglue (wall i)) (back i) in
+  Term.enter st;
+  let body = compose ty (join r p) walls (unglue x) 0 in
+  let result = engine.eval st (Build.environment b) body in
+  st.depth <- st.depth - 1;
+  result

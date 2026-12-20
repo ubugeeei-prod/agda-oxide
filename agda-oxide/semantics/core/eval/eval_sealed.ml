@@ -461,7 +461,7 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
               | element ->
                   Interval.interval_stuck id arguments [ face; element ]))
       | ( Term.Kan (Term.Unglue_universe { transport; glue }, names),
-          level :: face :: family :: _ :: element :: rest ) -> (
+          level :: face :: family :: sub :: element :: rest ) -> (
           let face = engine.force st face in
           match Interval.interval_endpoint st face with
           | Some Term.Interval_one ->
@@ -475,6 +475,30 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
                 when head = glue ->
                   let base = Operands.force_operand st base in
                   engine.apply_all st base rest
+              | Term.VDef
+                  ( h,
+                    [ Term.EApp x; Term.EApp u; Term.EApp psi; Term.EApp ty; _ ]
+                  ) as element
+                when h = st.faces.hcomp && h >= 0 && st.faces.union >= 0
+                     && st.universe_kit <> None && st.operand_capture = None
+                     && (not (Operands.rewriting_active st))
+                     && Interval.path_transport_ready st names -> (
+                  let force x = Operands.force_operand st x in
+                  match engine.force st (force ty) with
+                  | Term.VDef
+                      (op, [ Term.EApp carrier; _; _; Term.EApp sort; _ ])
+                    when h = op
+                         &&
+                         match engine.force st (force sort) with
+                         | Term.VSort (Term.VUniverse _) -> true
+                         | _ -> false ->
+                      let result =
+                        Eval_fibres.unglue_box engine st id names transport
+                          level face family sub (force carrier) (force psi)
+                          (force u) (force x)
+                      in
+                      engine.apply_all st result rest
+                  | _ -> Interval.interval_stuck id arguments [ face; element ])
               | Term.VDef
                   (head, [ Term.EApp base; Term.EApp psi; Term.EApp family; _ ])
                 as element

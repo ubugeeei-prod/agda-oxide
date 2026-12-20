@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Eliminate boxes in a partial universe](history/2026_12_20_cubical_universe_boxes/README.md) checks transport and elimination on boxes.
+
 [Transport higher inductive boxes along a boundary face](history/2026_12_20_cubical_box_faces/README.md) checks both orientations of the hub example.
 
 [Extend adjacent Glue transports on a common coordinate](history/2026_12_20_cubical_glue_fibres/README.md) checks the point and boundary of the extended fibre.

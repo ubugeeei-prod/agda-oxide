@@ -2,8 +2,34 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should eliminate and transport a box in a partial universe" (fun () ->
+      let source direction endpoint =
+        Elab_check_support_test.universe
+        ^ Printf.sprintf
+            {|
+U : I → Set
+U j = primHComp {φ = j} (λ _ _ → Nat) Nat
+start : (j : I) → U j
+start j = prim^glueU {φ = j} {T = λ _ _ → Nat} {A = inS Nat} (λ _ → 0) 0
+box : (j k : I) → U j
+box j k = primHComp {A = U j} {φ = k} (λ _ _ → start j) (start j)
+down up side : I → I → Nat
+down j k = prim^unglueU {φ = j} {T = λ _ _ → Nat} {A = inS Nat} (box j k)
+up j k = primTransp (λ i → U (primIMax j i)) i0 (box j k)
+side j k = primTransp (λ i → U (primIMax j i)) j (box j k)
+test : (j k : I) → %s j k ≡ %d
+test j k i = %d
+|}
+            direction endpoint endpoint
+      in
+      List.iter
+        (fun direction ->
+          Source_cases.accepts ~options:cubical ~bare:true (source direction 0);
+          Source_cases.rejects ~options:cubical ~bare:true (source direction 1)
+            "at the endpoint i0")
+        [ "down"; "up"; "side" ]);
   it "should transport through two partial Glue systems" (fun () ->
-      let source input output =
+      let source ?(extent = "j") input output =
         Printf.sprintf
           {|
 open import Agda.Primitive.Cubical
@@ -17,12 +43,15 @@ mid : (j : I) → U (primIMax j (primINeg j))
 mid j = primTransp (λ i → U (primIMax (primIMax j (primINeg j)) (primINeg i))) j %d
 both : I → Nat
 both j = primTransp (λ i → U (primIMax (primIMax i j)
-                         (primIMin (primINeg i) (primINeg j)))) j (mid j)
+                         (primIMin (primINeg i) (primINeg j)))) %s (mid j)
 test : (j : I) → both j ≡ %d
 test j i = %d
 |}
-          input output output
+          input extent output output
       in
+      Source_cases.accepts ~options:cubical ~bare:true (source ~extent:"i0" 0 0);
+      Source_cases.rejects ~options:cubical ~bare:true (source ~extent:"i0" 0 1)
+        "at the endpoint i0";
       Source_cases.accepts ~options:cubical ~bare:true (source 0 0);
       Source_cases.accepts ~options:cubical ~bare:true (source 1 1);
       Source_cases.rejects ~options:cubical ~bare:true (source 0 1)
