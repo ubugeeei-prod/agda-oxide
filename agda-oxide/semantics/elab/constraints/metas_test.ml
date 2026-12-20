@@ -206,6 +206,63 @@ lemma = empty %s (λ{()}) .snd
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (closed ())));
+  it "should retain an ordinary lossy retry under a neutral field" (fun () ->
+      let source index =
+        Printf.sprintf
+          {|{-# OPTIONS --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  branch : (Nat → Tree) → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = branch (λ _ → fork (grow n x) (grow n (suc x)))
+
+record Bundle : Set where
+  constructor pack
+  field
+    depth : Nat
+    build : Nat
+
+data Witness (t : Bundle) (n : Nat) : Set where
+  witness : Witness t n
+
+take : {t : Bundle} → Witness t 10 → Nat
+take w = zero
+
+module _ (apply : (Nat → Tree) → Nat) where
+  proof : {n : Nat} → Witness (pack n (apply (λ x → grow 12 x))) %s
+  proof = witness
+
+  example : Nat
+  example = value where
+    value : Nat
+    value = take proof
+|}
+          index
+      in
+      let check eval_mode =
+        let run max_steps index =
+          Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+            (Source.of_string (source index))
+        in
+        (match run 50_000 "n" with
+        | Ok result -> Test.assert_eq ~expected:15 (Check.declarations result)
+        | Error d -> Test.failf "%s" d.message);
+        let open_field = Result.get_error (run 50_000 "10") in
+        Test.assert_eq ~expected:Check.Typing open_field.kind;
+        Test.require
+          (Test.contains open_field.message "unsolved metavariable")
+          open_field.message;
+        Test.assert_eq ~expected:Check.Resource
+          (Result.get_error (run 100 "n")).kind
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep a record retry without opening the whole proof field"
     (fun () ->
       let source build field index =

@@ -437,11 +437,10 @@ let retry_solution e level solution =
   in
   match solution with
   | Term.VCon (_, fields)
-    when core.faces.path >= 0
-         && core.call_inference = Term.Lossy
+    when core.call_inference = Term.Lossy
          && core.operand_capture = None
          && (not (Eval.rewriting_active core))
-         && local_field 16 fields ->
+         && (core.faces.path < 0 || local_field 16 fields) ->
       let pending id = not (Session.Ids.mem e.session.kept_types id) in
       let query = Eval.Readback.Pending pending in
       let remaining = ref 1024 in

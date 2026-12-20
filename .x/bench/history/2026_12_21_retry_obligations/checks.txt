@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/finite-group-theory/transpositions.lagda.md (92 definitions)
