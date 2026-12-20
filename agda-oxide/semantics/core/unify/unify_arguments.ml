@@ -401,6 +401,14 @@ struct
       when blocker = Term.rigid && variable >= 0 && variable < level
            && eta_unit_type st level type_ ->
         ()
+    (* Distinct functions can both be stuck on the fresh variable of
+       the function comparison. Check their instantiated result type,
+       retaining equations blocked on actual metavariables. *)
+    | Term.VBlocked (head, _, left), Term.VBlocked (other, _, right)
+      when head <> other && head >= 0 && other >= 0 && left = Term.rigid
+           && right = Term.rigid
+           && eta_unit_type st level type_ ->
+        ()
     | Term.VRigid (head, left), Term.VRigid (other, right)
       when head = other && head >= 0 && head < level ->
         ignore

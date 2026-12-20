@@ -84,3 +84,18 @@ module ProjectedArguments where
   unique : (e : ℕ → Structure Unit) (x y : Unit) →
            Relation.relates (Structure.relation (e zero)) x y
   unique e x y = Relation.reflexive (Structure.relation (e zero)) x
+
+module RigidCalls where
+  open import Agda.Builtin.Unit using (⊤; tt)
+  open import Agda.Builtin.Bool using (Bool; true; false)
+
+  left right : Bool → ⊤
+  left = λ where
+    true → tt
+    false → tt
+  right = λ where
+    true → tt
+    false → tt
+
+  same : left ≡ right
+  same = refl

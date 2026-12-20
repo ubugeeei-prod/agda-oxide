@@ -13,6 +13,37 @@ let _ @ portable = Unify.equate_types
 let _ @ portable = Unify.retry
 
 let register it =
+  it "should compare rigid calls at their instantiated singleton result"
+    (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      let nat, zero, _ = naturals st in
+      let unit, tt = Unify_fixture_test.unit_record st in
+      let compare ty left right =
+        Unify.equate_argument st
+          ~variable_type:Unify_fixture_test.no_variable_type 0 ty left right
+      in
+      let functions result constructor =
+        let type_ =
+          Term.Pi (Term.explicit "n", Term.Def nat, Term.Def result)
+        in
+        let body = Term.Body (Term.Con constructor) in
+        let split name =
+          let tree = Unify_fixture_test.on_nat nat body body in
+          Term.VDef (function_of st name type_ tree, [])
+        in
+        (eval st [] type_, split "left", split "right")
+      in
+      let type_, left, right = functions unit tt in
+      compare type_ left right;
+      let meta = Term.fresh_meta st in
+      let apply f = Eval.apply st f (Term.VFlex (meta, [])) in
+      mismatch (fun () ->
+          compare (Term.VDef (unit, [])) (apply left) (apply right));
+      assert_eq ~expected:false (Term.meta_solved st meta);
+      (Term.datatype_info st unit).eta <- false;
+      mismatch (fun () -> compare type_ left right);
+      let nat_type, f, g = functions nat zero in
+      mismatch (fun () -> compare nat_type f g));
   it "should skip an argument that no clause uses in a stuck call" (fun () ->
       (* Upstream polarity makes such an argument [Nonvariant], and
          [compareElims] ignores it: [f x ?m = f x k] leaves [?m] open, and

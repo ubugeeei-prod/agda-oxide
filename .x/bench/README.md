@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check reflected projection clauses and dependent callbacks](history/2026_12_21_extra_callbacks/README.md) adds Tactic.Extra and rechecks three tactics.
+
 [Infer the source before splitting a relation into clauses](history/2026_12_21_af_relations/README.md) checks four Cubical Mini roots through AF constructions.
 
 [Check the packaged map before a family using its projection](history/2026_12_21_projected_map_family/README.md) checks structure equivalences of set magmoids.
