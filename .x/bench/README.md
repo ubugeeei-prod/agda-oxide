@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check rational harmonic series and positive reals](history/2026_12_21_harmonic_series_and_positive_reals/README.md) checks rational harmonic series and positive reals.
+
 [Retain completed calls across local constructor splits](history/2026_12_21_slice_identities/README.md) checks five Slice modules in TypeTopology.
 
 [Check the rational ring extension and similarity on nonnegative reals](history/2026_12_21_rational_extension_and_similarity/README.md) checks the rational ring extension and similarity on nonnegative reals.
