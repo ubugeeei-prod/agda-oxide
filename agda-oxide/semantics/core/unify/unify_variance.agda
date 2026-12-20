@@ -168,3 +168,22 @@ module RecursiveFields where
 
   same : (n : ℕ) → observe true n ≡ observe false n
   same n = refl
+
+-- The diagram has no eta rule. Its three fields, including the
+-- dependent law, ignore the first argument of the diagram.
+module UnusedDiagramParameter where
+  record D : Set where
+    no-eta-equality
+    field
+      object : ℕ
+      arrow : ℕ → ℕ
+      law : arrow object ≡ object
+  open D using (object; arrow; law)
+
+  diagram : Bool → ℕ → D
+  object (diagram t x) = x
+  arrow (diagram t x) y = y
+  law (diagram t x) = refl
+
+  same : (x : ℕ) → diagram true x ≡ diagram false x
+  same x = refl

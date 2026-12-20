@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare unused parameters of lazy copatterns](history/2026_12_20_cubical_sheaf_comparison/README.md) checks the comparison lemma and measures repeated field analysis.
+
 [Select installed sibling fields in prefix applications](history/2026_12_20_cubical_sheaf_cones/README.md) checks sibling projections in two sheaf modules.
 
 [Check the construction and exports of the Rezk completion](history/2026_12_20_cubical_rezk_construction/README.md) records two more upstream Cubical files in all four modes.

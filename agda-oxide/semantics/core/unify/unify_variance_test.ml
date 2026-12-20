@@ -7,6 +7,35 @@ let selection, datatype_family, naturals, addition, pair =
   Unify_fixture_test.(selection, datatype_family, naturals, addition, pair)
 
 let register it =
+  it "should require a stable shared prefix across visible lazy fields"
+    (fun () ->
+      let st = Term.create () in
+      let nat, _, _ = naturals st in
+      let constructor, _, _ = pair st ~irrelevant:false in
+      let record = (Term.constructor_info st constructor).Term.datatype in
+      let arrow result = Term.Pi (Term.explicit "x", Term.Def nat, result) in
+      let define name result body =
+        let type_ = arrow (arrow result) in
+        let tree = Option.map (fun tree -> Term.Bind (Term.Bind tree)) body in
+        Term.add_global st ~name ~type_ ~type_value:(eval st [] type_)
+          (Term.Function { tree; constant = None; builtin = None })
+      in
+      let use = define "use" (Term.Def nat) (Some (Term.Body (Term.Var 0))) in
+      let forward a b =
+        let call = Term.App (Term.App (Term.Def use, Term.Var a), Term.Var b) in
+        define "forward" (Term.Def nat) (Some (Term.Body call))
+      in
+      let mask field =
+        let tree = Term.Copattern { record; fields = [: field; use :] } in
+        let owner = define "owner" (Term.Def record) (Some tree) in
+        Unify.nonvariant_arguments st owner
+      in
+      let direct = forward 1 0 in
+      equal_int ~expected:1 (mask direct);
+      equal_int ~expected:0 (mask (forward 0 1));
+      equal_int ~expected:0 (mask (define "pending" (Term.Def nat) None));
+      (Term.global st use).sealed <- true;
+      equal_int ~expected:0 (mask direct));
   it "should find the arguments that upstream polarity makes nonvariant"
     (fun () ->
       let st = Term.create () in
@@ -87,7 +116,7 @@ let register it =
         (nonvariant
            (Term.Bind
               (Term.Bind (Term.Bound (Term.Var 1, Term.Body (Term.Var 0))))));
-      (* Copatterns use every argument, and without a reachable clause or
+      (* Empty copatterns use every argument. Without a reachable clause or
          past the end of the type nothing is skipped. *)
       equal_int ~expected:0
         (nonvariant (Term.Bind (Term.Copattern { record; fields = [::] })));

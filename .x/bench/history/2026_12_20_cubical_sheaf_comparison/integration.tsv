@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	Cubical/Categories/DistLatticeSheaf/ComparisonLemma.agda	215	14.29	13.54	727597056	126817299963
+cached	Cubical/Categories/DistLatticeSheaf/ComparisonLemma.agda	215	14.17	13.51	732512256	126923122211
+native	Cubical/Categories/DistLatticeSheaf/ComparisonLemma.agda	215	12.95	12.78	730578944	126927793817
+projection	Cubical/Categories/DistLatticeSheaf/ComparisonLemma.agda	215	13.14	12.97	732250112	129031235843

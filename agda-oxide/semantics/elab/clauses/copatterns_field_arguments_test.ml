@@ -2,6 +2,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should ignore only captures unused by all fields of a lazy record"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
+      let source value target =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Cubical.Path
+record D : Set where
+  no-eta-equality
+  field
+    object : Nat
+    arrow : Nat → Nat
+    law : arrow object ≡ object
+open D
+diag : Nat → Nat → D
+object (diag t x) = %s
+arrow (diag t x) y = y
+law (diag t x) i = %s
+test : (x : Nat) → diag 0 x ≡ diag 1 %s
+test x i = diag 0 x
+|}
+          value value target
+      in
+      accepts ~options ~bare:true (source "x" "x");
+      let reject value target =
+        rejects ~options ~bare:true (source value target) "at the endpoint i1"
+      in
+      reject "t" "x";
+      reject "x" "1");
   it "should project a sibling from a field's local definition" (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
       let source first field =

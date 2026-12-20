@@ -143,20 +143,14 @@ type calls =
   | Inspect
   | Stop
   | Return_to of int
-  | Pair of {
-      owner : int;
-      first : int;
-      second : int;
-      unused : int;
-      arity : int;
-    }
+  | Fields of { owner : int; fields : int iarray; unused : int; arity : int }
 
 type forwarding = Alias of Term.term list | Branch of Term.term list | Other
 
 let returns_to calls callee =
   match calls with
   | Return_to owner -> owner = callee
-  | Inspect | Stop | Pair _ -> false
+  | Inspect | Stop | Fields _ -> false
 
 (* A lifted let receives its entire context. A pattern lambda also
    receives a final scrutinee, supplied later by the consumer. *)
@@ -216,7 +210,7 @@ let rec compute_nonvariant ~calls st id =
         | Term.Pi (binder, domain, body) ->
             let mask =
               match calls with
-              | Pair _ ->
+              | Fields _ ->
                   let found = ref mask in
                   ignore
                     (Term.binder_uses
@@ -230,8 +224,9 @@ let rec compute_nonvariant ~calls st id =
             mentions slots (depth + 1) (mentions slots depth mask domain) body
         | Term.App _ as call -> (
             match (application_head call, calls) with
-            | Term.Def callee, Pair p
-              when callee = p.owner || callee = p.first || callee = p.second ->
+            | Term.Def callee, Fields p
+              when callee = p.owner || Iarray.exists (Int.equal callee) p.fields
+              ->
                 let args = snd (Term.spine_view [] call) in
                 if List.compare_length_with args p.arity >= 0 then
                   forwarded slots depth mask p.unused args
@@ -319,9 +314,40 @@ let rec compute_nonvariant ~calls st id =
         | Term.Bound (term, rest) ->
             walk (mentions slots 0 0 term :: slots) bound rest
         | Term.Unreachable -> false
-        | Term.Copattern _ ->
-            (* The field functions take the same arguments. *)
-            mark (-1);
+        | Term.Copattern { record; fields } ->
+            let rec direct = function
+              | Term.Bind rest -> direct rest
+              | Term.Copattern _ -> true
+              | _ -> false
+            in
+            let visible field =
+              Term.tick st;
+              field >= 0
+              &&
+              match Term.global st field with
+              | {
+               Term.sealed = false;
+               definition = Term.Function { tree = Some _; builtin = None; _ };
+               _;
+              } ->
+                  Term.rewrite_rules_for st field = []
+              | _ -> false
+            in
+            let unused =
+              match calls with
+              | Inspect
+                when bound > 0
+                     && bound <= max_polarity_arguments
+                     && Iarray.length fields > 0
+                     && Iarray.length fields <= 16
+                     && direct tree && visible id
+                     && (not (Term.global st record).sealed)
+                     && Iarray.for_all visible fields ->
+                  shared_fields ~check_owner:true st id bound fields
+              | Fields p when id = p.owner && fields == p.fields -> p.unused
+              | _ -> 0
+            in
+            mark (lnot unused);
             patterns := min !patterns bound;
             true
         | Term.Split_literal { slot = position; cases; fallback } ->
@@ -352,7 +378,9 @@ let rec compute_nonvariant ~calls st id =
       in
       (* Field clauses can bind extra path coordinates after the shared
          telescope. Check their full result type at the shared arity. *)
-      let arity = match calls with Pair p -> min p.arity arity | _ -> arity in
+      let arity =
+        match calls with Fields p -> min p.arity arity | _ -> arity
+      in
       if arity = 0 then 0
       else
         let unused = lnot !used land ((1 lsl arity) - 1) in
@@ -375,7 +403,7 @@ let rec compute_nonvariant ~calls st id =
             (* A dependent second field can mention the first field in
                its type. Use the same approximation as in the clauses. *)
             match calls with
-            | Pair _ -> mentions slots 0 0 term
+            | Fields _ -> mentions slots 0 0 term
             | _ -> collect 0 0 slots
           in
           (* Upstream [dependentPolarity]: an argument that the type of a
@@ -428,6 +456,30 @@ let rec compute_nonvariant ~calls st id =
           unused land lnot (telescope 0 [] type_)
   | _ -> 0
 
+(* All installed fields receive the same prefix. Each round removes
+   slots observed in a body or its dependent type. Only a stable mask
+   justifies skipping arguments forwarded between the helpers. *)
+and shared_fields ~check_owner st owner arity fields =
+  let rec close fuel unused =
+    if fuel = 0 || unused = 0 then 0
+    else
+      let calls = Fields { owner; fields; unused; arity } in
+      (* A lazy owner's result can also observe a forwarded parameter.
+         Refine with its telescope before publishing a fixed point. *)
+      let initial =
+        if check_owner then unused land compute_nonvariant ~calls st owner
+        else unused
+      in
+      let next =
+        Iarray.fold_left
+          (fun mask field ->
+            if mask = 0 then 0 else mask land compute_nonvariant ~calls st field)
+          initial fields
+      in
+      if next = unused then next else close (fuel - 1) next
+  in
+  close 4 ((1 lsl arity) - 1)
+
 let nonvariant_slots = 64
 
 (* A shared parameter is unused only if neither field observes it.
@@ -471,33 +523,9 @@ let field_nonvariant st id =
                 || Term.rewrite_rules_for st member.owner <> []
               then ordinary
               else
-                (* Start with all shared slots provisionally unused.
-                   Remove observations in either field and repeat so a
-                   forwarded argument can carry a newly discovered use.
-                   Only a stable mask is evidence. *)
-                let rec close fuel unused =
-                  if fuel = 0 then ordinary
-                  else
-                    let calls =
-                      Pair
-                        {
-                          owner = member.owner;
-                          first = id;
-                          second = other;
-                          unused;
-                          arity = pair.arity;
-                        }
-                    in
-                    let next =
-                      unused
-                      land compute_nonvariant ~calls st id
-                      land compute_nonvariant ~calls st other
-                    in
-                    if next = unused then ordinary lor next
-                    else if next = 0 then ordinary
-                    else close (fuel - 1) next
-                in
-                close 4 shared
+                ordinary
+                lor shared_fields ~check_owner:false st member.owner pair.arity
+                      [: id; other :]
           | _ -> mask)
       | _ -> mask)
   | _ -> mask
