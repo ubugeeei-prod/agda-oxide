@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refine a nested eta field with a natural literal](history/2026_12_21_nested_natural/README.md) checks nested fields constrained by natural indices.
+
 [Check a recursive source type in partial composition](history/2026_12_21_recursive_composition_source/README.md) checks recursive composition sources in TypeTopology.
 
 [Check irrational reals and rational ring extensions](history/2026_12_21_irrationals_and_ring_extensions/README.md) checks two rational number importers in Agda Unimath.

@@ -12,9 +12,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
       in
       let left = read left in
       let right = read right in
-      (* A stuck computation of an eta record can still determine a
-         constructor's flexible fields. Compare its projections in the
-         existing dependent field telescope. Never invert the computation. *)
+      (* Compare a stuck eta record by its dependent projections.
+         They can fix flexible fields without inverting the computation. *)
       let expand id fields neutral =
         let info = Session.constructor_of e id in
         match Option.map (Eval.force e.core) domain with
@@ -115,8 +114,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             ~flexible rest
       in
       let refine_record slot value =
-        (* Once every field is determined, the slot is a definition
-           and no longer an argument of new metavariables. *)
+        (* A fully determined slot is a definition for new metavariables. *)
         let ctx =
           Context.refine e.core ctx
             ~keep_bound:(Session.mentions e ctx slot value)
@@ -361,8 +359,10 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           solve_nested slot later parent 0 inner value
       | ( Term.VRigid
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]),
-          ((Term.VCon _ | Term.VLam _) as value) )
-      | ( ((Term.VCon _ | Term.VLam _) as value),
+          ((Term.VCon _ | Term.VLam _ | Term.VLit (Term.Nat _ | Term.Wide_nat _))
+           as value) )
+      | ( ((Term.VCon _ | Term.VLam _ | Term.VLit (Term.Nat _ | Term.Wide_nat _))
+           as value),
           Term.VRigid
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->

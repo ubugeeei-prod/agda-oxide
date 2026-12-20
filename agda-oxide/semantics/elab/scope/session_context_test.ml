@@ -28,7 +28,7 @@ module _ {I : Set} {A : I → Set}
         "!=<");
   it "should retain the free fields between two indexed constructor refinements"
     (fun () ->
-      let source ?(suffix = "Nat") rhs =
+      let source ?(index = "∀ {n} → Nat → W n") ?(suffix = "Nat") rhs =
         Printf.sprintf
           {|
 {-# OPTIONS --safe --without-K #-}
@@ -45,7 +45,7 @@ A × B = Σ A (λ _ → B)
 singleton : {A : Set} → (x : A) → Σ A (λ y → x ≡ y)
 singleton x = x , refl
 data W : Nat → Set where
-  z : ∀ {n} → Nat → W n
+  z : %s
   s : ∀ {n} → W (suc n)
 T : Set
 T = Σ Nat λ u → Σ Nat λ v → Nat × Nat × Nat × W u × W v × %s
@@ -57,12 +57,15 @@ law = λ (_ , _ , _ , _ , _ , wu , wv , rest) →
         (z _ , refl) → zero ;
         (s , refl) → %s }
 |}
-          suffix rhs
+          index suffix rhs
       in
       let last rhs =
         source ~suffix:"(u ≡ v) × Nat"
           ("case rest of λ { (refl , value) → " ^ rhs ^ " }")
       in
+      accepts ~bare:true (source ~index:"Nat → W zero" "rest");
+      accepts ~bare:true (source ~index:"Nat → W (suc zero)" "rest");
+      rejects ~bare:true (source ~index:"Nat → W zero" "refl") "!=<";
       accepts ~bare:true (last "value");
       rejects ~bare:true (last "refl") "!=<";
       rejects ~bare:true (last "_") "unsolved metavariable";

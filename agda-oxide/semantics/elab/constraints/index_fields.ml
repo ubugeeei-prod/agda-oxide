@@ -581,6 +581,9 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot
              && not
                   (depends_through_types e ctx slot
                      (Eval.quote e.core ctx.level replacement))
+         | Term.VLit (Term.Nat _ | Term.Wide_nat _) ->
+             Option.fold ~none:false ~some:agrees
+               (Session.type_of e ctx replacement)
          | Term.VLam _ when field = 0 && later = 1 ->
              reindexed_relation e ctx slot later expected replacement
          | Term.VCon (id, []) -> constructor_fits_field e ctx expected id []
