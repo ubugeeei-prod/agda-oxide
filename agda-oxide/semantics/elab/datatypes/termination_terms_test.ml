@@ -127,7 +127,36 @@ test n p m w = aux m w
       Test.assert_eq ~expected:[] (members (Term.Def Term.erased));
       Test.assert_eq ~expected:[ member ] (members (Term.Var 0));
       Test.assert_eq ~expected:[ member ] (members (Term.Def member));
+      core.call_inference <- Term.Unique;
+      Test.assert_eq ~expected:[] (members (Term.Def Term.erased));
+      Test.assert_eq ~expected:[ member ] (members (Term.Var 0));
+      Test.assert_eq ~expected:[ member ] (members (Term.Def member));
       Test.assert_eq ~expected:fresh (Term.meta_count core));
+  it "should inspect an instance solution after a large captured environment"
+    (fun () ->
+      let core = Term.create ~max_steps:70_000 () in
+      core.call_inference <- Term.Unique;
+      let member =
+        Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+          ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+      in
+      let binder = Term.explicit "x" in
+      let rec evidence depth =
+        if depth = 0 then Term.Def Term.level_type
+        else
+          let half = evidence (depth - 1) in
+          Term.Pi (binder, half, half)
+      in
+      let captured = Term.VLam (binder, { env = []; body = evidence 23 }) in
+      let env = [ { Term.operand_raw = captured } ] in
+      let m = Term.fresh_meta core in
+      core.metas.(m).solution <-
+        Some (Term.VLam (binder, { env; body = Term.Var 0 }));
+      let call = Term.App (Term.Meta m, Term.Def member) in
+      Test.assert_eq ~expected:[ member ]
+        (Termination.clause_members ~bounded:true core member
+           [ (member, (), (), ()) ]
+           0 [] call));
   it "should scan every argument without probing each application prefix"
     (fun () ->
       let rec spine n head =

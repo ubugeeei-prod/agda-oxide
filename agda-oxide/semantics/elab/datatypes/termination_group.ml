@@ -180,11 +180,13 @@ let create e group =
       then
         (* A completed dictionary can occur in every solved argument of
            a local definition. Always inspect original instances below.
-           For retained calls, stop at the bounded raw probe. A large
-           closure can capture unrelated terms that readback never uses. *)
+           A large closure can capture unrelated terms that readback
+           never uses. Share the bounded probe across the clause and
+           its solutions. On exhaustion inspect the full solution. *)
         let boundary = min first_member core.scope.completed_globals in
         if core.call_inference = Term.Unique then
-          Terms.clause_members core boundary functions count found term
+          Terms.clause_members ~bounded:true core boundary functions count found
+            term
         else if Terms.may_reach_member core boundary [] term then instantiate ()
         else found
       else if

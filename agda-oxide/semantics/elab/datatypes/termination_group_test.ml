@@ -155,6 +155,34 @@ unbox {t} _ = t
   let rec tree n =
     if n = 0 then "x" else "((λ (z : Tree) → node z z) " ^ tree (n - 1) ^ ")"
   in
+  it "should retain a recursive solution after an ordinary instance scan"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  leaf : Tree
+  node : Tree → Tree → Tree
+record Step : Set where
+  field next : Tree → Tree
+open Step ⦃ ... ⦄ using (next)
+instance
+  identity : Step
+  identity .Step.next t = t
+data Box : Tree → Set where
+  box : (t : Tree) → Box t
+unbox : {t : Tree} → Box t → Tree
+unbox {t} _ = t
+f : Nat → Tree → Tree
+f zero x = leaf
+f (suc n) x = unbox (box (node (next %s) (f %s x)))
+|}
+          (tree 16) argument
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "(suc n)") "termination checking failed for f");
   it "should inspect shared solutions without lossy unification" (fun () ->
       let prefix = grove_with "{-# OPTIONS --safe --cubical #-}" in
       let prefix = prefix ^ "example : Tree → Tree\nexample x = unbox (box " in

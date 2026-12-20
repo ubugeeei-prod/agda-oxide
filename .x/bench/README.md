@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound the scan of completed instance solutions](history/2026_12_21_completed_instance_clauses/README.md) restores 175 definitions in Logrel-MLTT and checks the addition isometry.
+
 [Check rational approximations and limits of real endomaps](history/2026_12_21_real_approximations_and_limits/README.md) checks two consumers of real number metrics.
 
 [Check sections before pointwise equality proofs](history/2026_12_21_indexed_algebra_sections/README.md) checks the indexed and variant algebras in Equality.

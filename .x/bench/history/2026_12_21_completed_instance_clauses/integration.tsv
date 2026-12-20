@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/logrel_mltt/Definition/Conversion/FullReduction.agda	175	34.21	24.78	596738048	194551166460
+cached	.x/fixtures/git/logrel_mltt/Definition/Conversion/FullReduction.agda	175	23.51	22.99	596770816	194480045570
+native	.x/fixtures/git/logrel_mltt/Definition/Conversion/FullReduction.agda	175	25.71	24.47	596852736	194533844413
+projection	.x/fixtures/git/logrel_mltt/Definition/Conversion/FullReduction.agda	175	28.86	26.02	604291072	197857682287

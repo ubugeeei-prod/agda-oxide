@@ -68,9 +68,10 @@ type reachability = Earlier | Inspect of int list
 
 let needs_inspection = function Earlier -> false | Inspect _ -> true
 
-type scan = Shape | Clause | Retained of int ref
+type scan = Shape | Clause | Instances of int ref | Retained of int ref
 
 let scan_limit = 1 lsl 16
+let clause_limit = 1 lsl 23
 let retained_scan () = Retained (ref scan_limit)
 
 (* Whether the value can reach a definition at or after the first member,
@@ -84,7 +85,9 @@ let retained_scan () = Retained (ref scan_limit)
    to the checker rather than immediately reading back every solution. *)
 let raw_references mode (core : Term.t) first_member (scan @ local) =
   let remaining =
-    match mode with Retained left -> left | Shape | Clause -> ref scan_limit
+    match mode with
+    | Retained left | Instances left -> left
+    | Shape | Clause -> ref scan_limit
   in
   let read = ref [] and left = ref 256 in
   let seen = ref Null in
@@ -100,11 +103,14 @@ let raw_references mode (core : Term.t) first_member (scan @ local) =
   let step () =
     decr remaining;
     if !remaining < 0 then (
-      if mode <> Clause then raise Possible;
+      (match mode with
+      | Clause -> ()
+      | Instances _ when !remaining >= -clause_limit -> ()
+      | _ -> raise Possible);
       (* After the initial blocks of 128 raw nodes, charge a step for
          every eight visits instead of switching to full readback.
          The application probes pay separately for each lookup. *)
-      let mask = if !remaining < -(1 lsl 23) then 7 else 127 in
+      let mask = if !remaining < -clause_limit then 7 else 127 in
       if !remaining land mask = mask then Term.tick core)
   in
   let leaf () = match mode with Retained _ -> step () | _ -> () in
@@ -235,7 +241,10 @@ let may_reach_member ?(mode = Shape) core first_member env term =
 let readback_calls ?(mode = Clause) core first_member possible size value =
   let query = Eval.Readback.Calls possible in
   let spent () =
-    match mode with Retained left -> !left <= 0 | Shape | Clause -> false
+    match mode with
+    | Retained left -> !left <= 0
+    | Instances left -> !left < -clause_limit
+    | Shape | Clause -> false
   in
   let rec visit level value =
     spent ()
@@ -336,7 +345,16 @@ let inspect_clause mode core first_member functions count found earlier term =
    and spent probes require ordinary quotation of the argument. *)
 let clause_members ?(bounded = false) core first_member functions count found
     term =
-  let mode = if bounded then retained_scan () else Clause in
+  (* Ordinary instances can carry shared evidence large enough to
+     exhaust a shape probe while staying cheap to inspect in raw form.
+     Keep the clause walk and its charges up to the dense charging
+     threshold. Beyond it, inspect the complete solved application. *)
+  let mode =
+    if not bounded then Clause
+    else if core.Term.call_inference = Term.Unique then
+      Instances (ref scan_limit)
+    else retained_scan ()
+  in
   match raw_references mode core first_member (fun _ syntax -> syntax term) with
   | Earlier -> found
   | Inspect earlier ->
