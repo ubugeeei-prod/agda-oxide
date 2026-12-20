@@ -460,13 +460,10 @@ and apply_with_instances rules e ctx token uses pending term type_ arguments =
               Expression_context.retry_operands e solved domain closure;
             (* Check the operand first. Its inferred family may now ignore
                the value, even when the written codomain mentions it. *)
-            let argument_value =
-              if Term.codomain_needs_argument ?uses e.core closure then
-                Session.argument_value e ctx value
-              else Term.VDef (Term.erased, [])
-            in
             let applied = Heads.prefix_field e (Term.App (term, value)) in
-            let output = Eval.instantiate e.core closure argument_value in
+            let output =
+              Expression_codomain.instantiate e ctx uses closure value
+            in
             match (empty_implicit, rest) with
             | None, _ | Some _, [] ->
                 apply_with_instances rules e ctx token uses pending applied

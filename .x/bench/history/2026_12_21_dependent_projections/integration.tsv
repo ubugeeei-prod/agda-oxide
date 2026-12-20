@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/InfinitePigeon/J-Examples.lagda	10	1.17	0.02	27557888	211504344
+cached	.x/fixtures/git/type_topology/source/InfinitePigeon/J-Examples.lagda	10	0.05	0.02	27475968	183572773
+native	.x/fixtures/git/type_topology/source/InfinitePigeon/J-Examples.lagda	10	0.09	0.02	27492352	181835981
+projection	.x/fixtures/git/type_topology/source/InfinitePigeon/J-Examples.lagda	10	0.05	0.02	27492352	182698402
+reference	.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecification.lagda	2	0.03	0.01	26836992	149966140
+cached	.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecification.lagda	2	0.03	0.02	26836992	150658010
+native	.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecification.lagda	2	0.03	0.02	26820608	148139624
+projection	.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecification.lagda	2	0.08	0.01	26804224	149804076
+reference	.x/fixtures/git/type_topology/source/InfinitePigeon/index.lagda	0	0.06	0.03	28000256	224023116
+cached	.x/fixtures/git/type_topology/source/InfinitePigeon/index.lagda	0	0.06	0.03	27983872	222225825
+native	.x/fixtures/git/type_topology/source/InfinitePigeon/index.lagda	0	0.10	0.03	28016640	221518384
+projection	.x/fixtures/git/type_topology/source/InfinitePigeon/index.lagda	0	0.22	0.03	28131328	223417609

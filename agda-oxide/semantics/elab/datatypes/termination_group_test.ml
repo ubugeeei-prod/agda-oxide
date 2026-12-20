@@ -3,6 +3,35 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination components" @@ fun it ->
+  it "should retain indirect recursion under a checked dependent projection"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Ex {A : Set} (F : A → Set) : Set where
+  pack : (x : A) → F x → Ex F
+first : ∀ {A : Set} {F : A → Set} → Ex F → A
+first (pack x p) = x
+second : ∀ {A : Set} {F : A → Set} → (p : Ex F) → F (first p)
+second (pack x p) = p
+Goal : Set
+Goal = Ex (λ x → Ex (λ y → x ≡ suc y))
+theorem : Nat → Goal
+theorem n = pack (suc n) (pack n refl)
+mutual
+  f : Nat → Nat
+  f zero = zero
+  f (suc n) = first (second (theorem (g n)))
+  g : Nat → Nat
+  g n = first (second (theorem (f (%s))))
+|}
+          argument
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "suc n") "termination checking failed for f");
   it
     "should keep recursive edges in ordinary solved arguments beside an \
      instance" (fun () ->

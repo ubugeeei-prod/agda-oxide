@@ -183,6 +183,12 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
            name. Opening it would copy the same tail without end. *)
         Term.tick st;
         Term.Def id
+    | Term.VCall (id, spine, Term.VPending p)
+      when Eval.pending_index st id spine p ->
+        (* The dependent projection and its argument are checked calls.
+           Rename every operand under this same inverse before retaining. *)
+        Term.tick st;
+        flexible st meta domain codomain inverse (Term.Def id) spine
     | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
         (* No argument is inferred from this call. Rename its unfolded
            value as before, unless that exceeds a small budget; then keep

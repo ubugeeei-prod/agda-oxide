@@ -1,5 +1,89 @@
 module Operands = Eval_operands
 
+(* A first projection can be an index in the type of the second
+   field. A checked, fully applied proof can be expensive to normalize.
+   Retain the application and all operands until the field is demanded. *)
+let checked_pending (st : Term.t) id =
+  st.call_inference = Term.Unique
+  && st.retain_calls && st.faces.path < 0 && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && (not st.scope.reading_endpoint)
+  && (not (Operands.rewriting_active st))
+  && id >= 0
+  && id < st.scope.completed_globals
+  &&
+  let global = Term.global st id in
+  global.projection_status = Term.Projection_candidate && not global.sealed
+
+let first_field st id =
+  match (Term.global st id).definition with
+  | Term.Function
+      {
+        tree =
+          Some
+            (Term.Bind
+              (Term.Bind
+                (Term.Bind
+                  (Term.Split
+                    {
+                      slot = 2;
+                      branches = [: Some (2, tree) :];
+                      index_refinements = None;
+                      _;
+                    }))));
+        builtin = None;
+        _;
+      } -> (
+      (* The split introduces both fields, followed by their aliases. *)
+      match tree with
+      | Term.Bound (Term.Var 1, Term.Bound (Term.Var 1, Term.Body (Term.Var 1)))
+        ->
+          not (Operands.returns_level st id)
+      | _ -> false)
+  | _ -> false
+
+let plain_proof st id arity =
+  match (Term.global st id).definition with
+  | Term.Function { tree = Some (Term.Bind (Term.Body _)); builtin = None; _ }
+    ->
+      arity = 1 && not (Operands.returns_level st id)
+  | Term.Function
+      { tree = Some (Term.Bind (Term.Bind (Term.Body _))); builtin = None; _ }
+    ->
+      arity = 2 && not (Operands.returns_level st id)
+  | _ -> false
+
+(* A global's projection status can change at group completion. Recheck
+   the spine and the original call shape when renaming pending results. *)
+let pending_index st id spine (pending : Term.pending) =
+  pending.callee = id && pending.arguments == spine && checked_pending st id
+  &&
+  match spine with
+  | [ Term.EApp _ ] -> plain_proof st id 1
+  | [ Term.EApp _; Term.EApp _ ] -> plain_proof st id 2
+  | [ Term.EApp _; Term.EApp _; Term.EApp _ ] -> first_field st id
+  | _ -> false
+
+let checked_proof (engine : Operands.engine) st env first term =
+  let plain id arity = checked_pending st id && plain_proof st id arity in
+  if not (checked_pending st first && first_field st first) then Null
+  else
+    match term with
+    | Term.App (Term.Def id, x) when plain id 1 ->
+        Term.tick st;
+        This (Operands.deferred_call id [ engine.eval st env x ])
+    | Term.App (Term.App (Term.Def id, x), y) when plain id 2 ->
+        Term.tick st;
+        let b = engine.eval st env y in
+        This (Operands.deferred_call id [ engine.eval st env x; b ])
+    | _ -> Null
+
+let checked_index (engine : Operands.engine) st env id x y proof =
+  Term.tick st;
+  let predicate = engine.eval st env y in
+  let carrier = engine.eval st env x in
+  Operands.deferred_call id [ carrier; predicate; proof ]
+
 (* An argument of a demand call, evaluated at most once and only when its
    callee splits on it, reads it or gets stuck. A cell lives for one call:
    it is never stored in a value, the state or another domain. *)
@@ -315,3 +399,11 @@ and demand_force (engine : Operands.engine) st env = function
           let value = engine.eval st env cell.operand in
           cell.forced <- This value;
           value)
+
+let[@inline always] eval_index_or_apply engine st env term fn id x y arg apply =
+  match checked_proof engine st env id arg with
+  | This proof -> checked_index engine st env id x y proof
+  | Null ->
+      let head = if st.demand_depth > 0 then demand_head st term [] else -1 in
+      if head >= 0 then demand_call engine st env head term []
+      else apply engine st env fn (engine.eval st env arg) []

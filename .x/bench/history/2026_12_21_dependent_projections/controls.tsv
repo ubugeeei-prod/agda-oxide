@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda	q51base	1	checked .x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda (4 definitions)	0.02	0.02	0.00	26738688
+.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda	q51base	2	checked .x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda (4 definitions)	0.03	0.02	0.00	26771456
+.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda	q51p8	1	checked .x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda (4 definitions)	0.02	0.01	0.00	26771456
+.x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda	q51p8	2	checked .x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecificationBis.lagda (4 definitions)	0.03	0.01	0.00	26771456
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	q51base	1	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.38	3.16	0.05	190054400
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	q51base	2	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.33	3.10	0.04	189349888
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	q51p8	1	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.24	3.09	0.04	188383232
+.x/fixtures/git/type_topology/source/Games/Discussion.lagda	q51p8	2	checked .x/fixtures/git/type_topology/source/Games/Discussion.lagda (280 definitions)	3.23	3.08	0.04	189251584

@@ -327,6 +327,7 @@
   expression_waiting
   expression_systems
   expression_binders
+  expression_codomain
   expression_arguments
   expression_relations
   expression_trees

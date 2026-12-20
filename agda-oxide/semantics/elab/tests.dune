@@ -183,6 +183,7 @@
   expression_relations_test
   expression_erasure_and_conversion_test
   expression_binders_and_do_test
+  expression_codomain_test
   expression_arguments_test
   expression_binders_test
   expression_records_test

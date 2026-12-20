@@ -27,6 +27,37 @@ let register it =
     st.scope.completed_metas <- Term.meta_count st;
     Term.fresh_meta st
   in
+  it "should rename pending checked arguments only inside their original scope"
+    (fun () ->
+      let st = Term.create () in
+      st.retain_calls <- true;
+      let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let tree = Some (Term.Bind (Term.Body (Term.Var 0))) in
+      let id =
+        Term.add_global st ~name:"proof" ~type_ ~type_value:set_value
+          (Term.Function { tree; builtin = None; constant = None })
+      in
+      (Term.global st id).projection_status <- Term.Projection_candidate;
+      st.scope.completed_globals <- Term.global_count st;
+      let meta = Term.fresh_meta st in
+      let read arg =
+        st.depth <- 0;
+        Rename.rename_full st meta 1 (Eval.deferred_call id [ arg ])
+      in
+      assert_eq
+        ~expected:(Term.App (Term.Def id, Term.Var 0))
+        (read (variable 0));
+      escapes (fun () -> read (variable 2));
+      escapes (fun () -> read (Term.VFlex (meta, [])));
+      assert_eq ~expected:(Term.Var 0)
+        (Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+           (fun () -> read (variable 0)));
+      (* A projection candidate with a surplus argument still unfolds. *)
+      let fn = Term.VLam (p, { Term.env = []; body = Term.Var 0 }) in
+      let other = Eval.deferred_call id [ fn; variable 0 ] in
+      assert_eq ~expected:(Term.Var 0) (Rename.rename_full st meta 1 other);
+      st.scope.completed_globals <- id;
+      assert_eq ~expected:(Term.Var 0) (read (variable 0)));
   it
     "should rebase captured levels and inline closed solutions under a \
      projected call" (fun () ->

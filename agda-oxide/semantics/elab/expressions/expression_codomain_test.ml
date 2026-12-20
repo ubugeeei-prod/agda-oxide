@@ -1,0 +1,86 @@
+let register it =
+  it "should infer a dependent projection without computing its proof"
+    (fun () ->
+      let source =
+        {|
+{-# OPTIONS --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Ex {A : Set} (F : A → Set) : Set where
+  pack : (x : A) → F x → Ex F
+first : ∀ {A : Set} {F : A → Set} → Ex F → A
+first (pack x p) = x
+second : ∀ {A : Set} {F : A → Set} → (p : Ex F) → F (first p)
+second (pack x p) = p
+Goal : Set
+Goal = Ex (λ x → Ex (λ y → x ≡ suc y))
+spin : Nat → Goal
+spin zero = pack 1 (pack 0 refl)
+spin (suc n) = spin n
+theorem : Nat → Goal
+theorem n = spin n
+
+pair : Nat → Nat → Goal
+pair ignored n = spin n
+
+result : Nat
+result = |}
+      in
+      let check mode steps body =
+        Check.run ~eval_mode:mode ~max_steps:steps ~path:"Demo.agda"
+          (Source.of_string (source ^ body ^ "\n"))
+      in
+      let large = "first (second (theorem 30000))" in
+      let force n k =
+        Printf.sprintf
+          "first (second (theorem %d))\nforced : result ≡ %d\nforced = refl" n k
+      in
+      List.iter
+        (fun mode ->
+          let succeeds input =
+            Test.require
+              (Result.is_ok (check mode 100_000 input))
+              "failed to retain the checked proof"
+          in
+          let fails expected steps input =
+            Test.assert_eq ~expected
+              (Result.get_error (check mode steps input)).kind
+          in
+          succeeds large;
+          succeeds "first (second (pair 0 30000))";
+          succeeds (force 4 0);
+          fails Check.Typing 100_000 (force 4 1);
+          fails Check.Typing 100_000 "first (second (theorem Set))";
+          fails Check.Typing 100_000 "first (second (theorem _))";
+          fails Check.Resource 100_000 (force 30000 0);
+          fails Check.Resource 100 large)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ];
+      let path = "Demo.agda" in
+      let load _ = Check.Missing in
+      let editor cache interrupt body =
+        let text = Source.of_string (source ^ body ^ "\n") in
+        let syntax =
+          Result.get_ok (Result.bind (Check.scan ~path text) Check.parse)
+        in
+        Check.from_syntax_editor ~interrupt cache ~max_steps:100_000 ~path ~load
+          ~speculate:(fun () -> (load, fun () -> load))
+          syntax
+      in
+      let boundaries = ref 0 in
+      let count () =
+        incr boundaries;
+        false
+      in
+      ignore (Result.get_ok (editor (Check.editor_imports ()) count large));
+      let cache = Check.editor_imports () in
+      let after_result () =
+        decr boundaries;
+        !boundaries < 0
+      in
+      let forced = force 30000 0 in
+      Test.raises ~expected:"Check.Cancelled"
+        ~matches:(function Check.Cancelled -> true | _ -> false)
+        (fun () -> ignore (editor cache after_result forced));
+      let resumed = editor cache (fun () -> false) forced in
+      Test.assert_eq ~expected:Check.Resource (Result.get_error resumed).kind)

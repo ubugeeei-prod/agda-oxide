@@ -187,6 +187,28 @@ let create e group =
           Terms.clause_members core boundary functions count found term
         else if Terms.may_reach_member core boundary [] term then instantiate ()
         else found
+      else if
+        core.call_inference = Term.Unique
+        && core.scope.completed_globals > 0
+        && core.operand_capture = None
+        && (not (Eval.rewriting_active core))
+        &&
+        match term with
+        | Term.App (Term.App (Term.App (Term.Def id, _), _), Term.App _) ->
+            id >= 0
+            && id < core.scope.completed_globals
+            && Eval.first_field core id
+        | _ -> false
+      then
+        (* The family of an inner projection can contain a long-running
+           proof. Only skip its expansion when the bounded scan proves
+           every argument and solved term independent of this group. *)
+        let boundary = min first_member core.scope.completed_globals in
+        if
+          Terms.may_reach_member ~mode:(Terms.retained_scan ()) core boundary []
+            term
+        then instantiate ()
+        else found
       else instantiate ()
     in
     let rec metas found = function

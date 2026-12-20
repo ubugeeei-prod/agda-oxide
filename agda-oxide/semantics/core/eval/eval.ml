@@ -116,9 +116,8 @@ and eval st env term =
          && not (rewriting_active st) -> (
       let result = descending_result st id in
       if result < 0 then
-        let head = if st.demand_depth > 0 then demand_head st term [] else -1 in
-        if head >= 0 then Deferred.demand_call engine st env head term []
-        else Application.eval_application engine st env fn (eval st env arg) []
+        Deferred.eval_index_or_apply engine st env term fn id a b arg
+          Application.eval_application
       else
         let y = eval st env b in
         let x = eval st env a in

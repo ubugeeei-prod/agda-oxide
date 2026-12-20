@@ -7,6 +7,62 @@ let set, add, install, function_, naturals =
 let booleans = Eval_fixture_test.booleans
 
 let register it =
+  it "should defer only checked complete calls at an ordinary first field"
+    (fun () ->
+      let st = Term.create () in
+      st.retain_calls <- true;
+      let first = add st "first" set (function_ ()) in
+      let proof = add st "proof" set (function_ ()) in
+      let install_field i =
+        let tree =
+          Term.Bound
+            (Term.Var 1, Term.Bound (Term.Var 1, Term.Body (Term.Var i)))
+        in
+        let split =
+          Term.Split
+            {
+              slot = 2;
+              data = 0;
+              index_refinements = None;
+              branches = [: Some (2, tree) :];
+            }
+        in
+        install st first (Term.Bind (Term.Bind (Term.Bind split)))
+      in
+      install_field 1;
+      install st proof (Term.Bind (Term.Body (Term.Var 0)));
+      List.iter
+        (fun id ->
+          (Term.global st id).projection_status <- Term.Projection_candidate)
+        [ first; proof ];
+      st.scope.completed_globals <- Term.global_count st;
+      let input = Term.Lit (Term.Nat 7) in
+      let term = Term.App (Term.Def proof, input) in
+      let check arg = Eval.checked_proof Eval.engine st [] first arg in
+      let eager arg =
+        match check arg with
+        | Null -> ()
+        | This _ -> fail "unexpected deferred argument"
+      in
+      let ordinary () = eager term in
+      (match check term with
+      | This (Term.VCall (_, _, Term.VPending _) as call) ->
+          assert_eq ~expected:(Term.VLit (Term.Nat 7)) (Eval.force st call)
+      | _ -> fail "missing checked application");
+      eager (Term.Def proof);
+      eager (Term.App (term, input));
+      Eval.with_operand_capture st ~quotation:Term.erased ~return:None ordinary;
+      st.scope.reading_line <- true;
+      ordinary ();
+      st.scope.reading_line <- false;
+      (Term.global st proof).sealed <- true;
+      ordinary ();
+      (Term.global st proof).sealed <- false;
+      st.call_inference <- Term.Lossy;
+      ordinary ();
+      st.call_inference <- Term.Unique;
+      install_field 0;
+      ordinary ());
   (* [select b x y] splits on [b] and returns [x] or [y]. [twice (suc n)]
      calls [select true (twice n) (twice n)], so evaluating every operand
      doubles its work at each level. *)

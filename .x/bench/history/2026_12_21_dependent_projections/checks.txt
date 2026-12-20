@@ -1,0 +1,3 @@
+checked .x/fixtures/git/type_topology/source/InfinitePigeon/J-Examples.lagda (10 definitions)
+checked .x/fixtures/git/type_topology/source/InfinitePigeon/ProgramsWithoutSpecification.lagda (2 definitions)
+checked .x/fixtures/git/type_topology/source/InfinitePigeon/index.lagda (0 definitions)
