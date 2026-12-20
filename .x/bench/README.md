@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check accumulation points and the image of a Cauchy sequence](history/2026_12_21_metric_accumulation/README.md) checks accumulation points and Cauchy sequences in Agda Unimath.
+
 [Retain indices in directly recursive rewrite heads](history/2026_12_21_recursive_rewrite_heads/README.md) checks a directly recursive rewrite head in Abstract Binding Trees.
 
 [Check limits and completeness for Cauchy sequences](history/2026_12_21_modulated_limits/README.md) checks limits and modulated completeness in Agda Unimath.
