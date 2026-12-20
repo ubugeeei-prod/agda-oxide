@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the metric and binary extrema of real numbers](history/2026_12_21_metric_and_extrema/README.md) checks the metric, maximum and minimum of real numbers.
+
 [Open closed telescope prefixes without rebuilding intermediate domains](history/2026_12_21_closed_telescope_domains/README.md) checks both UCinT modules and ComputationExperiments.
 
 [Link the result levels of inherited function families](history/2026_12_21_inherited_family_universes/README.md) restores quotation and generalization in Sigma-cong.

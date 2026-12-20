@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-real-numbers.lagda.md (40 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/binary-maximum-real-numbers.lagda.md (35 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/binary-minimum-real-numbers.lagda.md (20 definitions)

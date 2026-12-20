@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-real-numbers.lagda.md	40	65.12	61.80	2819751936	595346806837
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-real-numbers.lagda.md	40	69.90	64.96	2817982464	595596160929
+native	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-real-numbers.lagda.md	40	70.76	65.90	2817114112	595550701594
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-real-numbers.lagda.md	40	63.46	61.38	2819047424	612130088715
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/binary-maximum-real-numbers.lagda.md	35	67.28	64.12	2809085952	592162124274
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/binary-maximum-real-numbers.lagda.md	35	66.51	63.71	2808578048	592314070493
+native	.x/fixtures/git/agda_unimath/src/real-numbers/binary-maximum-real-numbers.lagda.md	35	66.74	64.17	2809462784	592330287735
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/binary-maximum-real-numbers.lagda.md	35	62.19	61.30	2807021568	608593935343
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/binary-minimum-real-numbers.lagda.md	20	70.21	66.14	2793308160	593521458278
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/binary-minimum-real-numbers.lagda.md	20	68.65	64.85	2791309312	593642374589
+native	.x/fixtures/git/agda_unimath/src/real-numbers/binary-minimum-real-numbers.lagda.md	20	72.62	67.35	2792194048	593815515361
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/binary-minimum-real-numbers.lagda.md	20	70.46	67.04	2803400704	610688427653
