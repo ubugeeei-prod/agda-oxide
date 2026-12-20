@@ -166,6 +166,47 @@ law = λ (_ , _ , _ , _ , _ , wu , wv , rest) →
       accepts ~bare:true (source "y");
       rejects ~bare:true (source "true") "!=<";
       rejects ~bare:true (source "_") "unsolved");
+  it "should infer two free endpoints from their refined witnesses" (fun () ->
+      let source result =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K --hidden-argument-puns #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+singleton : {A : Set} → (x : A) → Σ A (λ y → x ≡ y)
+singleton x = x , refl
+open import Agda.Builtin.Bool using (Bool; true)
+data T : Set where
+  tm : Nat → T
+data W : T → Set where
+  ne : ∀ {u} → Nat → W u
+data D : Set where
+  d : T → T → D
+data In : ∀ (x : T) → W x → (y : T) → W y → Set where
+  ne : ∀ {x y} (a b : Nat) → In x (ne a) y (ne b)
+data Out : T → T → Set where
+  ne : ∀ {x y} → Nat → Nat → Out x y
+U : Set
+U = Σ T λ x → Σ T λ y → Nat × Nat × Σ (W x) λ a → W y × Nat
+view : (p : U) → In (fst p) (fst (snd (snd (snd (snd p))))) (fst (snd p)) (fst (snd (snd (snd (snd (snd p))))))
+view (_ , _ , _ , _ , ne a , ne b , _) = ne a b
+law : (p : D × U) → Out (fst (snd p)) (fst (snd (snd p)))
+law = λ (v , p) → case singleton v of λ where
+  (d (tm _) (tm _) , refl) → case view p of λ {
+    (ne a b) → ne a %s }
+|}
+          result
+      in
+      accepts ~bare:true (source "b");
+      rejects ~bare:true (source "true") "!=<";
+      rejects ~bare:true (source "_") "unsolved");
   it "should ensure that diagnostics point at the offending token" (fun () ->
       let found = diagnostic "x : ℕ\nx = missing\n" in
       equal_int ~expected:8 found.line;

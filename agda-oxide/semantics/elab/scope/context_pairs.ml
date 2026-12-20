@@ -55,28 +55,26 @@ let rec tail_path core second count = function
 (* The index of a witness may be an earlier projection already passed
    to the meta. Its other argument must be a fresh bound variable.
    Only drop the witness if the exact free suffix follows it. *)
-let projected_witness core ~level ~bound owner first second index depth =
-  function
-  | [
-      { Term.operand_raw = Term.VRigid (slot, suffix) };
-      {
-        Term.operand_raw =
-          Term.VCon
-            ( _,
-              [
-                { Term.operand_raw = Term.VRigid (x, []) };
-                {
-                  Term.operand_raw =
-                    Term.VRigid (source, Term.EProj (0, p) :: rest);
-                };
-              ] );
-      };
-    ]
-    when slot = owner && source = owner && p = first && x > owner && x < level
-         && tail_path core second index rest
-         && tail_path core second depth suffix ->
+let projected_argument core ~level ~bound owner first second index = function
+  | Term.VCon
+      ( _,
+        [
+          { Term.operand_raw = Term.VRigid (x, []) };
+          { Term.operand_raw = Term.VRigid (source, Term.EProj (0, p) :: rest) };
+        ] )
+    when source = owner && p = first && x > owner && x < level
+         && tail_path core second index rest ->
       Term.charge core (level - x);
       List.nth bound (level - 1 - x)
+  | _ -> false
+
+let projected_witness core ~level ~bound owner first second index depth =
+  function
+  | [ { Term.operand_raw = Term.VRigid (slot, suffix) }; left ] ->
+      slot = owner
+      && tail_path core second depth suffix
+      && projected_argument core ~level ~bound owner first second index
+           left.Term.operand_raw
   | _ -> false
 
 (* An indexed split can fix the first head and a later witness
@@ -151,6 +149,38 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
           | _ -> ordinary ()
         in
         walk 1 count fn (Term.Proj (variable, 1, second)) tail
+    | Some (1, first, second)
+      when List.for_all
+             (fun (arg : Term.operand) ->
+               match arg.operand_raw with
+               | Term.VCon (_, (_ :: _ as fields)) -> List.for_all rigid fields
+               | _ -> false)
+             args ->
+        (* Splitting a view of two endpoints can fix both witnesses
+          while leaving the endpoints and the intervening fields free. *)
+        let rec free depth acc prefix = function
+          | Term.VCon (id, [ right; left ]) when id = constructor && depth <= 6
+            -> (
+              Term.tick core;
+              let next = Term.Proj (prefix, 1, second) in
+              match (left.Term.operand_raw, right.Term.operand_raw) with
+              | Term.VRigid (slot, Term.EProj (0, p) :: rest), tail
+                when slot = owner && p = first
+                     && tail_path core second depth rest ->
+                  free (depth + 1)
+                    (Term.App (acc, Term.Proj (prefix, 0, first)))
+                    next tail
+              | witness, Term.VCon (nested, fields)
+                when depth > 2 && nested = constructor
+                     && projected_argument core ~level ~bound owner first second
+                          1 witness
+                     && projected_witness core ~level ~bound owner first second
+                          2 (depth + 2) fields ->
+                  Term.App (acc, Term.Proj (next, 1, second))
+              | _ -> ordinary ())
+          | _ -> ordinary ()
+        in
+        free 1 fn (Term.Proj (variable, 1, second)) tail
     | _ -> ordinary ()
 
 (* A refinement can leave [p.fst] and either head or tail of [p.snd]
