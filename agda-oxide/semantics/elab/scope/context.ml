@@ -91,7 +91,9 @@ let bind ?written ?(accessible = true) ?(quote = Eval.quote_signature) core ctx
     bound = accessible :: ctx.bound;
   }
 
-(* A definition: the new slot evaluates to [value]. *)
+(* A definition evaluates to [value]. Its type can still be abstracted
+   over a nested declaration, just like the type of a bound variable.
+   Preserve the same in-scope calls in both telescopes. *)
 let define core ctx name binder type_ value =
   let binder = context_binder binder in
   {
@@ -101,7 +103,8 @@ let define core ctx name binder type_ value =
     names = name :: ctx.names;
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
     binders = binder :: ctx.binders;
-    telescope = lazy (Eval.quote core ctx.level type_) :: ctx.telescope;
+    telescope =
+      lazy (Eval.quote_signature core ctx.level type_) :: ctx.telescope;
     bound = false :: ctx.bound;
   }
 

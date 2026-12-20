@@ -28,7 +28,7 @@ let pending_path_domain e ctx domain body =
   && Option.is_some
        (Session.path_type e
           (Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))))
-  && Session.term_has_meta e (Session.quote e ctx domain)
+  && Session.term_has_meta e (Eval.quote_signature e.core ctx.level domain)
 
 (* A local [(x , (y , z))] can expose the outer record before its
    field family is known. As for a pattern lambda, let the enclosing

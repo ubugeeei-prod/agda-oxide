@@ -282,6 +282,52 @@ module _ (n : Nat) (r : R n) where
       accepts ~bare:true ~options (source "Set" "q");
       rejects ~bare:true ~options (source "SSet" "q") "Set !=< SSet";
       rejects ~bare:true ~options (source "Set" "zero") "Nat !=<");
+  it "should retain the index of a pair field under a local path" (fun () ->
+      let source endpoint =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+data Tree : Set where
+  leaf : Tree
+  branch : (Nat → Tree) → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero k = leaf
+grow (suc n) k = fork (grow n k) (grow n (suc k))
+data Box (t : Tree) : Set where
+  box : Box t
+f : Nat → Tree
+f k = branch (λ _ → grow 10 k)
+test : Nat → zero ≡ zero
+test k = helper (box , zero) where
+  helper : Σ (Box (f k)) (λ _ → Nat) → zero ≡ zero
+  helper (x , y) = answer x where
+    answer : Box (f k) → zero ≡ zero
+    answer _ i = %s
+|}
+          endpoint
+      in
+      List.iter
+        (fun mode ->
+          let check fuel endpoint =
+            Check.run ~eval_mode:mode ~max_steps:fuel ~path:"Demo.agda"
+              (Source.of_string (source endpoint))
+          in
+          Test.require
+            (Result.is_ok (check 5_000 "zero"))
+            "expected a compact signature";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 "zero")).kind;
+          let error = Result.get_error (check 5_000 "suc zero") in
+          Test.assert_eq ~expected:Check.Typing error.kind;
+          Test.require
+            (Test.contains error.message "at the endpoint i0")
+            error.message)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should infer the carrier of a local path before applying its motive"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in

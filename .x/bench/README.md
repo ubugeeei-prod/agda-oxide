@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep indices in local path signatures](history/2026_12_20_local_path_indices/README.md) measures closing a nested helper over a pair field.
+
 [Keep predicate arguments in applied module members](history/2026_12_20_cubical_zariski_base/README.md) adds ZariskiLattice.Base and checks both predicate receivers.
 
 [Infer two indices before inspecting a proof goal](history/2026_12_20_cubical_indexed_macro/README.md) checks the reflected proof and an incompatible endpoint.
