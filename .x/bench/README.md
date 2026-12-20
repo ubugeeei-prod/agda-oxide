@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the Logrel-MLTT README imports](history/2026_12_21_logrel_readme/README.md) checks the Logrel-MLTT README as a separate root.
+
 [Reuse successful call inspections at the same binder level](history/2026_12_21_unique_call_inspections/README.md) checks UCinHAOmega and the UsingFunExt index.
 
 [Retain completed instance names in local types and solutions](history/2026_12_21_completed_instance_solutions/README.md) checks Completeness and Typed.Decidable in Logrel-MLTT.

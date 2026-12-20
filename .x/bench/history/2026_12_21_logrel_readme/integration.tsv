@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/logrel_mltt/README.agda	0	38.92	36.79	1618673664	300136298421
+cached	.x/fixtures/git/logrel_mltt/README.agda	0	39.00	36.82	1620344832	300156998952
+native	.x/fixtures/git/logrel_mltt/README.agda	0	45.70	38.58	1621295104	300314299944
+projection	.x/fixtures/git/logrel_mltt/README.agda	0	42.44	38.49	1623392256	305532441189

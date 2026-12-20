@@ -18,7 +18,8 @@ budget after 42.41 user seconds. Lint and 1,658 named cases passed.
 FullReduction is a historical success. Separate runs before and after
 this change exhausted the default step budget in 35.29 and 35.78 user
 seconds. A grouped replay of the 94 roots stopped at line 176 in that
-file. The other three outstanding roots depend on it.
+file. Canonicity and the umbrella module depend on it. The README
+imports Completeness and Typed.Decidable separately.
 
 The [controls](controls.tsv) compare 1c8ea9378 (a) with the change (b).
 Typed.EqRelInstance retained one definition. Mean user time changed
