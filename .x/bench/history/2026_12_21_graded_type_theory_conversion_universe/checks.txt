@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Reduction.agda (807 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Universe.agda (908 definitions)

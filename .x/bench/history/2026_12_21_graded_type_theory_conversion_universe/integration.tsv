@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Reduction.agda	807	85.01	83.10	2790834176	969403537350
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Universe.agda	908	84.00	82.45	2795978752	969535166005
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Reduction.agda	807	84.93	82.32	2784608256	969822197409
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Universe.agda	908	86.55	83.46	2791669760	969972469010
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Reduction.agda	807	80.38	75.15	2790244352	969846010108
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Universe.agda	908	80.14	74.89	2796912640	969530298477
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Reduction.agda	807	87.83	84.80	2783363072	986278190841
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Universe.agda	908	87.79	84.84	2783182848	987474377996

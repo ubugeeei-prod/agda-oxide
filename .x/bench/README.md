@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reduction and universes for conversion in Graded Type Theory](history/2026_12_21_graded_type_theory_conversion_universe/README.md) brings the additional projects to 5,819 of 9,424.
+
 [Definition weakening and conversion to weak head normal form](history/2026_12_21_graded_type_theory_weakening_whnf/README.md) brings the additional projects to 5,817 of 9,424.
 
 [Check insertion sort through the lists umbrella](history/2026_12_21_insertion_sort/README.md) records five new Agda Unimath checks.

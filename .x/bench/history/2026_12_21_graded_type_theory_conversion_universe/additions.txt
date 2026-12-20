@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/Conversion/Reduction.agda
+.x/fixtures/git/graded_type_theory/Definition/Conversion/Universe.agda
