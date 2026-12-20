@@ -144,7 +144,8 @@ test("separates Cubical progress from the release comparison without JavaScript"
   await expect(table.getByRole("row", { name: /Cubical upstream/ })).toContainText(
     /\d+(?:\.\d+)?%/,
   );
-  await expect(table.getByRole("row", { name: /Cubical/ })).toHaveCount(1);
+  await expect(table.getByRole("row", { name: /Cubical Mini/ })).toContainText(/\d+(?:\.\d+)?%/);
+  await expect(table.getByRole("row", { name: /Cubical v0\.9/ })).toHaveCount(0);
   const reports = table.getByRole("link");
   await expect(reports).toHaveCount(await table.getByRole("rowheader").count());
   for (const report of await reports.all()) {
