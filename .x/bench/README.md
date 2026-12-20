@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite joins in large semilattices](history/2026_12_21_large_semilattice_joins/README.md) brings the additional projects to 6,010 of 9,424.
+
 [Complete the pinned Logrel-MLTT inventory](history/2026_12_21_complete_logrel_mltt/README.md) checks the last two Logrel-MLTT roots in all four modes.
 
 [Inherit an outer index after splitting a record](history/2026_12_21_inherited_coalgebra_indices/README.md) checks the variant indexed coalgebra in Equality.
