@@ -194,6 +194,7 @@
  (modules
   metaprograms
   reflection_values
+  reflection_holes
   reflection_trials
   reflected_terms
   reflected_clauses
@@ -204,6 +205,7 @@
   tc_interpreter)
  (private_modules
   reflection_values
+  reflection_holes
   reflection_trials
   reflected_terms
   reflected_clauses

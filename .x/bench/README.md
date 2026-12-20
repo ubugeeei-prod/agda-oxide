@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve the arguments of local reflection holes](history/2026_12_21_extended_holes/README.md) records the checked variable arguments used by Tactic.Intro.
+
 [Read the declared sort of a nullary function result](history/2026_12_21_nullary_sort/README.md) checks a generalized comparator in Cubical Mini.
 
 [Keep completed calls in inferred let signatures](history/2026_12_21_completed_let_calls/README.md) measures the common logrel-MLTT conversion dependency.

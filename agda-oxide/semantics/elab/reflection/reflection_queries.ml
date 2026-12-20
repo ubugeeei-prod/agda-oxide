@@ -404,10 +404,10 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
     match Term.spine_view [] checked with
     | Term.Meta m, _ -> (
         match Session.Generated.find_opt m !(r.holes) with
-        | Some (_, ty, env) ->
-            env == ctx.env
+        | Some (_, ty, scope, _) ->
+            scope.env == ctx.env
             && (ty == target
-               || initial && env == r.origin.env
+               || initial && scope.env == r.origin.env
                   && m = fst (Session.Generated.min_binding !(r.holes))
                   && Unify.convertible core ctx.level ty target)
         | _ -> false)

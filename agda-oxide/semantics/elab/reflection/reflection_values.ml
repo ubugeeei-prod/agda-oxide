@@ -50,6 +50,8 @@ type exclusions =
   | Several_exclusions
   | Functions of int list
 
+type hole = Term.term * Term.value * Session.ctx * Term.term option
+
 type run = {
   excluded : exclusions;
   strict : bool;
@@ -57,9 +59,7 @@ type run = {
   e : Session.state;
   token : int;
   kit : Quotation.kit;
-  (* The holes that this run gave the computation, by metavariable: their
-     term, their type, and the environment they belong to. *)
-  holes : (Term.term * Term.value * Term.operand list) Session.Generated.t ref;
+  holes : hole Session.Generated.t ref;
   queried : (int * int option) ref;
   local_domains : int Session.Generated.t ref;
   unit : int;

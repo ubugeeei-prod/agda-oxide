@@ -300,31 +300,23 @@ type returned =
 let returned_value = function
   | Evaluated value | With_operand (value, _) -> value
 
-let reflect_hole (r : Values.run) ctx hole type_ =
-  let meta =
-    match Term.spine_view [] hole with
-    | Term.Meta meta, _ -> meta
-    | _ -> raise (Term.Internal "a tactic's hole is a metavariable")
-  in
-  r.holes :=
-    Session.Generated.add meta (hole, type_, ctx.Context.env) !(r.holes);
-  let reflected =
-    Term.App
-      ( Term.App (Term.Con r.kit.meta, Term.Lit (Term.Metavariable meta)),
-        Term.Con r.kit.nil )
-  in
-  Session.eval r.e ctx reflected
+let reflect_hole = Reflection_holes.reflect_hole
 
-let checked_hole (r : Values.run) ctx type_ =
+let checked_hole (r : Values.run) (ctx : Session.ctx) type_ =
   let e = r.e in
-  let domain =
+  let domain, source =
     match Values.view r type_ with
     | Term.VCon (ty, []) when ty = r.kit.unknown ->
         (* The descriptor can live in Setω. Infer it from use. *)
-        Session.eval e ctx (Session.fresh_meta e ctx)
-    | _ -> Session.eval e ctx (fst (Terms.type_of r ctx type_))
+        (Session.eval e ctx (Session.fresh_meta e ctx), None)
+    | _ ->
+        let domain = fst (Terms.type_of r ctx type_) in
+        ( Session.eval e ctx domain,
+          if ctx.level > r.origin.level then Some domain else None )
   in
-  reflect_hole r ctx (Metas.typed_meta e ctx r.token domain) domain
+  Reflection_holes.local_hole r ctx
+    (Metas.typed_meta e ctx r.token domain)
+    domain source
 
 (* Compare hidden arguments in reversible trials at the closed goal.
    Quote the original definition, without any trial arguments. Multiple
@@ -338,8 +330,8 @@ let get_instances (r : Values.run) (ctx : Session.ctx) meta =
     match Values.view r meta with
     | Term.VLit (Term.Metavariable id) -> (
         match Session.Generated.find_opt id !(r.holes) with
-        | Some (_, goal, env)
-          when env == ctx.env && not (Term.meta_solved e.core id) ->
+        | Some (_, goal, scope, _)
+          when scope.env == ctx.env && not (Term.meta_solved e.core id) ->
             r.queried := (id, None);
             goal
         | _ -> refuse ())

@@ -22,11 +22,13 @@ let rec run (r : Values.run) ctx computation continuations =
   | Term.VDef (id, spine) -> (
       let operation = List.assoc_opt id r.operations in
       Declarations.check_operation r operation;
+      (* An extension leaves strict mode active under the binder. Its
+         own obligations must also settle before noConstraints returns. *)
       (if r.strict then
          match operation with
          | Some
              ( "AGDATCMUNIFY" | "AGDATCMCATCHERROR" | "AGDATCMTYPEERROR"
-             | "AGDATCMRETURN" | "AGDATCMBIND" ) ->
+             | "AGDATCMRETURN" | "AGDATCMBIND" | "AGDATCMEXTENDCONTEXT" ) ->
              ()
          | _ ->
              Session.unsupported e r.token
@@ -82,7 +84,7 @@ let rec run (r : Values.run) ctx computation continuations =
                 | None -> Values.withhold r ctx type_ sort)
             | Term.VCon (id, _) when id = r.kit.meta && not normalising -> (
                 (* [inferred] has checked that this is a hole from this run. *)
-                match Queries.clause_type r ctx checked type_ sort with
+                match Reflection_domains.hole r ctx checked type_ sort with
                 | Some source -> Session.eval e ctx source
                 | None -> Values.withhold ~inferred_hole:true r ctx type_ sort)
             | Term.VCon (id, [ index; spine ])
@@ -487,7 +489,7 @@ and remember (r : Values.run) ctx hole term =
   match Term.spine_view [] hole with
   | Term.Meta meta, _ -> (
       match Session.Generated.find_opt meta !(r.holes) with
-      | Some (written, _, _) when written == hole ->
+      | Some (written, _, _, _) when written == hole ->
           r.e.unquoted <-
             (meta, (hole, term, ctx.Context.level))
             :: List.remove_assoc meta r.e.unquoted

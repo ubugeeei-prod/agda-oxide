@@ -52,7 +52,8 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
          && p.owner >= 0 && p.flexible = 0 && p.boundaries = []
          && p.ctx.env == ctx.env && r.origin.env == ctx.env && slot >= 0
          && (match Session.Generated.min_binding_opt !(r.holes) with
-            | Some (_, (_, goal, env)) -> env == ctx.env && goal == p.target
+            | Some (_, (_, goal, scope, _)) ->
+                scope.env == ctx.env && goal == p.target
             | None -> false)
          && slot < ctx.level
          && Option.fold ~none:false
@@ -100,6 +101,22 @@ let signature (r : Values.run) ctx checked sort =
           Quotation.reflect_tc_term r.e ctx r.kit signature sort
       | _ -> apply 0 arguments (Unify.instantiate_solved core 0 signature))
   | _ -> None
+
+let hole (r : Values.run) (ctx : Session.ctx) checked value sort =
+  let fallback () = Queries.clause_type r ctx checked value sort in
+  match Term.spine_view [] checked with
+  | Term.Meta id, _ when r.excluded = Values.No_exclusions -> (
+      match Session.Generated.find_opt id !(r.holes) with
+      | Some (original, _, scope, Some source)
+        when original == checked
+             && (not (Term.meta_solved r.e.core id))
+             && scope.level = ctx.level
+             && Unify.convertible r.e.core ctx.level
+                  (Session.eval r.e ctx source)
+                  value ->
+          Quotation.reflect_tc_term r.e ctx r.kit source sort
+      | _ -> fallback ())
+  | _ -> fallback ()
 
 let inferred (r : Values.run) (ctx : Session.ctx) checked value sort =
   let written =

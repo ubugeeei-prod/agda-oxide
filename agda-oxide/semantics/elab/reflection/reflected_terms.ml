@@ -3,11 +3,6 @@ module Values = Reflection_values
 let telescope_names = Reflected_clauses.telescope_names
 let direct_slots = Reflected_clauses.direct_slots
 
-let trial_hole (r : Values.run) (ctx : Session.ctx) domain =
-  Quotation.reflect r.e r.kit ctx.level ctx.env
-    (List.map Option.some ctx.types)
-    domain None
-
 let copied_field (r : Values.run) id args =
   let e = r.e in
   match Session.Ids.find_opt e.session.bound_copies id with
@@ -382,24 +377,16 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
       let spine = Eval.force_operand r.e.Session.core spine in
       let hole =
         match (Values.view r meta, Values.items r spine) with
-        | Term.VLit (Term.Metavariable meta), args ->
-            let hole = Session.Generated.find_opt meta !(r.holes) in
-            if Session.Generated.mem meta !(r.local_domains) then
-              match hole with
-              | Some (domain, _, env)
-                when env == ctx.env
-                     && (not (Term.meta_solved e.core meta))
-                     && Term.equal_terms
-                          (Session.quote e ctx value)
-                          (trial_hole r ctx domain) ->
-                  hole
-              | _ -> None
-            else if args = [] then hole
-            else None
+        | Term.VLit (Term.Metavariable meta), args -> (
+            match Session.Generated.find_opt meta !(r.holes) with
+            | Some saved
+              when Reflection_holes.matches r ctx value meta args saved ->
+                Some saved
+            | _ -> None)
         | _ -> None
       in
       match hole with
-      | Some (term, type_, env) when env == ctx.env -> typed term type_
+      | Some (term, type_, _, _) -> typed term type_
       | _ ->
           Session.unsupported e r.token
             "unquoting a metavariable other than the hole of the tactic")

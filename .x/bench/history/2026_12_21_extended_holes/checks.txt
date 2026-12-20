@@ -1,0 +1,1 @@
+checked .x/fixtures/git/standard_library_meta/Tactic/Intro.agda (30 definitions)

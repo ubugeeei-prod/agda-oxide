@@ -148,8 +148,8 @@ let inferred_unknown (r : Values.run) (ctx : Session.ctx) term =
             || Values.variable r ctx (ctx.level - 1) = Some (ctx.level - 1)) ->
       r.local_domains := Session.Generated.add id first !(r.local_domains);
       r.holes :=
-        Session.Generated.add id (domain, Term.VSort sort, ctx.env) !(r.holes);
-      Session.eval e ctx (Reflected_terms.trial_hole r ctx domain)
+        Session.Generated.add id (domain, Term.VSort sort, ctx, None) !(r.holes);
+      Session.eval e ctx (Reflection_holes.trial_hole r ctx domain)
   | _ ->
       Session.unsupported e r.token "the local context of an inferred type hole"
 
