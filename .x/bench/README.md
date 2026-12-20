@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Skip unused instance comparisons](history/2026_12_20_unopposed_instances/README.md) measures witness readback and a cubical_mini control.
+
 [Delay pair sections until the field family is known](history/2026_12_20_cubical_mini_pair_sections/README.md) restores the vector predicate and adds the vector operations properties.
 
 [Check constructor patterns in repeated with clauses](history/2026_12_20_with_constructor_heads/README.md) distinguishes ordinary argument splits from changes in projection syntax.

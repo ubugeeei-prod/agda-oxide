@@ -1,6 +1,53 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should avoid quoting an unopposed instance before committing it"
+    (fun () ->
+      let source result =
+        {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+
+record Table : Set where
+  constructor table
+  field tag : Nat
+        entries : Tree
+
+instance
+  one : Table
+  one = table 5 (grow 10 0)
+
+use : ⦃ Table ⦄ → Nat
+use ⦃ t ⦄ = Table.tag t
+test : use ≡ |}
+        ^ result ^ {|
+test = refl
+|}
+      in
+      List.iter
+        (fun mode ->
+          let check fuel result =
+            Check.run ~eval_mode:mode ~max_steps:fuel ~path:"Demo.agda"
+              (Source.of_string (source result))
+          in
+          Test.require
+            (Result.is_ok (check 3_000 "5"))
+            "expanded the instance twice";
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 3_000 "6")).kind;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 "5")).kind)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should rank path reversal while the argument action is still open"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

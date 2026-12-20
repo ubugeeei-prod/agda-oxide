@@ -98,19 +98,20 @@ and choose ?(bound = false) e ctx token ~depth ~relevant goal candidates =
     Instances_witness.overlap_goal e ctx goal candidates ~retry ~bound
       ~backtracking
   in
-  let specialize =
-    List.compare_length_with candidates 1 > 0 && non_rigid_argument e goal
-  in
+  let multiple = List.compare_length_with candidates 1 > 0 in
+  let capture = relevant && multiple in
+  let specialize = multiple && non_rigid_argument e goal in
   let rankable = track_carrier_joins e ~backtracking candidates in
   let check candidate =
     if not backtracking then
-      check ?rankable ?independent ~specialize ~retry ~bound ~blocked e ctx
-        candidate goal
+      check ?rankable ?independent ~capture ~specialize ~retry ~bound ~blocked e
+        ctx candidate goal
     else
       (* What the searches for arguments record is undone with the trial. *)
       let obligations = e.obligations and instances = e.instance_obligations in
       Fun.protect
-        (fun () -> check ~bound ~arguments ~blocked e ctx candidate goal)
+        (fun () ->
+          check ~capture ~bound ~arguments ~blocked e ctx candidate goal)
         ~finally:(fun () ->
           e.obligations <- obligations;
           e.instance_obligations <- instances)

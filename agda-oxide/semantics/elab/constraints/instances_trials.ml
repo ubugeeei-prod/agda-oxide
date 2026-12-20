@@ -430,9 +430,9 @@ let track_carrier_joins (e : Session.state) ~backtracking candidates =
 (* Compare a candidate with the goal, undoing every change. A candidate that
    fits also returns the solution it would give, unless that still mentions a
    metavariable the comparison made. *)
-let check ?rankable ?independent ?(retry = false) ?(lookup = true)
-    ?(bound = false) ?(specialize = false) ?(arguments = fun _ -> ()) ?blocked e
-    ctx candidate goal =
+let check ?rankable ?independent ?(capture = true) ?(retry = false)
+    ?(lookup = true) ?(bound = false) ?(specialize = false)
+    ?(arguments = fun _ -> ()) ?blocked e ctx candidate goal =
   let blocked = match blocked with Some b -> b | None -> pending_blockers e in
   let first = Term.meta_count e.Session.core in
   let solution = ref None in
@@ -516,7 +516,9 @@ let check ?rankable ?independent ?(retry = false) ?(lookup = true)
         | Some ok when !ok && e.core.postponed != before ->
             ok := Levels.carrier_join e ~first ctx.level before result goal
         | _ -> ());
-        solution := Instances_witness.capture e ctx ~specialize ~first term goal)
+        if capture then
+          solution :=
+            Instances_witness.capture e ctx ~specialize ~first term goal)
   in
   let trial =
     try attempt ()
