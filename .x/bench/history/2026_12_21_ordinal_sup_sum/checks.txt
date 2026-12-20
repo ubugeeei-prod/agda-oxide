@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesDiscreteAndCompactInterpretations.lagda (401 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/SupSum.lagda (447 definitions)
