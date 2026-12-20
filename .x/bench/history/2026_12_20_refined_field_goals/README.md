@@ -9,6 +9,6 @@ definitions) and `String` (77). The focused run passed 736 cases.
 [Controls](controls.tsv) use the same pinned `Order.Constructions.Lex`
 input, one job and reference mode. Both release builds checked 255
 definitions in every run. A has the production sources at `614b1574c`
-and B includes the field reconstruction. Median user time was 8.42 s
+and B includes the field reconstruction. Mean user time was 8.42 s
 and 8.405 s respectively. Maximum peak RSS was 428900352 and 428818432
 bytes. The timing difference is within the observed variation.
