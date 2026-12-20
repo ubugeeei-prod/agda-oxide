@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/finite-group-theory/counting-automorphisms-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/finite-group-theory/counting-permutations-standard-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/finite-group-theory/transpositions-standard-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-sequences-of-elements-commutative-monoids.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/sums-of-finite-sequences-of-elements-semirings.lagda.md

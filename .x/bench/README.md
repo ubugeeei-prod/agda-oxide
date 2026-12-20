@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify permutation counts and finite sums](history/2026_12_21_finite_counts/README.md) records five agda-unimath roots after the termination change.
+
 [Bound termination scans of retained arguments](history/2026_12_21_retained_termination/README.md) adds permutations and products in commutative semigroups.
 
 [Recover dependent families under a sparse inverse](history/2026_12_21_pruned_families/README.md) adds TypeTopology's Dedekind construction.
