@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-extension-rational-numbers-of-rational-numbers.lagda.md	6	75.63	67.96	2647719936	597788530642
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-extension-rational-numbers-of-rational-numbers.lagda.md	6	62.30	61.28	2650112000	597531403965
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-extension-rational-numbers-of-rational-numbers.lagda.md	6	57.92	57.25	2650030080	597494081368
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/ring-extension-rational-numbers-of-rational-numbers.lagda.md	6	61.47	60.43	2631385088	614121347605
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-nonnegative-real-numbers.lagda.md	5	88.32	69.61	2663055360	600340417105
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-nonnegative-real-numbers.lagda.md	5	72.80	66.75	2664857600	600200996413
+native	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-nonnegative-real-numbers.lagda.md	5	61.54	60.57	2663579648	599837037082
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/similarity-nonnegative-real-numbers.lagda.md	5	58.95	58.30	2657255424	616525107562

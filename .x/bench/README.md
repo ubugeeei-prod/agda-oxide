@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the rational ring extension and similarity on nonnegative reals](history/2026_12_21_rational_extension_and_similarity/README.md) checks the rational ring extension and similarity on nonnegative reals.
+
 [Check rational modules and nonnegative reals](history/2026_12_21_rational_modules_and_nonnegative_reals/README.md) checks rational modules and nonnegative reals in Agda Unimath.
 
 [Defer checked first projections in dependent indices](history/2026_12_21_dependent_projections/README.md) checks three InfinitePigeon modules in TypeTopology.
