@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Decide independence from retained result calls](history/2026_12_20_independent_calls/README.md) measures a closed index in an operand type.
+
 [Check both sections of opened binary methods before path endpoints](history/2026_12_20_opened_sections/README.md) checks a prefix of the Zariski lattice universal property.
 
 [Bound retries under constructors and function fields](history/2026_12_20_nested_record_retries/README.md) compares wrapped and partially applied proof fields.

@@ -1,5 +1,20 @@
 include Head_operands.Plan
 
+(* A closed global can use a fresh variable only through an argument.
+   Rule out a dependency on a retained call before expanding its image.
+   An argument containing the variable might still be discarded. *)
+let depends_on_input core level closure =
+  let result = Eval.instantiate core closure (Term.VRigid (level, [])) in
+  let expanded () = Term.free_in 0 (Eval.quote core (level + 1) result) in
+  match result with
+  | Term.VCall _
+    when core.call_inference = Term.Lossy
+         && core.operand_capture = None
+         && not (Eval.rewriting_active core) ->
+      Term.free_in 0 (Eval.quote_signature core (level + 1) result)
+      && expanded ()
+  | _ -> expanded ()
+
 (* For [forward e (refl _)] the target can determine both endpoints
    before reflexivity identifies their images. Require the record to
    carry the input and result as its last two parameters. *)

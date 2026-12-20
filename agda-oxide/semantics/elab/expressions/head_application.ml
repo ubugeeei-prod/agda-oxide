@@ -192,13 +192,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
      among the arguments of a metavariable may be gone once it is solved, as
      the level of a datatype in the result is; then the value decides. *)
   let uses = Term.telescope_uses type_ arguments in
-  let depends binder domain (closure : Term.closure) =
-    let semantic () =
-      Session.mentions e
-        (Session.bind e ctx "" binder domain)
-        ctx.level
-        (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
-    in
+  let depends (closure : Term.closure) =
+    let semantic () = Order.depends_on_input e.core ctx.level closure in
     match Term.indexed_occurrence uses closure.body with
     | Term.Absent -> false
     | Term.Rigid_use -> true
@@ -331,7 +326,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
               | None -> true
               | Some name -> String.equal name binder.name)
            && Order.operand argument
-           && not (depends binder domain closure) ->
+           && not (depends closure) ->
         plan term applied_family defer_functions
           (Eval.instantiate e.core closure (Term.VDef (Term.erased, [])))
           rest

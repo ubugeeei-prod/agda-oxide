@@ -3,6 +3,51 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  it "should decide independence from an indexed call before expanding its tree"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|{-# OPTIONS --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  branch : (Nat → Tree) → Tree
+
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = branch (λ _ → fork (grow n x) (grow n (suc x)))
+
+data Ix {A : Set} (t : A) : Set where
+  hit : Ix t
+
+At : {A : Set} → A → Set
+At t = Ix t
+
+make : (x : Nat) → At %s
+make x = hit
+
+example : make 0 ≡ make 1
+example i = make 0
+|}
+          index
+      in
+      List.iter
+        (fun eval_mode ->
+          let check index =
+            Check.run ~eval_mode ~max_steps:3000 ~path:"Demo.agda"
+              (Source.of_string (source index))
+          in
+          Test.require
+            (Result.is_ok (check "(grow 12 0)"))
+            "the result ignores the argument";
+          let error = Result.get_error (check "x") in
+          Test.assert_eq ~expected:Check.Typing error.kind;
+          Test.require (Test.contains error.message "!=<") error.message)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should keep a written implicit binder when comparing dependent functions"
     (fun () ->
       let source binder other =
