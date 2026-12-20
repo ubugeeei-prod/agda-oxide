@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Weakening/Definition.agda	2051	105.02	100.42	2759770112	1033970830960
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Whnf.agda	435	93.84	90.06	2783199232	970784251776
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Weakening/Definition.agda	2051	94.87	91.46	2754625536	1034423292830
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Whnf.agda	435	81.07	79.70	2773958656	970679116654
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Weakening/Definition.agda	2051	90.82	88.86	2751741952	1034480707743
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Whnf.agda	435	85.02	83.10	2791702528	971137319092
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Weakening/Definition.agda	2051	92.32	89.83	2747023360	1051450069940
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Whnf.agda	435	91.01	87.93	2780168192	986678805602
