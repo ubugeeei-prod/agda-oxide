@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Tactic/Sigma-cong.agda	768	3.19	3.02	288047104	27840227990
+cached	.x/fixtures/git/equality/src/Tactic/Sigma-cong.agda	768	3.20	3.05	287637504	27839048217
+native	.x/fixtures/git/equality/src/Tactic/Sigma-cong.agda	768	3.26	3.10	287047680	27841871180
+projection	.x/fixtures/git/equality/src/Tactic/Sigma-cong.agda	768	3.73	3.32	283525120	28269101854

@@ -78,6 +78,7 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) term =
   Generalized_constraints.projected_records e g;
   Generalized_constraints.projected_levels e ctx g;
+  Generalized_constraints.inherited_families e ctx g;
   let variables = open_variables e g in
   (* A variable written in the signature can be solved to the instance
      made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]

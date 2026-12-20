@@ -1,6 +1,45 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should share the sort of a family inherited by the inverse of a split"
+    (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Primitive
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+variable
+  a b c : Level
+  A : Set a
+  B : Set b
+  f g p q : A
+infixr 2 _⊎_
+data _⊎_ (A : Set a) (B : Set b) : Set (a ⊔ b) where
+  inl : A → A ⊎ B
+  inr : B → A ⊎ B
+merge : {C : A ⊎ B → Set c} → ((x : A) → C (inl x)) → ((y : B) → C (inr y)) → (z : A ⊎ B) → C z
+merge f g (inl x) = f x
+merge f g (inr y) = g y
+variable
+  P : A ⊎ B → Set c
+_×_ : Set a → Set b → Set (a ⊔ b)
+A × B = Σ A (λ _ → B)
+split : ((z : A ⊎ B) → P z) → ((x : A) → P (inl x)) × ((y : B) → P (inr y))
+split h = (λ x → h (inl x)) , (λ y → h (inr y))
+back :
+  Σ (((x : A) → P (inl x)) × ((y : B) → P (inr y))) (λ e → e ≡ q) →
+  Σ ((z : A ⊎ B) → P z) (λ h → split h ≡ q)
+back ((f , g) , p) = merge f g , p
+_ : back ((f , g) , p) ≡ (merge f g , p)
+_ = %s
+|}
+          proof
+      in
+      accepts ~bare:true (source "refl");
+      rejects ~bare:true (source "_") "unsolved");
   it "should identify hidden eta records only when every field agrees"
     (fun () ->
       let source ?(eta = "") ?(extra = "")

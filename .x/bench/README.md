@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Link the result levels of inherited function families](history/2026_12_21_inherited_family_universes/README.md) restores quotation and generalization in Sigma-cong.
+
 [Keep copied pair indices under new binders](history/2026_12_21_copied_indices_under_binders/README.md) checks rejection of a projected function under hidden binders.
 
 [Check both order relations on positive real numbers](history/2026_12_21_positive_real_order/README.md) checks both order relations on positive reals.

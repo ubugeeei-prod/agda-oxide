@@ -176,6 +176,61 @@ let projected_records (e : Session.state) (g : Session.generalization) =
     if List.exists (fun (m, n, i, _) -> i = 0 && try_pair m n fields) fields
     then Metas.retry_equations e
 
+(* A family inherited through an eta expansion can also occur as a
+   direct implicit argument. Both occurrences have the same result
+   universe. Link the levels while they are still open, before a join
+   containing either one is abstracted into the telescope. *)
+let inherited_families (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) =
+  let st = e.core in
+  let n = ctx.level in
+  let family ty =
+    match Eval.force st ty with
+    | Term.VPi (binder, domain, range)
+      when binder.visibility = Term.Explicit
+           && not (binder.erased || binder.irrelevant) -> (
+        match
+          Eval.force st (Eval.instantiate st range (Term.VRigid (n, [])))
+        with
+        | Term.VSort (Term.VUniverse (Term.VFlex (h, args) as level))
+          when h >= g.mark
+               && Rename.full_context n (Eval.observed_spine st args) ->
+            Some (domain, level)
+        | _ -> None)
+    | _ -> None
+  in
+  let check (m, name, ty) =
+    Term.tick st;
+    if String.contains name '.' && not (Term.meta_solved st m) then
+      match family ty with
+      | None -> ()
+      | Some (domain, level) ->
+          List.iter
+            (fun (o : Session.obligation) ->
+              Term.tick st;
+              if
+                o.obligation_ctx.level = n
+                && o.obligation_ctx.bound == ctx.bound
+                && not o.obligation_irrelevant
+              then
+                match o.obligation_meta with
+                | Term.VFlex (h, args)
+                  when h = m
+                       && Rename.full_context n (Eval.observed_spine st args)
+                  -> (
+                    match family o.obligation_type with
+                    | Some (other, level')
+                      when Unify.convertible st n domain other ->
+                        Session.unify e ctx g.token level level'
+                    | _ -> ())
+                | _ -> ())
+            e.obligations
+  in
+  if
+    st.operand_capture = None
+    && not (Options.cumulativity e.options || Eval.rewriting_active st)
+  then List.iter check g.created
+
 (* In [Σ (carrier A) B] the inferred domain of [B] may already be
    assigned to [carrier A]. Its own implicit level must agree with the
    sort of that projection before the telescope becomes rigid. Read the
