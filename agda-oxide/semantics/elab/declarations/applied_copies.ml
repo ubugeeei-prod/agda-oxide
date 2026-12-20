@@ -155,6 +155,30 @@ let application_section e ctx contents filtered =
       | None -> (None, filtered)
       | Some section -> (Some (signature section), restore_receiver e filtered))
 
+(* An unapplied alias of a record module under new binders still
+   abstracts those binders before the original projection parameters.
+   Otherwise applying the enclosing module supplies its arguments to the
+   record instead. Require an original projection in its own record module. *)
+let copy_alias e (ctx : Context.t) namespace ~new_section
+    (contents : Session.entity Scope.t) =
+  match contents.telescope with
+  | Some _ -> new_section
+  | None when ctx.level > 0 && Option.is_some namespace ->
+      Scope.fold_names contents false
+        (fun _ (entry : Session.entity Scope.entry) copied ->
+          Term.tick e.Session.core;
+          copied
+          ||
+          match entry.entity with
+          | Session.Global { id; prefix; parameters; reexported = false }
+            when prefix < ctx.level && parameters > 0 -> (
+              match Session.Ids.find_opt e.session.fields id with
+              | Some (record, _) ->
+                  (Term.global e.core record).name = contents.identity
+              | None -> false)
+          | _ -> false)
+  | None -> false
+
 (* Opening a parameterless module can pass its nested record module
    on unchanged. Only a record declared under the applied section
    shares that section's parameters. *)

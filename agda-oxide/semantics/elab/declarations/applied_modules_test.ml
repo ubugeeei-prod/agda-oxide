@@ -214,6 +214,61 @@ hidden r m = refl
 |}
         )
         "!=<");
+  it "should close an imported record alias over its enclosing module"
+    (fun () ->
+      let modules =
+        [
+          ( "Origin",
+            {|module Origin (A : Set) where
+record Box (x : A) : Set where
+  field value : A
+|}
+          );
+          ( "Alias",
+            {|module Alias (T : Set) where
+import Origin as O
+module Get = O.Box
+|}
+          );
+        ]
+      in
+      let source alias result =
+        Printf.sprintf
+          {|import Origin
+%s
+test : {n : ℕ} → Origin.Box ℕ n → %s
+test x = M.Get.value x
+|}
+          alias result
+      in
+      let applied = "import Alias Bool as M" in
+      Source_cases.accepts ~modules (source applied "ℕ");
+      Source_cases.rejects ~modules (source applied "Bool") "!=<";
+      Source_cases.rejects ~modules (source "import Alias as M" "ℕ") "unsolved";
+      let partial =
+        {|module Both (T U : Set) where
+  module Get = Origin.Box
+module M = Both Bool|}
+      in
+      Source_cases.rejects ~modules (source partial "ℕ") "unsolved");
+  it "should specialize a record alias declared below a shared parameter"
+    (fun () ->
+      let source expected =
+        Printf.sprintf
+          {|
+module Outer (A : Set) where
+  record Box (T : Set) : Set where
+    field value : A
+  module Alias (T : Set) where
+    module Get = Box
+module M = Outer.Alias Bool ℕ
+test : Outer.Box %s Bool → %s
+test x = M.Get.value x
+|}
+          expected expected
+      in
+      Source_cases.accepts (source "Bool");
+      Source_cases.rejects (source "ℕ") "!=<");
   it "should preserve a foreign record parameter under a public open" (fun () ->
       let source result =
         {|

@@ -213,8 +213,10 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
   let module Copies = Applied_copies in
   let module Arguments = Applied_arguments in
   if arguments <> [] then Copies.check_copy e token filtered;
-  if arguments = [] && ((not new_section) || contents.telescope = None) then
-    filtered
+  if
+    arguments = []
+    && not (Copies.copy_alias e ctx namespace ~new_section contents)
+  then filtered
   else if
     match arguments with
     | [ { form = Parse.Double_braces { form = Parse.Ellipsis; _ }; _ } ] -> true

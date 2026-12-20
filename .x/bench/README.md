@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep record module aliases under their enclosing binders](history/2026_12_21_record_module_aliases/README.md) adds the bicategory of enriched categories.
+
 [Check the category theory and trees imports alongside quotient exponents](history/2026_12_21_unimath_aggregates/README.md) adds three agda-unimath roots.
 
 [Compare projected calls of rigid selectors](history/2026_12_21_projected_selectors/README.md) adds twelve PCF modules in TypeTopology.

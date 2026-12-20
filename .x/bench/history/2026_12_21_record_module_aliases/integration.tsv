@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Bicategory/Instance/EnrichedCats.agda	771	173.79	158.86	3905093632	1428382667099
+cached	.x/fixtures/git/agda_categories/src/Categories/Bicategory/Instance/EnrichedCats.agda	771	145.25	144.18	3937501184	1429259339836
+native	.x/fixtures/git/agda_categories/src/Categories/Bicategory/Instance/EnrichedCats.agda	771	146.28	145.06	3948019712	1429402630906
+projection	.x/fixtures/git/agda_categories/src/Categories/Bicategory/Instance/EnrichedCats.agda	771	152.34	151.05	3922149376	1501674978006
