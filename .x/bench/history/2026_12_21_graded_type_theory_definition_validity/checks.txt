@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Definition.agda (1261 definitions)

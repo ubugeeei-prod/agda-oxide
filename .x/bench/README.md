@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Validity of definitions in Graded Type Theory](history/2026_12_21_graded_type_theory_definition_validity/README.md) brings the additional projects to 5,840 of 9,424.
+
 [Check prime factorization and the integer binomial theorem](history/2026_12_21_prime_decomposition/README.md) adds five independent Agda Unimath results.
 
 [Check for group references before inlining continuations](history/2026_12_21_earlier_continuations/README.md) checks 800 definitions in graded heap weakening.
