@@ -414,7 +414,27 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
              || dependencies e ctx e.session.generalizables.(index) <> [])
            found)
   in
-  match (found, params) with
+  (* A trailing pattern needs its projections in the final telescope.
+     When all generalized variables already occur in the typed prefix,
+     infer that prefix first and bind the pattern in the resulting scope. *)
+  let prefix, trailing =
+    if infer_generalized && patterns && found <> [] && Option.is_none signature
+    then
+      match List.rev params with
+      | ({ Parse.pattern = Some _; type_ = Some ty; local = None; _ } as last)
+        :: (_ :: _ as reversed) ->
+          let bound =
+            List.concat_map
+              (fun (p : Parse.binding) -> List.map (Session.text e) p.names)
+              reversed
+          in
+          if Generalization.generalized e ctx bound ty [] = [] then
+            (List.rev reversed, [ last ])
+          else (params, [])
+      | _ -> (params, [])
+    else (params, [])
+  in
+  match (found, prefix) with
   | [], _ -> bind_group ctx None params
   | _, { names = token :: _; _ } :: _
     when (infer_generalized || Option.is_some signature
@@ -423,7 +443,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
               (fun (binding : Parse.binding) ->
                 binding.local = None && binding.pattern = None
                 && (binding.type_ <> None || Lazy.force infer_mixed))
-              params ->
+              prefix ->
       (* A parameter such as [Reflexive R] can equate the types of the
          arguments of [R] before they become module parameters. *)
       let mark = Term.meta_count e.core in
@@ -432,7 +452,7 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       in
       let previous = e.generalizing in
       e.generalizing <- Some scope;
-      let inner = bind_group ctx None params in
+      let inner = bind_group ctx None prefix in
       let tail =
         match signature with
         | Some type_ -> fst (Expression.check_type e inner type_)
@@ -473,7 +493,8 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
         | Term.VSort _ -> ctx
         | _ -> raise (Term.Internal "generalized parameter telescope")
       in
-      bind_telescope ctx (Session.eval e ctx telescope)
+      let inner = bind_telescope ctx (Session.eval e ctx telescope) in
+      bind_group inner None trailing
   | _, _ ->
       let bound = ref [] in
       let outer =

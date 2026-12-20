@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer module levels before a trailing parameter pattern](history/2026_12_21_pattern_module_parameters/README.md) checks indexed container functions in Equality.
+
 [Check the metric and binary extrema of real numbers](history/2026_12_21_metric_and_extrema/README.md) checks the metric, maximum and minimum of real numbers.
 
 [Open closed telescope prefixes without rebuilding intermediate domains](history/2026_12_21_closed_telescope_domains/README.md) checks both UCinT modules and ComputationExperiments.

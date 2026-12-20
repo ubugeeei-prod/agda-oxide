@@ -3,6 +3,22 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "telescopes" @@ fun it ->
+  it "should infer a level before binding a module parameter pattern" (fun () ->
+      let source body =
+        {|
+open import Agda.Primitive
+open import Agda.Builtin.Sigma
+variable
+  a : Level
+  A : Set a
+  i : A
+module M (b : Set) {I : Set i} (u@(x , y) : Σ I (λ _ → I)) where
+  id : I → I
+  id _ = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true (source "y");
+      rejects ~bare:true (source "u") "!=<");
   it "should retain a composite map in an imported module parameter" (fun () ->
       let options = "{-# OPTIONS --lossy-unification #-}\n" in
       let maps =
