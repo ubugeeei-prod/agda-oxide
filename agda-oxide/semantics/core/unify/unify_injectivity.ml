@@ -299,7 +299,10 @@ and use_injectivity (engine : Spines.engine) st level id spine blocker other =
                 | _ -> false)
             | clauses
               when List.exists eta_result clauses
-                   && not (disjoint_result clauses) ->
+                   && (not (disjoint_result clauses))
+                   && not
+                        (ClauseHeads.observable_pair st id count clauses other)
+              ->
                 false
             | clauses -> (
                 let reduces_to_self =

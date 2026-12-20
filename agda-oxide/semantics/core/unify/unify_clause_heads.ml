@@ -29,6 +29,55 @@ type clause = {
   arity : int;
 }
 
+(* A neutral call cannot reduce to a constructor. For an eta record,
+   check that comparison actually observes a data field before using
+   the saturated calls to infer their arguments. *)
+let observable_pair st id count clauses other =
+  let applied head spine =
+    Unify_spines.applied_type st (Term.global st head) spine
+  in
+  match Eval.force st other with
+  | Term.VBlocked (head, args, blocker)
+    when head = id && blocker = Term.rigid
+         && st.Term.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && (not (Term.global st id).sealed)
+         && List.compare_length_with args count = 0 -> (
+      try
+        match applied id args with
+        | Term.VDef (data, params) when data >= 0 && Term.eta_record st data
+          -> (
+            let info = Term.datatype_info st data in
+            info.defined
+            && (not (Term.global st data).sealed)
+            && Array.length info.constructors = 1
+            && Array.length info.projections = 2
+            && (not (Term.irrelevant_field info 0))
+            &&
+            let c = info.constructors.(0) in
+            (not (Term.global st c).sealed)
+            && List.for_all
+                 (fun (_, clause) ->
+                   Term.tick st;
+                   clause.arity = count && clause.result = Head_constant c)
+                 clauses
+            &&
+            match applied c params with
+            | Term.VPi (binder, domain, _) when not binder.irrelevant -> (
+                match Eval.force st domain with
+                | Term.VDef (field, _) when field >= 0 -> (
+                    match Term.global st field with
+                    | { Term.sealed = false; definition = Term.Datatype d; _ }
+                      ->
+                        d.defined && (not d.record)
+                        && Array.length d.constructors > 1
+                    | _ -> false)
+                | _ -> false)
+            | _ -> false)
+        | _ -> false
+      with Term.Mismatch -> false)
+  | _ -> false
+
 type pattern_cell =
   | Hole
   | Matched of int * pattern_cell ref list
@@ -125,7 +174,7 @@ let literal_head st = function
 
 (* An eta record pattern exposes fields even for a neutral argument.
    Follow a single such split only for a saturated call whose body has
-   a fixed datatype head. Field aliases do not consume arguments. *)
+   a fixed datatype or pair head. Field aliases do not consume arguments. *)
 let eta_result_head st id tree arguments =
   (* Notation such as [pair = Σ] can introduce a plain alias. Only a
      fixed datatype head survives, never a variable or another split. *)
@@ -151,6 +200,10 @@ let eta_result_head st id tree arguments =
     | Term.Body term when split && List.compare_length_with arguments arity = 0
       -> (
         match Term.spine_view [] term with
+        | Term.Con c, [ _; _ ]
+          when (not (Term.global st c).sealed)
+               && Term.eta_record st (Term.constructor_info st c).datatype ->
+            Head_constant c
         | Term.Def head, args when head <> Term.erased -> (
             match Term.global st head with
             | { Term.definition = Term.Datatype _; _ } -> Head_constant head

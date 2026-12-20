@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Perm.agda (36 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Suffix.agda (18 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Suffix/Properties.agda (15 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Unique.agda (60 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Operations/Properties.agda (332 definitions)
+checked .x/fixtures/git/cubical_mini/src/Data/List/Traject.agda (28 definitions)

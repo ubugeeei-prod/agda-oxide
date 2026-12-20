@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should compare complete pair calls through a field map" (fun () ->
+      let source index image witness =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+
+Pair : Set
+Pair = Σ (List Bool) (λ _ → Bool)
+both : (List Bool → List Bool) → (Bool → Bool) → Pair → Pair
+both f g (xs , b) = f xs , g b
+first : (List Bool → List Bool) → Pair → Pair
+first f = both f (λ x → x)
+split : List Bool → Pair
+split [] = [] , true
+split (x ∷ xs) = first (x ∷_) (split xs)
+
+data Seen : %s → Set where
+  see : {xs : List Bool} → Seen (%s)
+check : (xs : List Bool) → Seen (%s)
+check xs = %s
+|}
+          index image image witness
+      in
+      accepts ~bare:true (source "Pair" "split xs" "see");
+      rejects ~bare:true (source "Pair" "split xs" "see {[]}") "!=<";
+      rejects ~bare:true
+        (source "List Bool" "fst (split xs)" "see")
+        "unsolved metavariable");
   it "should keep parameters of a retained pair until a map becomes a pattern"
     (fun () ->
       let options = "{-# OPTIONS --lossy-unification #-}\n" in

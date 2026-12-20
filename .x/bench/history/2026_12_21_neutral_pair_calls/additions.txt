@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Perm.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Suffix.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Binary/Suffix/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Correspondences/Unary/Unique.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Operations/Properties.agda
+.x/fixtures/git/cubical_mini/src/Data/List/Traject.agda

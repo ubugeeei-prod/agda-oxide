@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a list from a complete neutral pair call](history/2026_12_21_neutral_pair_calls/README.md) adds six Cubical Mini files and compares an unchanged input.
+
 [Keep pair field parameters until the map becomes a pattern](history/2026_12_20_pruned_pair_fields/README.md) adds the descent data map to the pinned Agda Unimath results.
 
 [Keep recursive field witnesses in lifted pattern lambdas](history/2026_12_20_recursive_field_witnesses/README.md) records the recursive instance check and the remaining reflection failure.
