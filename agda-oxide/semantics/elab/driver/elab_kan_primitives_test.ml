@@ -4,7 +4,7 @@ let accepts, rejects, cubical, interval, primitive_module =
 let register it =
   it "should compose a recursor returning a function before applying it"
     (fun () ->
-      let source arg =
+      let source arg section =
         Printf.sprintf
           {|
 open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_; primHComp to hcomp)
@@ -20,11 +20,15 @@ module _ (A : Set) (x y z : H A) (k : I) where
   image = primComp (λ _ → H A → H A) {φ = k ∨ ~ k} (λ _ _ → rec A x) (rec A x)
   test : rec A box y ≡ image %s
   test _ = image %s
+  section : rec A box ≡ image
+  section _ = %s
 |}
-          arg arg
+          arg arg section
       in
-      Source_cases.accepts ~options:cubical ~bare:true (source "y");
-      Source_cases.rejects ~options:cubical ~bare:true (source "z")
+      Source_cases.accepts ~options:cubical ~bare:true (source "y" "image");
+      Source_cases.rejects ~options:cubical ~bare:true (source "z" "image")
+        "at the endpoint i0";
+      Source_cases.rejects ~options:cubical ~bare:true (source "y" "λ _ → z")
         "at the endpoint i0");
   it "should compose the fields of an inductive product on opposite faces"
     (fun () ->

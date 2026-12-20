@@ -27,7 +27,7 @@ let data_level (engine : Operands.engine) st head params =
 
 (* A nondependent function between applications of the same HIT
    can be composed before applying its final argument. *)
-let arrow_level (engine : Operands.engine) st data domain body arg =
+let arrow_level (engine : Operands.engine) st data domain body =
   let level v =
     match engine.force st v with
     | Term.VDef (head, (_ :: _ as params))
@@ -45,7 +45,9 @@ let arrow_level (engine : Operands.engine) st data domain body arg =
     match level domain with
     | Null -> Null
     | This a -> (
-        match level (engine.instantiate st body arg) with
+        match
+          level (engine.instantiate st body (Term.VDef (Term.erased, [])))
+        with
         | Null -> Null
         | This b -> This (Eval_levels.level_maximum engine st a b))
 

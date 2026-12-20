@@ -458,7 +458,6 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
          && (not (Operands.rewriting_active st))
          && (slot = 0 || rest = []
             || slot <= 32 && st.operand_capture = None
-               && st.call_inference = Term.Unique
                && List.compare_length_with rest 1 = 0) -> (
       (* A recursor can take its result type and its point and line
          cases before it splits. Only follow ordinary binders to the
@@ -647,12 +646,12 @@ and split_composition (engine : Operands.engine) st fn data comp face sides base
               match Eval_compositions.data_level engine st head params with
               | This level -> map ~transport:true level result
               | Null -> Null)
-          | None, Term.VPi (_, domain, body), [ arg ]
-            when slot > 0
+          | None, Term.VPi (_, domain, body), _
+            when slot > 0 && slot <= 32 && st.operand_capture = None
                  && Eval_compositions.transport_ready st comp names
                  && Interval.path_transport_ready st names -> (
               match
-                Eval_compositions.arrow_level engine st data domain body arg
+                Eval_compositions.arrow_level engine st data domain body
               with
               | This level -> map ~transport:true level result
               | Null -> Null)
