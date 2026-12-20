@@ -297,9 +297,8 @@ let explicit_level_sort e (type_ : Parse.expr) term =
         | _ -> false)
     | _ -> false
   in
-  (* A saturated indexed family has the sort declared after its final
-     index. Require a variable for every argument, including inferred
-     parameters, and trace a variable result level to its actual binder. *)
+  (* Closed nullary types and saturated indexed families have declared
+     sorts. Trace each variable level back to its actual binder. *)
   let applied depth application =
     let rec result arguments type_ rest =
       Term.tick e.Session.core;
@@ -318,7 +317,7 @@ let explicit_level_sort e (type_ : Parse.expr) term =
         let family = Term.global e.core id in
         match family.definition with
         | Term.Datatype { defined = true; parameters; indices; _ }
-          when indices > 0
+          when (indices > 0 || args = [])
                && List.compare_length_with args (parameters + indices) = 0 ->
             result [] family.type_ args
         | Term.Function _ -> predicate depth id args
@@ -326,7 +325,8 @@ let explicit_level_sort e (type_ : Parse.expr) term =
     | _ -> false
   in
   let rec explicit depth = function
-    | Term.Def id -> id = Term.level_type
+    | Term.Def id as ty ->
+        id = Term.level_type || (depth > 0 && applied depth ty)
     | Term.Sort (Term.Universe (Term.Var _)) -> true
     | Term.Sort (Term.Universe (Term.Def id)) -> id = Term.level_zero
     | Term.Var index -> carrier (depth - index - 1) term

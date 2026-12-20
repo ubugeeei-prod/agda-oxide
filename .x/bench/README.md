@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Read the declared sort of a nullary function result](history/2026_12_21_nullary_sort/README.md) checks a generalized comparator in Cubical Mini.
+
 [Keep completed calls in inferred let signatures](history/2026_12_21_completed_let_calls/README.md) measures the common logrel-MLTT conversion dependency.
 
 [Split complete nested pairs before checking dependent branches](history/2026_12_21_nested_pair_branches/README.md) checks a dependent law after both inner fields.
