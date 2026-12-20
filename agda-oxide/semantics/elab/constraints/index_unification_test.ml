@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refresh a captured pair after splitting its new index" (fun () ->
+      let source constructor =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.Nat using (Nat)
+record Source : Set where
+  no-eta-equality
+  pattern
+  constructor src
+  field val : Nat
+record Target (x : Source) : Set where
+  no-eta-equality
+  pattern
+  constructor out
+  field val : Nat
+data Key : Set where
+  tag : Source → Key
+  alt : Key
+P : Key → Set
+P (tag x) = Target x
+P alt = Nat
+data View : Key → Set where
+  seen : (x : Source) → View (tag x)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+T : Set
+T = Σ Key λ k → Σ Key λ _ → P k
+law : (p : T) → View (fst p) → Nat
+law = λ (k , l , y) v → case v of λ { (seen (src _)) →
+  case y of λ (%s n) → n }
+|}
+          constructor
+      in
+      accepts ~bare:true (source "out");
+      rejects ~bare:true (source "src")
+        "a pattern binder needs the constructor of a record with eta");
   it "should infer the surviving tail after matching a nullary head" (fun () ->
       let source rhs =
         Printf.sprintf

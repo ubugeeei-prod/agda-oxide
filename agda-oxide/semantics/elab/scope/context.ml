@@ -1,5 +1,7 @@
 type t = {
   level : int;
+  (* A partially refined record may refer to later constructor fields. *)
+  first_partial : int;
   env : Term.operand list;
   types : Term.value list;
   names : string list;
@@ -12,6 +14,7 @@ type t = {
 let empty () =
   {
     level = 0;
+    first_partial = max_int;
     env = [];
     types = [];
     names = [];
@@ -78,6 +81,7 @@ let bind ?written ?(accessible = true) ?(quote = Eval.quote_signature) core ctx
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
+    first_partial = ctx.first_partial;
     env = { Term.operand_raw = Term.VRigid (ctx.level, []) } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
@@ -98,6 +102,7 @@ let define core ctx name binder type_ value =
   let binder = context_binder binder in
   {
     level = ctx.level + 1;
+    first_partial = ctx.first_partial;
     env = { Term.operand_raw = value } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
@@ -465,7 +470,9 @@ let refresh core ctx value =
   Eval.eval core ctx.env (Eval.quote core ctx.level value)
 
 (* Give [slot] the definition [value] and re-evaluate the values and types of
-   the slots at or above [flexible], the only ones that can mention it.
+   the slots at or above [flexible]. Earlier partial refinements can also
+   mention a field introduced by a later split. Refresh from the oldest
+   such record without making its other fields flexible.
    A partial record refinement keeps the original slot available for the
    projections it did not determine. *)
 let refine core ctx ?(keep_bound = false) ~flexible slot value =
@@ -479,7 +486,10 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
     if keep_bound then ctx.bound
     else List.mapi (fun i b -> if i = index then false else b) ctx.bound
   in
-  let recent = ctx.level - flexible in
+  let first_partial =
+    if keep_bound then min slot ctx.first_partial else ctx.first_partial
+  in
+  let recent = ctx.level - min flexible first_partial in
   let renew_recent quote skip values =
     List.mapi
       (fun i value ->
@@ -493,6 +503,7 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
   let keep = if keep_bound then index else -1 in
   {
     ctx with
+    first_partial;
     env =
       List.mapi
         (fun i cell ->
@@ -565,6 +576,8 @@ let truncate ctx level =
   let count = ctx.level - level in
   {
     level;
+    first_partial =
+      (if ctx.first_partial < level then ctx.first_partial else max_int);
     env = drop count ctx.env;
     types = drop count ctx.types;
     names = drop count ctx.names;
