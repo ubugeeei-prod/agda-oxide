@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-semigroups.lagda.md	15	12.75	11.63	1636220928	166466490572
+cached	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-semigroups.lagda.md	15	11.80	11.62	1648361472	166618140503
+native	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-semigroups.lagda.md	15	11.86	11.69	1648410624	166555589921
+projection	.x/fixtures/git/agda_unimath/src/group-theory/products-of-finite-families-of-elements-commutative-semigroups.lagda.md	15	11.84	11.65	1653374976	169669491271
