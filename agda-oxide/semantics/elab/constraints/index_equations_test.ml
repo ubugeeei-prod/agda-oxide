@@ -1,6 +1,20 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer an index after copying a parameter into a pair" (fun () ->
+      accepts ~bare:true
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; snd)
+open import Agda.Builtin.Nat using (Nat)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+same : {n : Nat} → n ≡ n
+same = refl
+law : (n : Nat) (p : Σ Nat (λ m → m ≡ n)) → n ≡ n
+law n p = case snd p of λ { refl → same }
+|});
   it "should infer an implicit argument from a surviving nested projection"
     (fun () ->
       accepts ~bare:true

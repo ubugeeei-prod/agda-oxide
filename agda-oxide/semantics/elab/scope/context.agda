@@ -529,4 +529,25 @@ module ListRefinement where
           Σ (List ℕ) (λ xs → size xs ≡ zero)
   empty v head = pair [] length-refl
 
+-- When the first component is a copy of an earlier parameter, the
+-- parameter and the second projection still recover the original pair.
+module ParameterRefinement where
+  open import Agda.Builtin.Sigma using (Σ; fst; snd) renaming (_,_ to pair)
+
+  rebuild : {X : Set} {B : X → Set} (x : X) (p : Σ X B) →
+            fst p ≡ x → Σ (B x) (λ y → p ≡ pair x y)
+  rebuild x p refl = pair (snd p) refl
+
+  case_of_ : {X Y : Set} → X → (X → Y) → Y
+  case x of f = f x
+
+  same-index : {n : ℕ} → n ≡ n
+  same-index = refl
+
+  inferred : (n : ℕ) (p : Σ ℕ (λ m → m ≡ n)) → n ≡ n
+  inferred n p = case snd p of λ { refl → same-index }
+
+  computes : inferred zero (pair zero refl) ≡ refl
+  computes = refl
+
 open import context_quantities public using (module Quantities)

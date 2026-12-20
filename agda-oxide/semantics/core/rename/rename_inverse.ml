@@ -17,7 +17,29 @@ let[@zero_alloc strict] mapped key (map @ local) =
    A field [f] has the code [f], and the field [g] of the field [f] has the
    code [field_limit + f * field_limit + g]. *)
 let field_limit = 4096
-let base = field_limit * (field_limit + 1)
+
+(* For three or four binary projections, use a leading one followed by
+   the fields in order from the receiver. Removing a low bit recovers
+   the preceding path, including at the two-field boundary. *)
+let binary_paths = field_limit * (field_limit + 1)
+let base = binary_paths + 32
+let binary field = field = 0 || field = 1
+let deep_key variable path = -(1 + binary_paths + path + (base * variable))
+let path2 inner outer = 4 + (2 * inner) + outer
+
+let[@zero_alloc strict] prefix parent path =
+  path = parent
+  || path lsr 1 = parent
+  || path lsr 2 = parent
+  || path lsr 3 = parent
+
+let[@zero_alloc strict] rec path_code remaining = function
+  | [] -> 1
+  | Term.EProj (i, _) :: rest when remaining > 0 && binary i ->
+      let path = path_code (remaining - 1) rest in
+      if path = 0 then 0 else (2 * path) + i
+  | _ -> 0
+
 let projected_key variable field = -(1 + field + (base * variable))
 
 let nested_key variable inner outer =
@@ -40,8 +62,26 @@ let[@zero_alloc strict] rec nested_under variable inner
       && (-key - 1) / base = variable
       &&
       let code = (-key - 1) mod base in
-      code >= field_limit && (code - field_limit) / field_limit = inner)
+      if code >= binary_paths then
+        binary inner && prefix (2 + inner) (code - binary_paths)
+      else code >= field_limit && (code - field_limit) / field_limit = inner)
       || nested_under variable inner rest
+
+let[@zero_alloc strict] rec overlaps_path variable path
+    (map : (int * int) list @ local) =
+  match map with
+  | [] -> false
+  | (key, _) :: rest ->
+      (key < 0
+      && (-key - 1) / base = variable
+      &&
+      let p = ((-key - 1) mod base) - binary_paths in
+      p >= 8 && (prefix path p || prefix p path))
+      || overlaps_path variable path rest
+
+let[@zero_alloc strict] child_projection variable inner middle (map @ local) =
+  binary inner && binary middle
+  && overlaps_path variable (path2 inner middle) map
 
 let repeated = -1
 let absent = -2
@@ -303,8 +343,24 @@ let rec invert_spine st target spine = exclave_
             when inner < field_limit && outer < field_limit
                  && (not (mapped variable map))
                  && (not (mapped (projected_key variable inner) map))
+                 && (not (child_projection variable inner outer map))
                  && not (mapped (nested_key variable inner outer) map) ->
               Some (domain + 1, (nested_key variable inner outer, domain) :: map)
+          | Term.VRigid (variable, (_ :: _ :: _ :: _ as fields))
+            when st.operand_capture = None && not (Eval.rewriting_active st) ->
+              let path = path_code 4 fields in
+              let parent = if path >= 16 then path lsr 2 else path lsr 1 in
+              if
+                path < 8 || mapped variable map
+                || mapped (projected_key variable ((parent lsr 1) land 1)) map
+                || mapped
+                     (nested_key variable
+                        ((parent lsr 1) land 1)
+                        (parent land 1))
+                     map
+                || overlaps_path variable path map
+              then None
+              else Some (domain + 1, (deep_key variable path, domain) :: map)
           | Term.VCon (constructor, fields)
             when let data =
                    (Term.constructor_info st constructor).Term.datatype
@@ -431,6 +487,7 @@ and invert_fields st target (initial @ local) domain constructor fields
           when inner < field_limit && outer < field_limit
                && (not (mapped variable map))
                && (not (mapped (projected_key variable inner) map))
+               && (not (child_projection variable inner outer map))
                && not (mapped (nested_key variable inner outer) map) ->
             next (nested_key variable inner outer)
         | Term.VRigid (variable, Term.EProj _ :: rest_of_projection)

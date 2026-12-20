@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Heap/Normalization.agda	555	7.41	6.52	695926784	50267294472
+cached	.x/fixtures/git/graded_type_theory/Graded/Heap/Normalization.agda	555	8.12	6.70	696745984	50307131416
+native	.x/fixtures/git/graded_type_theory/Graded/Heap/Normalization.agda	555	7.33	6.59	696057856	50299033528
+projection	.x/fixtures/git/graded_type_theory/Graded/Heap/Normalization.agda	555	7.80	6.78	696041472	51306749762

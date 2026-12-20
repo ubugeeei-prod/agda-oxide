@@ -64,3 +64,19 @@ module Nested where
 
   computes : (p : T) → check p ≡ snd (snd (snd p))
   computes p = refl
+
+-- Inverse substitution can recover the fourth tail of a nested pair.
+-- A different sibling would not be in scope for the inferred function.
+module ProjectedTail where
+  T = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ _ → Nat
+
+  pick : {f : Nat → Nat} →
+         ((p : T) → f (snd (snd (snd (snd p)))) ≡ snd (snd (snd (snd p)))) →
+         Nat → Nat
+  pick {f} _ = f
+
+  read : Nat → Nat
+  read = pick (λ p → refl)
+
+  computes : (n : Nat) → read n ≡ n
+  computes n = refl

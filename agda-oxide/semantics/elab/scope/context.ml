@@ -271,6 +271,33 @@ let fixed_indices core ctx owner constructor second nested outer inner =
       && slot_bound ctx x
   | _ -> false
 
+(* A copied parameter and further constructor splits fix consecutive
+   pair heads. Preserve the canonical free tail in the typed spine. *)
+let parameter_tail core ctx variable owner constructor source right =
+  let rec follow depth = function
+    | Term.VCon (nested, [ tail; { Term.operand_raw = Term.VCon _ } ])
+      when depth < 4 && nested = constructor ->
+        follow (depth + 1) tail.Term.operand_raw
+    | Term.VRigid (slot, Term.EProj (1, second) :: rest)
+      when slot = owner && source >= 0 && source < owner
+           && core.Term.operand_capture = None
+           && (not (Eval.rewriting_active core))
+           && eta_pair core constructor second
+           && slot_bound ctx source -> (
+        let rec select term count = function
+          | [] when count = 0 -> term
+          | Term.EProj (1, field) :: rest when count > 0 && field = second ->
+              select (Term.Proj (term, 1, field)) (count - 1) rest
+          | _ -> variable
+        in
+        match (List.nth ctx.env (ctx.level - 1 - source)).Term.operand_raw with
+        | Term.VRigid (slot, []) when slot = source ->
+            select (Term.Proj (variable, 1, second)) (depth - 1) rest
+        | _ -> variable)
+    | _ -> variable
+  in
+  follow 1 right
+
 (* A metavariable is applied to the accessible variables in scope, oldest
    first. Defined slots are not arguments. A new metavariable may take a
    projection of a refined slot instead, which reads the slot's value
@@ -334,25 +361,20 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                     ] )
                 when owner = ctx.level - 1 - index ->
                   Term.App (fn, Term.Proj (variable, 1, projection))
-              (* A nullary constructor also fixes the head. Keep the
-                 whole argument for generalized and existing metas. *)
               | Term.VCon
                   ( constructor,
                     [
-                      {
-                        Term.operand_raw =
-                          Term.VRigid (owner, [ Term.EProj (1, projection) ]);
-                      };
-                      { Term.operand_raw = Term.VCon (_, []) };
+                      { Term.operand_raw = right };
+                      { Term.operand_raw = Term.VRigid (source, []) };
                     ] )
-                when split_pairs
-                     && owner = ctx.level - 1 - index
-                     && core.Term.operand_capture = None
-                     && (not (Eval.rewriting_active core))
-                     && eta_pair core constructor projection ->
-                  Term.App (fn, Term.Proj (variable, 1, projection))
-              (* A defined call on a rigid index also fixes the first
-                 field. Leave calls blocked on a meta for later solving. *)
+                when split_pairs ->
+                  let owner = ctx.level - 1 - index in
+                  Term.App
+                    ( fn,
+                      parameter_tail core ctx variable owner constructor source
+                        right )
+              (* A rigid blocked call or a newly split nullary head
+                 fixes the first field. Keep flexible calls intact. *)
               | Term.VCon
                   ( constructor,
                     [
@@ -360,10 +382,16 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                         Term.operand_raw =
                           Term.VRigid (owner, [ Term.EProj (1, projection) ]);
                       };
-                      { Term.operand_raw = Term.VBlocked (_, _, blocker) };
+                      { Term.operand_raw = head };
                     ] )
                 when owner = ctx.level - 1 - index
-                     && blocker = Term.rigid
+                     && (match head with
+                        | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
+                        | Term.VCon (_, []) ->
+                            split_pairs
+                            && core.Term.operand_capture = None
+                            && not (Eval.rewriting_active core)
+                        | _ -> false)
                      && eta_pair core constructor projection ->
                   Term.App (fn, Term.Proj (variable, 1, projection))
               (* A split can fix both first fields of a nested pair, as

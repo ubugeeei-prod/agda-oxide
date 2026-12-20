@@ -374,7 +374,67 @@ let () =
         (Context.fresh_typed_meta core ctx);
       Test.assert_eq
         ~expected:(projected (id + 3))
-        (Context.fresh_meta core ctx));
+        (Context.fresh_meta core ctx);
+      let check ?(owner = 2) ?(source = 1) ?(projection = second)
+          ?(hidden = false) depth retained =
+        let fields = List.init depth (fun _ -> Term.EProj (1, projection)) in
+        let rec build count =
+          if count = 1 then Term.VRigid (owner, fields)
+          else
+            let fixed = pack (Term.VRigid (0, [])) (Term.VRigid (1, [])) in
+            pack fixed (build (count - 1))
+        in
+        let pair = pack (Term.VRigid (source, [])) (build depth) in
+        let ctx =
+          {
+            ctx with
+            env = { Term.operand_raw = pair } :: List.tl ctx.env;
+            bound = [ true; not hidden; true ];
+          }
+        in
+        let head id =
+          if hidden then Term.App (Term.Meta id, Term.Var 2) else applied id
+        in
+        let whole id = Term.App (head id, Term.Var 0) in
+        let id = Term.meta_count core in
+        Test.assert_eq ~expected:(whole id) (Context.fresh_meta core ctx);
+        Test.assert_eq ~expected:(whole id) (Context.meta_term ctx id);
+        let rec path = function
+          | 0 -> Term.Var 0
+          | n -> Term.Proj (path (n - 1), 1, second)
+        in
+        let expected =
+          if retained then Term.App (head (id + 1), path depth)
+          else whole (id + 1)
+        in
+        Test.assert_eq ~expected (Context.fresh_typed_meta core ctx)
+      in
+      check 1 true;
+      check 2 true;
+      check 3 true;
+      check 4 true;
+      check 5 false;
+      check ~hidden:true 1 false;
+      check ~owner:1 1 false;
+      check ~source:2 1 false;
+      check ~projection:first 3 false;
+      let info = Term.datatype_info core data in
+      info.eta <- false;
+      check 1 false;
+      info.eta <- true;
+      info.irrelevant.(1) <- true;
+      check 2 false;
+      info.irrelevant.(1) <- false;
+      core.operand_capture <-
+        Some
+          {
+            Term.quotation = Term.erased;
+            omega_quotation = None;
+            return = None;
+            operands = [||];
+            next_operand = 0;
+          };
+      check 3 false);
   it "should ensure that refinement replaces a variable everywhere" (fun () ->
       let core = state () in
       let ctx = three core in

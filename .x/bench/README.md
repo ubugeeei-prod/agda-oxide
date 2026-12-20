@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover nested tails after copying a parameter](history/2026_12_21_copied_pair_tails/README.md) checks the normalization proof for graded heaps.
+
 [Level conversion and inversion in Graded Type Theory](history/2026_12_21_graded_type_theory_conversion_inversion/README.md) brings the additional projects to 5,827 of 9,424.
 
 [Check every Cubical Mini source](history/2026_12_21_declaration_operands/README.md) replays all 546 original sources and covers both remaining roots in four modes.

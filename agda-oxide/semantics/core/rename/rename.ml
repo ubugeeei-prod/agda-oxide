@@ -144,7 +144,20 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
                 | Term.EProj (inner, _) :: Term.EProj (outer, _) :: rest
                   when inner < field_limit && outer < field_limit
                        && not (mapped (projected_key variable inner) map) ->
-                    argument (nested_key variable inner outer) rest [@nontail]
+                    let key = nested_key variable inner outer in
+                    if mapped key map then argument key rest [@nontail]
+                    else if binary inner && binary outer then
+                      let rec project path = function
+                        | Term.EProj (field, _) :: tail
+                          when path < 16 && binary field ->
+                            let next = (2 * path) + field in
+                            let key = deep_key variable next in
+                            if mapped key map then argument key tail [@nontail]
+                            else project next tail
+                        | _ -> raise Exit
+                      in
+                      project (path2 inner outer) rest [@nontail]
+                    else raise Exit
                 | Term.EProj (field, _) :: outer when field < field_limit ->
                     argument (projected_key variable field) outer [@nontail]
                 | _ -> raise Exit)))
