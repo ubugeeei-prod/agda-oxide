@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check real addition and strict inequality](history/2026_12_21_real_addition_and_order/README.md) checks real addition and strict inequality in Agda Unimath.
+
 [Check maxima of lower Dedekind real numbers](history/2026_12_21_maximum_lower_dedekind/README.md) checks the maximum of lower Dedekind reals in Agda Unimath.
 
 [Check addition of upper Dedekind real numbers](history/2026_12_21_upper_dedekind_addition/README.md) checks addition of upper Dedekind reals in Agda Unimath.
