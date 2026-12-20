@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/analysis/series-metric-abelian-groups.lagda.md	12	82.22	74.68	3078750208	659065336115
+cached	.x/fixtures/git/agda_unimath/src/analysis/series-metric-abelian-groups.lagda.md	12	86.71	76.46	3078356992	659558330808
+native	.x/fixtures/git/agda_unimath/src/analysis/series-metric-abelian-groups.lagda.md	12	105.40	78.40	3076751360	659764863871
+projection	.x/fixtures/git/agda_unimath/src/analysis/series-metric-abelian-groups.lagda.md	12	92.29	79.14	3128950784	676218603303
