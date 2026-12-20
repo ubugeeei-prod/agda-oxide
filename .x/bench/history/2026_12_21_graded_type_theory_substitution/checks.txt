@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Hidden/Restricted.agda (1596 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution.agda (2210 definitions)
