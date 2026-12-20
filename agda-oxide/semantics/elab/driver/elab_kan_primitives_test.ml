@@ -2,6 +2,32 @@ let accepts, rejects, cubical, interval, primitive_module =
   Elab_check_support_test.(accepts, rejects, cubical, interval, primitive_module)
 
 let register it =
+  it "should compose the fields of an inductive product on opposite faces"
+    (fun () ->
+      let source left right =
+        Printf.sprintf
+          {|
+open import Agda.Primitive.Cubical renaming (primIMax to _∨_; primINeg to ~_; primHComp to hcomp)
+open import Agda.Builtin.Cubical.Path
+data P (A B : Set) : Set where
+  pair : A → B → P A B
+data S : Set where
+  b : S
+  loop : b ≡ b
+box : I → P S S
+box i = hcomp {φ = ~ i ∨ i} (λ j → λ { (i = i0) → pair (loop j) b ; (i = i1) → pair b (loop j) }) (pair b b)
+fst : P S S → S
+fst (pair a _) = a
+expected : I → S
+expected i = hcomp {φ = ~ i ∨ i} (λ j → λ { (i = i0) → %s ; (i = i1) → %s }) b
+test : (i : I) → fst (box i) ≡ expected i
+test i j = expected i
+|}
+          left right
+      in
+      Source_cases.accepts ~options:cubical ~bare:true (source "loop j" "b");
+      Source_cases.rejects ~options:cubical ~bare:true (source "b" "loop j")
+        "at the endpoint i0");
   it "should unglue a composition and a transport at zero" (fun () ->
       let source (element, face) endpoint =
         Elab_check_support_test.universe

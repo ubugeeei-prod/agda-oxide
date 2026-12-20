@@ -9,102 +9,6 @@ module Build = Operands.Build
 
 let ( <@> ) = Operands.( <@> )
 
-(* Specialize only the environment of a universe side. A side may
-   capture previous fillers which unfold into large terms when read
-   back under fresh binders. Preserve its code and specialize calls
-   only if one of their arguments actually changes. *)
-let specialize (engine : Operands.engine) st size point system =
-  let exception Unsupported in
-  let fuel = ref 32768 in
-  let cache = lazy (Array.make 2048 None) in
-  let rec visit depth value =
-    if depth > 128 || !fuel = 0 then raise Unsupported;
-    decr fuel;
-    Term.tick st;
-    match value with
-    | Term.VRigid (k, []) when k = size -> point
-    | Term.VRigid (_, [])
-    | Term.VLit _
-    | Term.VLevel (_, [])
-    | Term.VCon (_, [])
-    | Term.VDef (_, []) ->
-        value
-    | _ when !fuel > 32704 -> node (depth + 1) value
-    | _ -> (
-        let table = Lazy.force cache in
-        let slot = Hashtbl.hash value land 2047 in
-        match table.(slot) with
-        | Some (v, result) when v == value -> result
-        | _ ->
-            let result = node (depth + 1) value in
-            table.(slot) <- Some (value, result);
-            result)
-  and node depth value =
-    let changed = ref false in
-    let cell x =
-      let v = Operands.force_operand st x in
-      let result = visit depth v in
-      if result == v then x
-      else (
-        changed := true;
-        { Term.operand_raw = result })
-    in
-    let rec map mask n cells =
-      match cells with
-      | [] -> []
-      | _ when mask = 0 -> cells
-      | x :: rest when n > 0 ->
-          let x = if mask land 1 = 0 then x else cell x in
-          x :: map (mask asr 1) (n - 1) rest
-      | _ -> raise Unsupported
-    in
-    match value with
-    | Term.VLam (p, c) ->
-        let slots =
-          match (p.tactic, p.transport_levels) with
-          | None, (Term.Unknown_levels | Term.Closed_levels _) ->
-              Limits.closure_slots c.body
-          | _ -> -1
-        in
-        let env = map slots 512 c.env in
-        if !changed then Term.VLam (p, { c with env }) else value
-    | Term.VCon (id, fields) ->
-        let fields = map (-1) 64 fields in
-        if !changed then Term.VCon (id, fields) else value
-    | Term.VDef (id, args)
-    | Term.VBlocked (id, args, _)
-    | Term.VCall (id, args, _)
-      when id >= 0 ->
-        let rec read n acc = function
-          | [] -> acc
-          | Term.EApp x :: xs when n > 0 ->
-              read (n - 1) (Term.EApp (cell x) :: acc) xs
-          | Term.EProj (i, p) :: xs when n > 0 ->
-              read (n - 1) (Term.EProj (i, p) :: acc) xs
-          | _ -> raise Unsupported
-        in
-        let args = read 64 [] args in
-        if not !changed then value
-        else
-          let rec apply f = function
-            | [] -> f
-            | Term.EApp x :: xs ->
-                apply (engine.apply st f (Operands.force_operand st x)) xs
-            | Term.EProj (i, p) :: xs -> apply (engine.project st f i p) xs
-          in
-          let rec start acc = function
-            | Term.EApp x :: xs -> start (Operands.force_operand st x :: acc) xs
-            | rest -> apply (engine.apply_global st id (List.rev acc)) rest
-          in
-          Term.enter st;
-          let result = start [] args in
-          st.depth <- st.depth - 1;
-          result
-    | _ when Limits.component_fits engine st size value -> value
-    | _ -> raise Unsupported
-  in
-  try Some (visit 0 system) with Unsupported -> None
-
 (* The checked equivalence function can itself be a projection applied
    to its fifth binder. Its parameter terms may mention all five inputs,
    but a saturated field body reads only the record. *)
@@ -240,7 +144,7 @@ let rec transport_universe (engine : Operands.engine) st id
   let use point =
     match
       if st.operand_capture = None && not (Operands.rewriting_active st) then
-        specialize engine st size point sides
+        Eval_compositions.specialize engine st size point sides
       else None
     with
     | Some v -> v

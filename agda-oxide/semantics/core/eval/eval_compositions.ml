@@ -1,3 +1,4 @@
+module Limits = Eval_limits
 module Operands = Eval_operands
 module Build = Operands.Build
 
@@ -28,6 +29,229 @@ let motive_level (engine : Operands.engine) st data x = function
           | _ -> Null)
       | _ -> Null)
   | _ -> Null
+
+(* Specialize only the environment of a universe side. A side may
+   capture previous fillers which unfold into large terms when read
+   back under fresh binders. Preserve its code and specialize calls
+   only if one of their arguments actually changes. *)
+let specialize (engine : Operands.engine) st size point system =
+  let exception Unsupported in
+  let fuel = ref 32768 in
+  let cache = lazy (Array.make 2048 None) in
+  let rec visit depth value =
+    if depth > 128 || !fuel = 0 then raise Unsupported;
+    decr fuel;
+    Term.tick st;
+    match value with
+    | Term.VRigid (k, []) when k = size -> point
+    | Term.VRigid (_, [])
+    | Term.VLit _
+    | Term.VLevel (_, [])
+    | Term.VCon (_, [])
+    | Term.VDef (_, []) ->
+        value
+    | _ when !fuel > 32704 -> node (depth + 1) value
+    | _ -> (
+        let table = Lazy.force cache in
+        let slot = Hashtbl.hash value land 2047 in
+        match table.(slot) with
+        | Some (v, result) when v == value -> result
+        | _ ->
+            let result = node (depth + 1) value in
+            table.(slot) <- Some (value, result);
+            result)
+  and node depth value =
+    let changed = ref false in
+    let cell x =
+      let v = Operands.force_operand st x in
+      let result = visit depth v in
+      if result == v then x
+      else (
+        changed := true;
+        { Term.operand_raw = result })
+    in
+    let rec map mask n cells =
+      match cells with
+      | [] -> []
+      | _ when mask = 0 -> cells
+      | x :: rest when n > 0 ->
+          let x = if mask land 1 = 0 then x else cell x in
+          x :: map (mask asr 1) (n - 1) rest
+      | _ -> raise Unsupported
+    in
+    match value with
+    | Term.VLam (p, c) ->
+        let slots =
+          match (p.tactic, p.transport_levels) with
+          | None, (Term.Unknown_levels | Term.Closed_levels _) ->
+              Limits.closure_slots c.body
+          | _ -> -1
+        in
+        let env = map slots 512 c.env in
+        if !changed then Term.VLam (p, { c with env }) else value
+    | Term.VCon (id, fields) ->
+        let fields = map (-1) 64 fields in
+        if !changed then Term.VCon (id, fields) else value
+    | Term.VDef (id, args)
+    | Term.VBlocked (id, args, _)
+    | Term.VCall (id, args, _)
+      when id >= 0 ->
+        let rec read n acc = function
+          | [] -> acc
+          | Term.EApp x :: xs when n > 0 ->
+              read (n - 1) (Term.EApp (cell x) :: acc) xs
+          | Term.EProj (i, p) :: xs when n > 0 ->
+              read (n - 1) (Term.EProj (i, p) :: acc) xs
+          | _ -> raise Unsupported
+        in
+        let args = read 64 [] args in
+        if not !changed then value
+        else
+          let rec apply f = function
+            | [] -> f
+            | Term.EApp x :: xs ->
+                apply (engine.apply st f (Operands.force_operand st x)) xs
+            | Term.EProj (i, p) :: xs -> apply (engine.project st f i p) xs
+          in
+          let rec start acc = function
+            | Term.EApp x :: xs -> start (Operands.force_operand st x :: acc) xs
+            | rest -> apply (engine.apply_global st id (List.rev acc)) rest
+          in
+          Term.enter st;
+          let result = start [] args in
+          st.depth <- st.depth - 1;
+          result
+    | _ when Limits.component_fits engine st size value -> value
+    | _ -> raise Unsupported
+  in
+  try Some (visit 0 system) with Unsupported -> None
+
+(* For an ordinary product the two fields are independent. Require
+   the same constructor on the base and both faces, and a closed
+   data type in each field so constant transport is the identity. *)
+let product (engine : Operands.engine) st head params face sides base =
+  let exception Unsupported in
+  let require b = if not b then raise Unsupported in
+  let endpoints = st.Term.faces.endpoints in
+  try
+    let left, right, slot, positive =
+      let axis = function
+        | Term.VRigid (k, []) -> (k, true)
+        | x -> (
+            match Eval_interval.interval_view st x with
+            | Interval_complement (Term.VRigid (k, [])) -> (k, false)
+            | _ -> raise Unsupported)
+      in
+      match Eval_interval.interval_view st face with
+      | Interval_join (l, r) ->
+          let k, p = axis l and j, q = axis r in
+          require (k >= 0 && k = j && p <> q);
+          (l, r, k, p)
+      | _ -> raise Unsupported
+    in
+    let data = Term.datatype_info st head in
+    require
+      (Array.length data.constructors = 1
+      && data.parameters >= 2 && data.parameters <= 8
+      && List.compare_length_with params data.parameters = 0
+      && List.for_all (function Term.EApp _ -> true | _ -> false) params);
+    let ctor = data.constructors.(0) in
+    let entry = Term.global st ctor in
+    let info = Term.constructor_info st ctor in
+    require
+      ((not entry.sealed) && info.fields = 2
+      && info.parameters = data.parameters);
+    let args = Operands.arguments_of st params in
+    let rec domains n = function
+      | Term.Pi (_, _, body) when n > 0 -> domains (n - 1) body
+      | Term.Pi (x, Term.Var i, Term.Pi (y, Term.Var j, target))
+        when i < data.parameters && j > 0 && j <= data.parameters
+             && not (x.erased || x.irrelevant || y.erased || y.irrelevant) ->
+          let rec result k = function
+            | Term.App (f, Term.Var m) when k < data.parameters && m = k + 2 ->
+                result (k + 1) f
+            | Term.Def h -> h = head && k = data.parameters
+            | _ -> false
+          in
+          require (result 0 target);
+          (i, j - 1)
+      | _ -> raise Unsupported
+    in
+    let field index =
+      let ty = engine.force st (List.nth args (data.parameters - index - 1)) in
+      match ty with
+      | Term.VDef (d, []) when d >= 0 && not (Term.global st d).sealed -> (
+          match
+            ((Term.global st d).definition, (Term.global st d).type_value)
+          with
+          | ( Term.Datatype
+                {
+                  record = false;
+                  parameters = 0;
+                  indices = 0;
+                  defined = true;
+                  _;
+                },
+              Term.VSort (Term.VUniverse l) ) ->
+              (l, ty)
+          | _ -> raise Unsupported)
+      | _ -> raise Unsupported
+    in
+    let i, j = domains data.parameters entry.type_ in
+    let first = field i and second = field j in
+    let unpack value =
+      match engine.force st value with
+      | Term.VCon (c, [ b; a ]) when c = ctor ->
+          (Operands.force_operand st a, Operands.force_operand st b)
+      | _ -> raise Unsupported
+    in
+    let a, b = unpack base in
+    let size = max (slot + 1) (Limits.rigid_bound engine st sides) in
+    require (size < 512);
+    let line =
+      Eval_function.close_transport_line engine st size
+        (Eval_function.abstract_line engine st size)
+    in
+    let wall high =
+      let point =
+        Term.VDef ((if high then endpoints.one else endpoints.zero), [])
+      in
+      let partial =
+        match specialize engine st slot point sides with
+        | Some v -> v
+        | None -> raise Unsupported
+      in
+      let x, y =
+        unpack
+          (engine.apply st
+             (engine.apply st partial (Term.VRigid (size, [])))
+             (Term.VDef (Term.erased, [])))
+      in
+      (line x, line y)
+    in
+    let x0, y0 = wall positive and x1, y1 = wall (not positive) in
+    let compose (l, ty) bottom s t =
+      let b = Build.create () in
+      let cap = Build.capture b in
+      let k = cap l and carrier = cap ty and p = cap left and q = cap right in
+      let u = cap s and v = cap t in
+      let partial x = Build.lambda ~irrelevant:true "o" (fun _ -> x) in
+      let walls =
+        Build.lambda "i"
+          (fun i ->
+            Build.applied
+              (Build.global st.faces.union)
+              [ k; p; q; partial carrier; partial (u <@> i); partial (v <@> i) ])
+          0
+      in
+      let sides = engine.eval st (Build.environment b) walls in
+      {
+        Term.operand_raw =
+          engine.apply_global st st.faces.hcomp [ l; ty; face; sides; bottom ];
+      }
+    in
+    Some (Term.VCon (ctor, [ compose second b y0 y1; compose first a x0 x1 ]))
+  with Unsupported -> None
 
 (* The captured operands of hcomp {ℓ} {R} {φ} u u₀. *)
 type box = {

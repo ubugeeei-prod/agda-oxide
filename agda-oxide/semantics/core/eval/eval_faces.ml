@@ -14,11 +14,9 @@ let ( <@> ) = Operands.( <@> )
    every leaf exposes a successor, or neither. *)
 type nat_walls = Same_literal | Peeled of Term.term | Mixed_walls
 
-(* [primHComp {ℓ} {A} {φ} u a] reduces as upstream [primTransHComp] does.
-   It is [u i1 1=1] where [φ] is [i1]. At a function type whose domain is
-   the interval or a type known to be in a universe, applied to [x], it is
-   [hcomp {B x} {φ} (λ i o → u i o x) (a x)]. Path and natural number
-   compositions have separate rules below. *)
+(* On the total face primHComp returns the final wall. At function
+   types it composes pointwise. Paths, numerals and inductive
+   products have separate rules below. *)
 let rec composition (engine : Operands.engine) st id (names : Term.kan_names)
     level type_ face sides base rest arguments =
   Term.tick st;
@@ -164,6 +162,17 @@ let rec composition (engine : Operands.engine) st id (names : Term.kan_names)
           in
           st.depth <- st.depth - 1;
           value
+      | Term.VDef (head, (_ :: _ as params))
+        when rest = [] && id = st.faces.hcomp && st.faces.union >= 0
+             && st.operand_capture = None
+             && (not (Operands.rewriting_active st))
+             && Paths.plain_data st head -> (
+          Term.enter st;
+          let result =
+            Eval_compositions.product engine st head params face sides base
+          in
+          st.depth <- st.depth - 1;
+          match result with Some v -> v | None -> stuck ())
       | _ -> stuck ())
 
 (* Agda's compData pushes a composition at Nat through a common

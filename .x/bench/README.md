@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compose inductive products across opposite faces](history/2026_12_20_cubical_product_walls/README.md) adds EPA2020 in all four modes.
+
 [Check the Klein bottle public module](history/2026_12_20_cubical_klein_exports/README.md) checks both public imports.
 
 [Compute winding through nested Glue and universe boxes](history/2026_12_20_cubical_klein_winding/README.md) adds KleinBottle.Properties in all four modes.
