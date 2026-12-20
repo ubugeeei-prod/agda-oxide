@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check real complex numbers and the large additive group](history/2026_12_21_real_complex_and_large_addition/README.md) checks two further roots of the complex number library.
+
 [Recheck the seventeen complete projects](history/2026_12_21_seventeen_project_recheck/README.md) rechecks 2,483 paths with unchanged output.
 
 [Check the Logrel-MLTT README imports](history/2026_12_21_logrel_readme/README.md) checks the Logrel-MLTT README as a separate root.
