@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check constructor patterns in repeated with clauses](history/2026_12_20_with_constructor_heads/README.md) distinguishes ordinary argument splits from changes in projection syntax.
+
 [Preserve open families during structure comparisons](history/2026_12_20_cubical_open_families/README.md) restores the Ordinal check while preserving the concrete permutation check.
 
 [Keep computed transports visible during call sharing](history/2026_12_20_cubical_computed_transport/README.md) restores the permutation example and keeps the algebra structure path check in all four modes.

@@ -386,56 +386,7 @@ let checked_positions tokens declarations relevance_attributes =
         rhs body
     | _ -> ()
   in
-  (* A signed prefix with plain arguments has no projection. For
-     copatterns require the entire parent head verbatim. Nested
-     ellipses inherit the head and introduce no fixity change. *)
-  let rec plain_with name (parent : Parse.clause) body =
-    let same (head : Parse.expr) =
-      head.form = Ident && String.equal (Lex.text tokens head.first) name
-    in
-    let explicit (arg : Parse.expr) =
-      match arg.form with Braces _ | Double_braces _ -> false | _ -> true
-    in
-    let unprojected arg = (not (explicit arg)) || arg.form = Ident in
-    let plain args (child : Parse.clause) patterns =
-      let simple (arg : Parse.expr) =
-        match arg.form with Ident | Dot _ | Underscore -> true | _ -> false
-      in
-      let patterns = List.filter explicit patterns in
-      child.withs = []
-      && List.compare_lengths patterns args = 0
-      && List.for_all (fun (a : Parse.expr) -> a.form = Ident) args
-      && List.for_all simple patterns
-    in
-    let rec children original args = function
-      | { Parse.decl = Clause child; _ } :: rest
-        when child.with_patterns <> [] && child.rewrites = [] -> (
-          match child.lhs.form with
-          | Ellipsis -> children original args rest
-          | Raw_app (head :: patterns) when same head ->
-              if
-                String.equal original (Parse.name_text tokens child.lhs)
-                && (List.compare_lengths child.with_patterns parent.withs = 0
-                   || List.for_all unprojected args)
-                || plain args child patterns
-              then (
-                List.iter
-                  (fun (p : Parse.expr) -> separator (p.first - 1))
-                  child.with_patterns;
-                children original args rest)
-          | _ -> ())
-      | _ -> ()
-    in
-    match parent.lhs.form with
-    | Raw_app (head :: args)
-      when same head && parent.with_patterns = [] && parent.rewrites = [] -> (
-        match (parent.withs, body) with
-        | [], { Parse.decl = Clause next; _ } :: rest ->
-            plain_with name next rest
-        | _ :: _, _ -> children (Parse.name_text tokens parent.lhs) args body
-        | _ -> ())
-    | _ -> ()
-  in
+  let plain_with = Warning_heads.mark tokens separator in
   (* Declaration_order checks and seals the signature immediately after
      NON_TERMINATING. Only mark a single signature followed by a clause
      for that name. GHC value bindings are checked in Pragmas. *)

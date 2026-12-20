@@ -298,6 +298,28 @@ f x {n = suc k} | suc y with k
       let changed = Some (flag, ".") in
       assert_eq ~expected:changed (check "f x {n = suc k} .proj");
       assert_eq ~expected:changed (check "proj (f x {n = suc k})"));
+  it "should check split arguments and subsequent with heads independently"
+    (fun () ->
+      let flag = "WithClauseProjectionFixityMismatch" in
+      let check first second =
+        refusal ~parsed:true flag
+          ({|module M where
+r : R
+r .val = zero
+f : {p : P} → Nat → Nat
+f {p} x with p x | view x
+|}
+         ^ first ^ {| | yes | y = y
+f {p} (suc n) with p n | view n
+|} ^ second
+         ^ " | no | _ = n\n")
+      in
+      let split = "f (suc n)" and repeated = "f {p} (suc n)" in
+      assert_eq ~expected:None (check split repeated);
+      let mismatch = Some (flag, ".") in
+      assert_eq ~expected:mismatch (check "f {p} .val" repeated);
+      assert_eq ~expected:mismatch (check "f (suc n) .val" repeated);
+      assert_eq ~expected:mismatch (check split "val (f {p} (suc n))"));
   it "should classify every warning" (fun () ->
       let undecided =
         Warnings.fold
