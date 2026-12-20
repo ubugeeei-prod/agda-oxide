@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the action on modulated Cauchy sequences](history/2026_12_21_modulated_action/README.md) checks the action on modulated Cauchy sequences in Agda Unimath.
+
 [Check negation of real numbers](history/2026_12_21_real_negation/README.md) checks negation of real numbers in Agda Unimath.
 
 [Check reciprocal factorials and Cauchy sequences](history/2026_12_21_reciprocal_factorials/README.md) checks reciprocal factorials and Cauchy sequences in Agda Unimath.
