@@ -387,6 +387,29 @@ test a p = helper
       Test.assert_eq ~expected:[ 1; 2; 0 ] (Abstraction.free_levels 3 term);
       Test.assert_eq ~expected:[]
         (Abstraction.free_levels 0 (Term.Lam (bound, Term.Var 0))));
+  it "should compare partial arguments across shared and intervening binders"
+    (fun () ->
+      let source argument =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+const : Nat → Nat → Nat
+const n x = n
+
+postulate
+  F : ({k : Nat} → Nat → Nat) → Nat → Nat
+  law : ∀ n → F (λ {k} x → n) ≡ (λ x → x)
+
+test : ∀ (n : Nat) → (λ x → suc (F (λ {k} → const %s) x)) ≡ suc
+test n rewrite law n = refl
+|}
+          argument
+      in
+      accepts ~bare:true (source "n");
+      rejects ~bare:true (source "k") "!=<";
+      rejects ~bare:true (source "x") "!=<");
   it "should compare a partial environment operation with a variable" (fun () ->
       let source offset =
         Printf.sprintf

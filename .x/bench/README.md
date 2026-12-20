@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare partial applications under shared binders](history/2026_12_21_partial_argument_binders/README.md) adds three Kripke modules in Club.
+
 [Determine an omitted index before a dependent projection](history/2026_12_21_indexed_projection/README.md) adds Cubical Mini's bounded lexicographic order.
 
 [Expose recursive calls in function equality rewrites](history/2026_12_21_rewrite_endpoint/README.md) adds three Henkin modules in Club.
