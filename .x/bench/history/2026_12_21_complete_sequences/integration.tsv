@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-complete-metric-spaces.lagda.md	11	70.48	66.65	2773745664	580566608418
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-complete-metric-spaces.lagda.md	11	67.06	64.70	2773762048	580604363286
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-complete-metric-spaces.lagda.md	11	62.36	61.29	2772926464	580637498961
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-complete-metric-spaces.lagda.md	11	67.35	65.66	2677522432	595825446816
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/equality-real-numbers.lagda.md	3	68.99	65.29	2894069760	574244762171
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/equality-real-numbers.lagda.md	3	66.87	64.26	2895101952	574240999058
+native	.x/fixtures/git/agda_unimath/src/real-numbers/equality-real-numbers.lagda.md	3	61.46	60.40	2894888960	574350600447
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/equality-real-numbers.lagda.md	3	66.90	65.24	2619752448	590413608642
