@@ -4,6 +4,65 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 let () =
   describe "indices" @@ fun it ->
   Index_fields_test.register it;
+  it "should refine an eta field at a constant constructor function" (fun () ->
+      let source ?(eta = "") equation result =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record P : Set where
+%s  constructor pair
+  field f : Bool → Bool
+        tag : Bool
+open P
+law : (p : P) → %s → %s
+law p refl = refl
+|}
+          eta equation result
+      in
+      let equation = "f p ≡ (λ _ → true)" in
+      let result = "p ≡ pair (λ _ → true) (tag p)" in
+      accepts ~bare:true (source equation result);
+      accepts ~bare:true (source "(λ _ → true) ≡ f p" result);
+      rejects ~bare:true
+        (source equation "p ≡ pair (λ _ → false) (tag p)")
+        "!=<";
+      rejects ~bare:true
+        (source ~eta:"  no-eta-equality\n" equation result)
+        "cannot decide whether the constructor refl applies";
+      rejects ~bare:true
+        (source "f p ≡ (λ _ → f p true)" result)
+        "cannot decide whether the constructor refl applies";
+      rejects ~bare:true
+        (source "f p ≡ f p" "p ≡ p")
+        "cannot eliminate the reflexive equation");
+  it "should infer an implicit under the refined constant field" (fun () ->
+      let source value =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Sigma
+data _≡_ {X : Set} : X → X → Set where
+ instance refl : {x : X} → x ≡ x
+infix 0 _≡_
+data Empty : Set where
+Pair = Σ (Bool → Bool) (λ f → f true ≡ f false)
+ones : Bool → Bool
+ones = λ _ → true
+outer : (p : Pair) → ((true ≡ fst p true) → Empty) → fst p ≡ ones → Empty
+outer = law
+ where
+  module _ (p : Pair) where
+   alias = fst p
+   law : ((%s ≡ alias true) → Empty) → alias ≡ ones → Empty
+   law d refl = d refl
+|}
+          value
+      in
+      accepts ~bare:true (source "true");
+      rejects ~bare:true (source "false") "!=<");
   it "should check a nested line under the coordinates of a square and a line"
     (fun () ->
       let source last =

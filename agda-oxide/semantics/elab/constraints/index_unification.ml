@@ -198,6 +198,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             let agrees = Unify.convertible e.core ctx.level expected in
             Option.fold ~none:true ~some:agrees domain
             && (match replacement with
+               | Term.VLam (binder, body) ->
+                   field = 0 && constant_field e ctx expected binder body
                | Term.VCon (id, fields) ->
                    constructor_fits_field e ctx expected id fields
                | _ ->
@@ -417,8 +419,10 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           | _ -> solve_projection x 0 projection value)
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           (( Term.VBlocked _ | Term.VLit _ | Term.VDef _ | Term.VCon _
+           | Term.VLam _
            | Term.VRigid (_, Term.EApp _ :: _) ) as value) )
       | ( (( Term.VBlocked _ | Term.VLit _ | Term.VDef _ | Term.VCon _
+           | Term.VLam _
            | Term.VRigid (_, Term.EApp _ :: _) ) as value),
           Term.VRigid (x, [ Term.EProj (field, projection) ]) )
         when x >= flexible ->

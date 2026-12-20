@@ -130,11 +130,65 @@ let register ~three ~set it =
       check ~owner:1 1 false;
       check ~source:2 1 false;
       check ~projection:first 3 false;
+      let unit =
+        add "Unit"
+          (Term.Datatype
+             {
+               (Term.datatype_info core data) with
+               record = false;
+               eta = false;
+               projections = [||];
+               irrelevant = [||];
+               constructors = [||];
+             })
+      in
+      let literal =
+        add "tt"
+          (Term.Constructor
+             {
+               Term.datatype = unit;
+               ordinal = 0;
+               parameters = 0;
+               fields = 0;
+               index_fields = None;
+             })
+      in
+      (Term.datatype_info core unit).constructors <- [| literal |];
+      let constant ?(owner = 2) ?(projection = second)
+          ?(body = Term.Con literal) ?(binder = Term.explicit "x") split =
+        let lambda = Term.VLam (binder, { Term.env = ctx.env; body }) in
+        let value =
+          pack lambda (Term.VRigid (owner, [ Term.EProj (1, projection) ]))
+        in
+        let ctx =
+          { ctx with env = { Term.operand_raw = value } :: List.tl ctx.env }
+        in
+        let id = Term.meta_count core in
+        let whole id = Term.App (applied id, Term.Var 0) in
+        Test.assert_eq ~expected:(whole id) (Context.fresh_meta core ctx);
+        let arg =
+          if split then Term.Proj (Term.Var 0, 1, second) else Term.Var 0
+        in
+        Test.assert_eq
+          ~expected:(Term.App (applied (id + 1), arg))
+          (Context.fresh_typed_meta core ctx);
+        Test.assert_eq
+          ~expected:(whole (id + 1))
+          (Context.meta_term ctx (id + 1))
+      in
+      constant true;
+      constant ~body:(Term.Proj (Term.Var 1, 0, first)) false;
+      constant ~body:(Term.Var 0) false;
+      constant ~owner:1 false;
+      constant ~projection:first false;
+      constant ~binder:{ (Term.explicit "x") with erased = true } false;
       let info = Term.datatype_info core data in
       info.eta <- false;
+      constant false;
       check 1 false;
       info.eta <- true;
       info.irrelevant.(1) <- true;
+      constant false;
       check 2 false;
       info.irrelevant.(1) <- false;
       core.operand_capture <-
@@ -146,4 +200,5 @@ let register ~three ~set it =
             operands = [||];
             next_operand = 0;
           };
+      constant false;
       check 3 false)

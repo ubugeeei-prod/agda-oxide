@@ -300,3 +300,24 @@ module ReindexedRelation where
     let X = space A (rel R n)
     in observe X X (λ x → x) refl ≡ refl
   computes A R n = refl
+
+-- The first field is determined by a constant lambda. The second
+-- field remains independent, including under a local module parameter.
+module ConstantField where
+  record Pair : Set where
+    constructor pair
+    field
+      f : Bool → Bool
+      tag : Bool
+
+  open Pair using (f; tag)
+
+  module _ (p : Pair) where
+    alias : Bool → Bool
+    alias = f p
+
+    recover : alias ≡ (λ _ → true) → p ≡ pair (λ _ → true) (tag p)
+    recover refl = refl
+
+  computes : (b : Bool) → recover (pair (λ _ → true) b) refl ≡ refl
+  computes b = refl

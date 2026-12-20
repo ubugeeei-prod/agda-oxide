@@ -550,4 +550,22 @@ module ParameterRefinement where
   computes : inferred zero (pair zero refl) ≡ refl
   computes = refl
 
+-- A constant constructor function fixes the first projection. The
+-- hidden index is inferred in the context of the surviving witness.
+module ConstantRefinement where
+  open import Agda.Builtin.Sigma using (Σ; fst)
+
+  data Same {X : Set} : X → X → Set where
+    same-index : ∀ {x} → Same x x
+
+  Pair = Σ (Bool → Bool) (λ f → Same (f true) (f false))
+
+  module _ (p : Pair) where
+    alias : Bool → Bool
+    alias = fst p
+
+    infer : {A : Set} → (Same true (alias true) → A) →
+            Same alias (λ _ → true) → A
+    infer d same-index = d same-index
+
 open import context_quantities public using (module Quantities)

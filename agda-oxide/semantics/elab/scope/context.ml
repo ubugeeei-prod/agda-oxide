@@ -272,7 +272,8 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                   in
                   Term.App (fn, arg)
               (* A rigid blocked call or a newly split nullary head
-                 fixes the first field. Keep flexible calls intact. *)
+                 fixes the first field. For a constant function require
+                 a literal constructor body, so no field is captured. *)
               | Term.VCon
                   ( constructor,
                     [
@@ -285,7 +286,18 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                 when owner = ctx.level - 1 - index
                      && (match head with
                         | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
-                        | Term.VCon (_, []) ->
+                        | Term.VCon (_, [])
+                        | Term.VLam
+                            ( {
+                                visibility = Term.Explicit;
+                                erased = false;
+                                irrelevant = false;
+                                tactic = None;
+                                transport_levels =
+                                  Term.Unknown_levels | Term.Closed_levels _;
+                                _;
+                              },
+                              { body = Term.Con _; _ } ) ->
                             split_pairs
                             && core.Term.operand_capture = None
                             && not (Eval.rewriting_active core)

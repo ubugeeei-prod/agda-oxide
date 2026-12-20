@@ -349,6 +349,29 @@ let constructor_fits_field (e : Session.state) ctx expected id fields =
               (arguments @ Eval.rev_values e.core fields []))
   | _ -> false
 
+(* Test a constant index under one fresh argument. A closed constructor
+   of a parameter-free datatype has a known type even though the lambda
+   itself has no inferred head type. *)
+let constant_field e ctx expected binder body =
+  let st = e.Session.core in
+  let relevant (b : Term.binder) =
+    b.visibility = Term.Explicit && not (b.erased || b.irrelevant)
+  in
+  match (body.Term.body, Eval.force st expected) with
+  | Term.Con id, Term.VPi (parameter, _, result)
+    when relevant binder && relevant parameter && binder.tactic = None -> (
+      let fresh = Term.VRigid (ctx.Context.level, []) in
+      match Eval.force st (Eval.instantiate st result fresh) with
+      | Term.VDef (data, []) as target when data >= 0 -> (
+          match Session.datatype_of e data with
+          | Some info ->
+              info.defined && (not info.record) && info.indices = 0
+              && info.parameters = 0
+              && constructor_fits_field e ctx target id []
+          | None -> false)
+      | _ -> false)
+  | _ -> false
+
 (* Prefer solving a bare variable unless the pair's type already
    depends on it. In that case solving the variable would create a
    cycle through the dependent tail. *)

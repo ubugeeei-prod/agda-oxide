@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/gist/not-an-apartness.lagda	140	2.85	1.64	154697728	10286759518
+cached	.x/fixtures/git/type_topology/source/gist/not-an-apartness.lagda	140	1.69	1.58	154451968	10256713229
+native	.x/fixtures/git/type_topology/source/gist/not-an-apartness.lagda	140	1.74	1.66	154173440	10255234100
+projection	.x/fixtures/git/type_topology/source/gist/not-an-apartness.lagda	140	1.72	1.65	156024832	10460988907
