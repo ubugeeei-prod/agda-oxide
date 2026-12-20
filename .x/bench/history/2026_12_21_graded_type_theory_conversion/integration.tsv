@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Conversion.agda	2127	42.55	32.82	2701295616	351187802441
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Conversion.agda	2127	28.73	27.33	2697199616	351365965421
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Conversion.agda	2127	63.01	36.54	2702671872	351597770459
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Properties/Conversion.agda	2127	25.19	24.89	2699034624	356379190802
