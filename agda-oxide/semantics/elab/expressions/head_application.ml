@@ -289,14 +289,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && argument.arg_checker = None
            && e.core.operand_capture = None
            && (not (Eval.rewriting_active e.core))
-           && (match operands with
-              | Waiting (_, Term.VPi _, false, false) :: _ -> true
-              | _ -> false)
-           && (e.core.call_inference = Term.Lossy
-               && Operands.clausal_operand argument.arg_tree
-               && Option.is_some (Session.path_type e expected)
-              || Operands.proof_operand e ctx argument
-                 && Operands.indexed_proof e expected) ->
+           && Head_targets.proof e ctx expected operands argument ->
         (* In [apply f (build λ where …)] or [apply sym (join p prove)],
            [B x] may cease to depend on [x] once [f] fixes [B]. Let the
            target fix its endpoints before checking the lambda or running

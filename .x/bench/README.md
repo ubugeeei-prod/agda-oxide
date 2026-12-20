@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check sections before pointwise equality proofs](history/2026_12_21_indexed_algebra_sections/README.md) checks the indexed and variant algebras in Equality.
+
 [Check rational interval products and three real number roots](history/2026_12_21_interval_products_and_real_maps/README.md) checks two interval products and three real number roots.
 
 [Retain a checked global name in reflection](history/2026_12_21_checked_reflection_names/README.md) checks named and normalised reflection of the same bundle.

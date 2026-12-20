@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Container/Indexed/Algebra.agda (824 definitions)
+checked .x/fixtures/git/equality/src/Container/Indexed/Variant/Algebra.agda (881 definitions)

@@ -3,6 +3,67 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head targets" @@ fun it ->
+  it "should check a section before the pointwise proof of its argument"
+    (fun () ->
+      let source ?(reverse = false) ?(body = "inv (q _) (g _)") ?(proof = "law")
+          apply section =
+        let pair f = if reverse then "(" ^ f ^ " , u)" else "(u , " ^ f ^ ")" in
+        Printf.sprintf
+          {|
+{-# OPTIONS --erasure #-}
+module test where
+open import Agda.Builtin.Sigma
+infixr 0 _$_
+_$_ : ∀ {a b} {A : Set a} %s
+f $ x = f x
+
+record Lift (A : Set) : Set where
+  constructor lift
+  field lower : A
+open Lift
+
+module M (R : ∀ {l} {X : Set l} → X → X → Set l)
+         (I S : Set) (h : S → I) (A B : I → Set) where
+  infix 4 _≡_
+  _≡_ : ∀ {l} {X : Set l} → X → X → Set l
+  _≡_ = R
+  postulate
+    cong : ∀ {a b} {A : Set a} {B : Set b} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+    inv : {X Y : Set} → X ≡ Y → Y → X
+    w : (∀ i → A i ≡ B i) → ∀ i → A i ≡ B i
+    family : ∀ i → A i ≡ B i
+  lemma : ∀ i → A i ≡ B i
+  lemma i = w family i
+  postulate
+    combine : (i : I) → A i ≡ B i → A i ≡ B i
+    law : (λ i → combine i (family i)) ≡ lemma
+    ext : {X : Set} {P : X → Set} {f g : (x : X) → P x} → ((x : X) → f x ≡ g x) → f ≡ g
+  test : (u v : S) (g : (s : Lift S) → B (h (lower s))) →
+    %s ≡ %s
+  test u v g = cong (%s) $ ext λ x → cong (λ (q : ∀ i → A i ≡ B i) → %s) $ %s
+|}
+          apply
+          (pair
+             "(λ x → inv (combine (h (lower x)) (family (h (lower x)))) (g x))")
+          (pair "(λ x → inv (lemma (h (lower x))) (g x))")
+          section body proof
+      in
+      let check apply =
+        accepts ~bare:true (source apply "u ,_");
+        accepts ~bare:true (source ~reverse:true apply "_, u");
+        rejects ~bare:true (source apply "v ,_") "!=<";
+        rejects ~bare:true (source ~reverse:true apply "_, v") "!=<";
+        rejects ~bare:true
+          (source ~body:"inv (lemma _) (g _)" apply "u ,_")
+          "!=<";
+        rejects ~bare:true
+          (source ~body:"inv (q _) (g (lift v))" apply "u ,_")
+          "!=<";
+        rejects ~bare:true (source ~body:"_" apply "u ,_") "unsolved";
+        rejects ~bare:true (source ~proof:"_" apply "u ,_") "unsolved"
+      in
+      check "{B : Set b} → (A → B) → A → B";
+      check "{@0 B : A → Set b} → ((x : A) → B x) → (x : A) → B x");
   it "should infer an inverse without specializing hidden fields of the map"
     (fun () ->
       let options = "{-# OPTIONS --cubical-compatible --safe #-}\n" in

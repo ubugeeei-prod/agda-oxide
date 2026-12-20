@@ -13,9 +13,56 @@ let pending_endpoint = function
       true
   | _ -> false
 
+(* In [cong (a ,_) $ ext λ x → ...], checking the section can fix
+   the family of the two functions. Compare the result before entering
+   the proof lambda, but only after the map's result is independent. *)
+let section_proof (e : Session.state) ctx expected operands argument =
+  let lambda = function
+    | Mixfix.Leaf atom -> Head_operands.written_function atom
+    | _ -> false
+  in
+  match (operands, argument.Operators.arg_tree) with
+  | ( Head_operands.Plan.Waiting
+        ( {
+            Operators.arg_tree = Mixfix.Apply (_, [ section ]);
+            arg_checker = None;
+            arg_binders = [];
+            _;
+          },
+          Term.VPi _,
+          false,
+          false )
+      :: _,
+      Mixfix.Apply (_, args) )
+    when e.core.operand_capture = None
+         && (not (Eval.rewriting_active e.core))
+         && List.exists lambda args
+         && Head_operands.operand_kind e ctx section = `Section -> (
+      match Eval.force e.core expected with
+      | Term.VRigid (_, Term.EApp _ :: Term.EApp _ :: Term.EApp _ :: _) -> true
+      | _ -> false)
+  | _ -> false
+
+let proof (e : Session.state) ctx expected operands argument =
+  match operands with
+  | Head_operands.Plan.Waiting (_, Term.VPi _, false, false) :: _ ->
+      e.core.call_inference = Term.Lossy
+      && Head_operands.clausal_operand argument.Operators.arg_tree
+      && Option.is_some (Session.path_type e expected)
+      || Head_operands.proof_operand e ctx argument
+         && Head_operands.indexed_proof e expected
+      || section_proof e ctx expected operands argument
+  | _ -> false
+
 let projection_target (e : Session.state) (ctx : Context.t) operands result
     expected =
   match operands with
+  | Head_operands.Plan.Waiting (proof, _, false, false) :: earlier
+    when section_proof e ctx expected earlier proof -> (
+      match Eval.force e.core result with
+      | Term.VFlex _ ->
+          ignore (Unify.try_equate e.core ctx.level result expected)
+      | _ -> ())
   | Head_operands.Plan.Waiting (proof, input, false, false)
     :: Head_operands.Plan.Waiting (_, record, false, false)
     :: _

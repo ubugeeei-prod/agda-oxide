@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Container/Indexed/Algebra.agda	824	11.01	10.35	486096896	92548636740
+cached	.x/fixtures/git/equality/src/Container/Indexed/Algebra.agda	824	9.49	9.27	486309888	92573831028
+native	.x/fixtures/git/equality/src/Container/Indexed/Algebra.agda	824	9.89	9.70	485670912	92581872612
+projection	.x/fixtures/git/equality/src/Container/Indexed/Algebra.agda	824	10.62	10.36	482852864	97974679779
+reference	.x/fixtures/git/equality/src/Container/Indexed/Variant/Algebra.agda	881	14.37	11.75	561299456	101760504824
+cached	.x/fixtures/git/equality/src/Container/Indexed/Variant/Algebra.agda	881	11.52	11.13	565592064	101757408494
+native	.x/fixtures/git/equality/src/Container/Indexed/Variant/Algebra.agda	881	11.21	10.93	561020928	101720977517
+projection	.x/fixtures/git/equality/src/Container/Indexed/Variant/Algebra.agda	881	12.72	12.02	568590336	107346836942
