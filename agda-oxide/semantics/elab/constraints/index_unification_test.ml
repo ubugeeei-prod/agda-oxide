@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer congruence endpoints from the surviving pair tails"
+    (fun () ->
+      accepts ~bare:true
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat)
+T : Set
+T = Σ Nat λ x → Σ Nat λ y → x ≡ y
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+cong : ∀ {a b} {A : Set a} {B : Set b} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
+cong f refl = refl
+law : (unique : ∀ {a b : Nat} {p q : a ≡ b} → p ≡ q) →
+      (x y : T) → fst x ≡ fst y → fst (snd x) ≡ fst (snd y) → x ≡ y
+law unique x y p q = case p of λ { refl → case q of λ { refl → cong (λ p → _ , _ , p) unique } }
+|});
   it "should refine the next component of two captured pairs" (fun () ->
       let source tail equation =
         Printf.sprintf

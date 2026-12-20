@@ -227,6 +227,24 @@ let apply_pair core fn variable owner constructor first fields =
       Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
   | _ -> head
 
+(* After matching both indices, the two copied projections are already
+   available through the earlier argument. Only the remaining evidence
+   needs an argument of its own. Both pairs have been checked for eta. *)
+let fixed_indices core ctx owner constructor second nested outer inner =
+  match (outer, inner) with
+  | (Term.VCon _ | Term.VLit _), (Term.VCon _ | Term.VLit _) -> true
+  | ( Term.VRigid (x, [ Term.EProj (0, first) ]),
+      Term.VRigid (y, [ Term.EProj (0, next); Term.EProj (1, parent) ]) ) ->
+      let head id =
+        let data = (Term.constructor_info core id).Term.datatype in
+        (Term.datatype_info core data).Term.projections.(0)
+      in
+      x = y && x >= 0 && x < owner && parent = second
+      && first = head constructor
+      && next = head nested
+      && slot_bound ctx x
+  | _ -> false
+
 (* A metavariable is applied to the accessible variables in scope, oldest
    first. Defined slots are not arguments. A new metavariable may take a
    projection of a refined slot instead, which reads the slot's value
@@ -325,16 +343,18 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                                           Term.EProj (1, second);
                                         ] );
                                 };
-                                { Term.operand_raw = Term.VCon _ | Term.VLit _ };
+                                { Term.operand_raw = inner };
                               ] );
                       };
-                      { Term.operand_raw = Term.VCon _ | Term.VLit _ };
+                      { Term.operand_raw = outer };
                     ] )
                 when owner = ctx.level - 1 - index
                      && core.Term.operand_capture = None
                      && (not (Eval.rewriting_active core))
                      && eta_pair core constructor second
-                     && eta_pair core nested tail ->
+                     && eta_pair core nested tail
+                     && fixed_indices core ctx owner constructor second nested
+                          outer inner ->
                   Term.App
                     (fn, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
               | _ -> Term.App (fn, variable)))
