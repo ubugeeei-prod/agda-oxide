@@ -1,7 +1,7 @@
 module Group = Termination_group
 module Terms = Termination_terms
 
-let create (e : Session.state) (group : Group.t)
+let create ?(captures = []) (e : Session.state) (group : Group.t)
     (matrix : Termination_compare.matrix) (shapes : Termination_shape.t)
     (reduction : Termination_reduction.t) =
   let core = e.core in
@@ -34,6 +34,83 @@ let create (e : Session.state) (group : Group.t)
       reduction.field_call,
       reduction.reduce_away,
       reduction.forward )
+  in
+  (* A with-clause can refine a record index to a projection of another
+     capture. When a call immediately splits that reconstructed record
+     again, compare the fields passed to the generated helper. The parent
+     call still visits every argument. Never look through a computed field
+     or omit a call in a local definition or a with-expression. *)
+  let forward_record caller parameters env size callee arguments =
+    let opaque = matrix.opaque in
+    let rec select split count values tree args =
+      Term.tick core;
+      match (tree, args) with
+      | Term.Bind rest, arg :: args ->
+          let value =
+            match arg with
+            | Term.Var i ->
+                Term.charge core i;
+                shape env arg
+            | _ -> opaque
+          in
+          select split (count + 1) (value :: values) rest args
+      | Term.Bound (term, rest), _
+        when split && not (group.recursive callee count term) ->
+          select split (count + 1) (opaque :: values) rest args
+      | Term.Split { slot; data; branches; index_refinements = None }, _
+        when (not split)
+             && slot = count - 1
+             && Iarray.length branches = 1
+             && Session.Ids.mem e.session.inductive_records data
+             && not (Term.eta_record core data) -> (
+          match (values, Iarray.get branches 0) with
+          | Term.VCon (id, fields) :: _, Some (arity, rest)
+            when (Term.constructor_info core id).Term.datatype = data
+                 && List.compare_length_with fields arity = 0
+                 && List.exists
+                      (fun cell ->
+                        match cell.Term.operand_raw with
+                        | Term.VRigid (_, [ Term.EProj _ ]) -> true
+                        | _ -> false)
+                      fields ->
+              Term.charge core arity;
+              let field cell =
+                match cell.Term.operand_raw with
+                | Term.VRigid (_, []) as value -> value
+                | _ -> opaque
+              in
+              select true (count + arity)
+                (List.map field fields @ values)
+                rest args
+          | _ -> false)
+      | Term.Body body, _ when split -> (
+          match Term.spine_view [] body with
+          | Term.Def helper, inputs
+            when Session.Ids.find_opt e.with_parents helper = Some callee
+                 && Hashtbl.find_opt group.component helper
+                    = Hashtbl.find_opt group.component caller
+                 && not (List.exists (group.recursive callee count) inputs) ->
+              let argument = function
+                | Term.Var i ->
+                    Term.charge core i;
+                    List.nth values i
+                | _ -> opaque
+              in
+              record
+                ~corner:(corner ~guarded:false caller 0)
+                caller (Lazy.force parameters) size helper
+                (List.map argument inputs @ List.map (shape env) args);
+              true
+          | _ -> false)
+      | _ -> false
+    in
+    List.mem_assoc caller captures
+    && Session.Ids.length e.with_parents > 0
+    && List.exists
+         (fun (id, _, _, tree) ->
+           Term.tick core;
+           id = callee && select false 0 [] tree arguments)
+         functions
   in
   (* [parameters] are the caller's parameter patterns as values. [guarded]
      is false in an argument of a function or a variable. One expansion
@@ -252,6 +329,12 @@ let create (e : Session.state) (group : Group.t)
                 calls ~guarded:(guarded && direct) caller parameters env size
                   argument)
               (Option.get !reduction)
+        | Term.Def callee
+          when group_member callee functions
+               && forward_record caller parameters env size callee arguments ->
+            List.iter
+              (calls ~guarded:false caller parameters env size)
+              arguments
         | Term.Def callee when group_member callee functions ->
             let corner = corner ~guarded caller 0 in
             List.iter

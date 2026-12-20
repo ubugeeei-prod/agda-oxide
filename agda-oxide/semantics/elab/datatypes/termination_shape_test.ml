@@ -73,6 +73,56 @@ go (node b@(branch f n)) with n
       in
       reject "(node b)";
       reject ~receiver:"(branch (λ _ → node b) n)" "(next j)");
+  it "should pass a refined record through a second with-clause" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source ?(argument = "j") call =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+mutual
+  data Tree : Set where
+    leaf : Tree
+    node : Branch → Tree
+    up : Tree → Tree
+  record Branch : Set where
+    inductive
+    no-eta-equality
+    pattern
+    constructor branch
+    field next : Nat → Tree
+          tag : Nat
+          unique : tag ≡ zero
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+same : (b c : Branch) → Branch.tag b ≡ Branch.tag c
+same (branch _ .zero refl) (branch _ .zero refl) = refl
+mutual
+  go : Tree → Tree → Nat
+  go leaf _ = zero
+  go _ leaf = zero
+  go (up a) (up b) = go b a
+  go (up _) _ = zero
+  go _ (up _) = zero
+  go (node b@record{}) (node c) with same b c
+  ... | refl = case (Branch.tag c) of λ where
+    zero → case (Branch.tag c) of λ { zero → zero ; (suc _) → zero }
+    (suc j) → visit b c %s
+  visit : Branch → Branch → Nat → Nat
+  visit b@record{} c with same b c
+  ... | refl = λ j → go %s
+    where open Branch b using (next)
+|}
+          argument call
+      in
+      let smaller = "(next j) (Branch.next c j)" in
+      accepts ~bare:true ~options (source smaller);
+      let reject ?argument call =
+        rejects ~bare:true ~options (source ?argument call)
+          "termination checking failed"
+      in
+      reject "(node b) (node c)";
+      reject ~argument:"(go (node b) (node c))" smaller);
   it "should keep the receiver of a locally opened projection" (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
       let source ?(receiver = "b") call =

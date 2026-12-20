@@ -14,7 +14,9 @@ let check_group captures (e : Session.state) members =
   let matrix = Termination_compare.build e captures group in
   let shapes = Termination_shape.create e group matrix in
   let reduction = Termination_reduction.create e group matrix shapes in
-  let calls = Termination_calls.create e group matrix shapes reduction in
+  let calls =
+    Termination_calls.create ~captures e group matrix shapes reduction
+  in
   let start =
     Termination_branches.create e captures group matrix shapes reduction calls
   in
