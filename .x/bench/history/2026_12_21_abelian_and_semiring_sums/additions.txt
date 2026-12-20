@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/group-theory/sums-of-finite-families-of-elements-abelian-groups.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/sums-of-finite-families-of-elements-semirings.lagda.md

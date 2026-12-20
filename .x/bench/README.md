@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite sums in abelian groups and semirings](history/2026_12_21_abelian_and_semiring_sums/README.md) brings the additional projects to 6,012 of 9,424.
+
 [Finite joins in large semilattices](history/2026_12_21_large_semilattice_joins/README.md) brings the additional projects to 6,010 of 9,424.
 
 [Complete the pinned Logrel-MLTT inventory](history/2026_12_21_complete_logrel_mltt/README.md) checks the last two Logrel-MLTT roots in all four modes.
