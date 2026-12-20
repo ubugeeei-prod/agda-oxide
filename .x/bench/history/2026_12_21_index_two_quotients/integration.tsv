@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/set-quotients-of-index-two.lagda.md	3	58.63	53.74	1411235840	487750125150
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/set-quotients-of-index-two.lagda.md	3	52.85	51.04	1409499136	487618172534
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/set-quotients-of-index-two.lagda.md	3	49.70	48.75	1409318912	487570321581
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/set-quotients-of-index-two.lagda.md	3	61.88	55.43	1441562624	498998366364

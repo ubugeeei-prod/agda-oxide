@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check set quotients of index two](history/2026_12_21_index_two_quotients/README.md) checks set quotients of index two in Agda Unimath.
+
 [Check images under short maps and negative real numbers](history/2026_12_21_short_images/README.md) checks short maps and negative reals in Agda Unimath.
 
 [Check homomorphisms and opposite ring extensions of the rationals](history/2026_12_21_rational_ring_extensions/README.md) checks rational ring extensions in Agda Unimath.
