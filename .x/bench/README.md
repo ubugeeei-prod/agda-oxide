@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve datatype heads under their section arguments](history/2026_12_21_section_datatypes/README.md) checks DecEqFast and its reflected section arguments.
+
 [Preserve the section of freshly declared names](history/2026_12_21_scoped_fresh_names/README.md) checks that section arguments are supplied exactly once.
 
 [Track shared constructor indices in speculative unification](history/2026_12_21_speculative_indices/README.md) checks the handling of fresh indices in rolled back trials.

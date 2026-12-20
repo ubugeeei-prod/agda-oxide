@@ -233,6 +233,11 @@ let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
     | (Term.Def f, xs), (Term.Def g, ys)
       when f = g && data f (List.length xs) && List.length xs = List.length ys
       -> (
+        let arguments hole args =
+          match Quotation.member_arguments e ctx r.kit f args with
+          | Some args -> List.for_all (argument hole) args
+          | None -> false
+        in
         let next = ref (first + 1) in
         let ordered id =
           let index = !next in
@@ -241,11 +246,9 @@ let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
         in
         let normal t = Eval.quote core ctx.level (Session.eval e ctx t) in
         if
-          List.for_all (argument ordered) xs
+          arguments ordered xs
           && !next > first + 1
-          && !next < limit
-          && List.for_all (argument ordered) ys
-          && !next = limit
+          && !next < limit && arguments ordered ys && !next = limit
         then
           let residual id =
             id > first && id < limit && not (Term.meta_solved core id)
@@ -253,8 +256,7 @@ let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
           let l = normal left in
           match Term.spine_view [] l with
           | Term.Def h, args
-            when h = f
-                 && List.for_all (argument residual) args
+            when h = f && arguments residual args
                  && Term.equal_terms l (normal right) ->
               mark !(r.local_domains) (limit - 1) e.obligations
           | _ -> ())

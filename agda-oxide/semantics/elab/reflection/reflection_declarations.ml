@@ -490,8 +490,7 @@ let reduced_head (r : Values.run) ctx checked value type_ =
       | Term.VDef (id, spine) -> (
           match Session.datatype_of e id with
           | Some { Term.defined = true; parameters; indices; _ }
-            when Quotation.free_parameters e r.kit id = 0
-                 && List.compare_length_with spine (parameters + indices) = 0
+            when List.compare_length_with spine (parameters + indices) = 0
                  && List.for_all
                       (function Term.EApp _ -> true | _ -> false)
                       spine
@@ -502,7 +501,10 @@ let reduced_head (r : Values.run) ctx checked value type_ =
                 Option.bind checked (fun term ->
                     match Term.spine_view [] term with
                     | Term.Def head, args
-                      when head = id && List.length args = parameters + indices
+                      when head = id
+                           && List.length args = parameters + indices
+                           && Option.is_some
+                                (Quotation.member_arguments e ctx r.kit id args)
                       ->
                         Quotation.reflect_tc_term ~operand:true e ctx r.kit term
                           type_
@@ -510,8 +512,13 @@ let reduced_head (r : Values.run) ctx checked value type_ =
               in
               match original with
               | Some term -> Some (Session.eval e ctx term)
-              | None ->
-                  reduced_type r ctx id (Session.arguments_of_spine e spine))
+              | None
+                when Quotation.free_parameters e
+                       { r.kit with outer = ctx.level }
+                       id
+                     = 0 ->
+                  reduced_type r ctx id (Session.arguments_of_spine e spine)
+              | None -> None)
           | _ -> None)
       | _ -> None)
 

@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reduce a datatype without exposing its section prefix" (fun () ->
+      let source n =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Nat
+open import Agda.Builtin.List
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+module Outer (A : Set) (n : Nat) where
+  data F : Nat → Set where
+    here : F n
+  pick : Term → Term → TC ⊤
+  pick h (def (quote F) (arg _ x ∷ [])) = unify h x
+  pick _ _ = typeError []
+  answer : Nat
+  answer = unquote λ h → bindTC (getType (quote here)) λ t → bindTC (reduce t) (pick h)
+law : Outer.answer Nat 2 ≡ %d
+law = refl
+|}
+          n
+      in
+      accepts ~bare:true (source 2);
+      rejects ~bare:true (source 3) "!=<");
   it "should keep a dotted fresh name in its generating section" (fun () ->
       let source type_ spine result =
         Printf.sprintf

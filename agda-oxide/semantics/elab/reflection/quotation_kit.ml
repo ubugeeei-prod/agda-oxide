@@ -189,3 +189,22 @@ let free_parameters e kit id =
           | _ -> declared
         in
         min kit.outer prefix
+
+(* Keep only the written spine of a section member. A prefix that
+   captures a defined or refined slot cannot be omitted on readback. *)
+let member_arguments e (ctx : Session.ctx) kit id args =
+  let free = free_parameters e { kit with outer = ctx.level } id in
+  let rec drop i env args =
+    if i = free then Some args
+    else (
+      Term.tick e.Session.core;
+      match (env, args) with
+      | v :: env, Term.Var x :: rest when x = ctx.level - 1 - i -> (
+          match Eval.force_operand e.core v with
+          | Term.VRigid (slot, []) when slot = i -> drop (i + 1) env rest
+          | _ -> None)
+      | _ -> None)
+  in
+  if free = 0 then Some args
+  else if kit.order <> None || Eval.rewriting_active e.core then None
+  else drop 0 (List.rev ctx.env) args

@@ -45,3 +45,21 @@ module Generated where
       defineFun helper (clause [] [] (var 0 []) ∷ [])
   law : Outer.out 2 ≡ 2
   law = refl
+
+-- Reducing a checked constructor type keeps the enclosing arguments
+-- implicit and the written index visible.
+module Reduced where
+  open import Agda.Builtin.Reflection
+    using (Term; TC; arg; bindTC; unify; typeError; def; getType; reduce)
+  open import Agda.Builtin.Nat using (Nat)
+  open import Agda.Builtin.Unit using (⊤)
+  module Outer (A : Set) (n : Nat) where
+    data F : Nat → Set where
+      here : F n
+    pick : Term → Term → TC ⊤
+    pick h (def (quote F) (arg _ x ∷ [])) = unify h x
+    pick _ _ = typeError []
+    answer : Nat
+    answer = unquote λ h → bindTC (getType (quote here)) λ t → bindTC (reduce t) (pick h)
+  law : Outer.answer Nat 2 ≡ 2
+  law = refl

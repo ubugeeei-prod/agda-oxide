@@ -19,6 +19,42 @@ instance
 |}
 
 let register it =
+  it "should keep section variables fixed in a compatibility test" (fun () ->
+      let source commit =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Bool
+open import Agda.Builtin.List
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Unit
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+module Outer (A : Set) (B : Set) where
+  data F : Nat → Set where
+    here : ∀ {n} → F (suc n)
+  vis : Term → Arg Term
+  vis = arg (arg-info visible (modality relevant quantity-ω))
+  index : Term → Term
+  index t = def (quote F) (vis t ∷ [])
+  left right : Term
+  left = index unknown
+  right = left
+  answer : Bool
+  answer = unquote λ h → bindTC (runSpeculative
+      (catchTC (bindTC (unify left right) λ _ → returnTC (true , %s))
+               (returnTC (false , false)))) λ where
+      true → unify h (con (quote true) [])
+      false → unify h (con (quote false) [])
+  law : answer ≡ true
+  law = refl
+|}
+          commit
+      in
+      accepts ~bare:true (source "false");
+      rejects ~bare:true (source "true")
+        "runSpeculative with pending obligations");
   it "should roll back a shared index only after successful unification"
     (fun () ->
       let source ?(after = "") right operands commit result =

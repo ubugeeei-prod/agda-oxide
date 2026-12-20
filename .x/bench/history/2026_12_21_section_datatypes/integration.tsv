@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEqFast.agda	1326	7.80	6.07	360316928	41104586800
+cached	.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEqFast.agda	1326	6.85	6.02	360235008	41091106908
+native	.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEqFast.agda	1326	7.89	6.13	360382464	41096632266
+projection	.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEqFast.agda	1326	7.85	6.43	366936064	43379777340
