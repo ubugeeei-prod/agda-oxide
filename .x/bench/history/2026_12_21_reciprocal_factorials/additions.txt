@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/reciprocal-factorials.lagda.md
+.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-metric-spaces.lagda.md

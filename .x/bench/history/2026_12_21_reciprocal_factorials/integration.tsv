@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/reciprocal-factorials.lagda.md	8	66.29	63.50	2488614912	577170799271
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/reciprocal-factorials.lagda.md	8	63.23	61.43	2490925056	577264624017
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/reciprocal-factorials.lagda.md	8	62.98	61.48	2491187200	577335576166
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/reciprocal-factorials.lagda.md	8	64.28	62.76	2776907776	594497599615
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-metric-spaces.lagda.md	12	66.79	63.84	2537062400	577555033033
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-metric-spaces.lagda.md	12	63.13	61.27	2603220992	580046278133
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-metric-spaces.lagda.md	12	62.98	61.39	2603417600	580068979503
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/cauchy-sequences-metric-spaces.lagda.md	12	65.11	63.59	2785067008	596516161767
