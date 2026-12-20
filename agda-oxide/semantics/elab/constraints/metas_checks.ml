@@ -332,7 +332,14 @@ let retry_solution e level solution =
   let rec local_field left = function
     | _ when left = 0 -> false
     | [] -> false
-    | { Term.operand_raw = Term.VLam _ } :: _ -> true
+    | { Term.operand_raw = Term.VLam _ | Term.VCon (_, _ :: _) } :: _ -> true
+    | { Term.operand_raw = Term.VCall (_, _, Term.VDef (head, _)) } :: _
+      when head >= 0
+           &&
+           match (Term.global core head).definition with
+           | Term.Function _ -> true
+           | _ -> false ->
+        true
     | { Term.operand_raw = Term.VCall (id, _, _) } :: _
       when id >= core.scope.completed_globals ->
         true
