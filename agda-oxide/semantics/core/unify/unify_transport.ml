@@ -160,8 +160,8 @@ let rec read_call st level left right = function
         true)
       else read_call st level left right rest
 
-(* A solve invalidates opening reuse. Subsequent copies in the same
-   equation can still share a comparison completed in the new state. *)
+(* After a solve the evaluator cannot reuse openings. Admit cheaper
+   copies then, but require a full admission while openings are shared. *)
 let copy_admission = 2 * probe_budget
 
 let solving_pair st left right =
@@ -175,7 +175,10 @@ let solving_pair st left right =
   | Term.VBlocked (i, _, _), Term.VBlocked (j, _, _)
   | Term.VCon (i, [ _; _ ]), Term.VCon (j, [ _; _ ]) ->
       i = j && left != right && st.faces.path < 0
-      && Unify_bodies.can_compare_copies st
+      && (Unify_bodies.can_compare_copies st
+         || Unify_bodies.can_project st
+            && Eval.can_reuse_opening st
+            && not st.scope.reading_endpoint)
   | _ -> false
 
 (* The same inferred group can expose a costly comparison in several
@@ -219,8 +222,9 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
         if
           (before - st.fuel
           >=
-          if st.call_inference = Term.Unique then copy_admission else admission
-          )
+          if st.call_inference = Term.Unique && st.scope.opening_at < st.solved
+          then copy_admission
+          else admission)
           && reads = st.scope.argument_reads
           && epoch = st.retractions && count = st.meta_count
           && solved = st.solved && pending == st.postponed

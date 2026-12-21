@@ -29,6 +29,33 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it "should reuse large comparisons before solving and drop them on assignment"
+    (fun () ->
+      let module Transport = Unify.Transport in
+      let st = Term.create () in
+      st.call_inference <- Term.Unique;
+      let m = Term.fresh_meta st in
+      let visits = ref 0 in
+      let value i j = call 0 [ Term.VRigid (i, []) ] (Term.VRigid (j, [])) in
+      let compare ?(cost = Transport.admission) i j =
+        Transport.compare_calls st Unify.Solve 3 (value 0 0) (value i j)
+          (fun () ->
+            incr visits;
+            Term.charge st cost)
+      in
+      Eval.with_record_lines st (fun () ->
+          Transport.with_call_checks st (fun () ->
+              compare ~cost:(Transport.admission - 1) 1 1;
+              compare 1 1;
+              compare 1 1;
+              assert_eq ~expected:2 !visits;
+              compare 1 2;
+              compare 2 1;
+              assert_eq ~expected:4 !visits;
+              Unify.set_solution st m Unify_fixture_test.set_value;
+              compare 1 1;
+              compare 1 1;
+              assert_eq ~expected:5 !visits)));
   it "should recheck both retained call arguments and images after a solve"
     (fun () ->
       let module Transport = Unify.Transport in
