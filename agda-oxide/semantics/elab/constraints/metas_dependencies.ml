@@ -230,7 +230,9 @@ let ordinary_retries (e : Session.state) =
    type is a call returning a function, opening a lambda to compare it
    again can repeat the whole proof. Further assignments preserve a
    completed equality. Keep one witness on the parent, never on a
-   newly adopted field. Retractions include withholding definitions. *)
+   newly adopted field. Adding a helper in this group preserves the
+   equation. Completing the group advances the prefix, and withholding
+   a definition advances the retraction count. *)
 let check_field (st : Term.t) check obligation path value expected =
   match expected with
   | Term.VCall (_, _, Term.VPi _)
@@ -242,7 +244,8 @@ let check_field (st : Term.t) check obligation path value expected =
       match obligation.Session.obligation_field with
       | This (gen, stamp, globals, depth, key)
         when key = path && stamp = epoch && depth = st.depth
-             && gen = scope.generation && globals = st.global_count ->
+             && gen = scope.generation
+             && globals = scope.completed_globals ->
           Term.tick st
       | _ ->
           let before = st.fuel
@@ -260,5 +263,6 @@ let check_field (st : Term.t) check obligation path value expected =
             && solved = st.solved && metas = st.meta_count
           then
             obligation.obligation_field <-
-              This (scope.generation, epoch, st.global_count, depth, path))
+              This
+                (scope.generation, epoch, scope.completed_globals, depth, path))
   | _ -> ignore (check obligation value expected)

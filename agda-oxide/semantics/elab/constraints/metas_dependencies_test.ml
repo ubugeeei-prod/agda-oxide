@@ -87,6 +87,9 @@ let register it =
              ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
              Term.Axiom);
         run a;
+        Test.assert_eq ~expected:24 !calls;
+        st.scope.completed_globals <- Term.global_count st;
+        run a;
         run a;
         Test.assert_eq ~expected:25 !calls;
         retry (fun () ->

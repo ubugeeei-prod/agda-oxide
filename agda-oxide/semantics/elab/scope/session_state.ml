@@ -153,7 +153,7 @@ type obligation = {
      to be a type, but its sort need not be a finite Set level. *)
   obligation_unused_sort : bool;
   (* One successful field comparison. Keep only the store generation,
-     retraction count, global count, depth and field path. *)
+     retraction count, completed global prefix, depth and field path. *)
   mutable obligation_field : (int * int * int * int * int) or_null;
 }
 

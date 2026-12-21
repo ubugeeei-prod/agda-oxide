@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep a completed field comparison within its declaration group](history/2026_12_21_group_field_retries/README.md) measures the free group construction alone and through an import.
+
 [Check the free group construction in TypeTopology](history/2026_12_21_type_topology_free_group/README.md) checks both inverse laws in the free group construction.
 
 [Reuse a completed function field on an ordinary retry](history/2026_12_21_ordinary_field_retries/README.md) measures proof retries and rejects two invalid pairs.
