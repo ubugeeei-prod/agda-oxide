@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Bag-equivalence.agda	1009	41.83	36.53	1244839936	432838039341
+cached	.x/fixtures/git/equality/src/Bag-equivalence.agda	1009	32.42	31.97	1226899456	432704220942
+native	.x/fixtures/git/equality/src/Bag-equivalence.agda	1009	32.09	31.76	1225932800	432233268006
+projection	.x/fixtures/git/equality/src/Bag-equivalence.agda	1009	69.24	46.61	1245773824	454375053657

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Bag-equivalence.agda (1009 definitions)
