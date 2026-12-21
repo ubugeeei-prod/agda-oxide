@@ -1,0 +1,13 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+ge181b	ng183x	0	0.08	0.07	33849344	719754829	checked ng183x.agda (717 definitions)
+ng183n	ng183x	0	0.09	0.07	33865728	720193493	checked ng183x.agda (717 definitions)
+ng183n	ng183x	0	0.08	0.07	33800192	719311781	checked ng183x.agda (717 definitions)
+ge181b	ng183x	0	0.09	0.07	33816576	719586892	checked ng183x.agda (717 definitions)
+ge181b	ng183y	1	0.10	0.07	33882112	723182550	ng183y.agda:1427:9: typing: Good (pair 0 emp) 0 !=< Good (pair 1 emp) 0
+ng183n	ng183y	1	0.09	0.07	33882112	722909327	ng183y.agda:1427:9: typing: Good (pair 0 emp) 0 !=< Good (pair 1 emp) 0
+ng183n	ng183y	1	0.09	0.07	33914880	722351642	ng183y.agda:1427:9: typing: Good (pair 0 emp) 0 !=< Good (pair 1 emp) 0
+ge181b	ng183y	1	0.08	0.07	33783808	719509958	ng183y.agda:1427:9: typing: Good (pair 0 emp) 0 !=< Good (pair 1 emp) 0
+ge181b	ng183z	1	0.02	0.01	24641536	203992632	ng183z.agda:27:30: typing: unsolved metavariable: this implicit argument cannot be inferred
+ng183n	ng183z	0	0.09	0.07	32604160	710900269	checked ng183z.agda (717 definitions)
+ng183n	ng183z	0	0.09	0.07	32555008	711082543	checked ng183z.agda (717 definitions)
+ge181b	ng183z	1	0.03	0.01	24608768	203775636	ng183z.agda:27:30: typing: unsolved metavariable: this implicit argument cannot be inferred

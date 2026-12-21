@@ -17,6 +17,17 @@ let pair_first core id second =
 
 let eta_pair core id second = Option.is_some (pair_first core id second)
 
+(* Only a separate argument for the exact projection can supply
+   a copied head. Passing its owner does not establish this. *)
+let rec supplied_head core index first = function
+  | Term.App (f, arg) ->
+      Term.tick core;
+      (match arg with
+      | Term.Proj (Term.Var x, 0, p) -> x = index && p = first
+      | _ -> false)
+      || supplied_head core index first f
+  | _ -> false
+
 (* A match on the last two components of [(x , y) , z] copies
    both from one earlier pair. That pair is already a parameter.
    Pass only the independent first projection to a fresh typed meta. *)

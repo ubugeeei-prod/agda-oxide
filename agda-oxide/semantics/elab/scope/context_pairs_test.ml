@@ -40,6 +40,49 @@ let register ~three ~set it =
       let pack x y =
         Term.VCon (pair, [ { Term.operand_raw = y }; { Term.operand_raw = x } ])
       in
+      let shared ?(src = 0) ?(slot = 2) ?(p = first) ?(q = second)
+          ?(bound = true) ?(expose = true) retain =
+        let head x k = Term.VRigid (x, [ Term.EProj (0, k) ]) in
+        let original =
+          if expose then pack (head 0 first) (Term.VDef (second, []))
+          else Term.VRigid (0, [])
+        in
+        let refined =
+          pack (head src p) (Term.VRigid (slot, [ Term.EProj (1, q) ]))
+        in
+        let env =
+          List.map
+            (fun operand_raw -> { Term.operand_raw })
+            [ refined; Term.VRigid (1, []); original ]
+        in
+        let ctx = { ctx with env; bound = [ true; true; bound ] } in
+        let id = Term.meta_count core in
+        let start = Term.Meta id in
+        let x =
+          if expose then Term.Proj (Term.Var 2, 0, first) else Term.Var 2
+        in
+        let fn =
+          Term.App ((if bound then Term.App (start, x) else start), Term.Var 1)
+        in
+        let arg =
+          if retain then Term.Proj (Term.Var 0, 1, second) else Term.Var 0
+        in
+        Test.assert_eq
+          ~expected:(Term.App (fn, arg))
+          (Context.fresh_typed_meta core ctx);
+        let original = if bound then Term.App (start, Term.Var 2) else start in
+        Test.assert_eq
+          ~expected:(Term.App (Term.App (original, Term.Var 1), Term.Var 0))
+          (Context.meta_term ctx id)
+      in
+      shared true;
+      shared ~src:1 false;
+      shared ~src:2 false;
+      shared ~slot:1 false;
+      shared ~p:second false;
+      shared ~q:first false;
+      shared ~bound:false false;
+      shared ~expose:false false;
       let fn =
         Term.VLam (Term.explicit "x", { Term.env = []; body = Term.Var 0 })
       in

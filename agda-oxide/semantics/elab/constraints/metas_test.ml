@@ -124,6 +124,50 @@ let () =
       check later;
       Test.assert_eq ~expected:11 !calls);
   Metas_dependencies_test.register it;
+  it "should infer a weakening when two refined pairs share a head" (fun () ->
+      let source body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data C : Set where
+  ext : C → Nat → C
+  emp : C
+record Pair : Set where
+  constructor pair
+  field
+    defs : Nat
+    vars : C
+open Pair using (defs; vars)
+push : Pair → Nat → Pair
+push (pair d v) a = pair d (ext v a)
+data Good (p : Pair) (a : Nat) : Set where
+  good : Good p a
+data WF (d : Nat) : C → Set where
+  ok : ∀ {v a} → Good (pair d v) a → WF d (ext v a)
+data Mark : Pair → Set where
+  mark : ∀ {p a} → Good p a → Mark (push p a)
+data At : C → Nat → Set where
+  here : ∀ {v a} → At (ext v a) a
+weaken : ∀ {d v a} → Good (pair d v) a → Good (pair d v) a → Good (pair d (ext v a)) a
+weaken x y = good
+test : ∀ {p a} → WF (defs p) (vars p) → Mark p → At (vars p) a → Good p a
+test (ok g) (mark h) here = %s
+|}
+          body
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (source "weaken g h");
+      accepts ~bare:true (source "weaken h g");
+      rejects ~bare:true (source "weaken g _") "unsolved";
+      List.iter
+        (fun body -> rejects ~bare:true (source body) "!=<")
+        [
+          "weaken {d = zero} g h";
+          "weaken {v = emp} g h";
+          "weaken {a = zero} g h";
+          "weaken (weaken h g) h";
+        ]);
   it "should recover the free tail after copying a projected index" (fun () ->
       let source ?(eq = "a ≡ x r") ?(pair = "Nat") ?(tail = "b , e") branch =
         Printf.sprintf

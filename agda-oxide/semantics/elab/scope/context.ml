@@ -291,6 +291,34 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                     | This tail -> tail
                   in
                   Term.App (fn, arg)
+              (* Two refined pairs can share a head. If it is already an
+                 argument in its own right, only the second pair's tail
+                 is independent. Never change an existing meta's spine. *)
+              | Term.VCon
+                  ( constructor,
+                    [
+                      {
+                        Term.operand_raw =
+                          Term.VRigid (owner, [ Term.EProj (1, second) ]);
+                      };
+                      {
+                        Term.operand_raw =
+                          Term.VRigid (source, [ Term.EProj (0, first) ]);
+                      };
+                    ] )
+                when split_pairs
+                     && owner = ctx.level - 1 - index
+                     && source >= 0 && source < owner
+                     && core.Term.operand_capture = None
+                     && (not (Eval.rewriting_active core))
+                     && Pairs.pair_first core constructor second = Some first ->
+                  let arg =
+                    if
+                      Pairs.supplied_head core (ctx.level - 1 - source) first fn
+                    then Term.Proj (variable, 1, second)
+                    else variable
+                  in
+                  Term.App (fn, arg)
               (* A rigid blocked call or a newly split nullary head
                  fixes the first field. For a constant function require
                  a literal constructor body, so no field is captured. *)
