@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bilinear forms on real vector spaces](history/2026_12_21_unimath_real_bilinear_forms/README.md) brings the additional projects to 6,239 of 9,424.
+
 [Verify assumptions for the erasure logical relation](history/2026_12_21_erasure_logical_assumptions/README.md) covers assumptions shared by the erasure proofs.
 
 [Dependent products and Euclidean real vector spaces](history/2026_12_21_unimath_real_vector_space_products/README.md) brings the additional projects to 6,237 of 9,424.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/bilinear-forms-real-vector-spaces.lagda.md	17	82.91	72.76	3233366016	690110557045
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/bilinear-forms-real-vector-spaces.lagda.md	17	88.21	72.91	3235217408	690638818681
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/bilinear-forms-real-vector-spaces.lagda.md	17	69.74	67.46	3231744000	690069347652
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/bilinear-forms-real-vector-spaces.lagda.md	17	57.46	56.63	3214098432	712077925650
