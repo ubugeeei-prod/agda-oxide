@@ -1,0 +1,5 @@
+name	build	path	exit	definitions	wall_s	user_s	max_rss_B
+cp1_bench0	cpbase	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToRight.agda	0	32	7.43	6.69	415186944
+cp1_bench1	cp1	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToRight.agda	0	32	7.48	6.95	414777344
+cp1_bench2	cp1	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToRight.agda	0	32	7.92	7.03	414973952
+cp1_bench3	cpbase	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToRight.agda	0	32	13.36	6.87	414777344

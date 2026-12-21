@@ -156,3 +156,25 @@ module FieldScope (Hidden Visible : Set) where
 
   independent : ∀ f g x y v → result (build f x v) ≡ result (build g y v)
   independent f g x y v = refl
+
+-- A lazy record can expose a completed projection even while a
+-- different projection of that record is not yet defined.
+module Interleaved where
+  record Pair : Set where
+    no-eta-equality
+    field early late : ℕ
+  open Pair using (early; late)
+
+  record Certified : Set where
+    field
+      pair : Pair
+      law : pair .early ≡ zero
+  open Certified using (pair; law)
+
+  example : Certified
+  example .pair .early = zero
+  example .law = refl
+  example .pair .late = suc zero
+
+  restored : example .pair .late ≡ suc zero
+  restored = refl

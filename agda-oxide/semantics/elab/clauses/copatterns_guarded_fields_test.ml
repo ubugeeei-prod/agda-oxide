@@ -2,6 +2,79 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should use only completed projections of a lazy record" (fun () ->
+      let options = "{-# OPTIONS --safe --postfix-projections #-}\n" in
+      let source field clauses =
+        {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Inner : Set where
+  no-eta-equality
+  field first second : Bool
+open Inner
+record Outer : Set where
+  field
+    inner : Inner
+    proof : inner .|}
+        ^ field ^ {| ≡ true
+open Outer
+test : Outer
+|} ^ clauses
+      in
+      let interleaved a b =
+        "test .inner .first = " ^ a
+        ^ "\ntest .proof = refl\ntest .inner .second = " ^ b ^ "\n"
+      in
+      let accept clauses =
+        accepts ~bare:true ~options (source "first" clauses)
+      in
+      let reject field clauses =
+        rejects ~bare:true ~options (source field clauses)
+      in
+      let valid = interleaved "true" "true" in
+      accept valid;
+      accept (interleaved "true" "test .inner .first");
+      reject "second" valid "unsolved constraint";
+      reject "first"
+        (interleaved "test .inner .second" "true")
+        "unsolved constraint";
+      reject "first" (interleaved "false" "true") "!=<";
+      reject "first" (interleaved "true" "refl") "!=<";
+      reject "first"
+        (interleaved "true" "test .inner .second")
+        "termination checking failed";
+      reject "first" "test .inner .first = true\ntest .proof = refl\n"
+        "incomplete pattern matching";
+      reject "first"
+        "test .inner .second = true\n\
+         test .proof = refl\n\
+         test .inner .first = true\n"
+        "unsolved constraint");
+  it "should expose an earlier carrier without skipping its later value"
+    (fun () ->
+      let source value =
+        {|{-# OPTIONS --safe --postfix-projections #-}
+module Earlier where
+open import Agda.Builtin.Bool using (Bool; true; false)
+record Inner : Set₁ where
+  no-eta-equality
+  field
+    A : Set
+    a : A
+open Inner
+record Outer : Set₁ where
+  field
+    inner : Inner
+    witness : inner .A
+open Outer
+test : Outer
+test .inner .A = Bool
+test .witness = true
+test .inner .a = |}
+        ^ value ^ "\n"
+      in
+      accepts ~bare:true (source "false");
+      rejects ~bare:true (source "Bool") "!=<");
   let guarded = "{-# OPTIONS --guardedness #-}\n" in
   let stream =
     {|

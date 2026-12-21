@@ -552,29 +552,63 @@ let plan ~path_field (e : Session.state) (ctx : Session.ctx) id name head
                 clauses = List.rev groups.(index);
               })) )
 
-(* Hide the fields whose clauses are not all given before [part] begins, run
-   [check], and show them again. Upstream checks clause by clause, so a clause
-   sees every clause before it; a field hidden here is one of which upstream
-   has seen only some clauses, and what is hidden cannot reduce. *)
+(* A lazy record reached by projections has no constructor to unfold.
+   With one direct clause per field in declaration order we can keep
+   its completed projections and withhold just the later helpers. *)
+let withheld (e : Session.state) cut earlier =
+  let all = [ earlier.auxiliary ] in
+  let rec inspect = function
+    | Term.Bind tree ->
+        Term.tick e.core;
+        inspect tree
+    | Term.Copattern { record; fields }
+      when not
+             (Term.eta_record e.core record
+             || Session.Ids.mem e.session.coinductive record) ->
+        let projections = (Term.datatype_info e.core record).Term.projections in
+        let rec clauses i ids = function
+          | [] when i = Array.length projections -> ids
+          | ( _,
+              (clause : Parse.clause),
+              Patterns.Lhs_field (Patterns.Lhs_name _, [ field ], _, _) )
+            :: rest
+            when i < Array.length projections && projections.(i) = field ->
+              Term.tick e.core;
+              let id = Iarray.get fields i in
+              if id < 0 then all
+              else
+                clauses (i + 1)
+                  (if clause.lhs.last < cut then ids else id :: ids)
+                  rest
+          | _ -> all
+        in
+        clauses 0 [] earlier.clauses
+    | _ -> all
+  in
+  match (Term.global e.core earlier.auxiliary).Term.definition with
+  | Term.Function { tree = Some tree; _ } -> inspect tree
+  | _ -> all
+
+(* Upstream checks in source order. Withhold any helper whose clauses
+   are not all given before [part] begins, and restore it afterwards. *)
 let define e id (parts : part list) check =
   let defined = ref [] in
   List.iter
     (fun part ->
       let hidden =
-        List.filter_map
+        List.concat_map
           (fun (earlier : part) ->
-            if earlier.last < part.first then None
-            else
-              match
-                (Term.global e.Session.core earlier.auxiliary).Term.definition
-              with
-              | Term.Function fn ->
-                  let tree = fn.Term.tree in
-                  fn.tree <- None;
-                  Term.withhold_definitions e.Session.core;
-                  Some (fn, tree)
-              | _ -> None)
+            if earlier.last < part.first then []
+            else withheld e part.token earlier)
           !defined
+        |> List.filter_map (fun auxiliary ->
+               match (Term.global e.Session.core auxiliary).Term.definition with
+               | Term.Function fn ->
+                   let tree = fn.Term.tree in
+                   fn.tree <- None;
+                   Term.withhold_definitions e.Session.core;
+                   Some (fn, tree)
+               | _ -> None)
       in
       let enclosing = e.active_copatterns in
       e.active_copatterns <- id :: enclosing;
