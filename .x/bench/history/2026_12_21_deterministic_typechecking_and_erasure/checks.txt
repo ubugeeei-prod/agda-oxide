@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typechecking/Deterministic.agda (1137 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation.agda (276 definitions)

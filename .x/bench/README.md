@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check deterministic type checking and the erasure logical relation](history/2026_12_21_deterministic_typechecking_and_erasure/README.md) covers determinism and the logical relation used by erasure.
+
 [Finite sums and series in real normed spaces](history/2026_12_21_unimath_normed_finite_sums/README.md) brings the additional projects to 6,280 of 9,424.
 
 [Check type checking and decidable reduction](history/2026_12_21_typechecking_and_decidable_reduction/README.md) covers the type checker formalization and decidable reduction.

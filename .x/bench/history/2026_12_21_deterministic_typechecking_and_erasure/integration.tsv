@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Deterministic.agda	1137	71.15	68.98	3421044736	540616775098
+cached	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Deterministic.agda	1137	68.51	66.76	3424010240	540396720496
+native	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Deterministic.agda	1137	69.42	66.54	3426451456	540466519377
+projection	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Deterministic.agda	1137	71.87	69.94	3392487424	548949236791
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation.agda	276	68.37	66.64	3329277952	542191628576
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation.agda	276	73.46	70.96	3328933888	542043084684
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation.agda	276	71.99	69.59	3324379136	542199182445
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation.agda	276	69.29	67.78	3358507008	550256858084
