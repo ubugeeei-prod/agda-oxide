@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check finite maxima and commutative semiring sums](history/2026_12_21_nonnegative_maxima_and_sums/README.md) checks two consumers of finite products.
+
 [Check finite type sequences and subcounting](history/2026_12_21_finite_type_sequences/README.md) adds three roots in univalent combinatorics.
 
 [Compare retained calls before duplicated stuck arguments](history/2026_12_21_retained_blocked_calls/README.md) checks Dedekind real properties in TypeTopology.

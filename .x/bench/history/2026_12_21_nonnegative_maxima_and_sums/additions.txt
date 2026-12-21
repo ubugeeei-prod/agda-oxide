@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-nonnegative-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-semirings.lagda.md

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-nonnegative-real-numbers.lagda.md	4	88.30	70.82	2978955264	646517736070
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-nonnegative-real-numbers.lagda.md	4	88.38	75.02	2977382400	646897565595
+native	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-nonnegative-real-numbers.lagda.md	4	74.71	69.54	2982412288	646468314626
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-nonnegative-real-numbers.lagda.md	4	76.32	71.84	2961408000	663311910537
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-semirings.lagda.md	18	73.68	65.99	2804940800	586150239046
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-semirings.lagda.md	18	74.63	67.05	2809282560	586441062257
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-semirings.lagda.md	18	74.71	67.39	2809790464	586389330888
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-semirings.lagda.md	18	73.29	67.05	2776449024	599692793211
