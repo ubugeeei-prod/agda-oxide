@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/convolution-sequences-commutative-semirings.lagda.md (5 definitions)

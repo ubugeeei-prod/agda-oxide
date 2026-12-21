@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/convolution-sequences-commutative-semirings.lagda.md	5	452.21	39.14	2990260224	581483397188
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/convolution-sequences-commutative-semirings.lagda.md	5	43.72	40.84	2995109888	581762242519
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/convolution-sequences-commutative-semirings.lagda.md	5	44.96	41.57	2990440448	581801088725
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/convolution-sequences-commutative-semirings.lagda.md	5	57.32	53.92	3052273664	594880560738

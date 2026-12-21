@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sequence convolution in commutative semirings](history/2026_12_21_commutative_semiring_convolution/README.md) brings the additional projects to 6,052 of 9,424.
+
 [Check addition on Dedekind reals](history/2026_12_21_dedekind_addition/README.md) records 308 definitions of Dedekind real addition in each evaluator.
 
 [Match rebuilt small naturals in retained calls](history/2026_12_21_retained_natural_arguments/README.md) checks arithmetic reuse and invalidation after retraction.
