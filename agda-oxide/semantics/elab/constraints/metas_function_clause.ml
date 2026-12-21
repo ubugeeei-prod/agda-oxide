@@ -38,7 +38,15 @@ let infer ~expect (e : Session.state) ctx blocker family =
         | _ -> index rest)
     | _ -> None
   in
-  let install arg constructor =
+  let permitted expected pi =
+    let module Erasure = Metas_erasure in
+    match expected with
+    | None -> true
+    | Some sort -> (
+        try Erasure.solution_erasure ~index:false e ctx Strong sort pi = Usable
+        with Erasure.Erased_variable | Erasure.Erased_head -> false)
+  in
+  let install expected arg constructor =
     let first = Term.meta_count st in
     let obligation = ref None in
     let result =
@@ -53,7 +61,7 @@ let infer ~expect (e : Session.state) ctx blocker family =
           in
           Unify.equate st ctx.level arg value;
           match Eval.force st family with
-          | Term.VPi _ -> ()
+          | Term.VPi _ as pi when permitted expected pi -> ()
           | _ -> raise Term.Mismatch)
     in
     match result with
@@ -68,15 +76,18 @@ let infer ~expect (e : Session.state) ctx blocker family =
         true
     | _ -> false
   in
-  let probe arg =
+  let probe expected arg =
+    let fresh scope =
+      match expected with
+      | None -> Session.fresh_meta e scope
+      | Some _ -> Context.fresh_meta st scope
+    in
     let tag = ref None in
     let result =
       Unify.trial ~commit:false st (fun () ->
           let binder = Term.explicit "_" in
-          let domain = Session.eval e ctx (Session.fresh_meta e ctx) in
-          let body =
-            Session.fresh_meta e (Session.bind e ctx "" binder domain)
-          in
+          let domain = Session.eval e ctx (fresh ctx) in
+          let body = fresh (Session.bind e ctx "" binder domain) in
           let pi = Term.VPi (binder, domain, { Term.env = ctx.env; body }) in
           let first = Term.meta_count st in
           Unify.equate st ctx.level family pi;
@@ -86,10 +97,11 @@ let infer ~expect (e : Session.state) ctx blocker family =
           | _ -> raise Term.Mismatch)
     in
     match (result, !tag) with
-    | Unify.Fits, Some (Successor _) when st.solution_trail <> None ->
+    | Unify.Fits, Some (Successor _)
+      when st.solution_trail <> None || Option.is_some expected ->
         (* A later retraction cannot roll back a session obligation. *)
         false
-    | Unify.Fits, Some constructor -> install arg constructor
+    | Unify.Fits, Some constructor -> install expected arg constructor
     | _ -> false
   in
   Options.cubical e.options = `None
@@ -98,7 +110,19 @@ let infer ~expect (e : Session.state) ctx blocker family =
   &&
   match Eval.force st family with
   | Term.VBlocked (_, spine, _) -> (
-      match index spine with Some arg -> probe arg | None -> false)
+      match index spine with
+      | None -> false
+      | Some arg -> (
+          probe None arg
+          (* A function type can mention an erased local inside an erased
+             argument. Discard all speculative assignments and check the
+             quantity of the actual Pi after replaying a nullary choice. *)
+          || e.compile_time = 0 && Options.erasure e.options
+             && List.exists (fun (b : Term.binder) -> b.erased) ctx.binders
+             &&
+             match Session.type_of e ctx family with
+             | Some (Term.VSort _ as sort) -> probe (Some sort) arg
+             | _ -> false))
   | _ -> false
 
 (* A local equality between two applications can specialize a hidden

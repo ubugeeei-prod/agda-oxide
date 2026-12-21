@@ -1,4 +1,30 @@
 let register it =
+  it "should check erased captures when replaying a function clause" (fun () ->
+      let source quantity choice =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure --hidden-argument-puns #-}
+module Test where
+data Kind : Set where
+  fn other : Kind
+data Tag : Set where
+  tag : Tag
+record Box (%sA : Set) : Set where
+  constructor box
+  field %sval : A
+F : %sSet → Kind → Set
+F A fn = Box A → Box A
+F A other = Box A
+postulate use : {@0 A : Set} {k : Kind} → Tag → F A k
+test : {@0 A : Set} → Box A → Box A
+test {A} x = use {A} %stag x
+|}
+          quantity quantity quantity choice
+      in
+      Source_cases.accepts ~bare:true (source "@0 " "");
+      Source_cases.rejects ~bare:true (source "" "") "is not a function type";
+      Source_cases.rejects ~bare:true
+        (source "@0 " "{k = other} ")
+        "is not a function type");
   it "should settle a local projected pair before specializing the endpoints"
     (fun () ->
       let source pair =
