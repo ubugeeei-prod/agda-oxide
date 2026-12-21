@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the derived rules for identity types](history/2026_12_21_graded_admissible_identity/README.md) checks a second prerequisite of the collected typing rules.
+
 [Check the derived rules for erased types](history/2026_12_21_graded_admissible_erased/README.md) checks a prerequisite of the collected typing rules.
 
 [Compare retained calls exposed by a solution](history/2026_12_21_exposed_lossy_calls/README.md) compares repeated equality proofs and a TypeTopology control.

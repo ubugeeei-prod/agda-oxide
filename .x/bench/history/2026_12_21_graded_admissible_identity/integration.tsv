@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Identity.agda	1801	127.36	124.59	3642638336	1164787434585
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Identity.agda	1801	128.14	125.61	3645390848	1165014211675
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Identity.agda	1801	127.66	125.08	3642949632	1163105007137
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Identity.agda	1801	128.55	125.95	3702636544	1180720914517
