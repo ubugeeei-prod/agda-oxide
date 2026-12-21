@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Transparentisation.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Universe.agda

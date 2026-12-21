@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify transparentisation and universes](history/2026_12_21_transparentisation_and_universes/README.md) records transparentisation and universes in Graded Type Theory.
+
 [The constructive intermediate value theorem](history/2026_12_21_unimath_constructive_intermediate_value/README.md) brings the additional projects to 6,217 of 9,424.
 
 [Verify canonicity and negative axioms](history/2026_12_21_canonicity_and_negative_axioms/README.md) records canonicity and the negative axioms application.

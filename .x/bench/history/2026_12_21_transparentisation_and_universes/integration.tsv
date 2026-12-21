@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Transparentisation.agda	1026	28.76	27.78	2447622144	244513425843
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Transparentisation.agda	1026	28.19	27.47	2452520960	244533766445
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Transparentisation.agda	1026	32.31	30.36	2451537920	244669704297
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Transparentisation.agda	1026	33.62	31.03	2448392192	248285911548
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Universe.agda	1472	26.62	26.25	2445819904	244522021228
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Universe.agda	1472	28.13	27.29	2451603456	244597332334
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Universe.agda	1472	28.90	28.12	2458271744	244641135630
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Universe.agda	1472	32.83	30.84	2443067392	247967896994

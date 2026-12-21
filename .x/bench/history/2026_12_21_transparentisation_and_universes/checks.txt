@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Transparentisation.agda (1026 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Universe.agda (1472 definitions)
