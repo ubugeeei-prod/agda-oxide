@@ -1,0 +1,33 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+gc163n	replay_fields	1	0.02	0.01	22577152	163849394	replay_fields.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_fields	0	1.03	0.01	22773760	188632737	checked replay_fields.agda (11 definitions)
+rf164n	replay_fields	0	0.02	0.01	22740992	163545451	checked replay_fields.agda (11 definitions)
+gc163n	replay_fields	1	0.02	0.01	22577152	163067888	replay_fields.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_second	1	0.03	0.01	22560768	165113229	replay_second.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_second	0	0.03	0.01	22757376	163893074	checked replay_second.agda (11 definitions)
+rf164n	replay_second	0	0.03	0.01	22757376	163585091	checked replay_second.agda (11 definitions)
+gc163n	replay_second	1	0.03	0.01	22544384	164185128	replay_second.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_wrong	1	0.03	0.01	22560768	164399021	replay_wrong.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_wrong	1	0.03	0.01	22724608	164937042	replay_wrong.agda:35:15: typing: A !=< B
+rf164n	replay_wrong	1	0.04	0.01	22740992	165232491	replay_wrong.agda:35:15: typing: A !=< B
+gc163n	replay_wrong	1	0.03	0.01	22560768	163446263	replay_wrong.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_changed	1	0.03	0.01	22560768	163879497	replay_changed.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_changed	1	0.02	0.01	22659072	163844585	replay_changed.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_changed	1	0.03	0.01	22740992	163612752	replay_changed.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_changed	1	0.02	0.01	22544384	163606293	replay_changed.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_alias	1	0.03	0.01	22528000	164827825	replay_alias.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_alias	1	0.03	0.01	22659072	163553060	replay_alias.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_alias	1	0.02	0.01	22724608	163237940	replay_alias.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_alias	1	0.03	0.01	22626304	163356223	replay_alias.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_stale	1	0.03	0.01	22577152	163609171	replay_stale.agda:35:15: typing: unsupported: a metavariable escaping runSpeculative
+rf164n	replay_stale	1	0.03	0.01	22691840	163976138	replay_stale.agda:35:15: typing: unsupported: a metavariable escaping runSpeculative
+rf164n	replay_stale	1	0.02	0.01	22675456	163837950	replay_stale.agda:35:15: typing: unsupported: a metavariable escaping runSpeculative
+gc163n	replay_stale	1	0.02	0.01	22528000	164125489	replay_stale.agda:35:15: typing: unsupported: a metavariable escaping runSpeculative
+gc163n	replay_unsolved	1	0.03	0.01	22511616	163124033	replay_unsolved.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_unsolved	1	0.03	0.01	22691840	163905038	replay_unsolved.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_unsolved	1	0.03	0.01	22659072	163888053	replay_unsolved.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_unsolved	1	0.03	0.01	22544384	163579809	replay_unsolved.agda:35:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_forged	1	0.03	0.01	22724608	164677935	replay_forged.agda:36:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_forged	1	0.03	0.01	22921216	164357123	replay_forged.agda:36:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+rf164n	replay_forged	1	0.03	0.01	22904832	164500496	replay_forged.agda:36:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic
+gc163n	replay_forged	1	0.03	0.01	22740992	166074856	replay_forged.agda:36:15: typing: unsupported: unquoting a metavariable other than the hole of the tactic

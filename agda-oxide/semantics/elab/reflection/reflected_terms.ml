@@ -388,6 +388,7 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
             | Some saved
               when Reflection_holes.matches r ctx value meta args saved ->
                 Some saved
+            | Some saved -> Reflection_holes.generated r ctx value meta saved
             | _ -> None)
         | _ -> None
       in

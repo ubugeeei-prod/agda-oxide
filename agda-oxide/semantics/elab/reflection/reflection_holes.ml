@@ -235,3 +235,107 @@ let closed_alias (r : Values.run) (ctx : Session.ctx) checked
             (Reflected_clauses.restricted_clause ~alias:true e 0 [] fn args)
       | _ -> false)
   | _ -> false
+
+(* A solved hole made under extendContext can supply a generated branch's
+   body. Only replay an exact projection of one field. The original spine
+   has no clause slots, and the compiler inserts a scrutinee and its
+   fields before introducing the telescope aliases. *)
+let generated (r : Values.run) (ctx : Session.ctx) value id
+    (domain, target, (scope : Session.ctx), source) =
+  let e = r.e and root = r.origin in
+  let width = scope.level - root.level in
+  let rigid value =
+    match Eval.force e.core value with
+    | Term.VRigid (slot, []) -> slot
+    | _ -> -1
+  in
+  let slot ctx i =
+    rigid (Eval.force_operand e.core (List.nth ctx.Context.env i))
+  in
+  let explicit (b : Term.binder) =
+    b.visibility = Term.Explicit && not (b.irrelevant || b.erased)
+  in
+  let prefix () =
+    let outer = Context.truncate scope root.level in
+    let copy = Context.truncate ctx root.level in
+    let same a b =
+      Term.tick e.core;
+      a == b
+    in
+    let rec direct level = function
+      | [] -> level = 0
+      | v :: vs ->
+          Term.tick e.core;
+          rigid (Eval.force_operand e.core v) = level - 1
+          && direct (level - 1) vs
+    in
+    outer.env == root.env && outer.types == root.types
+    && outer.binders == root.binders
+    && outer.bound == root.bound
+    && List.for_all2 same root.types copy.types
+    && List.for_all2 same root.bound copy.bound
+    && List.for_all2
+         (fun a b -> explicit a && explicit b)
+         root.binders copy.binders
+    && direct root.level copy.env
+  in
+  let rec projection n = function
+    | Term.Lam (_, body) when n > 0 ->
+        Term.tick e.core;
+        projection (n - 1) body
+    | Term.Var i when n = 0 && i >= 0 && i < width -> Some i
+    | _ -> None
+  in
+  match (r.clause, source) with
+  | Some clause, Some _
+    when width > 0 && width <= 8
+         && Array.length clause.slots = width
+         && clause.base = ctx.level
+         && ctx.level = root.level + 1 + (2 * width)
+         && clause.outer.env == root.env
+         && !(r.catching) = 0 && (not r.speculating) && r.inserted = []
+         && r.kit.order = None
+         && (not (Eval.rewriting_active e.core))
+         && r.excluded = Values.No_exclusions
+         && id >= 0
+         && id < Term.meta_count e.core
+         && not (Session.Generated.mem id !(r.local_domains)) -> (
+      let rec slots i =
+        if i = width then true
+        else
+          let level = root.level + width - i in
+          let t = rigid (List.nth scope.types i) in
+          clause.slots.(i) = Some (ctx.level - i - 1)
+          && t >= 0 && t < root.level
+          && rigid (List.nth ctx.types i) = t
+          && rigid (List.nth ctx.types (width + i)) = t
+          && slot ctx i = level
+          && slot ctx (width + i) = level
+          && slot scope i = scope.level - i - 1
+          && List.nth scope.bound i
+          && (not (List.nth ctx.bound i))
+          && List.nth ctx.bound (width + i)
+          && explicit (List.nth scope.binders i)
+          && explicit (List.nth ctx.binders i)
+          && explicit (List.nth ctx.binders (width + i))
+          && slots (i + 1)
+      in
+      let index =
+        match e.core.metas.(id).solution with
+        | Some (Term.VLam (_, { env = []; body })) ->
+            projection (scope.level - 1) body
+        | _ -> None
+      in
+      match index with
+      | Some i
+        when slots 0 && prefix ()
+             && Term.equal_terms
+                  (Session.quote e ctx value)
+                  (syntax { r with clause = None } scope id domain)
+             && rigid (Session.eval e scope domain) = scope.level - 1 - i
+             && Unify.convertible e.core ctx.level (List.nth ctx.types i) target
+        ->
+          Heads.relevant_use e ctx r.token i;
+          Some (Term.Var i, List.nth ctx.types i, ctx, None)
+      | _ -> None)
+  | _ -> None
