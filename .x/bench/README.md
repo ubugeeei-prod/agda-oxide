@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retry a projected argument when the record becomes known](history/2026_12_22_projected_argument_retry/README.md) checks a nested projection and the TypeTopology ordinal comparison.
+
 [Check the alternating group on a finite type](history/2026_12_22_finite_alternating_groups/README.md) checks the kernel that defines the alternating group.
 
 [Check the sign homomorphism of permutations](history/2026_12_21_permutation_sign/README.md) checks the two targets of the sign homomorphism.

@@ -19,21 +19,35 @@ let joined_levels left right =
   in
   open_pair left || open_pair right
 
-(* A single direct flexible operand can be retried after a later
-   argument solves its head. Nested trials may retract their own suffix
-   of the queue, but cannot discharge an earlier sibling's equation. *)
+(* A later argument can determine the whole record after a nested
+   application asked for a projection. Only cross one extra argument
+   boundary, and keep the same binder and inversion context. *)
 let retryable st level before =
   match st.Term.postponed with
   | q :: tail
     when tail == before
          && st.call_inference = Term.Lossy
          && (not q.Term.guarded) && q.level = level
-         && q.inversion = st.inversion_depth
-         && q.arguments = observed_arguments st + 1 -> (
-      match (q.left, q.right) with
-      | Term.VFlex _, _ | _, Term.VFlex _ -> true
-      | _ -> joined_levels q.left q.right)
+         && q.inversion = st.inversion_depth -> (
+      match (q.arguments - observed_arguments st, q.left, q.right) with
+      | 1, Term.VFlex _, _
+      | 1, _, Term.VFlex _
+      | 2, Term.VFlex (_, Term.EProj _ :: _), _
+      | 2, _, Term.VFlex (_, Term.EProj _ :: _) ->
+          true
+      | 1, _, _ -> joined_levels q.left q.right
+      | _ -> false)
   | _ -> false
+
+(* The argument comparison re-enters the final argument itself. *)
+let retry st (q : Term.postponed) (run @ local) =
+  let depth = st.Term.argument_depth in
+  st.argument_depth <- q.arguments - 1;
+  match run () with
+  | () -> st.argument_depth <- depth
+  | exception error ->
+      st.argument_depth <- depth;
+      raise error
 
 (* A dependent argument can carry both endpoint types before it carries
    their line. Wait for that line only when these are the two direct

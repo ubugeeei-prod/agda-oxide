@@ -1,0 +1,21 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+known_pair	tt318n	0	0.01	0.00	16482304	137330705	checked known_pair.agda (16 definitions)
+known_pair	tt327n	0	0.01	0.00	16531456	136969383	checked known_pair.agda (16 definitions)
+known_pair	tt327n	0	0.02	0.00	16531456	137749493	checked known_pair.agda (16 definitions)
+known_pair	tt318n	0	0.01	0.00	16482304	136992755	checked known_pair.agda (16 definitions)
+wrong_projection	tt318n	1	0.01	0.00	16482304	137055784	wrong_projection.agda:27:10: typing: b !=< a
+wrong_projection	tt327n	1	0.01	0.00	16531456	136992284	wrong_projection.agda:27:10: typing: b !=< a
+wrong_projection	tt327n	1	0.01	0.00	16531456	136929270	wrong_projection.agda:27:10: typing: b !=< a
+wrong_projection	tt318n	1	0.01	0.00	16482304	136928996	wrong_projection.agda:27:10: typing: b !=< a
+missing_pair	tt318n	1	0.01	0.00	16465920	137192073	missing_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_pair	tt327n	1	0.01	0.00	16515072	136892554	missing_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_pair	tt327n	1	0.01	0.00	16515072	137148109	missing_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_pair	tt318n	1	0.01	0.00	16465920	137039147	missing_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+later_pair	tt318n	1	0.01	0.00	16465920	137251925	later_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+later_pair	tt327n	1	0.01	0.00	16515072	137059727	later_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+later_pair	tt327n	1	0.01	0.00	16515072	137043026	later_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+later_pair	tt318n	1	0.01	0.00	16465920	137121639	later_pair.agda:27:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt318n	0	1.49	1.43	125632512	13455951643	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt327n	0	1.46	1.42	125698048	13436854223	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt327n	0	1.49	1.46	125698048	13438739351	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt318n	0	1.47	1.43	126156800	13443949292	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

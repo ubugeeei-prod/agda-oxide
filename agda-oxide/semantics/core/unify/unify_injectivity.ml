@@ -611,9 +611,8 @@ let compare_calls (engine : Spines.engine) st level left right =
             let before = st.postponed and solved = st.solved in
             let metas = st.meta_count in
             engine.unify_call_spines st level id xs ys;
-            (* Retry one direct equation after pruning its head or
-               learning the components of a join from a later argument.
-               A remaining delay still rolls back the whole trial. *)
+            (* A later argument can solve a head or a join. A remaining
+               delay still rolls back the whole trial. *)
             (match st.postponed with
             | q :: _
               when st.solved > solved
@@ -624,7 +623,8 @@ let compare_calls (engine : Spines.engine) st level left right =
                        Term.meta_solved st m
                    | _ -> Trials.joined_levels q.left q.right ->
                 st.postponed <- before;
-                engine.unify_argument st Spines.Solve level q.left q.right
+                Trials.retry st q (fun () ->
+                    engine.unify_argument st Spines.Solve level q.left q.right)
             | _ -> ());
             (* Spines that were already equal, with every argument compared
                and nothing assigned, give equal images by congruence. Agda's

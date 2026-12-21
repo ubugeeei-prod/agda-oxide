@@ -65,6 +65,59 @@ let register it =
     in
     (blocker, make)
   in
+  it
+    "should retry a nested projection after a later argument supplies the \
+     record" (fun () ->
+      let check eval_mode reverse agrees =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let make, first, _ = Unify_fixture_test.pair st ~irrelevant:false in
+        let record = Term.Def (Term.constructor_info st make).datatype in
+        let binder = Term.explicit "x" and set = Unify_fixture_test.set in
+        let tag_type = Term.Pi (binder, set, set) in
+        let tag =
+          Term.add_global st ~name:"Tag" ~type_:tag_type
+            ~type_value:(Eval.eval st [] tag_type) Term.Axiom
+        in
+        let body =
+          Term.App
+            ( Term.App (Term.Con make, Term.Var 1),
+              Term.Proj (Term.Var 0, 0, first) )
+        in
+        let build =
+          Unify_fixture_test.function_of st "build"
+            (Term.Pi (binder, set, Term.Pi (binder, record, record)))
+            (Term.Bind (Term.Bind (Term.Body body)))
+        in
+        let pair a b = Term.VCon (make, Unify_fixture_test.cells [ b; a ]) in
+        let call index value =
+          let tagged = Term.VDef (tag, Term.spine_of [ index ]) in
+          Term.VCall
+            ( build,
+              Term.spine_of [ tagged; value ],
+              pair tagged (Eval.project st value 0 first) )
+        in
+        let x = variable 0 and y = variable 1 in
+        let meta = Term.fresh_meta st in
+        let unknown = Term.VFlex (meta, Term.spine_of [ x; y ]) in
+        let left = call (Eval.project st unknown 0 first) unknown in
+        let right = call (if agrees then x else y) (pair x y) in
+        let a, b = if reverse then (right, left) else (left, right) in
+        Unify.postpone st Unify.Solve 2 x y;
+        let before = st.postponed in
+        assert_eq ~expected:agrees (Unify.lossy_compare st 2 a b);
+        assert_eq ~expected:agrees (Term.meta_solved st meta);
+        require (st.postponed == before) "changed the earlier equation";
+        equal_int ~expected:0 st.argument_depth;
+        equal_int ~expected:0 st.depth
+      in
+      List.iter
+        (fun mode ->
+          check mode false true;
+          check mode true true;
+          check mode false false;
+          check mode true false)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should discharge rebuilt path operands at a different argument depth"
     (fun () ->
       let st = Term.create () in
