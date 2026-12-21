@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Decidable.agda (2722 definitions)

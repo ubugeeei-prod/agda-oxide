@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the decision procedure for conversion](history/2026_12_21_decidable_conversion_proof/README.md) checks the complete conversion decision procedure.
+
 [Check the alpha beta search module and the games index](history/2026_12_21_topology_game_search/README.md) checks the alpha beta search example and the games index.
 
 [Avoid evaluating projections unused by a solved family](history/2026_12_21_constant_projected_families/README.md) checks constant and dependent families applied to projections.
