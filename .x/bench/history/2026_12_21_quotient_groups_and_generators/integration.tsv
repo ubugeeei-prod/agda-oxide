@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/group-theory/quotient-groups.lagda.md	72	52.54	42.55	965083136	363050735890
+cached	.x/fixtures/git/agda_unimath/src/group-theory/quotient-groups.lagda.md	72	53.81	42.96	964640768	363156101880
+native	.x/fixtures/git/agda_unimath/src/group-theory/quotient-groups.lagda.md	72	55.76	42.40	964362240	363179595872
+projection	.x/fixtures/git/agda_unimath/src/group-theory/quotient-groups.lagda.md	72	83.37	44.11	951238656	376359871213
+reference	.x/fixtures/git/agda_unimath/src/group-theory/generating-elements-groups.lagda.md	79	47.74	42.87	1156497408	368953832854
+cached	.x/fixtures/git/agda_unimath/src/group-theory/generating-elements-groups.lagda.md	79	60.86	43.29	1155989504	369168154497
+native	.x/fixtures/git/agda_unimath/src/group-theory/generating-elements-groups.lagda.md	79	50.09	43.17	1155121152	369019369993
+projection	.x/fixtures/git/agda_unimath/src/group-theory/generating-elements-groups.lagda.md	79	59.86	45.47	1177681920	382890596498

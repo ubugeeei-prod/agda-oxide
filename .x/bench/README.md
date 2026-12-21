@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check quotient groups and generating elements](history/2026_12_21_quotient_groups_and_generators/README.md) checks quotient groups and generating elements.
+
 [Check the store before retrying a large map solution](history/2026_12_21_closed_map_solutions/README.md) checks the entire store for costly applied map solutions.
 
 [Retain completed arguments when finding pruning variables](history/2026_12_21_pruning_completed_arguments/README.md) preserves completed arguments during pruning.
