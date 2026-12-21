@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check canonicity with negative or erased axioms](history/2026_12_21_negative_erased_canonicity/README.md) checks the application to negative or erased axioms.
+
 [Check canonicity with negative axioms](history/2026_12_21_negative_canonicity/README.md) checks the application to negative axioms.
 
 [Check Church truncation in Equality](history/2026_12_21_equality_church_truncation/README.md) brings the additional projects to 6,421 of 9,424.
