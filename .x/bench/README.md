@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reciprocals of nonzero real numbers](history/2026_12_21_unimath_nonzero_real_reciprocals/README.md) brings the additional projects to 6,203 of 9,424.
+
 [Refine the middle field of a left nested pair](history/2026_12_21_nested_pair_suffix/README.md) checks typed suffix equations and the independent first component.
 
 [Real powers and odd roots](history/2026_12_21_unimath_real_powers_and_odd_roots/README.md) brings the additional projects to 6,202 of 9,424.

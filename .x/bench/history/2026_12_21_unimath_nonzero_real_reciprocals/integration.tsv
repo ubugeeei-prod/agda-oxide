@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-nonzero-real-numbers.lagda.md	17	63.76	62.28	3160506368	681652331619
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-nonzero-real-numbers.lagda.md	17	60.94	59.76	3171336192	682372109685
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-nonzero-real-numbers.lagda.md	17	56.30	55.38	3174678528	682230142756
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-nonzero-real-numbers.lagda.md	17	56.61	55.31	3166666752	704760851718
