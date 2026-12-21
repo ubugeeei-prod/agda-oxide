@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check reduction under successors](history/2026_12_21_graded_successor_reduction/README.md) checks the extension of reduction under successors.
+
 [Check the assumptions for the graded erasure theorem](history/2026_12_21_graded_erasure_assumptions/README.md) verifies a direct dependent of the consistency proof.
 
 [Check consistency in Graded Type Theory](history/2026_12_21_graded_consistency/README.md) adds the consistency proof to the pinned inventory.

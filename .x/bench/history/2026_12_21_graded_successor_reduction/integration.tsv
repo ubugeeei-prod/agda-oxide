@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/SucRed.agda	1000	120.83	119.39	3657842688	1120586626053
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/SucRed.agda	1000	119.84	118.68	3648700416	1120826061994
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/SucRed.agda	1000	119.86	118.60	3644194816	1120853904927
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/SucRed.agda	1000	121.59	120.02	3591684096	1126535326361
