@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check three free category quivers](history/2026_12_21_free_category_quivers/README.md) checks three free category quivers with the recorded Cubical dependency.
+
 [Apply constructor modules with their enclosing section](history/2026_12_21_constructor_module_sections/README.md) checks constructor modules under partial and instance applications.
 
 [Reify solved levels in exported member signatures](history/2026_12_21_exported_module_levels/README.md) checks module application output against the original HIR snapshots.

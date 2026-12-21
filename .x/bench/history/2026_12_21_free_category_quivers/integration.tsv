@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/BiCartesianClosedCategory/Quiver.agda	21	4.85	3.77	356876288	30902035061
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/BiCartesianClosedCategory/Quiver.agda	21	5.13	3.85	355811328	30945991140
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/BiCartesianClosedCategory/Quiver.agda	21	4.78	3.90	355434496	30912828742
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/BiCartesianClosedCategory/Quiver.agda	21	5.10	3.90	315539456	31233152931
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianCategory/ProductQuiver.agda	18	4.96	3.93	356728832	30901474260
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianCategory/ProductQuiver.agda	18	3.85	3.66	356270080	30901154314
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianCategory/ProductQuiver.agda	18	3.61	3.50	355565568	30898314355
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianCategory/ProductQuiver.agda	18	4.04	3.77	313622528	31186564291
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianClosedCategory/Quiver.agda	19	4.49	3.82	356286464	30890850377
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianClosedCategory/Quiver.agda	19	3.86	3.68	356024320	30902118590
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianClosedCategory/Quiver.agda	19	3.70	3.57	355811328	30878090484
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianClosedCategory/Quiver.agda	19	3.81	3.68	315555840	31188938537

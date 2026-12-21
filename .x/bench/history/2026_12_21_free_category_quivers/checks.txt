@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/BiCartesianClosedCategory/Quiver.agda (21 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianCategory/ProductQuiver.agda (18 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianClosedCategory/Quiver.agda (19 definitions)

@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/BiCartesianClosedCategory/Quiver.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianCategory/ProductQuiver.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/CartesianClosedCategory/Quiver.agda
