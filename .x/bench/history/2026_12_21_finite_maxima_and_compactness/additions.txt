@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/maximum-inhabited-finitely-enumerable-subsets-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/nonzero-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/metric-spaces/compact-metric-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/metric-spaces/totally-bounded-subspaces-metric-spaces.lagda.md
