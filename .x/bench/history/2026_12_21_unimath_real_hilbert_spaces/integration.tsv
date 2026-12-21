@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/real-hilbert-spaces.lagda.md	8	76.97	67.93	3195895808	711790609324
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/real-hilbert-spaces.lagda.md	8	64.25	61.28	3201957888	711966388288
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/real-hilbert-spaces.lagda.md	8	102.64	67.72	3201073152	712551231391
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/real-hilbert-spaces.lagda.md	8	136.29	75.13	3136487424	735841767658
