@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/functional-analysis.lagda.md (0 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis.lagda.md	0	93.68	69.31	2960801792	728440879910
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis.lagda.md	0	92.47	59.09	2960637952	728318912697
+native	.x/fixtures/git/agda_unimath/src/functional-analysis.lagda.md	0	49.49	48.66	2944221184	727945607331
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis.lagda.md	0	55.02	54.00	2982608896	754248906514
