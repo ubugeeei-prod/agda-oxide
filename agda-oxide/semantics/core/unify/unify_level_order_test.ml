@@ -6,6 +6,33 @@ let mismatch = Unify_fixture_test.mismatch
 let selection = Unify_fixture_test.selection
 
 let register it =
+  it "should solve a level maximum when only the meta can reach a numeral"
+    (fun () ->
+      let check swapped =
+        let st = Term.create () in
+        let suc = Eval.level_successor st and join = Eval.level_maximum st in
+        let one = suc Term.zero_level in
+        let two = suc one in
+        let fresh () =
+          Term.VFlex (Term.fresh_meta st, Term.spine_of [ variable 0 ])
+        in
+        let equate a b =
+          if swapped then Unify.equate st 1 b a else Unify.equate st 1 a b
+        in
+        let plain = fresh () and shifted = fresh () in
+        equate (join one plain) two;
+        equate (join two (suc shifted)) (suc two);
+        assert_eq ~expected:true (Unify.convertible st 1 plain two);
+        assert_eq ~expected:true (Unify.convertible st 1 shifted two);
+        assert_eq ~expected:[] (Term.postponed st);
+        let bounded = fresh () in
+        equate (join two bounded) two;
+        equal_int ~expected:1 (List.length (Term.postponed st));
+        equate bounded one;
+        assert_eq ~expected:None (Unify.retry st);
+        assert_eq ~expected:[] (Term.postponed st)
+      in
+      List.iter check [ false; true ]);
   it "should ensure that level equations are inverted" (fun () ->
       let st = Term.create () in
       let a = variable 0 in

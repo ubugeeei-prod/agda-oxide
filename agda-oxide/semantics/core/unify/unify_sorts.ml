@@ -182,9 +182,12 @@ let rec unify_level (engine : Spines.engine) st (mode @ local) level left right
           | _ -> false)
         atoms
     in
-    let assign (constant, atoms) other =
+    let assign (constant, atoms) ((target, rest) as other) =
       match atoms with
-      | [ (atom, offset) ] when constant = 0 || constant <= offset -> (
+      (* In [max(c, ?m + k) = n] with [c < n], only the shifted
+         meta can supply the closed target. Equality leaves slack. *)
+      | [ (atom, offset) ]
+        when constant <= offset || (rest = [] && constant < target) -> (
           match Eval.force st atom with
           | Term.VFlex (meta, _) when among meta offset other -> false
           | Term.VFlex (meta, spine) -> (
