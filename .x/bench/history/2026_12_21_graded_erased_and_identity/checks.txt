@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Erased.agda (2572 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Identity.agda (3575 definitions)

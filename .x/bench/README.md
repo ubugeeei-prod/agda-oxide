@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check erased and identity substitutions](history/2026_12_21_graded_erased_and_identity/README.md) adds two logical relation roots in Graded Type Theory.
+
 [Replay every Logrel-MLTT root on one release](history/2026_12_21_logrel_replay/README.md) confirms all 94 Logrel-MLTT roots on one release.
 
 [Inspect completed calls and bound readback of map pairs](history/2026_12_21_completed_map_pairs/README.md) checks universe invariance in TypeTopology.
