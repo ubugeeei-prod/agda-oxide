@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	350	6.45	5.72	530939904	46044523127
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	350	9.23	5.92	531300352	46067737534
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	350	8.48	6.03	531939328	46048136132
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	350	8.07	6.04	535396352	46387139356
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Base.agda	44	16.03	13.27	633618432	123646008890
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Base.agda	44	19.48	13.17	634257408	123685182920
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Base.agda	44	20.27	13.16	634191872	123648675587
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Base.agda	44	18.03	13.68	634929152	124676305498
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Morphism.agda	22	20.13	15.62	712605696	146012353287
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Morphism.agda	22	24.81	15.90	713768960	146065634767
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Morphism.agda	22	19.77	15.76	712769536	146155657530
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Morphism.agda	22	18.66	15.89	712785920	147397003079

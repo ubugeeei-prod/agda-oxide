@@ -1,0 +1,3 @@
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda (350 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Base.agda (44 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Morphism.agda (22 definitions)

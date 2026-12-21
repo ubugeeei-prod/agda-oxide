@@ -1,0 +1,3 @@
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Base.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/BiKleisli/Morphism.agda
