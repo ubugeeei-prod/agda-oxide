@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Transitivity.agda (2124 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Weakening.agda (2046 definitions)

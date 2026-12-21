@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Transitivity.agda	2124	78.77	72.99	3474685952	566344016521
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Transitivity.agda	2124	68.83	67.26	3467542528	565887677440
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Transitivity.agda	2124	75.01	72.24	3466248192	565936560964
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Transitivity.agda	2124	81.00	74.93	3483123712	573260116625
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Weakening.agda	2046	86.92	74.94	3420094464	560870051849
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Weakening.agda	2046	77.84	72.22	3416735744	560882900774
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Weakening.agda	2046	66.26	65.15	3418390528	560440703696
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Weakening.agda	2046	71.42	69.08	3458809856	568915058601
