@@ -3,6 +3,41 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head application" @@ fun it ->
+  it
+    "should infer a dependent function before applying it to wrapped erased \
+     arguments" (fun () ->
+      let source body =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_)
+record Erased (@0 A : Set) : Set where
+  no-eta-equality
+  pattern
+  constructor [_]
+  field
+    @0 erased : A
+
+module M (@0 A : Set) (@0 x : A) (P : (@0 y : A) → @0 x ≡ y → Set) where
+  Left : Set
+  Left = (@0 y : A) (@0 p : x ≡ y) → P y p
+  Right : Set
+  Right = (([ y ]) : Erased A) (([ p ]) : Erased (x ≡ y)) → P y p
+  infer : {B C : Set} → (B → C) → (C → B) → Σ (B → C) (λ _ → C → B)
+  infer = _,_
+  id : {B : Set} → B → B
+  id b = b
+  test : Σ (Left → Right) (λ _ → Right → Left)
+  test = id (infer (λ e ([ y ]) ([ p ]) → e y p)
+                   (λ e (@0 y p) → %s))
+|}
+          body
+      in
+      accepts ~bare:true (source "e [ y ] [ p ]");
+      accepts ~bare:true (source "e [ y ] [ _ ]");
+      rejects ~bare:true (source "e [ y ] [ y ]") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should keep erased indices when a dependent operand waits for its motive"
     (fun () ->
       let source quantity index =

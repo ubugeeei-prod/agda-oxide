@@ -325,6 +325,30 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
 let waits_for_record_input (e : Session.state) (ctx : Context.t)
     (expr : Parse.expr) expected =
   match expr.form with
+  (* In [λ f (@0 y p) → f [ y ] [ p ]], inferring f from its
+     constructed arguments loses the dependency of p's type on y.
+     Let the enclosing result supply the function's telescope. *)
+  | Parse.Lambda
+      ( {
+          visibility = Explicit;
+          names = [ name ];
+          pattern = None;
+          type_ = None;
+          _;
+        }
+        :: { visibility = Explicit; erasure; pattern = None; type_ = None; _ }
+        :: _,
+        { form = Raw_app ({ form = Ident; first; last; _ } :: _ :: _); _ } )
+    when Parse.is_erased erasure && first = last
+         && Lex.matches e.tokens first (Session.text e name)
+         &&
+         match Eval.force e.core expected with
+         | Term.VPi ({ visibility = Explicit; _ }, input, _) -> (
+             match Eval.force e.core input with
+             | Term.VFlex _ -> true
+             | _ -> false)
+         | _ -> false ->
+      true
   | Parse.Lambda
       ( { visibility = Explicit; names = [ _ ]; pattern = None; type_ = None; _ }
         :: (_ :: _ :: _ as rest),
