@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/dot-product-standard-euclidean-vector-spaces.lagda.md	17	135.99	73.53	3189407744	687714253574
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/dot-product-standard-euclidean-vector-spaces.lagda.md	17	73.64	69.20	3192635392	687270612172
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/dot-product-standard-euclidean-vector-spaces.lagda.md	17	147.97	73.38	3184738304	687778428000
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/dot-product-standard-euclidean-vector-spaces.lagda.md	17	99.44	72.88	3184607232	711312279719
