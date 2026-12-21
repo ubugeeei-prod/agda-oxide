@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep the tail of a pair after splitting a view](history/2026_12_21_view_pair_tails/README.md) checks fresh meta arguments after a view fixes two indices.
+
 [Check nets, finite sequences and ethane](history/2026_12_21_metric_nets_and_ethane/README.md) records five new results across real analysis, metric spaces and chemistry.
 
 [Carry specialized fields into a with-function](history/2026_12_21_refined_pair_abstraction/README.md) checks paired with-clauses after a nested carrier refinement.

@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gq7view512eabbaa1_qview512ok	0	0.06	0.05	0.01	36372480	573564029	checked qview512ok.agda (3595 definitions)
+gq7view512eabbab1_qview512ok	0	0.06	0.05	0.01	36978688	585813338	checked qview512ok.agda (3595 definitions)
+gq7view512eabbab2_qview512ok	0	0.06	0.05	0.01	37011456	586670598	checked qview512ok.agda (3595 definitions)
+gq7view512eabbaa2_qview512ok	0	0.06	0.05	0.01	36405248	574591810	checked qview512ok.agda (3595 definitions)
+gq7view512eabbaa1_qview512explicit	1	0.06	0.05	0.01	36536320	574715224	qview512explicit.agda:2582:10: typing: D (_ .snd .snd .snd .fst) !=< D (_ .fst)
+gq7view512eabbab1_qview512explicit	1	0.06	0.05	0.01	37011456	587242660	qview512explicit.agda:2582:10: typing: D (_ .snd .snd .snd .fst) !=< D (_ .fst)
+gq7view512eabbab2_qview512explicit	1	0.06	0.05	0.01	37093376	589247319	qview512explicit.agda:2582:10: typing: D (_ .snd .snd .snd .fst) !=< D (_ .fst)
+gq7view512eabbaa2_qview512explicit	1	0.06	0.05	0.01	36356096	574646224	qview512explicit.agda:2582:10: typing: D (_ .snd .snd .snd .fst) !=< D (_ .fst)

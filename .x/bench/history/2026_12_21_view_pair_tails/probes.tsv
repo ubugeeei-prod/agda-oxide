@@ -1,0 +1,14 @@
+probe	reference	cached	native	projection	reference_result
+qtyped00	0	0	0	0	checked qtyped00.agda (22 definitions)
+qtyped01	0	0	0	0	checked qtyped01.agda (22 definitions)
+qtyped02	1	1	1	1	qtyped02.agda:31:16: typing: D b !=< D (_ .snd .snd .snd .fst)
+qtyped03	1	1	1	1	qtyped03.agda:31:24: typing: ambiguous constructor: the expected type is not yet known
+qtyped04	1	1	1	1	qtyped04.agda:31:10: typing: D (_ .fst) !=< D (_ .snd .snd .snd .fst)
+qtyped10	0	0	0	0	checked qtyped10.agda (24 definitions)
+qtyped11	0	0	0	0	checked qtyped11.agda (24 definitions)
+qtyped12	1	1	1	1	qtyped12.agda:32:18: typing: D b !=< D (_ .snd .snd .snd .fst)
+qtyped13	1	1	1	1	qtyped13.agda:32:26: typing: ambiguous constructor: the expected type is not yet known
+qtyped14	1	1	1	1	qtyped14.agda:32:12: typing: D true !=< D (_ .snd .snd .snd .fst)
+qview512ok	0	0	0	0	checked qview512ok.agda (3595 definitions)
+qview512explicit	1	1	1	1	qview512explicit.agda:2582:10: typing: D (_ .snd .snd .snd .fst) !=< D (_ .fst)
+qview512bad	1	1	1	1	qview512bad.agda:2582:10: typing: D (_ .snd .snd .snd .fst) !=< D (_ .fst)

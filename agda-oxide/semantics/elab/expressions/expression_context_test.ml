@@ -1,6 +1,66 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should preserve the free suffix of a pair after a two-index split"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+data Cl : Bool → Set where
+  cls : ∀ {z} → Bool → Cl z
+data Pack (z : Bool) : Set where
+  tagged : Cl z → Cl z → Pack z
+data Expose {z : Bool} : Pack z → Set where
+  tag : ∀ {x y} → Expose (tagged (cls x) (cls y))
+data View {z : Bool} : Cl z → Cl z → Set where
+  both : ∀ {x y} → View (cls x) (cls y)
+
+data D : Bool → Set where
+  proof : ∀ {b} → D b
+data F : Bool → Set where
+  proof : ∀ {b} → F b
+
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of k = k x
+
+keep : ∀ {A : Set} → A → A
+keep y = y
+val : (b : Bool) → D b
+val b = proof
+
+|}
+      in
+      let open_head clause =
+        source
+        ^ {|test : (z : Bool) → Σ Bool (λ _ → Σ (Cl z) (λ t → Σ (Cl z) (λ u → Σ Bool (λ _ → View t u)))) →
+       Σ Bool (λ z → D z)
+test z = λ (a , t , u , b , rest) → b , (case rest of λ where
+  |}
+        ^ clause ^ ")\n"
+      in
+      let fixed_head clause =
+        source
+        ^ {|test : (z : Bool) → Σ (Pack z) (λ a → Σ (Cl z) (λ t → Σ (Cl z) (λ u → Σ Bool (λ _ → Σ (Expose a) (λ _ → View t u))))) →
+       Σ Bool (λ z → D z)
+test z = λ (a , t , u , b , e , rest) → b , (case e of λ where
+  tag → case rest of λ where
+    |}
+        ^ clause ^ ")\n"
+      in
+      List.iter
+        (fun branch ->
+          accepts ~bare:true (branch "both → keep proof");
+          accepts ~bare:true (branch "both → keep (val b)");
+          rejects ~bare:true (branch "(both {b}) → keep (val b)") "D b !=< D";
+          rejects ~bare:true
+            (branch "both → (λ x → val b) proof")
+            "ambiguous constructor")
+        [ open_head; fixed_head ];
+      rejects ~bare:true (open_head "both → keep (val a)") "D (_ .fst) !=< D";
+      rejects ~bare:true (fixed_head "both → keep (val true)") "D true !=< D");
   it "should infer the only record among overloaded constructor patterns"
     (fun () ->
       let source tail =

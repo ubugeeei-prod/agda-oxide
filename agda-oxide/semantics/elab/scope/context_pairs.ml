@@ -106,6 +106,56 @@ let projected_witness core ~level ~bound owner first second index depth =
            left.Term.operand_raw
   | _ -> false
 
+(* Splitting [View t u] in [(a , t , u , rest)] can fix both
+   indices to the same constructor applied to fresh variables, with
+   an optional shared outer index. Only pass the original projection
+   of [rest]. The caller handles [a] separately. *)
+let view_tail core ~level ~bound variable owner constructor tail =
+  let bound_slot x =
+    x >= 0 && x < level
+    &&
+    (Term.charge core (level - x);
+     List.nth bound (level - 1 - x))
+  in
+  let index (cell : Term.operand) =
+    match cell.operand_raw with
+    | Term.VCon (id, { Term.operand_raw = Term.VRigid (x, []) } :: rest)
+      when x > owner && bound_slot x -> (
+        match rest with
+        | [] -> Some (id, x, None)
+        | [ { Term.operand_raw = Term.VRigid (k, []) } ]
+          when k < owner && bound_slot k ->
+            Some (id, x, Some k)
+        | _ -> None)
+    | _ -> None
+  in
+  match tail with
+  | Term.VCon (nested, [ right; left ])
+    when nested = constructor
+         && core.Term.operand_capture = None
+         && not (Eval.rewriting_active core) -> (
+      match right.Term.operand_raw with
+      | Term.VCon
+          ( pair,
+            [
+              {
+                Term.operand_raw =
+                  Term.VRigid (slot, Term.EProj (1, second) :: rest);
+              };
+              next;
+            ] )
+        when pair = constructor && slot = owner
+             && eta_pair core constructor second
+             && tail_path core second 2 rest -> (
+          match (index left, index next) with
+          | Some (id, x, a), Some (other, y, b)
+            when id = other && x <> y && a = b ->
+              let tail term = Term.Proj (term, 1, second) in
+              Some (second, tail (tail (tail variable)))
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
 (* An indexed split can fix the first head and a later witness
    with constructors over the other bound variables. Keep the free
    projections between them and the exact suffix after the witness.
@@ -121,6 +171,15 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
         Term.charge core (level - x);
         List.nth bound (level - 1 - x)
     | _ -> false
+  in
+  let nested_indices () =
+    List.for_all
+      (fun (arg : Term.operand) ->
+        Term.tick core;
+        match arg.operand_raw with
+        | Term.VCon (_, (_ :: _ as fields)) -> List.for_all rigid fields
+        | _ -> false)
+      args
   in
   (* Count the leading indices up to the first free field. Each
      index must have a corresponding constructor after the free run. *)
@@ -178,13 +237,7 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
           | _ -> ordinary ()
         in
         walk 1 count fn (Term.Proj (variable, 1, second)) tail
-    | Some (1, first, second)
-      when List.for_all
-             (fun (arg : Term.operand) ->
-               match arg.operand_raw with
-               | Term.VCon (_, (_ :: _ as fields)) -> List.for_all rigid fields
-               | _ -> false)
-             args ->
+    | Some (1, first, second) when nested_indices () ->
         (* Splitting a view of two endpoints can fix both witnesses
           while leaving the endpoints and the intervening fields free. *)
         let rec free depth acc prefix = function
@@ -210,7 +263,10 @@ let indexed_tail core ~level ~bound fn variable owner constructor args tail =
           | _ -> ordinary ()
         in
         free 1 fn (Term.Proj (variable, 1, second)) tail
-    | _ -> ordinary ()
+    | _ -> (
+        match view_tail core ~level ~bound variable owner constructor tail with
+        | Some (_, suffix) when nested_indices () -> Term.App (fn, suffix)
+        | _ -> ordinary ())
 
 (* A refinement can leave [p.fst] and either head or tail of [p.snd]
    independent. Pass the surviving heads and any free tail after a copied index.
@@ -330,4 +386,13 @@ let apply core ~level ~env ~bound fn variable owner constructor first fields =
           in
           let prefix = Term.Proj (Term.Proj (variable, 1, second), 1, second) in
           walk 2 heads prefix third args)
+  | [ right; _ ] -> (
+      match
+        view_tail core ~level ~bound variable owner constructor
+          right.Term.operand_raw
+      with
+      | Some (second, suffix)
+        when pair_first core constructor second = Some first ->
+          Term.App (head, suffix)
+      | _ -> head)
   | _ -> head
