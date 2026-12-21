@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Maps on proper real intervals](history/2026_12_21_unimath_proper_interval_maps/README.md) brings the additional projects to 6,196 of 9,424.
+
 [Geometric sequences and real series](history/2026_12_21_unimath_geometric_sequences_and_real_series/README.md) brings the additional projects to 6,194 of 9,424.
 
 [Strict monotonicity on dense sets](history/2026_12_21_unimath_strict_monotonicity_on_dense_sets/README.md) brings the additional projects to 6,192 of 9,424.
