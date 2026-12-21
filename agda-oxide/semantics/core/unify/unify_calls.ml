@@ -82,6 +82,121 @@ let same_call st left right =
       same_arguments st s t
   | _ -> false
 
+(* Read one checked non-pattern clause with the original operands.
+   Keep this speculative work bounded independently of the telescope. *)
+let call_body st id args =
+  let rec collect left tree env = function
+    | Term.EApp x :: xs when left > 0 -> (
+        Term.tick st;
+        match tree with
+        | Term.Bind more -> collect (left - 1) more (x :: env) xs
+        | _ -> Null)
+    | [] -> (
+        match tree with Term.Body t -> This (List.rev env, t) | _ -> Null)
+    | _ -> Null
+  in
+  if id < 0 || id >= Term.global_count st then Null
+  else
+    match Term.global st id with
+    | {
+     sealed = false;
+     definition = Term.Function { tree = Some tree; builtin = None; _ };
+     _;
+    } ->
+        collect 32 tree [] args
+    | _ -> Null
+
+(* A named function [below j x = carrier (relation j x)] can be
+   compared to the projected relation itself or its composition. *)
+let relation_call st wrapper a b opposite =
+  let target receiver =
+    match opposite with
+    | Term.VCall (g, _, _) when g = receiver -> This opposite
+    | Term.VCall (g, (_ :: _ :: _ :: _ as args), _) -> (
+        match call_body st g args with
+        | This
+            ( env,
+              (Term.App
+                 ( (Term.Var 2 | Term.App (Term.Var 2, _)),
+                   Term.App (Term.Var 1, Term.Var 0) ) as expr) ) -> (
+            match Eval.eval st env expr with
+            | Term.VCall (id, _, _) as result when id = receiver -> This result
+            | _ -> Null)
+        | _ -> Null)
+    | _ -> Null
+  in
+  match (Term.global st wrapper).definition with
+  | Term.Function
+      {
+        tree =
+          Some
+            (Term.Bind
+              (Term.Bind
+                (Term.Body
+                  (Term.App
+                     ( fn,
+                       Term.App (Term.App (Term.Def rel, Term.Var 1), Term.Var 0)
+                     ) as expr))));
+        builtin = None;
+        _;
+      }
+    when rel <> wrapper && not (Term.global st wrapper).sealed -> (
+      let receiver =
+        match fn with
+        | Term.Def f -> f
+        | Term.App (Term.Def f, Term.Def l) when l = Term.level_zero -> f
+        | Term.App
+            ( Term.Def f,
+              Term.App (Term.App (Term.Meta m, Term.Var 1), Term.Var 0) )
+          when Term.meta_solved st m ->
+            f
+        | _ -> -1
+      in
+      if receiver < 0 then Null
+      else
+        match target receiver with
+        | This
+            (Term.VCall
+               (_, Term.EApp { operand_raw = Term.VCall (head, _, _) } :: _, _)
+             as other)
+          when head = rel -> (
+            Term.tick st;
+            match Eval.eval st [ b; a ] expr with
+            | Term.VCall
+                (id, Term.EApp { operand_raw = Term.VCall (h, _, _) } :: _, _)
+              as call
+              when id = receiver && h = rel ->
+                This (call, other)
+            | _ -> Null)
+        | _ -> Null)
+  | _ -> Null
+
+let compare compare_calls engine st level left right :
+    #(bool * Term.value * Term.value) =
+  let expand v w =
+    match (v, w) with
+    | Term.VCall (f, [ Term.EApp b; Term.EApp a ], _), Term.VCall (g, _, _)
+      when f <> g && f >= 0
+           && f < Term.global_count st
+           && g >= 0
+           && g < Term.global_count st
+           && st.Term.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.operand_capture = None
+           && not (Eval.rewriting_active st) ->
+        relation_call st f a b w
+    | _ -> Null
+  in
+  let trial a b =
+    let #(ok, _, _) = compare_calls engine st level a b in
+    #(ok, left, right)
+  in
+  match expand left right with
+  | This (x, y) -> trial x y
+  | Null -> (
+      match expand right left with
+      | This (y, x) -> trial x y
+      | Null -> compare_calls engine st level left right)
+
 (* Limit the extra inspection to functions that construct several fields.
    Stop on any split, unknown head, or long telescope. *)
 let record_builder st id =

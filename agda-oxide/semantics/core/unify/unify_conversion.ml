@@ -47,7 +47,7 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
       || Spines.congruent engine st mode level left right
     then #(true, left, right)
     else if st.call_inference <> Term.Unique && mode = Spines.Solve then
-      Injectivity.compare_calls engine st level left right
+      Unify_calls.compare Injectivity.compare_calls engine st level left right
     else #(false, left, right)
   in
   if not equal then (

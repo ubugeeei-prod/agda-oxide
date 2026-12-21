@@ -1,6 +1,59 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should recover both arguments under a composed relation" (fun () ->
+      let source ?(mode = " --lossy-unification") ?(operand = "a") y proof =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K%s #-}
+module test where
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Equality
+
+postulate
+  A : Set
+  P : A → Set
+  combine : A → A → A
+  val : (a b : A) → P (combine a b)
+  rel : A → A → Set
+I = Σ A P
+mul : I → I → I
+mul (a , _) (b , _) = combine a b , val a b
+
+record Prop' : Set₁ where
+  constructor pack
+  field prop : Set
+open Prop'
+open import Agda.Primitive using (Level; lzero)
+get : {l : Level} → Prop' → Set
+get z = prop z
+bracket : I → A → Prop'
+bracket (a , _) q = pack (rel q %s)
+below : I → A → Set
+below x q = get {lzero} (bracket x q)
+
+postulate
+  comm : (x y : I) → mul x y ≡ mul y x
+
+tr : {A : Set} (B : A → Set) {x y : A} → x ≡ y → B x → B y
+tr B refl t = t
+
+compose : {A : Set} → ({x : A} → Prop' → Set) → (A → Prop') → A → Set
+compose g f x = g {x} (f x)
+
+goal : (x y : I) (q : A) →
+  compose {Σ I (λ _ → I)} (λ {_} → get {lzero})
+    (λ (a , b) → bracket (mul a b) q) (x , y) →
+  compose {Σ I (λ _ → I)} (λ {_} → get {lzero})
+    (λ (a , b) → bracket (mul a b) q) (%s , x)
+goal x y q p = tr (λ j → below j q) (comm _ _) %s
+|}
+          mode operand y proof
+      in
+      accepts ~bare:true (source "y" "p");
+      rejects ~bare:true (source "x" "p") "!=<";
+      rejects ~bare:true (source "y" "_") "unsolved metavariable";
+      rejects ~bare:true (source ~operand:"q" "y" "p") "unsolved metavariable";
+      rejects ~bare:true (source ~mode:"" "y" "p") "unsolved metavariable");
   it "should infer the action type before resolving a dependent format"
     (fun () ->
       let source args =

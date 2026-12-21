@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare a binary relation under composition](history/2026_12_21_composed_relations/README.md) checks real multiplication in Agda Unimath.
+
 [Recover projected bounds under a pruned type operator](history/2026_12_21_pruned_type_operators/README.md) moves the first unresolved argument in real multiplication.
 
 [Check erased and identity substitutions](history/2026_12_21_graded_erased_and_identity/README.md) adds two logical relation roots in Graded Type Theory.

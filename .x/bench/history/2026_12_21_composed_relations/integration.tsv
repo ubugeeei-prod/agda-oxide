@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-real-numbers.lagda.md	184	67.71	60.49	2808561664	542912071051
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-real-numbers.lagda.md	184	60.42	56.85	2808053760	543190885673
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-real-numbers.lagda.md	184	72.76	61.48	2807922688	543157835638
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-real-numbers.lagda.md	184	77.05	64.20	2885091328	559412354633
