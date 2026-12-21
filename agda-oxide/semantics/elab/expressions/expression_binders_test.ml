@@ -1,6 +1,45 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain a named projection in the type of an inferred let"
+    (fun () ->
+      let source proj value proof =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K --lossy-unification #-}
+module test where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+
+postulate
+  Pos : Bool → Set
+  good : Pos true
+Q = Σ Bool Pos
+one : Q
+one = true , good
+to : Q → Bool
+to x = fst x
+postulate
+  lift : {x y : Q} → %s x ≡ %s y → x ≡ y
+  rel : Bool → Bool → Set
+  step : (x y : Bool) → rel x y → rel x y
+lt : Q → Q → Set
+lt x y = rel (%s x) (%s y)
+postulate small : lt one one
+back : (B : Q → Set) {x y : Q} → y ≡ x → B x → B y
+back B refl t = t
+
+goal : (q : Q) → %s q ≡ %s → lt one q
+goal q e =
+  let l = small
+  in back (lt one) (lift e) (step _ _ %s)
+|}
+          proj proj proj proj proj value proof
+      in
+      accepts ~bare:true (source "to" "true" "l");
+      rejects ~bare:true (source "fst" "true" "l") "unsolved metavariable";
+      rejects ~bare:true (source "to" "true" "_") "unsolved metavariable";
+      rejects ~bare:true (source "to" "false" "l") "!=<");
   it "should infer a lambda domain through a sealed family" (fun () ->
       let source last =
         Printf.sprintf

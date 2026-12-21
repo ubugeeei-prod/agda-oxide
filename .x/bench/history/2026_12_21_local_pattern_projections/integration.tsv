@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/square-roots-positive-rational-numbers.lagda.md	32	60.72	55.10	2762555392	508653769548
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/square-roots-positive-rational-numbers.lagda.md	32	63.63	57.32	2760654848	508833018741
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/square-roots-positive-rational-numbers.lagda.md	32	58.82	55.81	2762719232	508674756209
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/square-roots-positive-rational-numbers.lagda.md	32	53.18	52.26	2797092864	521744155977

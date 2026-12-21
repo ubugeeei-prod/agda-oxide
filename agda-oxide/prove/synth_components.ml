@@ -453,7 +453,9 @@ let heads st ctx goal =
           let projection =
             match (Term.global st.core global.id).Term.projection_status with
             | Term.Projection_at _ -> true
-            | Term.No_projection | Term.Projection_candidate -> false
+            | Term.No_projection | Term.Pattern_projection
+            | Term.Projection_candidate ->
+                false
           in
           let cost =
             if recursive then cost_recursive_call

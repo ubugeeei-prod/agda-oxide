@@ -171,6 +171,83 @@ let relation_call st wrapper a b opposite =
         | _ -> Null)
   | _ -> Null
 
+(* When an inferred local field denotes [fst (letValue Γ)], expose
+   its record only if the checked binding is the very same binary
+   operation as the receiver of the opposite first projection. *)
+let projected_argument st accessor outer arguments operation =
+  (* A generated projection applies the captured value to its original
+     context. Reject extra, missing or permuted arguments before evaluation. *)
+  let rec forwarded index args term =
+    match (args, term) with
+    | Term.EApp _ :: more, Term.App (fn, Term.Var slot) when slot = index ->
+        Term.tick st;
+        forwarded (index + 1) more fn
+    | [], Term.Def id when id <> outer -> id
+    | _ -> -1
+  in
+  match call_body st outer arguments with
+  | This (_, Term.Proj (receiver, 0, field)) when field = accessor -> (
+      let local = forwarded 0 arguments receiver in
+      match call_body st local arguments with
+      | This (env, (Term.App (Term.App (Term.Def op, _), _) as expr))
+        when op = operation -> (
+          match Eval.eval st env expr with
+          | Term.VCall (id, _, _) as arg when id = operation -> This arg
+          | _ -> Null)
+      | _ -> Null)
+  | _ -> Null
+
+let projected_trial compare (engine : Unify_spines.engine) st level left right =
+  let attempt a b =
+    match (a, b) with
+    | ( Term.VCall
+          ( field,
+            Term.EApp
+              {
+                operand_raw =
+                  Term.VCall (op, ([ Term.EApp _; Term.EApp _ ] as spine), _) as
+                  arg;
+              }
+            :: _,
+            _ ),
+        Term.VCall (alias, args, _) )
+      when alias <> field && op >= 0
+           && op < Term.global_count st
+           && st.Term.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.operand_capture = None
+           && (not (Eval.rewriting_active st))
+           && alias >= 0
+           && alias < Term.global_count st
+           && (Term.global st alias).projection_status = Term.Pattern_projection
+      -> (
+        match projected_argument st field alias args op with
+        | Null -> false
+        | This other ->
+            Unify_trials.trial ~commit:true st (fun () ->
+                (match
+                   Unify_spines.applied_type st (Term.global st op) spine
+                 with
+                | Term.VDef (data, _)
+                  when data >= 0
+                       && data < Term.global_count st
+                       && Term.eta_record st data ->
+                    let info = Term.datatype_info st data in
+                    if
+                      not
+                        (info.defined
+                        && Array.length info.projections = 2
+                        && info.projections.(0) = field
+                        && not (Term.irrelevant_field info 0))
+                    then raise Term.Mismatch
+                | _ -> raise Term.Mismatch);
+                let #(ok, _, _) = compare engine st level arg other in
+                if not (ok && engine.same st level left right) then
+                  raise Term.Mismatch)
+            = Unify_trials.Fits)
+    | _ -> false
+  in
+  attempt left right || attempt right left
+
 let compare compare_calls engine st level left right :
     #(bool * Term.value * Term.value) =
   let expand v w =
@@ -195,7 +272,10 @@ let compare compare_calls engine st level left right :
   | Null -> (
       match expand right left with
       | This (y, x) -> trial x y
-      | Null -> compare_calls engine st level left right)
+      | Null ->
+          if projected_trial compare_calls engine st level left right then
+            #(true, left, right)
+          else compare_calls engine st level left right)
 
 (* Limit the extra inspection to functions that construct several fields.
    Stop on any split, unknown head, or long telescope. *)

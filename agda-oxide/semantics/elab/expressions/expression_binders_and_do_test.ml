@@ -54,6 +54,57 @@ goal x y q p = tr (λ j → below j q) (comm _ _) %s
       rejects ~bare:true (source "y" "_") "unsolved metavariable";
       rejects ~bare:true (source ~operand:"q" "y" "p") "unsolved metavariable";
       rejects ~bare:true (source ~mode:"" "y" "p") "unsolved metavariable");
+  it "should infer a projected let receiver only at its checked field"
+    (fun () ->
+      let source ?(mode = " --lossy-unification")
+          ?(pair = "combine a b , positive a b p q") ?(field = "fst")
+          ?(value = "v") proof =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K%s #-}
+module test where
+open import Agda.Builtin.Sigma
+postulate
+  A : Set
+  P : A → Set
+  combine : A → A → A
+  positive : (a b : A) → P a → P b → P (combine a b)
+  rel : A → A → Set
+
+Q = Σ A P
+to : Q → A
+to x = fst x
+min : Q → Q → Q
+min (a , p) (b , q) = %s
+
+both : Q → Q → Q
+both x y = min x y
+view : Q → Q → A
+view x y = (both x y) .fst
+
+lt : Q → Q → Set
+lt x y = rel (%s x) (%s y)
+postulate left : (x y : Q) → lt (min x y) x
+
+goal : (x y : Q) → lt (min x y) x
+goal x@(a , _) y =
+  let z@(v , _) = min x y
+      p : rel (%s) a
+      p = %s
+  in p
+|}
+          mode pair field field value proof
+      in
+      accepts ~bare:true (source "left _ _");
+      rejects ~bare:true
+        (source ~value:"view x y" "left _ _")
+        "unsolved metavariable";
+      rejects ~bare:true (source "left y y") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable";
+      rejects ~bare:true (source ~mode:"" "left _ _") "unsolved metavariable";
+      rejects ~bare:true (source ~field:"to" "left _ _") "unsolved metavariable";
+      rejects ~bare:true
+        (source ~pair:"a , p" "left _ _")
+        "unsolved metavariable");
   it "should infer the action type before resolving a dependent format"
     (fun () ->
       let source args =

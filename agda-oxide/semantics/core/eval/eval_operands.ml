@@ -585,7 +585,7 @@ let defers_call st id =
       (* A projection stays visible to instance keys and record checks. *)
       | ( Term.Function { Term.builtin = None; _ },
           (Term.Ordinary_call | Term.Demand_call _),
-          Term.No_projection ) ->
+          (Term.No_projection | Term.Pattern_projection) ) ->
           true
       | _ -> false)
   && unfolds_without_matching st id

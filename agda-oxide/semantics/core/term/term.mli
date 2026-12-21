@@ -67,6 +67,7 @@ val compile_call : tree -> call_plan
 
 type projection_status =
   | No_projection
+  | Pattern_projection  (** A field introduced by a local record pattern. *)
   | Projection_candidate
   | Projection_at of int
 

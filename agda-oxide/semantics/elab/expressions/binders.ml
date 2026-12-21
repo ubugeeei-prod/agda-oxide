@@ -152,7 +152,16 @@ let local_type e (ctx : Session.ctx) type_ =
   if
     (e.shadowing || (e.defer_local_types && e.where_prefix > 0))
     && core.faces.path < 0
-    && core.call_inference = Term.Unique
+    && (core.call_inference = Term.Unique
+       || e.shadowing
+          && core.call_inference = Term.Lossy
+          &&
+          match type_ with
+          | Term.VCall
+              (_, [ Term.EApp _; Term.EApp _ ], (Term.VDef _ | Term.VBlocked _))
+            ->
+              true
+          | _ -> false)
     && not core.scope.reading_line
   then Eval.quote_let core ctx.level type_
   else Session.quote e ctx type_
@@ -184,6 +193,10 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
           if count = 0 then tree else wrap (count - 1) (Term.Bind tree)
         in
         Session.install e id (wrap ctx.Context.level (Term.Body term));
+        (match term with
+        | Term.Proj _ when e.shadowing && not lambda ->
+            (Term.global e.core id).projection_status <- Term.Pattern_projection
+        | _ -> ());
         Session.capture_let_value e id;
         id
       in

@@ -67,6 +67,7 @@ type call_plan =
    proper projection or one retained by applying a module. *)
 type projection_status =
   | No_projection
+  | Pattern_projection  (** A field introduced by a local record pattern. *)
   | Projection_candidate
   | Projection_at of int
 
