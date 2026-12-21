@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/real-analysis/monotone-convergence-theorem-increasing-sequences-real-numbers.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/inhabited-totally-bounded-subspaces-metric-spaces.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/complex-numbers/apartness-complex-numbers.lagda.md (14 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces-are-uniformly-continuous.lagda.md (12 definitions)

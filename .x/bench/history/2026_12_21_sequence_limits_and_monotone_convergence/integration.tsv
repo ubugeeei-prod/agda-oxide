@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/monotone-convergence-theorem-increasing-sequences-real-numbers.lagda.md	5	47.77	45.58	1970683904	406762381272
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/monotone-convergence-theorem-increasing-sequences-real-numbers.lagda.md	5	42.57	41.85	1968865280	406769119025
+native	.x/fixtures/git/agda_unimath/src/real-analysis/monotone-convergence-theorem-increasing-sequences-real-numbers.lagda.md	5	44.95	43.84	1967980544	406662894164
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/monotone-convergence-theorem-increasing-sequences-real-numbers.lagda.md	5	47.86	46.35	2354397184	420632173905
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/inhabited-totally-bounded-subspaces-metric-spaces.lagda.md	10	60.09	59.25	2983919616	605135325450
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/inhabited-totally-bounded-subspaces-metric-spaces.lagda.md	10	62.75	61.57	2983280640	605388242093
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/inhabited-totally-bounded-subspaces-metric-spaces.lagda.md	10	58.76	57.97	2983165952	605316246962
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/inhabited-totally-bounded-subspaces-metric-spaces.lagda.md	10	62.20	61.32	2936340480	626761452458
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/apartness-complex-numbers.lagda.md	14	50.88	48.90	1983889408	443113664933
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/apartness-complex-numbers.lagda.md	14	44.84	44.30	1983889408	443221288346
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/apartness-complex-numbers.lagda.md	14	44.71	44.05	1983758336	443255127950
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/apartness-complex-numbers.lagda.md	14	44.63	44.13	2043346944	457969830855
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces-are-uniformly-continuous.lagda.md	12	47.10	46.96	1535983616	330934624
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces-are-uniformly-continuous.lagda.md	12	56.65	55.08	1588854784	393686272
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces-are-uniformly-continuous.lagda.md	12	49.85	49.41	1589706752	349621007
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces-are-uniformly-continuous.lagda.md	12	54.73	53.86	1569619968	381347101

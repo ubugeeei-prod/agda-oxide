@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify sequence limits and monotone convergence](history/2026_12_21_sequence_limits_and_monotone_convergence/README.md) records monotone convergence and three metric or complex number results.
+
 [Real sequence limits and rational Cauchy approximations](history/2026_12_21_unimath_real_limits/README.md) brings the additional projects to 6,125 of 9,424.
 
 [Check the finite powerset and four consumers](history/2026_12_21_finite_powerset_consumers/README.md) verifies five resolutions of the same pair pattern failure.
