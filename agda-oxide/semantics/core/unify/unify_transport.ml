@@ -94,10 +94,14 @@ let retain st limit = function
   | _ -> []
 
 (* The two tables never share entries. A solving walk can only reuse a
-   completed comparison of two retained calls within this one equation.
+   completed comparison of two calls or constructor values within this one equation.
    A retry still keeps its own transport inspections across equations. *)
 let with_call_checks st (check @ local) =
-  if st.Term.call_inference <> Term.Lossy || st.faces.path < 0 then check ()
+  if
+    not
+      ((st.Term.call_inference = Term.Lossy && st.faces.path >= 0)
+      || (st.call_inference = Term.Unique && st.faces.path < 0))
+  then check ()
   else
     let scope = st.scope in
     let saved = scope.call_checks in
@@ -156,6 +160,24 @@ let rec read_call st level left right = function
         true)
       else read_call st level left right rest
 
+(* A solve invalidates opening reuse. Subsequent copies in the same
+   equation can still share a comparison completed in the new state. *)
+let copy_admission = 2 * probe_budget
+
+let solving_pair st left right =
+  match (left, right) with
+  | Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _) ->
+      i = j
+      && st.Term.call_inference = Term.Lossy
+      && Eval.can_reuse_opening st
+      && (not st.scope.reading_endpoint)
+      && st.scope.flexible_scrutinee = Null
+  | Term.VBlocked (i, _, _), Term.VBlocked (j, _, _)
+  | Term.VCon (i, [ _; _ ]), Term.VCon (j, [ _; _ ]) ->
+      i = j && left != right && st.faces.path < 0
+      && Unify_bodies.can_compare_copies st
+  | _ -> false
+
 (* The same inferred group can expose a costly comparison in several
    fields of one equation. Check both spines and both images. A change
    to a solution, a trial rollback or a delay must not be replayed. *)
@@ -181,15 +203,7 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
           p.calls <-
             completed st level left right call_capacity
             :: retain st call_capacity p.calls)
-  | ( Spines.Solve,
-      This entries,
-      Term.VCall (i, _ :: _, _),
-      Term.VCall (j, _ :: _, _) )
-    when i = j
-         && st.call_inference = Term.Lossy
-         && Eval.can_reuse_opening st
-         && (not st.scope.reading_endpoint)
-         && st.scope.flexible_scrutinee = Null ->
+  | Spines.Solve, This entries, _, _ when solving_pair st left right ->
       if not (seen st level left right entries) then (
         let before = st.fuel
         and reads = st.scope.argument_reads
@@ -199,12 +213,14 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
         and pending = st.postponed in
         perform ();
         if
-          before - st.fuel >= admission
+          (before - st.fuel
+          >=
+          if st.call_inference = Term.Unique then copy_admission else admission
+          )
           && reads = st.scope.argument_reads
           && epoch = st.retractions && count = st.meta_count
           && solved = st.solved && pending == st.postponed
-          && Eval.can_reuse_opening st
-          && st.scope.flexible_scrutinee = Null
+          && solving_pair st left right
         then
           match st.scope.call_checks with
           | Null -> ()

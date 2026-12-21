@@ -29,6 +29,65 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it "should reuse completed constructor and blocked comparisons after a solve"
+    (fun () ->
+      let module Transport = Unify.Transport in
+      let st = Term.create () in
+      st.call_inference <- Term.Unique;
+      let id, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
+      let pair i =
+        Term.VCon (id, Unify_fixture_test.cells [ tree 2; Term.VRigid (i, []) ])
+      in
+      let m = Term.fresh_meta st and n = Term.fresh_meta st in
+      let visits = ref 0 in
+      let check ?(level = 3) ?(cost = Transport.copy_admission) i j action =
+        Transport.compare_calls st Unify.Solve level (pair i) (pair j)
+          (fun () ->
+            incr visits;
+            Term.charge st cost;
+            action ())
+      in
+      let plain () = () in
+      let same () = check 0 1 plain in
+      Eval.with_record_lines st (fun () ->
+          Transport.with_call_checks st (fun () ->
+              same ();
+              same ();
+              assert_eq ~expected:2 !visits;
+              Unify.set_solution st m Unify_fixture_test.set_value;
+              check ~cost:(Transport.copy_admission - 1) 0 1 plain;
+              check 0 1 (fun () -> ignore (Unify.observed_arguments st));
+              Unify_fixture_test.mismatch (fun () ->
+                  check 0 1 (fun () -> raise Term.Mismatch));
+              same ();
+              same ();
+              assert_eq ~expected:6 !visits;
+              check 1 0 plain;
+              check 0 2 plain;
+              check ~level:4 0 1 plain;
+              st.scope.reading_endpoint <- true;
+              same ();
+              st.scope.reading_endpoint <- false;
+              assert_eq ~expected:10 !visits;
+              Unify.set_solution st n Unify_fixture_test.set_value;
+              same ();
+              same ();
+              assert_eq ~expected:11 !visits;
+              let run blocker =
+                let blocked i =
+                  Term.VBlocked
+                    (id, Term.spine_of [ Term.VRigid (i, []) ], blocker)
+                in
+                Transport.compare_calls st Unify.Solve 3 (blocked 0) (blocked 1)
+                  (fun () ->
+                    incr visits;
+                    Term.charge st Transport.copy_admission)
+              in
+              run Term.rigid;
+              run Term.rigid;
+              run m;
+              assert_eq ~expected:13 !visits));
+      Test.require (st.scope.call_checks = Null) "retained a solved equation");
   it "should keep a completed wide record only for a fresh full pattern"
     (fun () ->
       let check eval_mode =
