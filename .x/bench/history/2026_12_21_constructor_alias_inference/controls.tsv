@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+rf166n	lctok	0	0.11	0.01	25460736	221172723	checked lctok.agda (650 definitions)
+gl169n	lctok	0	0.03	0.01	25477120	175750165	checked lctok.agda (650 definitions)
+gl169n	lctok	0	0.03	0.01	25477120	175244444	checked lctok.agda (650 definitions)
+rf166n	lctok	0	0.02	0.01	25477120	176345619	checked lctok.agda (650 definitions)
+rf166n	lctbad	1	0.03	0.01	25460736	176867032	lctbad.agda:653:11: typing: No (c false) !=< Yes (c true)
+gl169n	lctbad	1	0.03	0.01	25460736	176470731	lctbad.agda:653:11: typing: No (c false) !=< Yes (c true)
+gl169n	lctbad	1	0.03	0.01	25444352	177108704	lctbad.agda:653:11: typing: No (c false) !=< Yes (c true)
+rf166n	lctbad	1	0.03	0.01	25493504	176883875	lctbad.agda:653:11: typing: No (c false) !=< Yes (c true)

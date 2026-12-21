@@ -1,0 +1,62 @@
+example	agda	baseline	candidate	result
+eql0	accept	reject	accept	checked eql0.agda (12 definitions)
+eql1	reject	accept	reject	eql1.agda:16:40: typing: T true !=< T false
+eql2	reject	reject	reject	eql2.agda:16:3: typing: Missing type signature for opaque definition test.
+eql3	reject	accept	reject	eql3.agda:16:38: typing: T true !=< T false
+eql4	accept	reject	accept	checked eql4.agda (12 definitions)
+eql5	accept	reject	accept	checked eql5.agda (12 definitions)
+eql6	accept	accept	accept	checked eql6.agda (12 definitions)
+eql7	reject	reject	reject	eql7.agda:16:48: typing: T true !=< T false
+eql8	reject	accept	reject	eql8.agda:16:37: typing: T _4 is not a function type, but it is applied
+eqa0	reject	reject	reject	eqa0.agda:21:3: typing: Missing type signature for opaque definition test.
+eqa1	accept	accept	accept	checked eqa1.agda (14 definitions)
+eqa2	accept	accept	accept	checked eqa2.agda (14 definitions)
+eqa3	reject	reject	reject	eqa3.agda:21:3: typing: Missing type signature for opaque definition test.
+eqa4	accept	accept	accept	checked eqa4.agda (14 definitions)
+eqa5	accept	accept	accept	checked eqa5.agda (14 definitions)
+eqa6	accept	reject	accept	checked eqa6.agda (14 definitions)
+eqa7	reject	accept	reject	eqa7.agda:21:42: typing: T true !=< T false
+eqa8	reject	accept	reject	eqa8.agda:21:39: typing: T _6 is not a function type, but it is applied
+eqa9	reject	reject	reject	eqa9.agda:21:3: typing: Missing type signature for opaque definition test.
+eqa10	accept	accept	accept	checked eqa10.agda (14 definitions)
+eqa11	accept	accept	accept	checked eqa11.agda (14 definitions)
+eqa12	reject	reject	reject	eqa12.agda:21:3: typing: Missing type signature for opaque definition test.
+eqa13	accept	accept	accept	checked eqa13.agda (14 definitions)
+eqa14	accept	accept	accept	checked eqa14.agda (14 definitions)
+eqa15	accept	reject	accept	checked eqa15.agda (14 definitions)
+eqa16	reject	accept	reject	eqa16.agda:21:40: typing: T true !=< T false
+eqa17	reject	accept	reject	eqa17.agda:21:37: typing: T _6 is not a function type, but it is applied
+eqv0	accept	reject	accept	checked eqv0.agda (14 definitions)
+eqv1	reject	accept	reject	eqv1.agda:15:48: typing: T true !=< T false
+eqv2	accept	reject	accept	checked eqv2.agda (14 definitions)
+eqv3	reject	accept	reject	eqv3.agda:15:45: typing: T true !=< T false
+eqv4	reject	reject	reject	eqv4.agda:15:3: typing: Missing type signature for opaque definition test.
+eqv5	accept	accept	accept	checked eqv5.agda (14 definitions)
+eqv6	accept	reject	accept	checked eqv6.agda (14 definitions)
+eqv7	reject	accept	reject	eqv7.agda:15:40: typing: T true !=< T false
+eqt0	accept	reject	accept	checked eqt0.agda (15 definitions)
+eqt1	reject	accept	reject	eqt1.agda:17:40: typing: T true !=< T false
+eqt2	accept	reject	accept	checked eqt2.agda (15 definitions)
+eqt3	reject	accept	reject	eqt3.agda:17:40: typing: T true !=< T false
+eqt4	accept	reject	accept	checked eqt4.agda (15 definitions)
+eqt5	reject	accept	reject	eqt5.agda:17:38: typing: T true !=< T false
+eqt6	accept	reject	accept	checked eqt6.agda (15 definitions)
+eqt7	accept	reject	accept	checked eqt7.agda (15 definitions)
+eqt8	accept	reject	accept	checked eqt8.agda (15 definitions)
+eqt9	accept	accept	accept	checked eqt9.agda (15 definitions)
+eqt10	accept	accept	accept	checked eqt10.agda (15 definitions)
+eqt11	reject	reject	reject	eqt11.agda:17:3: typing: Missing type signature for opaque definition test.
+eqt12	reject	reject	reject	eqt12.agda:18:20: typing: No _4 !=< Yes (c true)
+eqx0	accept	accept	accept	checked eqx0.agda (12 definitions)
+eqx1	reject	accept	reject	eqx1.agda:16:3: typing: Missing type signature for opaque definition test.
+eqx2	reject	reject	reject	eqx2.agda:17:17: typing: No (c false) !=< Yes (c true)
+eqx3	reject	reject	reject	eqx3.agda:17:17: typing: unsolved metavariable: this implicit argument cannot be inferred
+eqx4	reject	reject	reject	eqx4.agda:18:3: typing: Missing type signature for opaque definition bad.
+eqx5	reject	reject	reject	eqx5.agda:18:3: typing: Missing type signature for opaque definition wrong.
+eqx6	accept	accept	accept	checked eqx6.agda (12 definitions)
+eqx7	accept	reject	accept	checked eqx7.agda (12 definitions)
+eqx8	accept	reject	accept	checked eqx8.agda (12 definitions)
+eqx9	accept	reject	accept	checked eqx9.agda (13 definitions)
+eqx10	reject	accept	reject	eqx10.agda:16:11: typing: unsolved metavariable: this implicit argument cannot be inferred
+eqx11	reject	reject	reject	eqx11.agda:16:3: typing: Missing type signature for opaque definition test.
+eqx12	reject	reject	reject	eqx12.agda:7:7: typing: No instance of type Bool was found in scope.

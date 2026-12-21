@@ -76,7 +76,20 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
                && delayed_local_lambda e rhs ->
             let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
             (Expression.check e ctx rhs expected, expected)
-        | [] -> Expression.infer e ctx rhs
+        | [] ->
+            let term, type_ = Expression.infer e ctx rhs in
+            (* An inferred constructor alias instantiates its remaining
+               leading hidden fields once. All uses share that choice.
+               A function alias keeps its original telescope. *)
+            let rec constructor = function
+              | Term.Con _ -> true
+              | Term.App (head, _) ->
+                  Term.tick e.core;
+                  constructor head
+              | _ -> false
+            in
+            if constructor term then Heads.insert_implicit e ctx term type_
+            else (term, type_)
         | arguments ->
             Expression.infer_lambda e ctx token
               (lambda_binders e ctx arguments)

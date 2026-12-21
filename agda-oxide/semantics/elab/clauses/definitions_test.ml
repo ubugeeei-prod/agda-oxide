@@ -7,6 +7,66 @@ let () =
   Definition_inline_test.register it;
   Definition_body_test.register it;
   Definition_ranges_test.register it;
+  it "should not generalize an omitted field of a constructor alias" (fun () ->
+      let source alias =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+data T : Bool → Set where
+  c : {b : Bool} → T b
+%s
+|}
+          alias
+      in
+      List.iter
+        (fun binding -> rejects ~bare:true (source binding) "unsolved")
+        [ "alias = c"; "private\n  alias = c" ];
+      accepts ~bare:true (source "alias = c {true}");
+      accepts ~bare:true
+        (source "alias : {b : Bool} → T b\nalias = c\nx = alias {false}"));
+  it "should share a constructor's omitted field in an inferred let" (fun () ->
+      let source ?(block = "opaque") ?(binding = "c") type_ body =
+        let indent = if block = "" then "" else "  " in
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+data T : Bool → Set where
+  c : {b : Bool} → T b
+  before : {b : Bool} → Bool → T b
+  after : Bool → {b : Bool} → T b
+data Seen {b : Bool} (t : T b) : Set where seen : Seen t
+data Yes (t : T true) : Set where yes : Yes t
+data No (t : T false) : Set where no : No t
+data Both (A B : Set) : Set where both : A → B → Both A B
+
+alias : {b : Bool} → T b
+alias = c
+
+%s
+%stest : let A = %s in %s
+%stest = %s
+|}
+          block indent binding type_ indent body
+      in
+      let inferred = "Both (Seen A) (Yes A)" and body = "both seen yes" in
+      let incompatible = "Both (Yes A) (No A)" and wrong = "both yes no" in
+      List.iter
+        (fun block ->
+          accepts ~bare:true (source ~block inferred body);
+          rejects ~bare:true (source ~block incompatible wrong) "!=<")
+        [ "opaque"; "abstract"; "" ];
+      accepts ~bare:true (source ~binding:"(c)" inferred body);
+      accepts ~bare:true (source ~binding:"after true" inferred body);
+      accepts ~bare:true
+        (source ~binding:"before" "Both (Seen (A true)) (Yes (A false))" body);
+      accepts ~bare:true (source ~binding:"alias" incompatible wrong);
+      accepts ~bare:true
+        (source ~binding:"after" "Both (Yes (A true)) (No (A false))" wrong);
+      rejects ~bare:true (source "Seen A" "seen")
+        "Missing type signature for opaque definition test.";
+      rejects ~bare:true (source inferred "both seen no") "!=<");
   it "should share generalized indices with annotations on telescope lets"
     (fun () ->
       let source annotation value =
