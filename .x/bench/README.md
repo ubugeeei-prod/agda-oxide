@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the small compact basis construction](history/2026_12_22_compact_basis/README.md) checks the construction of a small basis of compact elements.
+
 [Retain checked calls when pruning rigid map inputs](history/2026_12_22_rigid_map_inputs/README.md) measures the compact basis check and its imports.
 
 [Preserve family arguments when pruning a function type](history/2026_12_22_pruned_function_inputs/README.md) measures the retained predicate inputs and the patch locale controls.

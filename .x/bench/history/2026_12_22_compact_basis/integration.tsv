@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda	500	3.83	2.94	184172544	27818186851
+cached	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda	500	2.99	2.93	184188928	27793782912
+native	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda	500	3.00	2.94	183828480	27792066636
+projection	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda	500	3.04	2.97	181485568	28043182480
