@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-analysis/differentiability-reciprocal-function-on-positive-proper-closed-intervals-real-numbers.lagda.md (20 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-analysis/scalar-multiplication-differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md (8 definitions)

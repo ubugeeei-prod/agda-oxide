@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reciprocal and scalar derivative rules](history/2026_12_21_unimath_reciprocal_scalar_derivatives/README.md) brings the additional projects to 6,293 of 9,424.
+
 [Absolute convergence in Banach spaces and the reals](history/2026_12_21_unimath_absolute_convergence/README.md) brings the additional projects to 6,291 of 9,424.
 
 [Induced real norms and Euclidean metrics](history/2026_12_21_unimath_euclidean_metric_comparison/README.md) brings the additional projects to 6,289 of 9,424.

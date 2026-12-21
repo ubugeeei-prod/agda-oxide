@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-reciprocal-function-on-positive-proper-closed-intervals-real-numbers.lagda.md	20	67.13	65.00	3214000128	719262532564
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/scalar-multiplication-differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	8	71.40	67.58	3188817920	702096755512
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-reciprocal-function-on-positive-proper-closed-intervals-real-numbers.lagda.md	20	78.26	71.04	3207315456	720358985770
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/scalar-multiplication-differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	8	77.33	67.01	3191717888	702599152390
+native	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-reciprocal-function-on-positive-proper-closed-intervals-real-numbers.lagda.md	20	72.83	67.73	3216949248	720103872349
+native	.x/fixtures/git/agda_unimath/src/real-analysis/scalar-multiplication-differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	8	59.17	58.54	3191373824	702170410209
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-reciprocal-function-on-positive-proper-closed-intervals-real-numbers.lagda.md	20	71.94	64.74	3268165632	743324716759
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/scalar-multiplication-differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	8	104.92	69.56	3051700224	723230417176
