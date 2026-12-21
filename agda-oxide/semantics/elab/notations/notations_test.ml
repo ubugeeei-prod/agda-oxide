@@ -10,6 +10,21 @@ let () =
      Σ-syntax = Σ\n\
      syntax Σ-syntax A (λ x → B) = Σ[ x ∈ A ] B\n"
   in
+  it "should scope a notation binder over the whole pair and its fields"
+    (fun () ->
+      let pair =
+        sigma
+        ^ "open import Agda.Builtin.Sigma using (fst; snd)\n\
+           Pair = Σ ℕ (λ _ → ℕ)\n"
+      in
+      let witness projection =
+        pair ^ "test : Σ[ p@(x , _) ∈ Pair ] " ^ projection
+        ^ " p ≡ x\ntest = (0 , 1) , refl\n"
+      in
+      accepts (witness "fst");
+      rejects (witness "snd") "!=<";
+      rejects (witness "fst" ^ "bad = p\n") "not in scope: p";
+      rejects (witness "fst" ^ "bad = x\n") "not in scope: x");
   it "should ensure that a syntax declaration gives a name a notation"
     (fun () ->
       (* A hole that the declaration puts under a λ binds its name in the hole

@@ -175,7 +175,9 @@ and ordinary_head rules e ctx tree =
                     Parse.expr)
                 when atom.first = atom.last ->
                   atom
-              | Mixfix.Leaf ({ form = Parse.Paren _; _ } as atom) -> atom
+              | Mixfix.Leaf ({ form = Parse.Paren _ | Parse.As _; _ } as atom)
+                ->
+                  atom
               | tree ->
                   Session.fail e
                     (Operators.tree_token e tree)
@@ -249,6 +251,8 @@ and check_written_argument (rules : Expression_context.checker) e ctx
           (fun (atom : Parse.expr) ->
             let spelling, pattern =
               match atom.form with
+              | Parse.As (name, pattern) ->
+                  (Operators.binder_spelling e name, Some pattern)
               | Parse.Paren inner -> ("_", Some inner)
               | Parse.Underscore -> ("_", None)
               | _ -> (Operators.binder_spelling e atom.first, None)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bind an as-pattern in a syntax declaration](history/2026_12_22_notation_as_patterns/README.md) checks as-pattern scope and three performance controls.
+
 [Verify the universal property of patch locales](history/2026_12_22_type_topology_universal_property_of_patch/README.md) checks the universal property with four evaluators.
 
 [Reuse completed calls in ordinary lossy equations](history/2026_12_22_ordinary_lossy_calls/README.md) checks patch locales and measures four controls.
