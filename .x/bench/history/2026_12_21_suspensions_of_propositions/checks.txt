@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/suspensions-of-propositions.lagda.md (36 definitions)

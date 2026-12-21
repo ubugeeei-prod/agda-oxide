@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/suspensions-of-propositions.lagda.md	36	153.12	48.22	2929147904	591138755310
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/suspensions-of-propositions.lagda.md	36	47.27	44.69	2925821952	591222623109
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/suspensions-of-propositions.lagda.md	36	39.90	38.37	2923003904	591135870773
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/suspensions-of-propositions.lagda.md	36	39.35	39.03	2979151872	609519355679

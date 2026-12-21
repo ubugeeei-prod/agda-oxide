@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Suspensions of propositions](history/2026_12_21_suspensions_of_propositions/README.md) brings the additional projects to 6,088 of 9,424.
+
 [Retain a plain map around a blocked application](history/2026_12_21_retained_blocked_maps/README.md) compares blocked map readback on TypeTopology and Logrel-MLTT.
 
 [Verify real distance, total boundedness and organic chemistry](history/2026_12_21_real_distance_and_total_boundedness/README.md) records five more checks across real numbers, metric spaces and chemistry.
