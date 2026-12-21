@@ -84,6 +84,48 @@ let checked_index (engine : Operands.engine) st env id x y proof =
   let carrier = engine.eval st env x in
   Operands.deferred_call id [ carrier; predicate; proof ]
 
+(* A dependent pair often carries a proof that the first projection
+   never needs. Delay only a saturated application to local variables.
+   Keep the original spine, including any metavariables it contains. *)
+let second_field (engine : Operands.engine) st env ctor term =
+  let eager () = engine.eval st env term in
+  let rec plain n = function
+    | Term.Bind rest when n > 0 -> plain (n - 1) rest
+    | Term.Body _ -> n = 0
+    | _ -> false
+  in
+  let rec collect count args = function
+    | Term.App (fn, Term.Var i) when count < 12 ->
+        collect (count + 1) (Operands.read_cell st env i :: args) fn
+    | Term.Def id when id >= 0 && id < st.Term.scope.completed_globals -> (
+        match Term.global st id with
+        | {
+         sealed = false;
+         definition = Term.Function { tree = Some tree; builtin = None; _ };
+         _;
+        }
+          when plain count tree && not (Operands.returns_level st id) ->
+            Term.charge st count;
+            Operands.deferred_call id args
+        | _ -> eager ())
+    | _ -> eager ()
+  in
+  if
+    st.call_inference = Term.Lossy
+    && st.retain_calls && st.operand_capture = None && st.faces.path < 0
+    && (not
+          (st.scope.reading_line || st.scope.reading_endpoint
+          || Operands.rewriting_active st))
+    && ctor >= 0
+    && ctor < st.scope.completed_globals
+    &&
+    match (Term.global st ctor).definition with
+    | Term.Constructor { fields = 2; datatype; _ } ->
+        Term.eta_record st datatype
+    | _ -> false
+  then collect 0 [] term
+  else eager ()
+
 (* An argument of a demand call, evaluated at most once and only when its
    callee splits on it, reads it or gets stuck. A cell lives for one call:
    it is never stored in a value, the state or another domain. *)

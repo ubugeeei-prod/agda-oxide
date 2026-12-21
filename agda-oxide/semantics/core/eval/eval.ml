@@ -136,8 +136,10 @@ and eval st env term =
       (* Most operands are variables: read them without the stack check,
          poll, and dispatch that a call to [eval] pays on entry. *)
       let argument =
-        match operand with
-        | Term.Var index -> read_cell st env index
+        match (fn, operand) with
+        | _, Term.Var index -> read_cell st env index
+        | Term.App (Term.Con c, _), Term.App _ ->
+            Deferred.second_field engine st env c operand
         | _ -> eval st env operand
       in
       match st.operand_capture with

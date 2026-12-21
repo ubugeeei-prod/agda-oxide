@@ -7,6 +7,48 @@ let set, add, install, function_, naturals =
 let booleans = Eval_fixture_test.booleans
 
 let register it =
+  it "should retain a checked second field until it is projected" (fun () ->
+      let st = Term.create () in
+      let _, pair, fields = Eval_fixture_test.glue_fixture st in
+      let info =
+        Term.datatype_info st (Term.constructor_info st pair).datatype
+      in
+      info.eta <- true;
+      info.irrelevant <- [| false; false |];
+      let proof = add st "proof" set (function_ ()) in
+      install st proof (Term.Bind (Term.Bind (Term.Body (Term.Var 1))));
+      st.retain_calls <- true;
+      st.call_inference <- Term.Lossy;
+      let env =
+        Eval_fixture_test.cells
+          [ Term.VLit (Term.Nat 2); Term.VLit (Term.Nat 3) ]
+      in
+      let call = Term.App (Term.App (Term.Def proof, Term.Var 1), Term.Var 0) in
+      let evaluate field =
+        Eval.eval st env
+          (Term.App (Term.App (Term.Con pair, Term.Var 0), field))
+      in
+      let check pending =
+        let value = evaluate call in
+        (match value with
+        | Term.VCon
+            (_, { operand_raw = Term.VCall (_, _, Term.VPending _) } :: _) ->
+            require pending "unexpected pending field"
+        | Term.VCon _ -> require (not pending) "missing pending field"
+        | _ -> fail "missing pair");
+        assert_eq ~expected:(Term.VLit (Term.Nat 2))
+          (Eval.force st (Eval.project st value 0 fields.fst));
+        assert_eq ~expected:(Term.VLit (Term.Nat 3))
+          (Eval.force st (Eval.project st value 1 fields.snd))
+      in
+      check false;
+      st.scope.completed_globals <- Term.global_count st;
+      check true;
+      info.eta <- false;
+      check false;
+      info.eta <- true;
+      st.scope.reading_line <- true;
+      check false);
   it "should defer only checked complete calls at an ordinary first field"
     (fun () ->
       let st = Term.create () in
