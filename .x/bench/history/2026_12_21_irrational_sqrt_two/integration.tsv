@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/irrationality-square-root-of-two.lagda.md	1	49.69	47.55	2975842304	559558636855
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/irrationality-square-root-of-two.lagda.md	1	220.03	42.41	2970992640	559614551881
+native	.x/fixtures/git/agda_unimath/src/real-numbers/irrationality-square-root-of-two.lagda.md	1	47.38	45.60	2981543936	559715918110
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/irrationality-square-root-of-two.lagda.md	1	40.86	40.21	2970435584	573953173556
