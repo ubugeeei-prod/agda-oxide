@@ -101,6 +101,43 @@ split n (suc k) _ = box
           Test.assert_eq ~expected:Check.Typing
             (Result.get_error (check 6_500 2 "(suc n)")).kind)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should reuse fresh field types in an unindexed argument split" (fun () ->
+      let source depth rhs =
+        family depth
+        ^ Printf.sprintf
+            {|
+data Choice (A : Set) : Set where
+  left : A → Choice A
+  right : A → Choice A
+use : (n : Nat) → F n → Nat
+use n _ = n
+module _ (n : Nat) where
+  split : Choice (F n) → Nat
+  split (left p) = %s
+  split (right q) = n
+|}
+            rhs
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth body =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (Source.of_string (source depth body))
+          in
+          Test.require
+            (Result.is_ok (check 6500 11 "n"))
+            "expanded the type of a fresh argument";
+          Test.require
+            (Result.is_ok (check 6500 2 "use n p"))
+            "lost the parameter";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 200 11 "n")).kind;
+          List.iter
+            (fun body ->
+              Test.assert_eq ~expected:Check.Typing
+                (Result.get_error (check 6500 2 body)).kind)
+            [ "use (suc n) p"; "use n _" ])
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should substitute through completed field types after a second split"
     (fun () ->
       let source depth rhs =

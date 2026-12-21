@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reuse fresh field types in direct unindexed splits](history/2026_12_22_direct_split_fields/README.md) measures a local sum split and the TypeTopology trichotomy result.
+
 [Infer a transport witness from a forwarded pair field](history/2026_12_22_forwarded_pair_fields/README.md) checks first-field inversion and its negative controls.
 
 [Check the total separatedness counterexample](history/2026_12_22_failure_of_total_separatedness/README.md) checks the TypeTopology result about failure of total separatedness.

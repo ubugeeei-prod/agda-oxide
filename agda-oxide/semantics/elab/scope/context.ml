@@ -471,10 +471,10 @@ let hide names ctx =
 let refresh core ctx value =
   Eval.eval core ctx.env (Eval.quote core ctx.level value)
 
-(* Refresh from [flexible] or the oldest partial record that can
-   mention newer fields. A partial split keeps its slot available for
-   projections that it did not determine. *)
-let refine core ctx ?(keep_bound = false) ~flexible slot value =
+(* Partial splits keep their slot for undetermined projections. Start
+   at the oldest partial record that can mention newer fields. *)
+let refine core ctx ?(keep_bound = false) ?(fresh = false) ~flexible slot value
+    =
   let index = ctx.level - 1 - slot in
   let env =
     List.mapi
@@ -489,9 +489,8 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
     if keep_bound then min slot ctx.first_partial else ctx.first_partial
   in
   let recent = ctx.level - min flexible first_partial in
-  (* Types in the unchanged prefix can only mention earlier levels. A
-     definition or an earlier refinement can refer to a newer constructor
-     field, so stop at the first slot that is no longer its own variable. *)
+  (* Definitions and earlier refinements can refer to newer fields.
+     Stop at the first slot that is no longer its own variable. *)
   let ordinary =
     ctx.level <= 64 && first_partial = max_int && (not keep_bound)
     && core.Term.call_inference = Term.Unique
@@ -502,7 +501,8 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
     && not (Eval.rewriting_active core)
   in
   let type_limit =
-    if ordinary then
+    if ordinary && fresh then 0
+    else if ordinary then
       let rec earlier pos first env bound =
         match (env, bound) with
         | [], [] -> first

@@ -544,8 +544,15 @@ let split ~(compile : compiler) ?source (e : Session.state)
                   else ctx
                 in
                 let ctx =
-                  Session.refine e ctx ~flexible:(min p.flexible variable)
-                    variable value
+                  (* A first direct split without index equations opens
+                     the fields from parameters predating the argument.
+                     No type in that telescope can mention the new slot. *)
+                  let fresh =
+                    (not indexed) && fields > 0 && variable = p.flexible
+                    && Indices.direct_argument p variable
+                  in
+                  Context.refine e.core ctx ~fresh
+                    ~flexible:(min p.flexible variable) variable value
                 in
                 let target = refresh_target e ctx p.target in
                 if indexed then

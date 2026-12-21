@@ -1,0 +1,21 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+local_choice_arg	tt328n	0	0.04	0.02	31113216	423241297	checked local_choice_arg.agda (12 definitions)
+local_choice_arg	tt332n	0	0.01	0.00	17661952	142541667	checked local_choice_arg.agda (12 definitions)
+local_choice_arg	tt332n	0	0.01	0.00	17661952	142511319	checked local_choice_arg.agda (12 definitions)
+local_choice_arg	tt328n	0	0.04	0.02	31113216	423147247	checked local_choice_arg.agda (12 definitions)
+local_known_arg	tt328n	0	0.01	0.00	17694720	142477513	checked local_known_arg.agda (12 definitions)
+local_known_arg	tt332n	0	0.01	0.00	17678336	142626948	checked local_known_arg.agda (12 definitions)
+local_known_arg	tt332n	0	0.01	0.00	17711104	142597671	checked local_known_arg.agda (12 definitions)
+local_known_arg	tt328n	0	0.01	0.00	17694720	142430251	checked local_known_arg.agda (12 definitions)
+local_wrong_arg	tt328n	1	0.01	0.00	17743872	142850293	local_wrong_arg.agda:23:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf (suc n)) (leaf (suc (suc n)))) (fork (leaf (suc (suc n))) (leaf (suc (suc (suc n))))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+local_wrong_arg	tt332n	1	0.01	0.00	17743872	142847330	local_wrong_arg.agda:23:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf (suc n)) (leaf (suc (suc n)))) (fork (leaf (suc (suc n))) (leaf (suc (suc (suc n))))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+local_wrong_arg	tt332n	1	0.01	0.00	17743872	142889303	local_wrong_arg.agda:23:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf (suc n)) (leaf (suc (suc n)))) (fork (leaf (suc (suc n))) (leaf (suc (suc (suc n))))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+local_wrong_arg	tt328n	1	0.01	0.00	17743872	142989007	local_wrong_arg.agda:23:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf (suc n)) (leaf (suc (suc n)))) (fork (leaf (suc (suc n))) (leaf (suc (suc (suc n))))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+local_missing_arg	tt328n	1	0.01	0.00	17678336	142642068	local_missing_arg.agda:23:26: typing: unsolved metavariable: this implicit argument cannot be inferred
+local_missing_arg	tt332n	1	0.01	0.00	17661952	142239670	local_missing_arg.agda:23:26: typing: unsolved metavariable: this implicit argument cannot be inferred
+local_missing_arg	tt332n	1	0.01	0.00	17661952	142599625	local_missing_arg.agda:23:26: typing: unsolved metavariable: this implicit argument cannot be inferred
+local_missing_arg	tt328n	1	0.01	0.00	17694720	142669462	local_missing_arg.agda:23:26: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt328n	0	1.46	1.42	125763584	13452796472	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt332n	0	1.44	1.41	126107648	13450487878	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt332n	0	1.45	1.43	126156800	13448277908	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt328n	0	1.44	1.41	125960192	13434544092	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
