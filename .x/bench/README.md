@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the heap soundness counterexample](history/2026_12_21_heap_soundness_counterexample/README.md) checks the heap soundness counterexample.
+
 [Verify the inverse universe lemma for conversion](history/2026_12_21_inverse_universe_conversion/README.md) checks the inverse universe lemma for conversion.
 
 [Check completeness and lifting of algorithmic conversion](history/2026_12_21_completeness_and_lift_conversion/README.md) checks conversion completeness and its lifting rules.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Heap/Soundness/Counterexample.agda	2050	157.23	139.43	4229742592	1196777493842
+cached	.x/fixtures/git/graded_type_theory/Graded/Heap/Soundness/Counterexample.agda	2050	145.14	137.21	4211769344	1196950399245
+native	.x/fixtures/git/graded_type_theory/Graded/Heap/Soundness/Counterexample.agda	2050	141.25	134.95	4215078912	1196778850417
+projection	.x/fixtures/git/graded_type_theory/Graded/Heap/Soundness/Counterexample.agda	2050	152.97	134.61	4214685696	1202958137844
