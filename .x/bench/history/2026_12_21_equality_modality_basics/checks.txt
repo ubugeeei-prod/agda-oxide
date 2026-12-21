@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Modality/Basics.agda (3279 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Basics.agda	3279	18.28	17.26	1366491136	264737210076
+cached	.x/fixtures/git/equality/src/Modality/Basics.agda	3279	17.34	17.18	1365147648	264828898754
+native	.x/fixtures/git/equality/src/Modality/Basics.agda	3279	18.37	18.16	1365704704	264847537531
+projection	.x/fixtures/git/equality/src/Modality/Basics.agda	3279	23.45	20.92	1344061440	273347946133

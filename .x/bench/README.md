@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the basics of modalities in Equality](history/2026_12_21_equality_modality_basics/README.md) brings the additional projects to 6,347 of 9,424.
+
 [Check the characterization of compact locales](history/2026_12_21_compact_locales/README.md) checks the characterization of compact locales in four modes.
 
 [Inspect retained calls with long argument lists](history/2026_12_21_retained_long_calls/README.md) checks original arguments before expanding wide records and eliminations.
