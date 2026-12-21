@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Zero.agda	1626	27.97	19.17	1224081408	237536918471
+cached	.x/fixtures/git/equality/src/Modality/Zero.agda	1626	16.75	16.42	1222737920	237583057989
+native	.x/fixtures/git/equality/src/Modality/Zero.agda	1626	43.63	21.60	1225949184	238116734992
+projection	.x/fixtures/git/equality/src/Modality/Zero.agda	1626	37.54	21.93	1215266816	245830026821
