@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a dependent pair before matching the second fiber" (fun () ->
+      let source result =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Nat using (Nat; suc)
+
+Fiber : {A B : Set} → (A → B) → B → Set
+Fiber f y = Σ _ λ x → f x ≡ y
+Surj : {A B : Set} → (A → B) → Set
+Surj f = ∀ y → Fiber f y
+
+module Ops (C : Set) where
+  _>>=_ : {A : Set} → A → (A → C) → C
+  _>>=_ x f = f x
+
+test : {A : Set} (B : A → Set) (gs : Σ (Nat → A) Surj)
+       (f : ∀ a → Nat → B a) (t : ∀ a → Surj (f a)) →
+       (p : Σ A B) → Σ Nat (λ i → B (fst gs i))
+test B gs f t =
+ let
+   onto = λ (a , b) →
+    let open Ops (Σ Nat (λ i → B (fst gs i)))
+    in do
+      (i , refl) ← snd gs a
+      (j , refl) ← t a b
+      %s
+ in onto
+|}
+          result
+      in
+      accepts ~bare:true (source "i , b");
+      rejects ~bare:true (source "i , j") "!=<";
+      rejects ~bare:true (source "suc i , b") "!=<");
   it "should recover both arguments under a composed relation" (fun () ->
       let source ?(mode = " --lossy-unification") ?(operand = "a") y proof =
         Printf.sprintf

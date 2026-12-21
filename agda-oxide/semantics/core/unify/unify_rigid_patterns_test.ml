@@ -2,6 +2,70 @@ let assert_eq = Test.assert_eq
 let set, set_value = Unify_fixture_test.(set, set_value)
 
 let register it =
+  it "should pass a shared fresh image to the captured family" (fun () ->
+      let check ?(reverse = false) ?(projected = false) ?(other = false)
+          ?(moved = false) ?(captured = false) ?(escape = false) ?(kept = false)
+          ?(preserved = false) ?(frozen = false) ?(rollback = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let _, fst, snd = Unify_fixture_test.pair st ~irrelevant:false in
+        let var = Unify_fixture_test.variable in
+        let prefix =
+          if reverse then [ var 1; var 0; var 2 ] else [ var 0; var 1; var 2 ]
+        in
+        let image projection i =
+          let g =
+            if projected then
+              Eval.project st (var 1)
+                (if projection = fst then 0 else 1)
+                projection
+            else var 1
+          in
+          Eval.apply st g (var i)
+        in
+        let meta = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st meta;
+        if kept then Term.keep_meta st meta;
+        let hole arg = Term.VFlex (meta, Term.spine_of (prefix @ [ arg ])) in
+        let point = if captured then 1 else 3 in
+        let x = image fst point in
+        let y =
+          image (if other then snd else fst) (if moved then 4 else point)
+        in
+        let left = hole x in
+        let right = Eval.apply st (var (if escape then 4 else 0)) y in
+        let compare () =
+          Unify.trial ~commit:true st (fun () ->
+              Unify.equate st 5 left right;
+              if Option.is_some (Unify.retry st) then raise Term.Mismatch;
+              if rollback then (
+                assert_eq ~expected:true (Term.meta_solved st meta);
+                raise Term.Mismatch))
+        in
+        let result =
+          if preserved then Term.preserve_meta_scope st meta compare
+          else compare ()
+        in
+        assert_eq ~expected (result = Unify.Fits);
+        assert_eq ~expected (Term.meta_solved st meta);
+        assert_eq ~expected:[] (Term.postponed st);
+        assert_eq ~expected:(1 + Bool.to_int expected) (Term.meta_count st);
+        if expected then (
+          assert_eq ~expected:true (Unify.convertible st 5 left right);
+          assert_eq ~expected:true
+            (Unify.convertible st 5
+               (hole (var 4))
+               (Eval.apply st (var 0) (var 4))))
+      in
+      check true;
+      check ~projected:true ~reverse:true true;
+      check ~projected:true ~other:true false;
+      check ~moved:true false;
+      check ~captured:true false;
+      check ~escape:true false;
+      check ~kept:true false;
+      check ~preserved:true false;
+      check ~frozen:true false;
+      check ~rollback:true false);
   it "should restrict only relevant arguments of a completed sealed family"
     (fun () ->
       let check ?(sealed = true) ?(published = true) ?(own = true)

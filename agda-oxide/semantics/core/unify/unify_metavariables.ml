@@ -184,8 +184,7 @@ let narrow :
              retained (if keep argument then count + 1 else count) rest
        in
        Term.mark_default_level st restricted (retained 0 arguments));
-    (* The new head still represents the same evidence obligation.
-       Assignment must use only the arguments retained below. *)
+    (* Keep the evidence obligation on the restricted head. *)
     if st.metas.(meta).Term.irrelevant_goal then
       Term.mark_irrelevant_goal st restricted;
     st.origin <- origin;
@@ -422,7 +421,9 @@ let rec solve (engine : Spines.engine) st level meta spine value left right =
          (restrict_datatype_arguments st level meta spine value
          && assign st level meta spine value)
   then (
+    let fresh = Term.meta_count st in
     prune st level meta spine value;
+    Unify_rigid_patterns.after_prune st level meta spine value fresh install;
     match Variance.pruning_image st level meta value with
     | Some (point, image) ->
         let hole = Eval.apply st (Term.VFlex (meta, spine)) point in

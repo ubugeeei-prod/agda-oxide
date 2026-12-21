@@ -51,6 +51,57 @@ let sealed_family st id arguments blocker =
       arguments <> [] && relevant 32 arguments type_
   | _ -> false
 
+(* After pruning, [?F B g (g i) = B (g i)] still mentions the fresh
+   variable [i], unavailable to the solution. Pass the entire neutral
+   application through the last parameter. The carrier map may itself
+   be the first projection of a captured pair. *)
+let at_image st level meta spine value (install @ local) =
+  match (spine, value) with
+  | ( [ Term.EApp x; Term.EApp b; Term.EApp a ],
+      Term.VRigid (family, [ Term.EApp y ]) )
+    when st.Term.faces.path < 0 && st.operand_capture = None
+         && st.preserved_meta_scopes = []
+         && not (st.metas.(meta).kept || Eval.rewriting_active st) -> (
+      let force arg = Eval.force st (Eval.force_operand st arg) in
+      match (force a, force b, force x, force y) with
+      | ( Term.VRigid (first, []),
+          Term.VRigid (second, []),
+          Term.VRigid (g, Term.EApp i :: left),
+          Term.VRigid (h, Term.EApp j :: right) )
+        when first >= 0 && second >= 0 && first <> second && g = h
+             && ((family = first && g = second)
+                || (family = second && g = first))
+             &&
+             match (left, right) with
+             | [], [] -> true
+             | [ Term.EProj (0, p) ], [ Term.EProj (0, q) ] -> p = q
+             | _ -> false -> (
+          match (force i, force j) with
+          | Term.VRigid (u, []), Term.VRigid (v, [])
+            when u = v && u > max first second && u < level ->
+              let slot = if family = first then 2 else 1 in
+              install st meta 3 (Term.App (Term.Var slot, Term.Var 0))
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* The split can inspect the field before postponed equations run
+   again. Visit only the new head produced by the pruning just done. *)
+let after_prune st level meta spine value fresh (install @ local) =
+  match value with
+  | Term.VRigid (_, [ Term.EApp _ ])
+    when Term.meta_count st > fresh
+         && Term.meta_solved st meta
+         && not st.Term.metas.(meta).kept -> (
+      match Eval.force st (Term.VFlex (meta, spine)) with
+      | Term.VFlex (next, args)
+        when next = fresh
+             && Term.meta_birth st next = Term.meta_birth st meta
+             && not (Term.meta_frozen st next) ->
+          ignore (at_image st level next args value install)
+      | _ -> ())
+  | _ -> ()
+
 let rigid_constructor st id =
   let info = Term.datatype_info st (Term.constructor_info st id).datatype in
   (not info.record) && Term.rewrite_rules_for st id = []

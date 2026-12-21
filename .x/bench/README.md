@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solve a newly pruned family at a shared image](history/2026_12_21_pruned_family_images/README.md) checks finite enumeration and the boundaries of a pruned family.
+
 [Check ring convolutions, the complex ring and metrics](history/2026_12_21_ring_convolutions_and_metrics/README.md) adds ring convolutions, the complex ring and metrics.
 
 [Sequence convolution in commutative semirings](history/2026_12_21_commutative_semiring_convolution/README.md) brings the additional projects to 6,052 of 9,424.
