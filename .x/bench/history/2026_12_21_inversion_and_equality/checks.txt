@@ -1,0 +1,3 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion.agda (1301 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Equality.agda (2046 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Simplified.agda (2243 definitions)

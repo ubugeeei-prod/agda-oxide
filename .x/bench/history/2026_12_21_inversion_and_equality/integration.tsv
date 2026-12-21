@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion.agda	1301	33.02	30.87	2360459264	243590149473
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion.agda	1301	36.16	31.10	2359263232	243743182048
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion.agda	1301	34.49	31.53	2361065472	243671320977
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion.agda	1301	28.25	27.58	2362425344	247566143272
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Equality.agda	2046	27.31	26.66	2359590912	244067231949
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Equality.agda	2046	28.88	27.94	2361868288	244158874828
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Equality.agda	2046	28.91	27.99	2359721984	244216271206
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Equality.agda	2046	27.61	26.92	2360098816	247226582651
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Simplified.agda	2243	28.62	27.61	2456027136	245485653525
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Simplified.agda	2243	28.86	27.95	2456715264	245516913034
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Simplified.agda	2243	30.77	29.51	2455732224	245547142325
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Simplified.agda	2243	35.28	31.83	2454077440	248869857723

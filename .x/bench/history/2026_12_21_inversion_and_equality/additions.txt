@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Equality.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Simplified.agda

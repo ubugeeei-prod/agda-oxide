@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify inversion and equality after inequality](history/2026_12_21_inversion_and_equality/README.md) checks inversion, equality and the simplified logical relation.
+
 [Reciprocals of nonzero real numbers](history/2026_12_21_unimath_nonzero_real_reciprocals/README.md) brings the additional projects to 6,203 of 9,424.
 
 [Refine the middle field of a left nested pair](history/2026_12_21_nested_pair_suffix/README.md) checks typed suffix equations and the independent first component.
