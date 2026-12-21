@@ -61,7 +61,10 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
     let mode =
       if (not cubical) && probe () then Terms.retained_scan () else Terms.Shape
     in
-    if probe () && not (Terms.may_reach_member ~mode core first_member env term)
+    if
+      Terms.earlier_application core first_member env term
+      || probe ()
+         && not (Terms.may_reach_member ~mode core first_member env term)
     then Null
     else
       let value = Eval.eval core env term in

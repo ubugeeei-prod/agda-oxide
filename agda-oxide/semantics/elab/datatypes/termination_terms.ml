@@ -236,6 +236,24 @@ let may_reach_member ?(mode = Shape) ?projection core first_member env term =
          List.iter (fun cell -> value (Eval.force_operand core cell)) env;
          syntax term))
 
+(* An ordinary solved argument may contain a large proof. Use the same
+   bounded syntax scan as for instance solutions. Any later reference,
+   flexible head or incomplete scan still requires full readback. *)
+let earlier_application (core : Term.t) first_member env term =
+  match term with
+  | Term.App _
+    when core.call_inference = Term.Unique
+         && core.faces.path < 0
+         && core.scope.completed_globals > 0
+         && core.operand_capture = None
+         && not (Eval.rewriting_active core) ->
+      let boundary = min first_member core.scope.completed_globals in
+      not
+        (may_reach_member
+           ~mode:(Instances (ref scan_limit))
+           core boundary env term)
+  | _ -> false
+
 (* An inferred argument can contain an entire proof under a lambda, next
    to a single call of interest. Check each subvalue before opening it.
    A negative raw scan prunes only that subvalue. Keep flexible heads

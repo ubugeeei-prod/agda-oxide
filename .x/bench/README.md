@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspect earlier solved applications during termination checking](history/2026_12_22_earlier_solved_applications/README.md) measures an inferred tree and the C-Spaces computation experiments.
+
 [Keep solved inputs covered by a constructor field](history/2026_12_22_solved_constructor_inputs/README.md) compares inferred inputs and follows a proof into termination checking.
 
 [Check box congruence for a level](history/2026_12_22_graded_box_cong_for_level/README.md) checks box congruence for a level in Graded Type Theory.

@@ -1,0 +1,17 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+earlier_argument	tt361n	0	0.02	0.01	26902528	213497175	checked earlier_argument.agda (14 definitions)
+earlier_argument	tt362n	0	0.02	0.00	22364160	163474454	checked earlier_argument.agda (14 definitions)
+earlier_argument	tt362n	0	0.02	0.00	22364160	163714154	checked earlier_argument.agda (14 definitions)
+earlier_argument	tt361n	0	0.02	0.01	26902528	212914924	checked earlier_argument.agda (14 definitions)
+later_loop	tt361n	1	0.02	0.01	26902528	214215307	later_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+later_loop	tt362n	1	0.02	0.00	22380544	165077268	later_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+later_loop	tt362n	1	0.01	0.00	22380544	164742141	later_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+later_loop	tt361n	1	0.02	0.01	26902528	214245519	later_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+hidden_loop	tt361n	1	0.01	0.00	17645568	143312289	hidden_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+hidden_loop	tt362n	1	0.01	0.00	17645568	143129822	hidden_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+hidden_loop	tt362n	1	0.01	0.00	17645568	142910371	hidden_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+hidden_loop	tt361n	1	0.01	0.00	17645568	143180489	hidden_loop.agda:21:1: typing: termination checking failed for f: a recursive call does not decrease any argument
+type_topology	tt361n	0	2.85	2.78	183681024	26489810885	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt362n	0	2.82	2.77	175128576	26408222912	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt362n	0	2.84	2.78	175095808	26409576448	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt361n	0	2.84	2.78	183648256	26475200855	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
