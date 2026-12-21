@@ -7,6 +7,41 @@ let cells, set, add, install, function_ =
 let normal = Eval_fixture_test.normal
 
 let register it =
+  it "should share long blocked applications while checking the whole solution"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let x = Term.VRigid (0, []) in
+        let blocked args =
+          Term.VBlocked (Term.erased, Term.spine_of args, Term.rigid)
+        in
+        let rec tree = function
+          | 0 -> x
+          | n ->
+              let child = tree (n - 1) in
+              blocked [ child; child ]
+        in
+        let shared = tree 14 in
+        let read args = Eval.quote_full_solution st meta 1 (blocked args) in
+        let long last = read [ x; x; x; x; x; shared; shared; last ] in
+        (match long x with
+        | This (Term.App (Term.App (Term.App (_, left), right), Term.Var 0)) ->
+            require (left == right) "duplicated a shared argument"
+        | _ -> fail "missing argument");
+        let refused = function
+          | Null -> ()
+          | This _ -> fail "unexpected full solution"
+        in
+        refused (long (Term.VFlex (meta, [])));
+        refused (long (Term.VRigid (1, [])));
+        refused (read [ x; x; x; x; x; x; x ]);
+        st.call_inference <- Term.Lossy;
+        refused (long x);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should find the transport parent exactly where readback would" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

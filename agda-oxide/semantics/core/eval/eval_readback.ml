@@ -453,7 +453,16 @@ let quote_full_solution (engine : Operands.engine) st meta level value =
   | Term.VCon _
   | Term.VDef (_, _ :: _)
   | Term.VBlocked (_, Term.EApp _ :: _, _)
-    when st.Term.faces.path >= 0 && st.operand_capture = None
+    when (st.Term.faces.path >= 0
+         (* A long stuck application can duplicate whole proof trees
+            while renaming its arguments even without interval terms.
+            Bound the lookahead and keep short calls on the usual path. *)
+         ||
+         match value with
+         | Term.VBlocked (_, spine, _) when st.call_inference = Term.Unique ->
+             List.compare_length_with spine 8 >= 0
+         | _ -> false)
+         && st.operand_capture = None
          && st.call_inference <> Term.Lossy
          && not (Operands.rewriting_active st) -> (
       let depth = st.depth in
