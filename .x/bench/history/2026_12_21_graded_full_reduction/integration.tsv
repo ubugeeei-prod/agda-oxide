@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/FullReduction.agda	2581	176.34	173.46	4083204096	1765532038183
+cached	.x/fixtures/git/graded_type_theory/Graded/FullReduction.agda	2581	174.33	172.00	4093067264	1765931351786
+native	.x/fixtures/git/graded_type_theory/Graded/FullReduction.agda	2581	173.09	170.81	4097409024	1766735499866
+projection	.x/fixtures/git/graded_type_theory/Graded/FullReduction.agda	2581	175.57	172.79	4086562816	1775139525053

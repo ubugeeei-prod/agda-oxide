@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/FullReduction.agda (2581 definitions)

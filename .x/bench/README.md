@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify full reduction for graded terms](history/2026_12_21_graded_full_reduction/README.md) records full reduction in the zero-one mode structure.
+
 [Check canonicity with erased matches](history/2026_12_21_erased_matches_canonicity/README.md) records the separate proof for erased matches.
 
 [Check canonicity with negative or erased axioms](history/2026_12_21_negative_erased_canonicity/README.md) checks the application to negative or erased axioms.
