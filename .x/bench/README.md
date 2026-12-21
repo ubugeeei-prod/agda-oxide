@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the minimum map, difference isometry and nonnegative multiplication](history/2026_12_21_minimum_difference_and_multiplication/README.md) adds three real arithmetic roots.
+
 [Compare a binary relation under composition](history/2026_12_21_composed_relations/README.md) checks real multiplication in Agda Unimath.
 
 [Recover projected bounds under a pruned type operator](history/2026_12_21_pruned_type_operators/README.md) moves the first unresolved argument in real multiplication.

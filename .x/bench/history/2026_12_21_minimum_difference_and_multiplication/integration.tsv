@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-minimum-real-numbers.lagda.md	2	107.35	66.95	2834415616	567333943679
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-minimum-real-numbers.lagda.md	2	100.76	67.31	2832875520	567396289925
+native	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-minimum-real-numbers.lagda.md	2	87.19	66.59	2832515072	567360092637
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-minimum-real-numbers.lagda.md	2	69.64	64.26	2859450368	580670193352
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/isometry-difference-real-numbers.lagda.md	4	67.90	62.33	2844999680	564993526662
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/isometry-difference-real-numbers.lagda.md	4	63.19	59.55	2844852224	565262147144
+native	.x/fixtures/git/agda_unimath/src/real-numbers/isometry-difference-real-numbers.lagda.md	4	76.64	64.23	2844999680	565251815472
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/isometry-difference-real-numbers.lagda.md	4	77.85	65.08	2882895872	576703263020
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonnegative-real-numbers.lagda.md	13	58.42	56.18	2924068864	552068323988
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonnegative-real-numbers.lagda.md	13	86.68	64.44	2923790336	552870772616
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonnegative-real-numbers.lagda.md	13	73.76	64.01	2923282432	552762657692
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonnegative-real-numbers.lagda.md	13	60.79	57.99	2932572160	566811170039
