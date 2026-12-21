@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/powers-real-numbers.lagda.md	54	63.71	62.72	3254943744	689094473325
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/odd-roots-real-numbers.lagda.md	21	67.07	65.83	3107323904	707337194028
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/powers-real-numbers.lagda.md	54	66.38	64.91	3254681600	689916516066
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/odd-roots-real-numbers.lagda.md	21	68.27	66.86	3112042496	708156178699
+native	.x/fixtures/git/agda_unimath/src/real-numbers/powers-real-numbers.lagda.md	54	59.71	58.79	3252305920	689643301455
+native	.x/fixtures/git/agda_unimath/src/real-numbers/odd-roots-real-numbers.lagda.md	21	60.66	59.83	3111600128	707781768550
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/powers-real-numbers.lagda.md	54	60.03	58.89	3191701504	712359158884
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/odd-roots-real-numbers.lagda.md	21	61.97	60.67	3222503424	729564839142

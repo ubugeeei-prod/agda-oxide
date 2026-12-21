@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Real powers and odd roots](history/2026_12_21_unimath_real_powers_and_odd_roots/README.md) brings the additional projects to 6,202 of 9,424.
+
 [Check the full inequality development](history/2026_12_21_inequality/README.md) checks both the opaque counterexample and the following literal split.
 
 [Positive and negative real reciprocals](history/2026_12_21_unimath_positive_and_negative_reciprocals/README.md) brings the additional projects to 6,199 of 9,424.

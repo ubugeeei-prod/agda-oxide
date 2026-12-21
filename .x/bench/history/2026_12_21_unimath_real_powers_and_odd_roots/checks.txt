@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/powers-real-numbers.lagda.md (54 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/odd-roots-real-numbers.lagda.md (21 definitions)
