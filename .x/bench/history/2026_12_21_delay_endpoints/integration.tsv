@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/CoData/Delay.agda	100	9.69	7.56	560398336	61384651649
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/CoData/Delay.agda	100	7.84	7.30	556367872	61309926976
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/CoData/Delay.agda	100	6.91	6.68	557580288	61307865146
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/CoData/Delay.agda	100	7.16	6.88	565116928	61877352939

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the endpoints of Delay](history/2026_12_21_delay_endpoints/README.md) checks the path endpoints in Cubical.CoData.Delay.
+
 [Expose a projected argument at path endpoints](history/2026_12_21_projected_path_argument/README.md) exposes projected observations at path endpoints.
 
 [Resolve a blocked index before postfix field selection](history/2026_12_21_blocked_postfix_index/README.md) retries a blocked index before selecting a postfix field.
