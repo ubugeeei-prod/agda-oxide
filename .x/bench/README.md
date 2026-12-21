@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The closed real unit interval](history/2026_12_21_unimath_closed_real_unit_interval/README.md) brings the additional projects to 6,209 of 9,424.
+
 [Verify typed heap properties and negative or erased axioms](history/2026_12_21_typed_heaps_and_erased_axioms/README.md) checks typed heap properties and the negative or erased type application.
 
 [Verify inversion and equality after inequality](history/2026_12_21_inversion_and_equality/README.md) checks inversion, equality and the simplified logical relation.
