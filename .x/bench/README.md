@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the large group with no small copy](history/2026_12_21_type_topology_large_group/README.md) checks the proof that the large group has no small copy.
+
 [Retain completed calls in field types after a later split](history/2026_12_21_refined_field_types/README.md) measures a nested pair split and the large group construction.
 
 [Verify the large egroup and both enclosing indices](history/2026_12_21_egroup_large_and_indices/README.md) checks a large egroup and both enclosing import graphs.
