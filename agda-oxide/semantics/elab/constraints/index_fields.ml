@@ -527,37 +527,34 @@ let reindexed_relation (e : Session.state) ctx slot later expected value =
            (Session.type_of e ctx relation)
   | _ -> false
 
-(* A nested field may be fixed by an earlier sibling, a reindexed
-   relation or a constructor. Keep both record telescopes
-   available for renewal. *)
-let nested_eta_refinement (e : Session.state) ctx ~domain slot
-    (later, later_projection) (field, inner_projection) replacement =
+(* Renew both telescopes when solving a nested field. *)
+let nested_eta_refinement (e : Session.state) ctx ~domain slot (later, outer_id)
+    (field, inner_id) replacement =
   let ( let* ) = Option.bind in
-  let live projection =
-    not
-      (Session.Ids.mem e.session.erased projection
-      || Session.Ids.mem e.session.irrelevant projection)
+  let live id =
+    let s = e.session in
+    not (Session.Ids.mem s.erased id || Session.Ids.mem s.irrelevant id)
   in
   let binder = Context.slot_binder ctx slot in
   if
     binder.Term.erased || binder.irrelevant
-    || not (live later_projection && live inner_projection)
+    || not (live outer_id && live inner_id)
   then None
   else
     let parent = Eval.force e.core (Context.slot_type ctx slot) in
-    let* outer = eta_record_field e parent later later_projection in
+    let* outer = eta_record_field e parent later outer_id in
     let value = Context.slot_value e.core ctx slot in
-    let* nested_type =
-      Session.spine_type e parent value [ Term.EProj (later, later_projection) ]
-    in
-    let nested_type = Eval.force e.core nested_type in
-    let* inner = eta_record_field e nested_type field inner_projection in
-    let nested = Eval.project e.core value later later_projection in
-    let* expected =
-      Session.spine_type e nested_type nested
-        [ Term.EProj (field, inner_projection) ]
-    in
+    let field_type t v i p = Session.spine_type e t v [ Term.EProj (i, p) ] in
+    let* base = field_type parent value later outer_id in
+    let base = Eval.force e.core base in
+    let* inner = eta_record_field e base field inner_id in
+    let nested = Eval.project e.core value later outer_id in
+    let* expected = field_type base nested field inner_id in
     let agrees = Unify.convertible e.core ctx.Context.level expected in
+    let quote () = Eval.quote e.core ctx.level replacement in
+    let typed () =
+      Option.fold ~none:false ~some:agrees (Session.type_of e ctx replacement)
+    in
     if
       Option.fold ~none:true ~some:agrees domain
       && (match replacement with
@@ -567,32 +564,35 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot
              && Option.is_some (eta_record_field e parent earlier projection)
              && Option.fold ~none:false ~some:agrees
                   (Session.spine_type e parent value [ sibling ])
-         (* Two captured pairs can already agree on their first fields.
-            Solve only the next component, preserving the dependent tails. *)
+         (* Preserve the tails when both captured pairs agree at the head. *)
          | Term.VRigid (other, [ Term.EProj (0, a); Term.EProj (1, b) ])
-           when other < slot && later = 1 && field = 0 && a = inner_projection
-                && b = later_projection ->
+           when other < slot && later = 1 && field = 0 && a = inner_id
+                && b = outer_id ->
              let binder = Context.slot_binder ctx other in
              (not (binder.Term.erased || binder.irrelevant))
              && Unify.convertible e.core ctx.level parent
                   (Context.slot_type ctx other)
-             && Option.fold ~none:false ~some:agrees
-                  (Session.type_of e ctx replacement)
-             && not
-                  (depends_through_types e ctx slot
-                     (Eval.quote e.core ctx.level replacement))
-         | Term.VLit (Term.Nat _ | Term.Wide_nat _) ->
-             Option.fold ~none:false ~some:agrees
-               (Session.type_of e ctx replacement)
+             && typed ()
+             && not (depends_through_types e ctx slot (quote ()))
+         | Term.VDef (id, _) when field = 0 && later = 0 && id >= 0 ->
+             Option.is_some (Session.datatype_of e id)
+             && (match Eval.force e.core expected with
+                | Term.VSort (Term.VUniverse _) -> true
+                | _ -> false)
+             && typed ()
+             &&
+             let term = quote () in
+             Term.term_reads (ref 256) 0 term = 0
+             && not (Session.term_has_meta e term)
+         | Term.VLit (Term.Nat _ | Term.Wide_nat _) -> typed ()
          | Term.VLam _ when field = 0 && later = 1 ->
              reindexed_relation e ctx slot later expected replacement
          | Term.VCon (id, []) -> constructor_fits_field e ctx expected id []
          | Term.VCon (id, fields) ->
-             (* As for one projection: the fresh fields must not depend
-                on the record through their types. *)
+             (* Reject dependencies through the types of fresh fields. *)
              constructor_fits_field e ctx expected id fields
              &&
-             let term = Eval.quote e.core ctx.level replacement in
+             let term = quote () in
              not
                (Session.term_has_meta e term
                || depends_through_types e ctx slot term)

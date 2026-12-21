@@ -1,0 +1,13 @@
+module	Agda_2.8.0	reference	cached	native	projection
+carrier	0	0	0	0	0
+carrier_bad	42	1	1	1	1
+carrier_cycle	42	1	1	1	1
+carrier_direct	0	0	0	0	0
+carrier_hidden	42	1	1	1	1
+carrier_k	42	1	1	1	1
+carrier_nested	0	0	0	0	0
+carrier_noeta	42	1	1	1	1
+carrier_omit	42	1	1	1	1
+carrier_other	42	1	1	1	1
+carrier_reverse	0	0	0	0	0
+carrier_unit	0	0	0	0	0

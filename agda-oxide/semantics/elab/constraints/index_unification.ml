@@ -359,10 +359,10 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           solve_nested slot later parent 0 inner value
       | ( Term.VRigid
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]),
-          ((Term.VCon _ | Term.VLam _ | Term.VLit (Term.Nat _ | Term.Wide_nat _))
-           as value) )
-      | ( ((Term.VCon _ | Term.VLam _ | Term.VLit (Term.Nat _ | Term.Wide_nat _))
-           as value),
+          (( Term.VCon _ | Term.VDef _ | Term.VLam _
+           | Term.VLit (Term.Nat _ | Term.Wide_nat _) ) as value) )
+      | ( (( Term.VCon _ | Term.VDef _ | Term.VLam _
+           | Term.VLit (Term.Nat _ | Term.Wide_nat _) ) as value),
           Term.VRigid
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->

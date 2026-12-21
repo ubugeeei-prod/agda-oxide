@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refine the carrier of a nested record in an index](history/2026_12_21_nested_carrier_indices/README.md) compares nested carrier refinement with Agda and records its cost.
+
 [Check substitution for natural numbers](history/2026_12_21_natural_substitution/README.md) records 2,860 definitions in each evaluator for substitution on naturals.
 
 [Keep nested inline continuation inputs scoped](history/2026_12_21_nested_inline_continuations/README.md) compares checked beta inputs and rejected nondecreasing calls.

@@ -131,6 +131,16 @@ test n f x refl = refl|}
         "!=<";
       let no_eta = "  no-eta-equality\n" in
       let stuck = "cannot decide whether the constructor refl applies" in
+      let carrier =
+        {|data Sum (A B : Set) : Set where
+  left : A → Sum A B
+  right : B → Sum A B
+test : (p : Bundle) → Carrier (base p) ≡ Sum Nat Nat → Sum Nat Nat
+test p refl = tag p|}
+      in
+      accepts ~bare:true (source carrier);
+      rejects ~bare:true (source ~inner:no_eta carrier) stuck;
+      rejects ~bare:true (source ~outer:no_eta carrier) stuck;
       rejects ~bare:true (source ~inner:no_eta rebuild) stuck;
       rejects ~bare:true (source ~outer:no_eta rebuild) stuck;
       rejects ~bare:true
