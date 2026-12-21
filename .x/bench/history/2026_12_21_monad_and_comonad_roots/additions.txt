@@ -1,0 +1,4 @@
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda

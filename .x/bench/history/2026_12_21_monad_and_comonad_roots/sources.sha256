@@ -1,0 +1,4 @@
+d0a801c389c3ac2497a9c592d13100f8583755b6fbea8eb51dbd6ef2eef41741  .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda
+75118badf0844478d267f3f7c6b4d683e1f31f3189efdca71987188e958da228  .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda
+07278317634245c5acc0aa9ab57e53bf343514cf4065cd7693f642c92c018644  .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda
+6684218691ca7f92c3bc5b7dd6ec0af2f1252576a6588706d2a5becf11257c02  .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda

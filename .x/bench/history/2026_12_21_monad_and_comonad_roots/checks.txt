@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda (8 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda (69 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda (45 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda (25 definitions)

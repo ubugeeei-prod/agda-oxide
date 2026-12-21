@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda	8	5.48	5.20	482738176	43110560017
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda	8	5.22	4.96	478674944	43059130604
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda	8	4.95	4.76	478822400	43069034036
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/Monad.agda	8	5.20	4.96	481820672	43445888243
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda	69	5.47	5.34	509165568	47797713126
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda	69	5.74	5.52	510246912	47830632578
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda	69	5.88	5.65	507346944	47766435406
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/Base.agda	69	7.09	6.19	508248064	48232454108
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda	45	5.67	5.40	500875264	45623632436
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda	45	7.64	5.91	499646464	45710330768
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda	45	7.09	5.82	499007488	45701142059
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Functors/More.agda	45	6.38	5.72	496467968	46034779627
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	25	7.65	7.14	545177600	64956126707
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	25	8.31	7.71	545472512	65017317985
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	25	10.53	7.79	542113792	64953296907
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	25	9.37	7.69	542752768	65555516322

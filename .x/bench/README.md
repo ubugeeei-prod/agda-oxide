@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check four monad and comonad modules](history/2026_12_21_monad_and_comonad_roots/README.md) checks the monad, comonad, functor and Kleisli modules.
+
 [Verify the fundamental lemma for Level](history/2026_12_21_fundamental_level/README.md) checks the fundamental lemma for Level.
 
 [Check three free category quivers](history/2026_12_21_free_category_quivers/README.md) checks three free category quivers with the recorded Cubical dependency.
