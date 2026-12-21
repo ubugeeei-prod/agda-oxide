@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/function-real-vector-spaces.lagda.md	2	150.03	73.82	3203710976	691100807837
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/function-real-vector-spaces.lagda.md	2	74.10	70.69	3213524992	691404539620
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/function-real-vector-spaces.lagda.md	2	61.20	59.93	3211444224	690711869580
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/function-real-vector-spaces.lagda.md	2	69.12	65.29	3211640832	714095409644
