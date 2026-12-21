@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	18	52.08	47.54	2094874624	440589901282
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	18	62.02	48.96	2094333952	440765380889
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	18	59.29	49.88	2093449216	440801160883
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	18	67.95	51.73	2184200192	455334111291

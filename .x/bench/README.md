@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify functoriality of isometries on metric quotients](history/2026_12_21_isometry_functoriality/README.md) checks functoriality of isometries on metric quotients.
+
 [Check the zero modality in Equality](history/2026_12_21_equality_zero_modality/README.md) brings the additional projects to 6,364 of 9,424.
 
 [Infer a bare constructor from uses of a local binding](history/2026_12_21_overloaded_let_constructor/README.md) checks local uses that determine a bare constructor.

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-isometries-metric-quotients-of-pseudometric-spaces.lagda.md (18 definitions)
