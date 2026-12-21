@@ -1,0 +1,3 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/WellOrderingPrinciple.lagda (425 definitions)
+checked .x/fixtures/git/type_topology/source/OrderedTypes/ZornsLemma.lagda (391 definitions)
+checked .x/fixtures/git/type_topology/source/OrderedTypes/index.lagda (0 definitions)

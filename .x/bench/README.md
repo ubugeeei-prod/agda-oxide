@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check well ordering and the statement of Zorn’s lemma in TypeTopology](history/2026_12_21_well_ordering_and_zorn/README.md) checks the two developments and the OrderedTypes index.
+
 [Check the ordinal instance of the large group construction](history/2026_12_21_ordinal_large_group/README.md) checks the application to the type of ordinals.
 
 [Check the large group with no small copy](history/2026_12_21_type_topology_large_group/README.md) checks the proof that the large group has no small copy.

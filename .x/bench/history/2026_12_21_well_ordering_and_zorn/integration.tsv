@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/WellOrderingPrinciple.lagda	425	36.89	36.37	558284800	360308090161
+cached	.x/fixtures/git/type_topology/source/Ordinals/WellOrderingPrinciple.lagda	425	37.02	36.47	561020928	360770766485
+native	.x/fixtures/git/type_topology/source/Ordinals/WellOrderingPrinciple.lagda	425	36.98	36.44	561070080	360779694954
+projection	.x/fixtures/git/type_topology/source/Ordinals/WellOrderingPrinciple.lagda	425	37.01	36.43	556630016	362421027680
+reference	.x/fixtures/git/type_topology/source/OrderedTypes/ZornsLemma.lagda	391	37.20	36.72	540295168	364850745692
+cached	.x/fixtures/git/type_topology/source/OrderedTypes/ZornsLemma.lagda	391	37.14	36.64	542015488	365017677111
+native	.x/fixtures/git/type_topology/source/OrderedTypes/ZornsLemma.lagda	391	37.24	36.79	540180480	364998120169
+projection	.x/fixtures/git/type_topology/source/OrderedTypes/ZornsLemma.lagda	391	37.58	37.06	556548096	368735616412
+reference	.x/fixtures/git/type_topology/source/OrderedTypes/index.lagda	0	39.14	38.63	639877120	385777029429
+cached	.x/fixtures/git/type_topology/source/OrderedTypes/index.lagda	0	39.30	38.90	640483328	385895385946
+native	.x/fixtures/git/type_topology/source/OrderedTypes/index.lagda	0	39.33	38.74	640581632	385977304073
+projection	.x/fixtures/git/type_topology/source/OrderedTypes/index.lagda	0	39.48	38.91	632094720	388895963196

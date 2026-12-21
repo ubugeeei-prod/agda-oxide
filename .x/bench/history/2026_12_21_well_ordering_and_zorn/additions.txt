@@ -1,0 +1,3 @@
+.x/fixtures/git/type_topology/source/Ordinals/WellOrderingPrinciple.lagda
+.x/fixtures/git/type_topology/source/OrderedTypes/ZornsLemma.lagda
+.x/fixtures/git/type_topology/source/OrderedTypes/index.lagda
