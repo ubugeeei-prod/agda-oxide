@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational approximations of zero](history/2026_12_21_unimath_rational_approximations_zero/README.md) brings the additional projects to 6,148 of 9,424.
+
 [The rational unit interval](history/2026_12_21_unimath_rational_unit_interval/README.md) brings the additional projects to 6,147 of 9,424.
 
 [Bounds from real infima and suprema](history/2026_12_21_unimath_infimum_supremum/README.md) brings the additional projects to 6,146 of 9,424.

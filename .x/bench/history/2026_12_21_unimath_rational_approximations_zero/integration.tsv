@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-approximations-of-zero.lagda.md	23	42.36	40.13	2080178176	443155670483
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-approximations-of-zero.lagda.md	23	32.76	32.30	2070364160	442990802650
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-approximations-of-zero.lagda.md	23	29.73	29.39	2069413888	443020580690
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-approximations-of-zero.lagda.md	23	35.96	35.18	2053767168	455609940231
