@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Nr.agda	277	161.51	158.01	3731505152	1462400435689
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Nr.agda	277	161.41	159.03	3762274304	1460004227483
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Nr.agda	277	161.05	158.37	3752214528	1460143943915
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Nr.agda	277	163.47	160.95	3729784832	1483993293624
