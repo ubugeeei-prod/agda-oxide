@@ -1,0 +1,4 @@
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility/Restricted.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Injectivity.agda
+.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental.agda

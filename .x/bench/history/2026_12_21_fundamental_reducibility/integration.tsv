@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility/Restricted.agda	876	32.28	30.78	2431516672	240851426026
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility/Restricted.agda	876	34.21	30.61	2428387328	240927150087
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility/Restricted.agda	876	32.61	29.75	2428600320	241144139850
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility/Restricted.agda	876	29.07	28.31	2430304256	244265237620
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility.agda	817	30.96	29.65	2441232384	241172677630
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility.agda	817	25.48	25.15	2443575296	240964007650
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility.agda	817	25.35	24.99	2442264576	240975106247
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility.agda	817	25.33	25.01	2436218880	244166119576
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Injectivity.agda	1782	25.66	25.14	2491318272	241666779753
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Injectivity.agda	1782	26.58	25.53	2483044352	241973420348
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Injectivity.agda	1782	25.55	25.20	2481569792	241711193220
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Injectivity.agda	1782	30.29	26.70	2357428224	243812407583
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental.agda	2000	33.96	30.22	2354446336	239987117872
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental.agda	2000	35.14	30.83	2357051392	240012003674
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental.agda	2000	28.28	27.76	2357657600	239689537529
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental.agda	2000	28.51	27.79	2352136192	243164699168

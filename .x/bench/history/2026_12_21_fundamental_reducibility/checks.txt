@@ -1,0 +1,4 @@
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility/Restricted.agda (876 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental/Reducibility.agda (817 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Injectivity.agda (1782 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Fundamental.agda (2000 definitions)
