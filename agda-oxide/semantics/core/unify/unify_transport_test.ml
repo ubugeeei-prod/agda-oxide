@@ -240,45 +240,50 @@ let register it =
     in
     (st, equation, call)
   in
-  it "should recheck ordered call inputs and images in each solving scope"
-    (fun () ->
-      let st, _, call = lossy_fixture () in
-      let visits = ref 0 in
-      let check ?(level = 3) ?(mode = Unify.Solve) l r =
-        Transport.compare_calls st mode level l r (fun () ->
-            incr visits;
-            Term.charge st Transport.admission)
-      in
-      let same () = check (call 0 2) (call 1 2) in
-      Eval.with_record_lines st (fun () ->
-          Transport.with_call_checks st (fun () ->
-              same ();
-              same ();
-              equal_int ~expected:1 !visits;
-              check (call 0 2) (call 0 2);
-              check (call 0 1) (call 1 2);
-              check (call 1 2) (call 0 2);
-              check ~level:4 (call 0 2) (call 1 2);
-              check ~mode:Unify.Read (call 0 2) (call 1 2);
-              equal_int ~expected:6 !visits;
-              mismatch (fun () ->
-                  Transport.with_call_checks st (fun () ->
-                      same ();
-                      raise Term.Mismatch));
-              same ();
-              equal_int ~expected:7 !visits;
-              st.origin <- st.origin + 1;
-              same ();
-              equal_int ~expected:8 !visits;
-              for level = 5 to 20 do
-                check ~level (call 0 2) (call 1 2)
-              done;
-              match st.scope.call_checks with
-              | Null -> Test.fail "lost the call scope"
-              | This entries ->
-                  equal_int ~expected:Transport.call_capacity
-                    (List.length entries)));
-      require (st.scope.call_checks = Null) "retained a solving scope");
+  let check_scope cubical =
+    let st, _, call = lossy_fixture () in
+    if not cubical then st.faces <- { st.faces with path = -1 };
+    let visits = ref 0 in
+    let check ?(level = 3) ?(mode = Unify.Solve) l r =
+      Transport.compare_calls st mode level l r (fun () ->
+          incr visits;
+          Term.charge st Transport.admission)
+    in
+    let same () = check (call 0 2) (call 1 2) in
+    Eval.with_record_lines st (fun () ->
+        Transport.with_call_checks st (fun () ->
+            same ();
+            same ();
+            equal_int ~expected:1 !visits;
+            check (call 0 2) (call 0 2);
+            check (call 0 1) (call 1 2);
+            check (call 1 2) (call 0 2);
+            check ~level:4 (call 0 2) (call 1 2);
+            check ~mode:Unify.Read (call 0 2) (call 1 2);
+            equal_int ~expected:6 !visits;
+            mismatch (fun () ->
+                Transport.with_call_checks st (fun () ->
+                    same ();
+                    raise Term.Mismatch));
+            same ();
+            equal_int ~expected:7 !visits;
+            st.origin <- st.origin + 1;
+            same ();
+            equal_int ~expected:8 !visits;
+            for level = 5 to 20 do
+              check ~level (call 0 2) (call 1 2)
+            done;
+            match st.scope.call_checks with
+            | Null -> Test.fail "lost the call scope"
+            | This entries ->
+                equal_int ~expected:Transport.call_capacity
+                  (List.length entries)));
+    require (st.scope.call_checks = Null) "retained a solving scope"
+  in
+  it "should recheck ordered calls in a cubical solving scope" (fun () ->
+      check_scope true);
+  it "should recheck ordered calls in an ordinary lossy solving scope"
+    (fun () -> check_scope false);
   it "should rerun calls after a failed or effectful comparison" (fun () ->
       let test change =
         let st, equation, call = lossy_fixture () in

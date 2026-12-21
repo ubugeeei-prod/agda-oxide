@@ -99,7 +99,7 @@ let retain st limit = function
 let with_call_checks st (check @ local) =
   if
     not
-      ((st.Term.call_inference = Term.Lossy && st.faces.path >= 0)
+      (st.Term.call_inference = Term.Lossy
       || (st.call_inference = Term.Unique && st.faces.path < 0))
   then check ()
   else

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reuse completed calls in ordinary lossy equations](history/2026_12_22_ordinary_lossy_calls/README.md) checks patch locales and measures four controls.
+
 [Verify the Stone property of the patch locale](history/2026_12_22_type_topology_patch_is_stone/README.md) checks the Stone property in all four evaluators.
 
 [Compare the selected record types before their discarded proofs](history/2026_12_22_projected_record_products/README.md) checks two patch modules and measures four controls.
