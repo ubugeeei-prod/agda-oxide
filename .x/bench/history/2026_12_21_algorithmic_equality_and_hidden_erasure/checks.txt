@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/EqRelInstance.agda (2722 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Hidden.agda (2532 definitions)

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/EqRelInstance.agda	2722	88.44	82.54	3836018688	678568951201
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/EqRelInstance.agda	2722	97.21	87.32	3837820928	680141586520
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/EqRelInstance.agda	2722	93.94	87.14	3835887616	680066961853
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/EqRelInstance.agda	2722	88.72	83.17	3852288000	689597316502
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Hidden.agda	2532	135.38	128.86	4077043712	1171816632616
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Hidden.agda	2532	141.58	131.85	4087922688	1172144256629
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Hidden.agda	2532	144.26	135.65	4084760576	1172356721516
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Hidden.agda	2532	138.67	131.29	4111122432	1184846074860
