@@ -561,14 +561,10 @@ let register it =
       escapes (fun () -> Rename.rename st meta 1 4 [ (1, 0) ] value));
   it "should ensure that free variables are named by their slots" (fun () ->
       (* In a context of three slots the innermost index 0 is slot 2. *)
-      require
-        (List.sort Int.compare
-           (Rename.free_variables 3 (Term.App (Term.Var 0, Term.Var 2)))
-        = [ 0; 2 ])
-        "indices were not turned into slots";
-      require
-        (Rename.free_variables 3 (Term.Lam (Term.explicit "x", Term.Var 0)) = [])
-        "a bound variable was counted";
+      assert_eq ~expected:[ 0; 2 ]
+        (Rename.free_variables 3 (Term.App (Term.Var 0, Term.Var 2)));
+      assert_eq ~expected:[]
+        (Rename.free_variables 3 (Term.Lam (Term.explicit "x", Term.Var 0)));
       require
         (Rename.free_variables 3
            (Term.Lam (Term.explicit "x", Term.App (Term.Var 0, Term.Var 1)))
@@ -584,6 +580,11 @@ let register it =
         (Rename.free_variables 3 (Term.Sort (Term.Universe (Term.Var 2)))
         = [ 0 ])
         "a level variable was missed");
+  it "should distinguish depths of a shared application" (fun () ->
+      let rec grow n t = if n = 0 then t else grow (n - 1) (Term.App (t, t)) in
+      let t = grow 24 (Term.Var 1) in
+      let body = Term.Pi (Term.explicit "x", t, t) in
+      assert_eq ~expected:[ 1; 0 ] (Rename.free_variables 2 body));
   it "should ensure that full contexts are recognized exactly" (fun () ->
       List.iter
         (fun size ->

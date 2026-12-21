@@ -2,7 +2,26 @@ include Rename_inverse
 
 (* The variables of a context of [level] slots that a term mentions. *)
 let free_variables level term =
-  let rec go depth found = function
+  (* The accumulator only grows. After a complete visit, every slot of
+     this application at this binder depth is already in the result.
+     Keep a bounded table for large terms with shared subexpressions. *)
+  let seen = ref [||] and left = ref 512 in
+  let rec go depth found term =
+    match term with
+    | Term.App _ when !left = 0 -> (
+        if Array.length !seen = 0 then seen := Array.make 4096 Null;
+        let slot = Hashtbl.hash_param 20 32 term lxor depth land 4095 in
+        match !seen.(slot) with
+        | This (d, t) when d = depth && t == term -> found
+        | _ ->
+            let found = visit depth found term in
+            !seen.(slot) <- This (depth, term);
+            found)
+    | Term.App _ ->
+        decr left;
+        visit depth found term
+    | _ -> visit depth found term
+  and visit depth found = function
     | Term.Var index ->
         if index >= depth then
           let variable = level - 1 - (index - depth) in
