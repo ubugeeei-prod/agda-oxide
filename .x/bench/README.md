@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify admissible rules for graded sums](history/2026_12_21_graded_sum_rules/README.md) records both injections and the sum eliminator.
+
 [Verify the rules for erased Booleans](history/2026_12_21_graded_bool_erased/README.md) records the typing and equality rules for erased Booleans.
 
 [Check Boolean recursion with an nr function](history/2026_12_21_graded_bool_nr/README.md) records the Boolean rules for a modality with an nr function.
