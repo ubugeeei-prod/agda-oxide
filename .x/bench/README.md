@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The Heyting field of real numbers](history/2026_12_21_unimath_real_heyting_field/README.md) brings the additional projects to 6,225 of 9,424.
+
 [Real geometric sequences](history/2026_12_21_unimath_real_geometric_sequences/README.md) brings the additional projects to 6,224 of 9,424.
 
 [The local ring of Dedekind reals](history/2026_12_21_unimath_dedekind_local_ring/README.md) brings the additional projects to 6,223 of 9,424.
