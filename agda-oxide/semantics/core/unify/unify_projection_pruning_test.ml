@@ -125,7 +125,8 @@ let register it =
   it "should restrict a fully applied family field without record eta"
     (fun () ->
       let check ?(irrelevant = false) ?(sealed = false) ?(partial = false)
-          ?(wrong = false) ?(wrapped = false) expected =
+          ?(wrong = false) ?(wrapped = false) ?(nested = false)
+          ?(hidden = false) ?(blocked = false) expected =
         let st = Term.create ~max_steps:4096 () in
         let binder = { (Term.explicit "x") with Term.irrelevant } in
         let family =
@@ -144,8 +145,21 @@ let register it =
         info.Term.eta <- false;
         let id = info.projections.(0) in
         (Term.global st id).Term.sealed <- sealed;
+        let outer, _ =
+          record_fixture st ~name:"Outer" ~parameters:0 set
+            (fun t -> Term.Pi (Term.explicit "r", Term.Def data, Term.Def t))
+            [
+              ( "r",
+                hidden,
+                fun t -> Term.Pi (Term.explicit "o", Term.Def t, Term.Def data)
+              );
+            ]
+        in
+        let inner = (Term.datatype_info st outer).projections.(0) in
         let projection name =
-          if name = id then Some (data, if wrong then 1 else 0) else None
+          if name = id then Some (data, if wrong then 1 else 0)
+          else if name = inner then Some (outer, 0)
+          else None
         in
         let receiver = variable 0 and x = variable 1 and later = variable 2 in
         let meta = Term.fresh_meta st in
@@ -166,7 +180,18 @@ let register it =
                 Term.EApp { Term.operand_raw = receiver };
               ] )
         in
-        let rest = [ Term.EProj (0, id) ] in
+        let rest =
+          if nested then
+            let index =
+              if blocked then Term.VFlex (Term.fresh_meta st, []) else x
+            in
+            [
+              Term.EProj (0, id);
+              Term.EProj (0, inner);
+              Term.EApp { Term.operand_raw = index };
+            ]
+          else [ Term.EProj (0, id) ]
+        in
         let right =
           Term.VRigid
             ( 0,
@@ -198,6 +223,11 @@ let register it =
       List.iter
         (fun wrapped ->
           check ~wrapped true;
+          check ~wrapped ~nested:true true;
+          check ~wrapped ~nested:true ~hidden:true false;
+          check ~wrapped ~nested:true ~blocked:true false;
+          check ~wrapped ~nested:true ~sealed:true false;
+          check ~wrapped ~nested:true ~partial:true false;
           check ~wrapped ~irrelevant:true false;
           check ~wrapped ~partial:true false;
           check ~wrapped ~sealed:true false;

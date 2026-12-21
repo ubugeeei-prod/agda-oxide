@@ -246,7 +246,8 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false)
             | Some (data, index) when field = index -> (
                 match (Term.global st data).Term.definition with
                 | Term.Datatype
-                    ({ Term.record = true; Term.defined = true; _ } as info) ->
+                    ({ Term.record = true; Term.defined = true; _ } as info)
+                  -> (
                     field >= 0
                     && field < Array.length info.Term.projections
                     && info.projections.(field) = id
@@ -258,9 +259,14 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false)
                           applied_family data info.parameters id count
                       | _ -> false
                     else
-                      receiver = []
-                      && (info.eta
-                         || applied_family data info.parameters id count)
+                      match receiver with
+                      | [] ->
+                          info.eta
+                          || applied_family data info.parameters id count
+                      | _ ->
+                          Unify_rigid_patterns.projected_receiver st lookup
+                            receiver
+                          && applied_family data info.parameters id count)
                 | _ -> false)
             | _ -> false))
   in

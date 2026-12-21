@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should constrain a pair section through a nested relation field"
+    (fun () ->
+      let source proof =
+        {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Sigma using (Σ; _,_)
+infixr 0 _$_
+_$_ : {A : Set} {@0 B : A → Set} → ((x : A) → B x) → (x : A) → B x
+f $ x = f x
+record R : Set₁ where
+  no-eta-equality
+  field
+    _≡_ : {A : Set} → A → A → Set
+record C : Set₁ where
+  no-eta-equality
+  field
+    r : R
+module M (c : Set → C) (U : Set) where
+ open R (C.r (c U)) using (_≡_)
+ postulate
+  cong : {A B : Set} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+  ext : {A : Set} {B : A → Set} {f g : (x : A) → B x} → ((x : A) → f x ≡ g x) → f ≡ g
+
+  A : Set
+  f : A → A
+  g h : (x : A) → f x ≡ x
+  p : (x : A) → g x ≡ h x
+
+  q : (x : A) → h x ≡ g x
+ test : _≡_ {A = Σ (A → A) (λ j → (x : A) → Σ A (λ y → j y ≡ x))}
+         ((λ a → f a) , (λ x → x , g x)) ((λ a → f a) , (λ x → x , h x))
+ test = cong (_ ,_) $ ext λ x → cong (x ,_) |}
+        ^ proof ^ "\n"
+      in
+      accepts ~bare:true (source "(p x)");
+      rejects ~bare:true (source "(q x)") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should wait for the result to determine a non-eta pattern domain"
     (fun () ->
       let source directive result =

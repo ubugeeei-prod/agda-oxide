@@ -1,3 +1,24 @@
+(* [(r i).relation._≈_] has a rigid receiver. Do not descend into
+   that receiver when restricting the arguments of the outer family. *)
+let projected_receiver st lookup = function
+  | [ Term.EProj (field, id); Term.EApp index ] -> (
+      match lookup id with
+      | Some (data, position) when position = field -> (
+          match Term.global st data with
+          | { Term.definition = Term.Datatype info; sealed = false; _ }
+            when info.record && info.defined && field >= 0
+                 && field < Array.length info.projections
+                 && info.projections.(field) = id
+                 && (not (Term.irrelevant_field info field))
+                 && not (Term.global st id).sealed -> (
+              Term.tick st;
+              match Eval.force st (Eval.force_operand st index) with
+              | Term.VRigid (_, []) -> true
+              | _ -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A rewrite rule can discard an argument whose metavariable would
    otherwise need pruning. A clash of opaque heads on a unary path
    survives every instantiation. Keep all other cases conservative. *)
