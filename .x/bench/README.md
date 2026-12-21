@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Sequence convolution in commutative rings](history/2026_12_21_commutative_ring_convolution/README.md) brings the additional projects to 6,073 of 9,424.
+
 [Verify enumerable subtypes and metric spaces](history/2026_12_21_enumerable_subtypes_and_metric_spaces/README.md) records seven subtype, metric space and real analysis results.
 
 [Verify finite enumeration, disjunction and real bounds](history/2026_12_21_finite_enumeration_and_real_bounds/README.md) adds six finite enumeration and real number files.
