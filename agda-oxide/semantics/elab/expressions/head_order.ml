@@ -641,7 +641,7 @@ let transport (e : Session.state) ctx token domain closure family proof
   match Eval.force e.core next with
   | Term.VPi (binder, input, body) when binder.visibility = Term.Explicit ->
       let q = checked (Waiting (proof, input, false, false)) in
-      let motive = checked (Constrained (family, domain, placeholder)) in
+      let motive = checked (Constrained (family, domain, placeholder, false)) in
       let result = Eval.instantiate e.core body (Session.eval e ctx q) in
       (motive, x, y, q, result)
   | _ -> raise (Term.Internal "missing equality argument")

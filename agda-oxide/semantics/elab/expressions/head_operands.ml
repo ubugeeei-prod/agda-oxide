@@ -4,8 +4,8 @@ module Plan = struct
     | Ready of Term.term
     | Waiting of Operators.argument * Term.value * bool * bool
         (** the domain, irrelevance, and erasure *)
-    | Constrained of Operators.argument * Term.value * Term.value
-        (** the domain and placeholder *)
+    | Constrained of Operators.argument * Term.value * Term.value * bool
+        (** the domain, placeholder and erasure *)
     | Erased_instance of int * Term.binder * Term.value * Term.term
         (** the call site, instance domain, and evidence metavariable *)
 
