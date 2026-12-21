@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the result to determine a non-eta pattern domain"
+    (fun () ->
+      let source directive result =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+record Erased (@0 A : Set) : Set where
+  no-eta-equality
+  %s
+  constructor [_]
+  field
+    @0 erased : A
+postulate
+  apply : {A B : Set} → (A → B) → A → B
+  wrap : {A : Set} → A → A
+ok : {A : Set} → Erased A → Erased A
+ok = wrap (apply (λ ([ x ]) → %s))
+|}
+          directive result
+      in
+      accepts ~bare:true (source "pattern" "[ x ]");
+      rejects ~bare:true (source "" "[ x ]")
+        "a pattern binder needs the constructor";
+      rejects ~bare:true (source "pattern" "_") "unsolved metavariable");
   it "should infer a section returning a partial application" (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
       let source args =

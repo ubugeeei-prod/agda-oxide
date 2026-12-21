@@ -247,8 +247,8 @@ let waits_for_record_domain (e : Session.state) ctx pattern expected =
   match Eval.force e.core expected with
   | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body) -> (
       match (Eval.force e.core domain, body.body) with
-      | Term.VFlex _, Term.Sort _ ->
-          not (Binders.infers_record_domain e ctx pattern)
+      | Term.VFlex _, result ->
+          Binders.waits_for_open_domain e ctx pattern result
       | Term.VBlocked (_, _, blocker), _ -> blocker >= 0
       | _ -> false)
   | _ -> false

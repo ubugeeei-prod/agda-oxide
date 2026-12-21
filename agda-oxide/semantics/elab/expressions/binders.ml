@@ -1,6 +1,5 @@
-(* A unique eta constructor can infer the motive's carrier before
-   a later operand commits its indices. Only inspect the pattern head. *)
-let infers_record_domain e ctx pattern =
+(* Only inspect the pattern head while the binder type is open. *)
+let pattern_head e ctx pattern =
   let rec outer (expr : Parse.expr) =
     match expr.form with
     | Paren inner ->
@@ -8,22 +7,37 @@ let infers_record_domain e ctx pattern =
         outer inner
     | _ -> expr
   in
-  let entity =
-    match
-      Operators.tree_of ~sections:false ~constructors:true e ctx (outer pattern)
-    with
-    | Mixfix.Operator (name, origin, _) -> (
-        match Patterns.pattern_operator e origin name with
-        | Some { entity; _ } -> Some entity
-        | None -> None)
-    | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Ident; _ } as head), _) ->
-        Session.find_entity e head
-    | _ -> None
-  in
-  match entity with
+  match
+    Operators.tree_of ~sections:false ~constructors:true e ctx (outer pattern)
+  with
+  | Mixfix.Operator (name, origin, _) -> (
+      match Patterns.pattern_operator e origin name with
+      | Some { entity; _ } -> Some entity
+      | None -> None)
+  | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Ident; _ } as head), _) ->
+      Session.find_entity e head
+  | _ -> None
+
+let infers_record_domain e ctx pattern =
+  match pattern_head e ctx pattern with
   | Some (Session.Constructors [ { constructor = id; fixed = None } ]) ->
       Term.eta_record e.core (Session.constructor_of e id).datatype
   | _ -> false
+
+(* A pattern directive allows projections once the enclosing application
+   has determined the domain. It does not license inferring a non-eta
+   record from the pattern or reconstructing it from those projections. *)
+let waits_for_open_domain e ctx pattern = function
+  | Term.Sort _ -> not (infers_record_domain e ctx pattern)
+  | _ -> (
+      match pattern_head e ctx pattern with
+      | Some (Session.Constructors [ { constructor = id; _ } ]) -> (
+          let data = (Session.constructor_of e id).datatype in
+          match Session.datatype_of e data with
+          | Some { Term.record = true; defined = true; eta = false; _ } ->
+              not (Session.Ids.mem e.session.unmatchable data)
+          | _ -> false)
+      | _ -> false)
 
 let record_pattern_type e ctx token ids type_ =
   let known = Eval.force e.Session.core type_ in
