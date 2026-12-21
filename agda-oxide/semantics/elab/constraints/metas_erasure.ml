@@ -54,14 +54,14 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
     else (
       if Array.length !seen = 0 then seen := Array.make 8192 None;
       (* Deeply nested uses of the same constructor collide on short
-         prefixes. Once a walk is large, probe up to eight adjacent
+         prefixes. Once a walk is large, probe up to sixteen adjacent
          slots in the same table. Every hit still checks the full key. *)
-      let width = if !visits < 262144 then 1 else 8 in
+      let width = if !visits < 262144 then 1 else 16 in
       let key =
         if width = 1 then Hashtbl.hash value land (Array.length !seen - 1)
         else
-          (Hashtbl.hash_param 32 32 value land ((Array.length !seen lsr 3) - 1))
-          lsl 3
+          (Hashtbl.hash_param 32 32 value land ((Array.length !seen lsr 4) - 1))
+          lsl 4
       in
       let target =
         match value with Term.VCon _ | Term.VLam _ -> expected | _ -> None
@@ -69,13 +69,20 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
       let prior = lookup ctx position value target key (key + width) in
       if prior >= 0 then lowest := min !lowest prior
       else
-        let saved = !lowest in
+        let before = !visits and saved = !lowest in
         lowest := max_int;
         descend ctx ~position expected value;
         (* A binder opened by this visit belongs to its own subterm. *)
         let slot = if !lowest < ctx.level then !lowest else max_int in
         lowest := min saved slot;
-        for i = width - 1 downto 1 do
+        (* Reserve half of each wide bucket for costly subgraphs. A
+           stream of leaves must not evict their completed parents. *)
+        let key, count =
+          if width = 1 then (key, 1)
+          else if !visits - before >= 128 then (key, 8)
+          else (key + 8, 8)
+        in
+        for i = count - 1 downto 1 do
           !seen.(key + i) <- !seen.(key + i - 1)
         done;
         !seen.(key) <- Some (ctx, position, target, value, slot));
