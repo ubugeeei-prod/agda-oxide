@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnSetoid.lagda (195 definitions)
+checked .x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnType.lagda (312 definitions)

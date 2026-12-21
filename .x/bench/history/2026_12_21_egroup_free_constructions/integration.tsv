@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnSetoid.lagda	195	23.79	23.48	364331008	211911830732
+cached	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnSetoid.lagda	195	23.47	23.28	363986944	212289427764
+native	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnSetoid.lagda	195	24.07	23.67	364019712	212356647023
+projection	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnSetoid.lagda	195	23.89	23.51	364593152	213409843572
+reference	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnType.lagda	312	24.01	23.61	433143808	212395734432
+cached	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnType.lagda	312	23.74	23.47	433061888	212523578789
+native	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnType.lagda	312	24.02	23.65	433012736	212518729881
+projection	.x/fixtures/git/type_topology/source/deprecated/EGroups/FreeOnType.lagda	312	23.95	23.56	431931392	214071329365

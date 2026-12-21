@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check free egroups on setoids and types](history/2026_12_21_egroup_free_constructions/README.md) checks the free egroup constructions on types and setoids.
+
 [Check the mediating map into an egroup](history/2026_12_21_egroup_mediating_map/README.md) checks the mediating map after importing the free group.
 
 [Keep a completed field comparison within its declaration group](history/2026_12_21_group_field_retries/README.md) measures the free group construction alone and through an import.
