@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-finite-families-real-numbers.lagda.md	5	49.59	48.59	3028385792	622435421194
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-finite-families-real-numbers.lagda.md	5	43.96	43.43	3037118464	622476343960
+native	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-finite-families-real-numbers.lagda.md	5	59.81	52.10	3036626944	622763797119
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/minimum-finite-families-real-numbers.lagda.md	5	68.96	61.94	2849947648	631952948573

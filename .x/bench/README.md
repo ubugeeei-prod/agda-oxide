@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite minima of real numbers](history/2026_12_21_unimath_finite_minima/README.md) brings the additional projects to 6,118 of 9,424.
+
 [Check searchable types and signed digit intervals](history/2026_12_21_searchable_types_and_interval_objects/README.md) records four further TypeTopology thesis modules.
 
 [Nonzero sums and totally bounded real subsets](history/2026_12_21_unimath_nonzero_and_bounded_subsets/README.md) brings the additional projects to 6,113 of 9,424.
