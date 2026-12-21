@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify conversion symmetry and reduction under erasure](history/2026_12_21_conversion_symmetry_and_erasure_reduction/README.md) checks symmetry of conversion and reduction in the erasure relation.
+
 [Finite sequences and multivariable maps of set quotients](history/2026_12_21_unimath_finite_sequence_quotients/README.md) brings the additional projects to 6,312 of 9,424.
 
 [Check transitivity and weakening of conversion](history/2026_12_21_conversion_transitivity_and_weakening/README.md) checks transitivity and weakening of algorithmic conversion.

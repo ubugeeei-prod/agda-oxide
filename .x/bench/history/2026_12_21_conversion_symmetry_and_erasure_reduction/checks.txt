@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Symmetry.agda (1966 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Reduction.agda (1430 definitions)

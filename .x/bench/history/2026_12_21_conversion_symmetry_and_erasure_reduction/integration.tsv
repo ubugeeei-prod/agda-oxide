@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Symmetry.agda	1966	74.56	73.30	3779854336	653818070590
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Symmetry.agda	1966	81.93	79.10	3784933376	654006962059
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Symmetry.agda	1966	87.77	81.58	3784851456	654414271795
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Symmetry.agda	1966	83.47	80.63	3796549632	662277851630
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Reduction.agda	1430	117.95	113.07	4202610688	1045598850059
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Reduction.agda	1430	136.94	120.04	4206739456	1047382345081
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Reduction.agda	1430	118.33	112.09	4202905600	1046869422070
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Reduction.agda	1430	128.22	118.11	4201267200	1055021023907
