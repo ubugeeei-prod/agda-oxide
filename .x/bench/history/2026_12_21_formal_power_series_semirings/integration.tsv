@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/formal-power-series-commutative-semirings.lagda.md	42	53.71	50.03	2763522048	551916427134
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/formal-power-series-commutative-semirings.lagda.md	42	50.82	47.57	2766553088	552088232878
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/formal-power-series-commutative-semirings.lagda.md	42	40.84	38.69	2762522624	551886449849
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/formal-power-series-commutative-semirings.lagda.md	42	49.81	47.50	2900475904	564427080881

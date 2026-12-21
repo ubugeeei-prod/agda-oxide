@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Formal power series over commutative semirings](history/2026_12_21_formal_power_series_semirings/README.md) brings the additional projects to 6,058 of 9,424.
+
 [Verify standard metric spaces and injective structures](history/2026_12_21_standard_metric_spaces/README.md) adds two TypeTopology consumers of Dedekind addition.
 
 [Solve a newly pruned family at a shared image](history/2026_12_21_pruned_family_images/README.md) checks finite enumeration and the boundaries of a pruned family.
