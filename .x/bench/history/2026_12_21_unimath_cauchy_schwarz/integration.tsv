@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-real-inner-product-spaces.lagda.md	20	83.04	76.25	3156328448	711931186476
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-complex-inner-product-spaces.lagda.md	22	88.43	79.83	3249553408	753438264848
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-real-inner-product-spaces.lagda.md	20	159.92	77.20	3169337344	713056667969
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-complex-inner-product-spaces.lagda.md	22	192.11	80.80	3082190848	754683993237
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-real-inner-product-spaces.lagda.md	20	143.55	74.73	3166208000	712281945808
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-complex-inner-product-spaces.lagda.md	22	116.15	78.43	3247783936	753726040181
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-real-inner-product-spaces.lagda.md	20	77.72	73.94	3180380160	735897332753
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-complex-inner-product-spaces.lagda.md	22	80.76	77.24	3136536576	777838147316

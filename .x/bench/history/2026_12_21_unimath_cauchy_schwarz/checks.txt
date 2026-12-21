@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-real-inner-product-spaces.lagda.md (20 definitions)
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/cauchy-schwarz-inequality-complex-inner-product-spaces.lagda.md (22 definitions)
