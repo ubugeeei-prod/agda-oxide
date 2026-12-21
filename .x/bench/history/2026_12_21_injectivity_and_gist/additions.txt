@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/InjectiveTypes/index.lagda
+.x/fixtures/git/type_topology/source/gist/InjectivityAndGroupStructure.lagda
+.x/fixtures/git/type_topology/source/gist/index.lagda
+.x/fixtures/git/type_topology/source/gist/multiset-addendum-question.lagda

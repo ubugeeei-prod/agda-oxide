@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/InjectiveTypes/index.lagda	0	55.27	44.17	1519550464	391736387392
+cached	.x/fixtures/git/type_topology/source/InjectiveTypes/index.lagda	0	51.20	45.01	1522843648	392095079161
+native	.x/fixtures/git/type_topology/source/InjectiveTypes/index.lagda	0	64.34	44.57	1519239168	392133149495
+projection	.x/fixtures/git/type_topology/source/InjectiveTypes/index.lagda	0	42.04	40.24	1521303552	398170063660
+reference	.x/fixtures/git/type_topology/source/gist/InjectivityAndGroupStructure.lagda	433	17.80	9.77	322781184	84528668411
+cached	.x/fixtures/git/type_topology/source/gist/InjectivityAndGroupStructure.lagda	433	14.10	9.94	321847296	84564258904
+native	.x/fixtures/git/type_topology/source/gist/InjectivityAndGroupStructure.lagda	433	13.94	9.84	321585152	84528376763
+projection	.x/fixtures/git/type_topology/source/gist/InjectivityAndGroupStructure.lagda	433	13.00	9.86	321323008	85116767977
+reference	.x/fixtures/git/type_topology/source/gist/index.lagda	0	15.81	13.23	378322944	116461391753
+cached	.x/fixtures/git/type_topology/source/gist/index.lagda	0	14.72	13.35	376061952	116510496250
+native	.x/fixtures/git/type_topology/source/gist/index.lagda	0	14.78	13.47	375373824	116525403602
+projection	.x/fixtures/git/type_topology/source/gist/index.lagda	0	13.77	13.03	375570432	121065549414
+reference	.x/fixtures/git/type_topology/source/gist/multiset-addendum-question.lagda	237	11.91	9.86	302252032	83473014004
+cached	.x/fixtures/git/type_topology/source/gist/multiset-addendum-question.lagda	237	9.06	8.88	303693824	83431827977
+native	.x/fixtures/git/type_topology/source/gist/multiset-addendum-question.lagda	237	9.02	8.81	303267840	83441679134
+projection	.x/fixtures/git/type_topology/source/gist/multiset-addendum-question.lagda	237	8.70	8.56	300957696	83975520881

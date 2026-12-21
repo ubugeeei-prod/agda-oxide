@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify injectivity and the gist modules](history/2026_12_21_injectivity_and_gist/README.md) checks two TypeTopology indexes and their applications.
+
 [Check cyclic groups and cyclic rings](history/2026_12_21_cyclic_groups_and_rings/README.md) checks five cyclic group and ring constructions.
 
 [Check the CS410 2014 fourth exercise solution](history/2026_12_21_cs410_pattern_lambdas/README.md) checks the fourth CS410 2014 solution with all warnings present.

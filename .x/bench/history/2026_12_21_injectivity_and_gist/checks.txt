@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/InjectiveTypes/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/gist/InjectivityAndGroupStructure.lagda (433 definitions)
+checked .x/fixtures/git/type_topology/source/gist/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/gist/multiset-addendum-question.lagda (237 definitions)
