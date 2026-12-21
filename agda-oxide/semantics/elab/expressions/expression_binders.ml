@@ -131,7 +131,7 @@ and check_lambda (rules : Expression_context.checker) ?continuation
                 Term.name = spelling;
                 visibility;
                 irrelevant = false;
-                erased = false;
+                erased = Parse.is_erased quantity;
                 tactic = None;
                 transport_levels = Term.Unknown_levels;
               }

@@ -261,6 +261,20 @@ test = select (λ e → bind e λ (l , _) → %s) eq
       rejects ~bare:true ~options
         (source "f : Nat → Nat\nf = λ (@0 n : Nat) → zero")
         "an erased lambda binder");
+  it "should preserve erased binders when inferring a function type" (fun () ->
+      let options = "{-# OPTIONS --erasure --without-K #-}\n" in
+      let source body =
+        {|
+open import Agda.Builtin.Bool using (Bool)
+postulate
+  use : {A : Set} → A → A → Bool
+  f : {@0 x : Bool} → Bool
+test : Bool
+test = use (λ (@0 x) → |}
+        ^ body ^ ") (λ (@0 y) → f {y})\n"
+      in
+      accepts ~bare:true ~options (source "f {x}");
+      rejects ~bare:true ~options (source "x") "VariableIsErased");
   it "should infer an interval sort for a written domain hole" (fun () ->
       let source body =
         {|
