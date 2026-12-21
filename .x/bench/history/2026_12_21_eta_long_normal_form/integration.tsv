@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Eta-long-normal-form.agda	2750	120.61	100.51	3393994752	788279386403
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Eta-long-normal-form.agda	2750	116.29	100.61	3381641216	786282021970
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Eta-long-normal-form.agda	2750	122.81	99.87	3383492608	786114761535
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Eta-long-normal-form.agda	2750	125.28	99.78	3384606720	794107602989
