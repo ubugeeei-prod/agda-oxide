@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Tree-sort/Examples.agda	395	33.59	33.24	1223606272	450749183824
+cached	.x/fixtures/git/equality/src/Tree-sort/Examples.agda	395	34.29	34.02	1409253376	452044668259
+native	.x/fixtures/git/equality/src/Tree-sort/Examples.agda	395	34.37	34.01	1410564096	452025970271
+projection	.x/fixtures/git/equality/src/Tree-sort/Examples.agda	395	36.01	35.47	1242415104	471731392867
