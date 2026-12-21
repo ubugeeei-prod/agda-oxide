@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the relation between ordinal exponentiation constructions](history/2026_12_22_type_topology_relating_constructions/README.md) brings the additional projects to 6,465 of 9,424.
+
 [Check the TypeTopology decidability index](history/2026_12_22_type_topology_decidability_index/README.md) brings the additional projects to 6,464 of 9,424.
 
 [Check examples of the internal decision procedure](history/2026_12_22_graded_internal_examples/README.md) checks the examples of internal type checking.

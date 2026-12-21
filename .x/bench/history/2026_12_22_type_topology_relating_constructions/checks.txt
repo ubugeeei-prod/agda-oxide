@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/Exponentiation/RelatingConstructions.lagda (712 definitions)
