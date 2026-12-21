@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-analysis/differentiability-identity-map-on-proper-closed-intervals-real-numbers.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-analysis/composition-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md (42 definitions)

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-identity-map-on-proper-closed-intervals-real-numbers.lagda.md	5	81.33	71.25	3029336064	699427792935
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/composition-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	42	87.22	77.12	3319267328	769100683549
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-identity-map-on-proper-closed-intervals-real-numbers.lagda.md	5	72.22	67.94	3049979904	699559847525
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/composition-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	42	77.40	73.17	3327655936	769877242057
+native	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-identity-map-on-proper-closed-intervals-real-numbers.lagda.md	5	73.47	69.41	3044900864	699657426300
+native	.x/fixtures/git/agda_unimath/src/real-analysis/composition-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	42	79.22	74.95	3320823808	769755270512
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/differentiability-identity-map-on-proper-closed-intervals-real-numbers.lagda.md	5	77.95	72.00	3138977792	723496349411
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/composition-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	42	84.79	77.82	3166601216	794359395947
