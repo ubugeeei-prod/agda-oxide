@@ -262,11 +262,135 @@ let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
           | _ -> ())
     | _ -> ()
 
-(* Only a rollback can discard an instance query, an unused domain
-   pair, a checked argument or the shared index of a compatibility test. *)
+(* A constructor with inferred parameters may be queried for its
+   remaining telescope in a speculative normalisation. Save no trial
+   terms in the answer. The argument types and the result's argument
+   list stay unavailable to the tactic. *)
+exception Telescope of Term.term
+
+let closed (r : Values.run) ctx checked type_ sort ~normalising =
+  let result =
+    Reflection_domains.closed r ctx checked type_ sort ~normalising
+  in
+  let e = r.e and st = r.e.core in
+  (match (checked, type_, result) with
+  | ( Term.Con id,
+      Term.VFlex (first, _),
+      Term.VDef
+        (h, [ Term.EApp { operand_raw = Term.VLit (Term.Metavariable key) } ]) )
+    when h = Term.erased && r.speculating && normalising && !(r.catching) = 1
+         && (not r.handled) && (not r.strict)
+         && r.excluded = Values.No_exclusions
+         && r.kit.order = None && r.inserted = [] && r.clause = None
+         && ctx.env == r.origin.env && id >= 0
+         && id < st.scope.completed_globals
+         && not (Eval.rewriting_active st) -> (
+      let c = Term.constructor_info st id in
+      let data = Term.datatype_info st c.datatype in
+      let limit = Term.meta_count st in
+      let kit = r.kit and unavailable = Term.Def Term.erased in
+      let rec shape n term =
+        Term.tick st;
+        match term with
+        | Term.Pi (binder, _, body) when n > 0 ->
+            Option.map
+              (fun rest ->
+                Quotation.construct kit.pi
+                  [
+                    Quotation.arg kit binder unavailable;
+                    Quotation.abstraction kit binder rest;
+                  ])
+              (shape (n - 1) body)
+        | _ when n = 0 -> (
+            match Term.spine_view [] term with
+            | Term.Def d, args
+              when d = c.datatype && List.length args = c.parameters ->
+                Some
+                  (Quotation.construct kit.def
+                     [ Term.Lit (Term.Name (Term.Defined_name d)); unavailable ])
+            | _ -> None)
+        | _ -> None
+      in
+      if
+        c.parameters > 0 && c.parameters <= 16 && c.fields > 0 && c.fields <= 32
+        && data.indices = 0 && data.defined
+        && data.parameters = c.parameters
+        && c.datatype < st.scope.completed_globals
+        && (not
+              ((Term.global st id).sealed || (Term.global st c.datatype).sealed))
+        && Term.rewrite_rules_for st id = []
+        && Term.rewrite_rules_for st c.datatype = []
+        && limit = first + 1 + c.parameters
+        && Term.meta_solved st first
+      then
+        match Hashtbl.find_opt r.stand_ins key with
+        | Some (term, _, level, Values.Original_context) when level = ctx.level
+          ->
+            Option.iter
+              (fun view ->
+                r.local_domains :=
+                  Session.Generated.add first
+                    (Values.Telescope (result, view, limit, e.obligations))
+                    !(r.local_domains))
+              (shape c.fields term)
+        | _ -> ())
+  | _ -> ());
+  result
+
+let pending (r : Values.run) =
+  Session.unsupported r.e r.token "runSpeculative with pending obligations"
+
+let local_meta (r : Values.run) (o : Session.obligation) =
+  match o.obligation_meta with
+  | Term.VFlex (i, _)
+    when o.obligation_token = r.token
+         && (not o.obligation_binder)
+         && (not o.obligation_irrelevant)
+         && i >= 0
+         && i < Term.meta_count r.e.core
+         && not (Term.meta_solved r.e.core i) ->
+      i
+  | _ -> pending r
+
+(* The fresh metas are the solved type and its consecutive, unused
+   constructor parameters. The withheld answer must be returned unchanged. *)
+let discard_parameters (r : Values.run) first earlier limit obligations =
+  let rec check i = function
+    | tail when i = first && tail == earlier -> ()
+    | o :: rest
+      when i > first
+           && local_meta r o = i
+           && o.obligation_ctx.env == r.origin.env ->
+        Term.tick r.e.core;
+        check (i - 1) rest
+    | _ -> pending r
+  in
+  check (limit - 1) obligations;
+  r.e.obligations <- earlier;
+  fun i -> i > first && i < limit
+
+(* The caller may have inspected the first goal's type under its
+   telescope. Only remove the two original, still open branch goals.
+   All other work must settle before the trial can roll back. *)
+let discard_branches (r : Values.run) first earlier other split =
+  let x = local_meta r other and y = local_meta r split in
+  if y <= first || x <> y + 1 then pending r;
+  let rec remove acc = function
+    | tail when tail == earlier -> pending r
+    | a :: b :: rest when a == other && b == split -> List.rev_append acc rest
+    | head :: rest ->
+        Term.tick r.e.core;
+        remove (head :: acc) rest
+    | [] -> pending r
+  in
+  r.e.obligations <- remove [] r.e.obligations;
+  fun i -> i = x || i = y
+
+(* Only a rollback can discard the exact obligations of a local inquiry. *)
 let discarded_holes (r : Values.run) first operation result earlier =
   let e = r.e in
   let query = fst !(r.queried) in
+  let marker = Session.Generated.find_opt first !(r.local_domains) in
   let fresh i = i >= first && not (Term.meta_solved e.core i) in
   let none _ = false in
   let argument =
@@ -291,51 +415,72 @@ let discarded_holes (r : Values.run) first operation result earlier =
     match Values.view r (Declarations.returned_value result) with
     | Term.VCon (pair, [ item; flag ])
       when pair = Declarations.sigma_pair r
-           && not (Queries.boolean r (Eval.force_operand e.core flag)) ->
-        let shared i =
-          match Session.Generated.find_opt i !(r.local_domains) with
-          | Some (Values.Index (start, limit, _)) -> (
-              start = first
-              && Term.meta_count e.core = limit
-              &&
-              match item.Term.operand_raw with
-              | Term.VCon (yes, []) -> Session.builtin e "TRUE" = Some yes
-              | _ -> false)
-          | _ -> false
-        in
-        let discard i =
-          let id =
-            if Session.Generated.mem i !(r.local_domains) then i else i + 1
-          in
-          shared i
-          || fresh i
-             && (i = query
-                || (i = first + 1 && Option.is_some argument)
-                ||
-                match Session.Generated.find_opt id !(r.local_domains) with
-                | Some (Values.Domain level) -> fresh id && fresh level
-                | Some (Values.Index _) | None -> false)
-        in
-        let rec remove acc = function
-          | tail when tail == earlier -> List.rev_append acc tail
-          | head :: rest -> (
-              Term.tick e.core;
-              match head.Session.obligation_meta with
-              | Term.VFlex (i, _)
-                when discard i && local i head
-                     &&
-                     match Session.Generated.find_opt i !(r.local_domains) with
-                     | Some (Values.Index (_, _, original)) -> original == head
-                     | _ -> true ->
-                  remove acc rest
-              | _ -> remove (head :: acc) rest)
-          | [] ->
-              Session.unsupported e r.token
-                "runSpeculative across a changed obligation queue"
-        in
-        e.obligations <- remove [] e.obligations;
-        discard
-    | _ -> none
+           && not (Queries.boolean r (Eval.force_operand e.core flag)) -> (
+        match marker with
+        | Some (Values.Pattern (other, split)) ->
+            discard_branches r first earlier other split
+        | Some (Values.Telescope (original, _, limit, obligations)) ->
+            if
+              item.operand_raw != original
+              || limit <> Term.meta_count e.core
+              || e.obligations != obligations
+              || e.core.postponed <> []
+            then pending r;
+            discard_parameters r first earlier limit obligations
+        | _ ->
+            let shared i =
+              match Session.Generated.find_opt i !(r.local_domains) with
+              | Some (Values.Index (start, limit, _)) -> (
+                  start = first
+                  && Term.meta_count e.core = limit
+                  &&
+                  match item.Term.operand_raw with
+                  | Term.VCon (yes, []) -> Session.builtin e "TRUE" = Some yes
+                  | _ -> false)
+              | _ -> false
+            in
+            let discard i =
+              let id =
+                if Session.Generated.mem i !(r.local_domains) then i else i + 1
+              in
+              shared i
+              || fresh i
+                 && (i = query
+                    || (i = first + 1 && Option.is_some argument)
+                    ||
+                    match Session.Generated.find_opt id !(r.local_domains) with
+                    | Some (Values.Domain level) -> fresh id && fresh level
+                    | Some
+                        (Values.Index _ | Values.Telescope _ | Values.Pattern _)
+                    | None ->
+                        false)
+            in
+            let rec remove acc = function
+              | tail when tail == earlier -> List.rev_append acc tail
+              | head :: rest -> (
+                  Term.tick e.core;
+                  match head.Session.obligation_meta with
+                  | Term.VFlex (i, _)
+                    when discard i && local i head
+                         &&
+                         match
+                           Session.Generated.find_opt i !(r.local_domains)
+                         with
+                         | Some (Values.Index (_, _, original)) ->
+                             original == head
+                         | _ -> true ->
+                      remove acc rest
+                  | _ -> remove (head :: acc) rest)
+              | [] ->
+                  Session.unsupported e r.token
+                    "runSpeculative across a changed obligation queue"
+            in
+            e.obligations <- remove [] e.obligations;
+            discard)
+    | _ -> (
+        match marker with
+        | Some (Values.Telescope _ | Values.Pattern _) -> pending r
+        | _ -> none)
 
 (* A discarded action may return ordinary data, but no captured
    environment, new metavariable or private reflection key can escape.
@@ -365,6 +510,11 @@ let discarded_value (r : Values.run) first (ctx : Session.ctx) item =
     require_data r item;
     item
   in
+  (match Session.Generated.find_opt first !(r.local_domains) with
+  | Some (Values.Telescope (original, term, limit, _))
+    when item == original && limit = Term.meta_count core ->
+      raise (Telescope term)
+  | _ -> ());
   match !(r.queried) with
   | id, Some global when id >= first -> (
       match Eval.force core item with

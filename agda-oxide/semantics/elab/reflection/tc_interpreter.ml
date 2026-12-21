@@ -119,8 +119,7 @@ and evaluate publish (r : Values.run) ctx computation continuations =
                 match reflected with
                 | Some term -> Session.eval e ctx term
                 | None -> Values.withhold r ctx type_ sort)
-            | _ ->
-                Reflection_domains.closed r ctx checked type_ sort ~normalising
+            | _ -> Trials.closed r ctx checked type_ sort ~normalising
           in
           proceed r ctx result continuations
       | Some "AGDATCMCHECKTYPE", [ term; type_ ]
@@ -398,6 +397,10 @@ and speculative (r : Values.run) ctx computation =
   | exception Discard value ->
       restore ();
       value
+  | exception Trials.Telescope term ->
+      restore ();
+      r.withheld := true;
+      Session.eval r.e ctx term
   | exception Term.Mismatch ->
       restore ();
       raise (Values.Failed "runSpeculative: incompatible equations")

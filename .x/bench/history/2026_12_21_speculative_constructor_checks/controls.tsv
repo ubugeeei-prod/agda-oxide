@@ -1,0 +1,9 @@
+control	build	real_s	user_s	sys_s	max_rss_bytes	definitions
+Assumption	A	5.25	5.12	0.07	311181312	5
+Assumption	B	5.44	5.26	0.09	311279616	5
+Assumption	B	5.29	5.16	0.07	311230464	5
+Assumption	A	6.82	6.41	0.11	311345152	5
+ClauseBuilder	A	5.54	5.44	0.07	303529984	119
+ClauseBuilder	B	5.57	5.47	0.07	303284224	119
+ClauseBuilder	B	6.56	6.29	0.10	303841280	119
+ClauseBuilder	A	6.92	6.61	0.11	303448064	119

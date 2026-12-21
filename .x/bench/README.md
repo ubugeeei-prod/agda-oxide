@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check constructor queries and branches inside reversible trials](history/2026_12_21_speculative_constructor_checks/README.md) checks scoped reflection queries and the corresponding branch goals.
+
 [Triangular numbers and their reciprocal series](history/2026_12_21_unimath_triangular_numbers/README.md) brings the additional projects to 6,170 of 9,424.
 
 [Powers of positive rational numbers](history/2026_12_21_unimath_positive_rational_powers/README.md) brings the additional projects to 6,169 of 9,424.

@@ -79,7 +79,16 @@ type exclusions =
 type hole = Term.term * Term.value * Session.ctx * Term.term option
 (** Checked term, type, scope and original local type syntax. *)
 
-type local_hole = Domain of int | Index of int * int * Session.obligation
+type local_hole =
+  | Domain of int
+  | Index of int * int * Session.obligation
+  | Pattern of Session.obligation * Session.obligation
+  | Telescope of Term.value * Term.term * int * Session.obligation list
+      (** [Pattern] records both fresh branch goals of a checked constructor
+          split. [Telescope] tracks the withheld result, field signature, meta
+          limit and obligations of a normalised constructor inquiry. These
+          entries can only discharge their original goals on rollback of the
+          same trial. *)
 
 type run = {
   excluded : exclusions;

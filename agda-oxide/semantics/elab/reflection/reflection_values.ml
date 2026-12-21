@@ -27,11 +27,8 @@ type generation = {
   mutable data : (int * int list) option;
 }
 
-(* Where the variables of a generated clause are: Agda numbers the
-   variables bound in the term first, then the clause telescope, then the
-   context of the definition. [slots] are the slots of the telescope's
-   variables by Agda's index, found by name in the context [base] long where
-   the term starts. *)
+(* Agda numbers term variables, then the clause telescope, then outer
+   variables. [slots] maps each telescope index to its level at [base]. *)
 type clause_scope = {
   slots : int option array;
   base : int;
@@ -52,7 +49,12 @@ type exclusions =
   | Functions of int list
 
 type hole = Term.term * Term.value * Session.ctx * Term.term option
-type local_hole = Domain of int | Index of int * int * Session.obligation
+
+type local_hole =
+  | Domain of int
+  | Index of int * int * Session.obligation
+  | Pattern of Session.obligation * Session.obligation
+  | Telescope of Term.value * Term.term * int * Session.obligation list
 
 type run = {
   excluded : exclusions;
@@ -82,8 +84,7 @@ type run = {
   (* A surrounding unification trial could undo a successful TC action
      without restoring its evidence table. *)
   owns_trials : bool;
-  (* How many reversible TC computations are running, whose effects a failure
-     undoes. *)
+  (* Number of active reversible TC computations. *)
   catching : int ref;
   handled : bool;
   (* Within a generated clause: where its variables are. *)
@@ -165,8 +166,7 @@ let checkpoint r =
   in
   (within, restore)
 
-(* A keyed stand-in can be unquoted at its checked type. The tactic
-   cannot inspect the unavailable syntax. *)
+(* A keyed stand-in allows unquoting at its checked type. *)
 let withhold_as origin r (ctx : Session.ctx) value type_ =
   let key = Hashtbl.length r.stand_ins in
   let core = r.e.core in
