@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Tree-sort/Full.agda (555 definitions)
