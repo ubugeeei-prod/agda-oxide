@@ -1,6 +1,76 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer identity on the five copied indices of a pair" (fun () ->
+      let source arg =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+case_of_ : {A B : Set} → A → (A → B) → B
+case v of f = f v
+
+data Q : Nat → Nat → Nat → Nat → Nat → Set where
+  only : Q zero zero zero zero zero
+
+data Row : Set where
+  row : Nat → Nat → Nat → Nat → Nat → Row
+
+all : ∀ {l m n j k a b c f g} → Q l m n j k → Q a b c f g → row l m n j k ≡ row a b c f g
+all only only = refl
+
+U = Σ Nat λ l → Σ Nat λ m → Σ Nat λ n → Σ Nat λ j → Σ Nat λ k → Q l m n j k
+
+get : U → Row
+get (l , m , n , j , k , _) = row l m n j k
+
+id : {A : Set} → A → A
+id x = x
+
+test : (P : Row → Set) → (x y : U) → P (get x) → P (get y)
+test P = λ (_ , _ , _ , _ , _ , e) (_ , _ , _ , _ , _ , f) →
+|}
+        ^ Printf.sprintf "  case all %s of λ { refl → id }\n" arg
+      in
+      accepts ~bare:true (source "e f");
+      accepts ~bare:true (source "f e");
+      rejects ~bare:true (source "e e") "without K");
+  it "should match the same nested field of two dependent pairs" (fun () ->
+      let source left right result =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+case_of_ : {A B : Set} → A → (A → B) → B
+case v of f = f v
+
+data E : Nat → Set where
+  ez : E zero
+
+same : {m n : Nat} → E m → E n → m ≡ n
+same ez ez = refl
+
+T = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ n → Σ Nat λ _ → E n
+
+use : {m n : Nat} → m ≡ n → Nat
+use _ = zero
+
+test : T → T → Nat
+test = λ (l , m , a , b , e) (r , s , c , d , f) →
+|}
+        ^ Printf.sprintf "  case same %s %s of λ { refl → %s }\n" left right
+            result
+      in
+      accepts ~bare:true (source "e" "f" "use {a} {c} refl");
+      accepts ~bare:true (source "f" "e" "use {c} {a} refl");
+      rejects ~bare:true (source "e" "e" "zero") "without K";
+      List.iter
+        (fun result -> rejects ~bare:true (source "e" "f" result) "!=<")
+        [ "use {b} {d} refl"; "use {a} {d} refl"; "use {l} {r} refl" ]);
   it "should infer an earlier parameter after refining the first field"
     (fun () ->
       let source body =

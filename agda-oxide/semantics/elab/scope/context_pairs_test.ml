@@ -82,6 +82,59 @@ let register ~three ~set it =
       shared ~p:second false;
       shared ~q:first false;
       shared ~bound:false false;
+      let copied_heads ?(receiver = 0) ?(masked = false) ?(alias = false)
+          ?(last = 2) ?(depth = 5) ?(shift = 0) ?(repeat = false)
+          ?(elide = false) split =
+        let path count = List.init count (fun _ -> Term.EProj (1, second)) in
+        let rec fields index =
+          if index = depth then Term.VRigid (last, path (depth + shift))
+          else
+            let source = if index = 2 then receiver else 0 in
+            let p = if repeat && index = 2 then 1 else index in
+            let value = Term.VRigid (source, Term.EProj (0, first) :: path p) in
+            if elide && index = 3 then fields (index + 1)
+            else pack value (fields (index + 1))
+        in
+        let env =
+          List.map
+            (fun operand_raw -> { Term.operand_raw })
+            [
+              fields 0;
+              Term.VRigid (1, []);
+              Term.VRigid ((if alias then 1 else 0), []);
+            ]
+        in
+        let ctx = { ctx with env; bound = [ true; true; not masked ] } in
+        let expected id split =
+          let left = Term.Meta id in
+          let fn = if masked then left else Term.App (left, Term.Var 2) in
+          let rec suffix i t =
+            if i = 0 then t else suffix (i - 1) (Term.Proj (t, 1, second))
+          in
+          Term.App
+            ( Term.App (fn, Term.Var 1),
+              suffix (if split then depth else 0) (Term.Var 0) )
+        in
+        let id = Term.meta_count core in
+        Test.assert_eq ~expected:(expected id split)
+          (Context.fresh_typed_meta core ctx);
+        Test.assert_eq ~expected:(expected id false) (Context.meta_term ctx id);
+        Test.assert_eq
+          ~expected:(expected (id + 1) false)
+          (Context.fresh_meta core ctx)
+      in
+      copied_heads true;
+      copied_heads ~depth:3 true;
+      copied_heads ~depth:8 true;
+      copied_heads ~depth:9 false;
+      copied_heads ~masked:true false;
+      copied_heads ~alias:true false;
+      copied_heads ~last:1 false;
+      copied_heads ~receiver:1 false;
+      copied_heads ~shift:1 false;
+      copied_heads ~shift:(-1) false;
+      copied_heads ~repeat:true false;
+      copied_heads ~elide:true false;
       shared ~expose:false false;
       let fn =
         Term.VLam (Term.explicit "x", { Term.env = []; body = Term.Var 0 })

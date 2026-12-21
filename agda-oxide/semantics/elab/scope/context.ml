@@ -397,6 +397,11 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
                     variable
                     (ctx.level - 1 - index)
                     constructor args tail
+              | value when split_pairs ->
+                  Pairs.copied_heads core ~level:ctx.level ~bound:ctx.bound
+                    ~env:ctx.env fn variable
+                    (ctx.level - 1 - index)
+                    value
               | _ -> Term.App (fn, variable)))
     | _ -> raise (Term.Internal "metavariable context")
   in

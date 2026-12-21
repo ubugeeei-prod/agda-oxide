@@ -181,6 +181,62 @@ let rec tail_path core second count = function
       tail_path core second (count - 1) rest
   | _ -> false
 
+(* When matching copied indices of two pairs, the source already
+   supplies the fixed heads. Keep the exact free suffix of the second
+   argument. A masked or refined source cannot supply the original pair. *)
+let copied_heads core ~level ~bound ~env fn variable owner value =
+  let ordinary () = Term.App (fn, variable) in
+  match value with
+  | Term.VCon
+      ( constructor,
+        [
+          {
+            Term.operand_raw =
+              Term.VCon
+                ( _,
+                  [
+                    _;
+                    {
+                      Term.operand_raw =
+                        Term.VRigid (_, [ _; Term.EProj (1, second) ]);
+                    };
+                  ] );
+          };
+          { Term.operand_raw = Term.VRigid (source, [ Term.EProj (0, first) ]) };
+        ] )
+    when source >= 0 && source < owner
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair_first core constructor second = Some first -> (
+      let rec walk depth suffix = function
+        | Term.VCon
+            ( nested,
+              [
+                right;
+                {
+                  Term.operand_raw =
+                    Term.VRigid (slot, Term.EProj (0, p) :: rest);
+                };
+              ] )
+          when nested = constructor && slot = source && p = first && depth < 8
+               && tail_path core second depth rest ->
+            Term.tick core;
+            walk (depth + 1)
+              (Term.Proj (suffix, 1, second))
+              right.Term.operand_raw
+        | Term.VRigid (slot, rest)
+          when owner = slot && depth >= 3 && tail_path core second depth rest ->
+            Term.App (fn, suffix)
+        | _ -> ordinary ()
+      in
+      Term.charge core (level - source);
+      let index = level - 1 - source in
+      match (List.nth env index).Term.operand_raw with
+      | Term.VRigid (x, []) when x = source && List.nth bound index ->
+          walk 0 variable value
+      | _ -> ordinary ())
+  | _ -> ordinary ()
+
 (* The index of a witness may be an earlier projection already passed
    to the meta. Its other argument must be a fresh bound variable.
    Only drop the witness if the exact free suffix follows it. *)

@@ -297,6 +297,11 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
         | Some refined -> refine_record slot refined
         | None -> undecided ()
       in
+      let solve_tail slot spine value =
+        match tail_field e ctx ~domain slot spine value with
+        | Some refined -> refine_record slot refined
+        | None -> undecided ()
+      in
       let reflexive () =
         if (not strict) && Options.without_k e.options then
           blocked
@@ -331,22 +336,17 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
                 || depends_through_types e ctx x
                      (Term.Var (ctx.level - 1 - slot))) ->
           solve_projection slot field projection variable
+      | Term.VRigid (x, xs), Term.VRigid (y, ys)
+        when Index_parameters.paired_tails e ~flexible x xs y ys ->
+          if x > y then solve_tail x xs right else solve_tail y ys left
       | ( Term.VRigid
             (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)),
           ((Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ]))) as value) )
       | ( ((Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ]))) as value),
           Term.VRigid
             (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)) )
-        when slot >= flexible
-             &&
-             match (value, spine) with
-             (* Two-step constructor matches use solve_nested below. *)
-             | Term.VRigid _, [ _; _ ] | _, _ :: _ :: Term.EProj (1, _) :: _ ->
-                 prefer_tail e ctx ~flexible slot value
-             | _ -> false -> (
-          match tail_field e ctx ~domain slot spine value with
-          | Some refined -> refine_record slot refined
-          | None -> undecided ())
+        when slot >= flexible && prefer_tail e ctx ~flexible slot spine value ->
+          solve_tail slot spine value
       | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve x right
       | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve y left
       | ( Term.VRigid

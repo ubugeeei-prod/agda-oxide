@@ -367,7 +367,13 @@ let constant_field e ctx expected binder body =
   | _ -> false
 
 (* Prefer a flexible bare variable unless its solution would be cyclic. *)
-let prefer_tail e (ctx : Session.ctx) ~flexible slot = function
+let prefer_tail e (ctx : Session.ctx) ~flexible slot spine value =
+  (* Two-step constructor matches use solve_nested below. *)
+  (match (value, spine) with
+  | Term.VRigid _, [ _; _ ] | _, _ :: _ :: Term.EProj (1, _) :: _ -> true
+  | _ -> false)
+  &&
+  match value with
   | Term.VCon _ -> true
   | Term.VRigid (x, [ Term.EProj _ ]) -> x >= 0 && x < slot
   | Term.VRigid (x, []) ->
@@ -381,11 +387,7 @@ let prefer_tail e (ctx : Session.ctx) ~flexible slot = function
 let tail_field (e : Session.state) ctx ~domain slot spine replacement =
   let ( let* ) = Option.bind in
   let binder = Context.slot_binder ctx slot in
-  let live p =
-    not
-      (Session.Ids.mem e.session.erased p
-      || Session.Ids.mem e.session.irrelevant p)
-  in
+  let live = Index_parameters.relevant_field e in
   let rec path acc = function
     | [] -> Some acc
     | Term.EProj (1, p) :: rest when live p ->
@@ -420,15 +422,13 @@ let tail_field (e : Session.state) ctx ~domain slot spine replacement =
           | Term.VRigid (x, []) ->
               Unify.convertible e.core ctx.Context.level expected
                 (Context.slot_type ctx x)
-          | Term.VRigid (x, [ Term.EProj (i, p) ]) ->
-              let b = Context.slot_binder ctx x in
-              let t = Eval.force e.core (Context.slot_type ctx x) in
+          | Term.VRigid (x, (Term.EProj (_, p) :: _ as fields)) ->
               live p
-              && (not (b.erased || b.irrelevant))
-              && Option.is_some (record_field ~refine:false e t i p)
               && Option.fold ~none:false
                    ~some:(Unify.convertible e.core ctx.level expected)
-                   (Session.type_of e ctx replacement)
+                   (Index_parameters.projected_type e ctx
+                      (record_field ~refine:false e)
+                      x fields)
           | _ -> false
         in
         if

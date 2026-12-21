@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refine matching projections of two nested pairs](history/2026_12_21_copied_pair_heads/README.md) checks matching projections and the remaining suffix of a nested pair.
+
 [Verify displayed bifunctors and BiKleisli maps](history/2026_12_21_displayed_bifunctor_and_bikleisli/README.md) checks displayed bifunctors and the BiKleisli base and morphisms.
 
 [Prune an interval input forced to be constant](history/2026_12_21_fresh_interval_argument/README.md) checks dependence on a fresh interval in a projected family.
