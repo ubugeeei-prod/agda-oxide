@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/order-theory.lagda.md	0	43.95	42.74	2769420288	601382757929
+cached	.x/fixtures/git/agda_unimath/src/order-theory.lagda.md	0	1007.27	45.85	2773778432	601809896786
+native	.x/fixtures/git/agda_unimath/src/order-theory.lagda.md	0	58.86	42.84	2770747392	601704246166
+projection	.x/fixtures/git/agda_unimath/src/order-theory.lagda.md	0	868.53	40.55	2781888512	620419751556

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The order theory index in Agda Unimath](history/2026_12_21_order_theory_index/README.md) brings the additional projects to 6,050 of 9,424.
+
 [Preserve equality domains for operator macros](history/2026_12_21_operator_equality_domains/README.md) checks direct operator goals and the order of equality endpoints.
 
 [Check signed products, square roots and commutative sums](history/2026_12_21_signed_products_and_square_roots/README.md) adds three real number files and commutative ring sums.
