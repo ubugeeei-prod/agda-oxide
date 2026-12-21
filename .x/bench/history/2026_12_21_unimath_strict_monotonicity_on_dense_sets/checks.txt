@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md (27 definitions)

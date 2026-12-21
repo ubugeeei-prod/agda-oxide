@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	27	47.86	45.69	2080505856	454424680910
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	27	48.82	46.37	2081865728	454707070761
+native	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	27	50.60	46.44	2081947648	454794114125
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	27	53.72	47.75	2025357312	465135836683
