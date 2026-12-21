@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Products of uniformly continuous maps on proper closed intervals](history/2026_12_21_unimath_interval_map_products/README.md) brings the additional projects to 6,320 of 9,424.
+
 [Check the equality instance and hidden erasure relation](history/2026_12_21_algorithmic_equality_and_hidden_erasure/README.md) checks the equality instance and the hidden erasure relation.
 
 [Foundation index](history/2026_12_21_unimath_foundation_index/README.md) brings the additional projects to 6,317 of 9,424.

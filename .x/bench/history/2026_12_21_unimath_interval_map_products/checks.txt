@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/multiplication-uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md (5 definitions)

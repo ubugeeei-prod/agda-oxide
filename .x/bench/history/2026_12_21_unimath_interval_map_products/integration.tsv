@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	5	47.25	46.56	3333079040	693676517028
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	5	50.62	49.70	3243442176	693174740021
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	5	49.10	48.23	3246555136	693073179596
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	5	50.07	49.14	3359621120	716895289514
