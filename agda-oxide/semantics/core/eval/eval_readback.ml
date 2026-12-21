@@ -444,6 +444,18 @@ and quote_spine (engine : Operands.engine) st recent level head spine =
   | Term.EProj (field, projection) :: rest ->
       Term.Proj (quote_spine engine st recent level head rest, field, projection)
 
+(* In ordinary code, keep the bounded unfolding of the renamer for
+   rigid calls unless the spine itself already repeats a blocked proof.
+   Inspect only the newest eight eliminations, without forcing operands. *)
+let[@zero_alloc] rec repeated_blocked remaining = function
+  | Term.EApp { Term.operand_raw = Term.VBlocked _ as x }
+    :: Term.EApp { Term.operand_raw = y }
+    :: _
+    when x == y ->
+      true
+  | _ :: tail when remaining > 2 -> repeated_blocked (remaining - 1) tail
+  | _ -> false
+
 (* For the identity substitution, a well-scoped readback without the
    target meta is already the solution body. On either failed check let
    ordinary renaming distinguish a rigid cycle, a flexible occurrence and
@@ -459,8 +471,10 @@ let quote_full_solution (engine : Operands.engine) st meta level value =
             Bound the lookahead and keep short calls on the usual path. *)
          ||
          match value with
-         | Term.VBlocked (_, spine, _) when st.call_inference = Term.Unique ->
+         | Term.VBlocked (_, spine, blocker)
+           when st.call_inference = Term.Unique ->
              List.compare_length_with spine 8 >= 0
+             && (blocker >= 0 || repeated_blocked 8 spine)
          | _ -> false)
          && st.operand_capture = None
          && st.call_inference <> Term.Lossy

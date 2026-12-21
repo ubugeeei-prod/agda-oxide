@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve scoped calls in rigid solutions](history/2026_12_22_rigid_solution_calls/README.md) restores the quotient check and retains the Church proof.
+
 [Check the TypeTopology C-Spaces index](history/2026_12_22_c_spaces_index/README.md) checks both C-Spaces developments through their common index.
 
 [Bound optional inspection of long call environments](history/2026_12_22_long_call_environments/README.md) checks the C-Spaces regression and compares three existing controls.

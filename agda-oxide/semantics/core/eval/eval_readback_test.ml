@@ -36,6 +36,27 @@ let register it =
         refused (long (Term.VFlex (meta, [])));
         refused (long (Term.VRigid (1, [])));
         refused (read [ x; x; x; x; x; x; x ]);
+        let child = tree 1 in
+        refused (read [ child; child; x; x; x; x; x ]);
+        refused (read [ child; child; x; x; x; x; x; x; x ]);
+        (match read [ child; child; x; x; x; x; x; x ] with
+        | This _ -> ()
+        | Null -> fail "missed the last pair in the inspected prefix");
+        let head = add st "f" set Term.Axiom in
+        let pending = Term.fresh_meta st in
+        let read_stuck blocker =
+          let spine =
+            Term.spine_of [ x; x; x; x; x; x; x; Term.VFlex (pending, []) ]
+          in
+          Eval.quote_full_solution st meta 1
+            (Term.VBlocked (head, spine, blocker))
+        in
+        refused (read_stuck Term.rigid);
+        refused (read_stuck (Term.undefined head));
+        (match read_stuck pending with
+        | This (Term.App (Term.App (_, Term.Var 0), Term.Meta id)) ->
+            equal_int ~expected:pending id
+        | _ -> fail "lost the blocking meta");
         st.call_inference <- Term.Lossy;
         refused (long x);
         equal_int ~expected:0 (Term.depth st)
