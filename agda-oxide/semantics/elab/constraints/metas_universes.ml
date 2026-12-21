@@ -126,6 +126,86 @@ let try_nested_section core first (eq : Term.postponed) =
         if not (Unify.convertible core q.level q.left q.right) then
           raise Term.Mismatch)
   in
+  let same_prefix xs ys =
+    List.equal
+      (fun a b ->
+        Term.tick core;
+        match (a, b) with
+        | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
+            Term.EApp { Term.operand_raw = Term.VRigid (j, []) } ) ->
+            i = j
+        | _ -> false)
+      xs ys
+  in
+  let commit n outer m hole expected level inner parent =
+    Unify.trial ~commit:true core (fun () ->
+        Unify.resume core eq (fun () ->
+            Unify.equate core eq.level hole level;
+            Unify.equate core eq.level outer expected);
+        if not (Term.meta_solved core m && Term.meta_solved core n) then
+          raise Term.Mismatch;
+        verify inner;
+        verify parent;
+        verify eq)
+    = Unify.Fits
+  in
+  (* Transport under a joined universe may leave m Γ x ⊔ i ⊔ j = n Γ.
+     Require two independent record endpoints to give the same exact
+     level for m. A bound or a permutation of the join is insufficient. *)
+  let records n outer ys m hole xs rigid =
+    let side left right =
+      match left with
+      | Term.VFlex (h, Term.EApp arg :: rest) when h = m && same_prefix ys rest
+        -> (
+          match Eval.force core right with
+          | Term.VRigid (x, []) as level
+            when List.exists
+                   (function Term.VRigid (i, []), 0 -> x = i | _ -> false)
+                   rigid -> (
+              match Eval.force core (Eval.force_operand core arg) with
+              | Term.VCon (c, _ :: _)
+                when Term.eta_record core
+                       (Term.constructor_info core c).datatype ->
+                  Some (x, level)
+              | _ -> None)
+          | _ -> None)
+      | _ -> None
+    in
+    let rec search fuel prior = function
+      | [] -> false
+      | _ when fuel = 0 -> false
+      | (q : Term.postponed) :: rest -> (
+          Term.tick core;
+          let hit =
+            if
+              q.guarded
+              || q.level < eq.level - 1
+              || q.level > eq.level
+              ||
+              match prior with
+              | Some ((p : Term.postponed), _) -> p.origin = q.origin
+              | _ -> false
+            then None
+            else
+              Unify.resume core q (fun () ->
+                  match side q.left q.right with
+                  | None -> side q.right q.left
+                  | hit -> hit)
+          in
+          match (hit, prior) with
+          | None, _ -> search (fuel - 1) prior rest
+          | Some (x, _), None -> search (fuel - 1) (Some (q, x)) rest
+          | Some (x, level), Some (p, y) ->
+              x = y && commit n outer m hole (Term.VLevel (0, rigid)) level p q)
+    in
+    match (xs, rigid) with
+    | ( Term.EApp { operand_raw = Term.VRigid (slot, []) } :: _,
+        [ (Term.VRigid (i, []), 0); (Term.VRigid (j, []), 0) ] )
+      when slot = eq.level - 1
+           && i <> j && i >= 0 && i < slot && j >= 0 && j < slot ->
+        search 128 None core.postponed
+    | _ -> false
+  in
   let solve n outer ys m hole xs rigid =
     let expected = Term.VLevel (0, rigid) in
     let member slot = function
@@ -147,17 +227,7 @@ let try_nested_section core first (eq : Term.postponed) =
         in
         match find (eq.level - 2) n ys agrees with
         | None -> false
-        | Some (parent, _) ->
-            Unify.trial ~commit:true core (fun () ->
-                Unify.resume core eq (fun () ->
-                    Unify.equate core eq.level hole level;
-                    Unify.equate core eq.level outer expected);
-                if not (Term.meta_solved core m && Term.meta_solved core n) then
-                  raise Term.Mismatch;
-                verify inner;
-                verify parent;
-                verify eq)
-            = Unify.Fits)
+        | Some (parent, _) -> commit n outer m hole expected level inner parent)
   in
   let attempt join single =
     match (join, single) with
@@ -167,22 +237,16 @@ let try_nested_section core first (eq : Term.postponed) =
         let rec collect rigid hole = function
           | [] -> (
               match hole with
-              | Some (m, value, xs) -> solve n outer ys m value xs rigid
+              | Some (m, value, xs) ->
+                  core.call_inference = Term.Unique
+                  && solve n outer ys m value xs rigid
+                  || records n outer ys m value xs rigid
               | None -> false)
           | ((Term.VRigid (_, []), 0) as x) :: rest ->
               collect (x :: rigid) hole rest
           | ((Term.VFlex (m, (Term.EApp _ :: tail as xs)) as value), 0) :: rest
             when hole = None && n < m && available m && prefix eq.level xs
-                 && List.equal
-                      (fun a b ->
-                        Term.tick core;
-                        match (a, b) with
-                        | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
-                            Term.EApp { Term.operand_raw = Term.VRigid (j, []) }
-                          ) ->
-                            i = j
-                        | _ -> false)
-                      ys tail ->
+                 && same_prefix ys tail ->
               collect rigid (Some (m, value, xs)) rest
           | _ -> false
         in
@@ -469,5 +533,6 @@ let sealed_arguments st mark =
 let try_sections ~also ~complete core first eq =
   (complete || core.Term.call_inference = Term.Lossy)
   && try_section core first eq
-  || (core.call_inference = Term.Unique && try_nested_section core first eq)
+  || (core.call_inference = Term.Unique || core.call_inference = Term.Lossy)
+     && try_nested_section core first eq
   || try_argument core first also eq

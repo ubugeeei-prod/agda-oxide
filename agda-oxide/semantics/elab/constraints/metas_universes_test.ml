@@ -1,6 +1,48 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a section level from both endpoints below a joined universe"
+    (fun () ->
+      let source left right =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record O (a : Level) : Set (lsuc a) where
+  constructor box
+  field T : Set a
+
+data U (a : Level) : Set a where
+
+unit : {a : Level} → O a
+unit {a} = box (U a)
+
+_⊑_ : {a b : Level} → O a → O b → Set (a ⊔ b)
+A ⊑ B = O.T A → O.T B
+
+transport : {a b : Level} {X : Set a} (A : X → Set b) {x y : X}
+          → x ≡ y → A x → A y
+transport A refl z = z
+
+module _ {a b : Level} (e : (x y : O (a ⊔ b)) → x ≡ y) where
+  β : O (a ⊔ b)
+  β = unit
+
+  f : β ⊑ unit {%s} → β ⊑ unit {%s}
+  f k = transport (_⊑ unit) (e unit β) k
+|}
+          left right
+      in
+      List.iter
+        (fun options ->
+          accepts ~options (source "a" "a");
+          accepts ~options (source "b" "b");
+          rejects ~options (source "a" "b") "unsolved metavariable")
+        [
+          "{-# OPTIONS --safe --without-K #-}\n";
+          "{-# OPTIONS --safe --without-K --lossy-unification #-}\n";
+        ]);
   it "should infer the universe of a section from both record endpoints"
     (fun () ->
       let check eval_mode max_steps body =
