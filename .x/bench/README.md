@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check ordinal multiplication properties in TypeTopology](history/2026_12_21_type_topology_ordinal_multiplication/README.md) brings the additional projects to 6,426 of 9,424.
+
 [Verify full reduction for graded terms](history/2026_12_21_graded_full_reduction/README.md) records full reduction in the zero-one mode structure.
 
 [Check canonicity with erased matches](history/2026_12_21_erased_matches_canonicity/README.md) records the separate proof for erased matches.

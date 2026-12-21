@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/MultiplicationProperties.lagda	613	23.82	20.91	1153597440	283684778281
+cached	.x/fixtures/git/type_topology/source/Ordinals/MultiplicationProperties.lagda	613	43.99	26.65	1161117696	284172182679
+native	.x/fixtures/git/type_topology/source/Ordinals/MultiplicationProperties.lagda	613	31.41	28.83	1157398528	284239591261
+projection	.x/fixtures/git/type_topology/source/Ordinals/MultiplicationProperties.lagda	613	29.58	26.88	1257816064	284280509281
