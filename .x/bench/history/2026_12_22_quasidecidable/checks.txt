@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/NotionsOfDecidability/QuasiDecidable.lagda (1076 definitions)

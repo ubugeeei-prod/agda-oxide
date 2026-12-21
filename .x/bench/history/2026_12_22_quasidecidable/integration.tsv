@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/NotionsOfDecidability/QuasiDecidable.lagda	1076	28.32	28.08	726433792	254392048122
+cached	.x/fixtures/git/type_topology/source/NotionsOfDecidability/QuasiDecidable.lagda	1076	28.63	28.27	726417408	254466411178
+native	.x/fixtures/git/type_topology/source/NotionsOfDecidability/QuasiDecidable.lagda	1076	28.65	28.30	724877312	254460889521
+projection	.x/fixtures/git/type_topology/source/NotionsOfDecidability/QuasiDecidable.lagda	1076	28.33	28.05	727810048	256282575444

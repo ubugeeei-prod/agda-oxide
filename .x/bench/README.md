@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check quasi-decidable propositions in TypeTopology](history/2026_12_22_quasidecidable/README.md) checks the TypeTopology quasi-decidability module.
+
 [Verify failure of trichotomy and the ordinal notation imports](history/2026_12_22_failure_of_trichotomy/README.md) checks the trichotomy theorem and the six imports of the notation module.
 
 [Reuse fresh field types in direct unindexed splits](history/2026_12_22_direct_split_fields/README.md) measures a local sum split and the TypeTopology trichotomy result.
