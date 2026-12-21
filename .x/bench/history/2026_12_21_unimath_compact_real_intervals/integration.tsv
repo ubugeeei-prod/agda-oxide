@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/uniform-homeomorphism-unit-interval-proper-closed-interval-real-numbers.lagda.md	42	52.18	51.19	3115270144	681319554944
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	16	62.88	61.50	3003908096	676710459287
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/uniform-homeomorphism-unit-interval-proper-closed-interval-real-numbers.lagda.md	42	57.35	55.69	3113975808	681819453071
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	16	60.63	59.43	2996338688	677193840754
+native	.x/fixtures/git/agda_unimath/src/real-numbers/uniform-homeomorphism-unit-interval-proper-closed-interval-real-numbers.lagda.md	42	61.04	59.17	3122380800	682088763276
+native	.x/fixtures/git/agda_unimath/src/real-numbers/uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	16	55.38	54.53	2996715520	676993141025
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/uniform-homeomorphism-unit-interval-proper-closed-interval-real-numbers.lagda.md	42	76.10	68.88	3093823488	706580972697
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/uniformly-continuous-real-maps-proper-closed-intervals-real-numbers.lagda.md	16	56.77	55.54	3005399040	700518011077
