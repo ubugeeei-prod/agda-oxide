@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify variable conversion as a standalone root](history/2026_12_21_variable_conversion_consequence/README.md) checks the variable conversion lemma.
+
 [Infer projections preceding a fixed constructor](history/2026_12_21_refined_constructor_fields/README.md) checks projected arguments and local signatures after a split.
 
 [Check the heap soundness counterexample](history/2026_12_21_heap_soundness_counterexample/README.md) checks the heap soundness counterexample.

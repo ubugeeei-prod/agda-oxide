@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Var.agda	1044	105.22	99.88	3686350848	795363373115
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Var.agda	1044	105.04	99.65	3658596352	795187916071
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Var.agda	1044	120.77	102.51	3662282752	795508381419
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Var.agda	1044	111.41	101.33	3665723392	802838005265
