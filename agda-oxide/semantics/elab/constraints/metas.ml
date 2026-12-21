@@ -581,17 +581,11 @@ let prepare_path_endpoints (e : Session.state) ~first token inferred expected =
       prepare y y'
   | _ -> ()
 
-(* Refine a type that is still a metavariable to a function type. The new
-   domain and codomain live in that metavariable's own scope, so the solution
-   never mentions a variable the metavariable cannot see. Returns the
-   function type to use, or [None] when the type is no metavariable. A
-   metavariable applied to a non-pattern spine, as [_B v (suc n)], cannot be
-   solved yet: the equation waits, and the application goes on at the new
-   function type, as Agda postpones it until the type is known. With
-   [guard], as for an application, the equation waits even over a pattern:
-   Agda postpones an application whose function type is a metavariable
-   until something else determines that type, and refines the type of a
-   lambda at once. *)
+(* A lambda can refine its type at once. For an application the
+   guarded equation must wait for independent evidence. Fresh parts
+   over a pattern spine have exactly the original scope. A nested
+   helper may finish before the enclosing call fixes that type. Keep
+   those parts with the owner for the enclosing settlement. *)
 let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
     type_ =
   let core = e.core in
@@ -606,7 +600,7 @@ let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
     | other -> other
   in
   match head with
-  | Term.VFlex (_, spine)
+  | Term.VFlex (owner, spine)
     when List.for_all
            (function Term.EApp _ -> true | Term.EProj _ -> false)
            spine ->
@@ -641,6 +635,7 @@ let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
         in
         distinct [] spine
       in
+      let first = Term.meta_count core in
       let domain, codomain =
         if pattern then
           ( Eval.eval core ctx.Context.env
@@ -651,6 +646,12 @@ let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
           let domain = Eval.eval core ctx.env (Session.fresh_meta e ctx) in
           (domain, Session.fresh_meta e (Session.bind e ctx "" binder domain))
       in
+      if
+        guard && e.nesting > 0
+        && Option.is_none e.generalizing
+        && (not (Term.meta_frozen core owner || core.metas.(owner).kept))
+        && (pattern || Term.meta_birth core owner < owner)
+      then Term.adopt_metas core ~first owner;
       let function_type =
         Term.VPi (binder, domain, { Term.env = ctx.env; Term.body = codomain })
       in

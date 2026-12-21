@@ -1,0 +1,13 @@
+case	Agda_2.8.0	reference	cached	native	projection	result
+lm139f	0	0	0	0	0	checked lm139f.agda (13 definitions)
+lm139j	0	0	0	0	0	checked lm139j.agda (11 definitions)
+lm139k	0	0	0	0	0	checked lm139k.agda (9 definitions)
+lm139l	0	0	0	0	0	checked lm139l.agda (10 definitions)
+lm140a	0	0	0	0	0	checked lm140a.agda (11 definitions)
+lm140b	42	1	1	1	1	lm140b.agda:26:17: typing: x2 x0 ≡ x2 x0 → Nat !=< (_ : x0 ≡ x0) → _22 x2 x1 x0 _
+lm140c	42	1	1	1	1	lm140c.agda:26:30: typing: Nat !=< Nat → Nat
+lm140d	42	1	1	1	1	lm140d.agda:26:9: typing: Nat !=< (_ : Nat) → _13 x2 _
+lm140e	42	1	1	1	1	lm140e.agda:25:9: typing: unsolved metavariable: this implicit argument cannot be inferred
+lm140f	0	1	1	1	1	lm140f.agda:26:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+lm141bad	42	1	1	1	1	lm141bad.agda:26:17: typing: unsolved metavariable: this implicit argument cannot be inferred
+lm139d	0	1	1	1	1	lm139d.agda:35:34: typing: unsolved metavariable: this implicit argument cannot be inferred

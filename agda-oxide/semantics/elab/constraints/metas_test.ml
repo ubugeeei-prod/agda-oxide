@@ -124,6 +124,48 @@ let () =
       check later;
       Test.assert_eq ~expected:11 !calls);
   Metas_dependencies_test.register it;
+  it "should settle guarded applications with the enclosing eliminator"
+    (fun () ->
+      let source body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Tr (A : Set) : Set where
+  pack : A → Tr A
+
+record Desc : Set₁ where
+  constructor desc
+  field ty : Set
+open Desc using (ty)
+module _ {A : Set} {B : A → Set} where
+  elim : (C : Desc) → ((a : A) → B a → ty C) → Tr (Σ A B) → ty C
+  elim C k (pack (x , y)) = k x y
+
+same : (i : Nat) → i ≡ i
+same i = refl
+
+run : (Nat → Nat) → Nat
+run k = k zero
+
+test : Tr (Σ (Nat → Nat) (λ μ → (x y : Nat) → y ≡ μ x → Nat)) → Nat
+test = elim (desc Nat) λ μ f → run λ where
+  x → %s
+|}
+          body
+      in
+      Source_cases.accepts ~bare:true
+        (source "f x (μ x) (same (μ x))"
+        ^ {|
+law : test (pack (suc , (λ x y p → y))) ≡ 1
+law = refl
+|});
+      Source_cases.rejects ~bare:true (source "f x (μ x) (same x)") "!=<";
+      Source_cases.rejects ~bare:true (source "f x (μ x) (same (μ x)) x") "!=<";
+      Source_cases.rejects ~bare:true (source "f x (μ x) _") "unsolved");
   it "should prune repeated variables before opening a proof lambda" (fun () ->
       let options = "{-# OPTIONS --prop #-}\n" in
       let source arguments =
