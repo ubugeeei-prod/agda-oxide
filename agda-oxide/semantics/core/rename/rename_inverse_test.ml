@@ -1,42 +1,29 @@
 let assert_eq = Test.assert_eq
 let cells, spine, set_value = Rename_fixture_test.(cells, spine, set_value)
-
-let pair st =
-  let add name definition =
-    let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
-    Term.add_global st ~name ~type_ ~type_value:set_value definition
-  in
-  let first = add "fst" Term.Axiom and second = add "snd" Term.Axiom in
-  let record =
-    {
-      Term.parameters = 0;
-      indices = 0;
-      constructors = [||];
-      record = true;
-      eta = true;
-      projections = [| first; second |];
-      transport_parameters = [||];
-      irrelevant = [| false; false |];
-      positive = [||];
-      defined = true;
-    }
-  in
-  let datatype = add "Pair" (Term.Datatype record) in
-  let constructor =
-    add "pair"
-      (Term.Constructor
-         {
-           datatype;
-           ordinal = 0;
-           parameters = 0;
-           fields = 2;
-           index_fields = None;
-         })
-  in
-  record.constructors <- [| constructor |];
-  (record, constructor, first, second)
+let pair = Rename_fixture_test.pair
 
 let register it =
+  it "should recheck every variable in a pruned section level join" (fun () ->
+      let variable, escapes = Rename_fixture_test.(variable, escapes) in
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let read atoms =
+        Term.restore_depth st 0;
+        let join = Term.VLevel (0, atoms) in
+        let call = Term.VCall (17, spine [ variable 0 ], join) in
+        Rename.rename st meta 3 4 [ (1, 1); (2, 0); (3, 2) ] call
+      in
+      let a = (variable 1, 0) and b = (variable 2, 0) and c = (variable 3, 0) in
+      let x = (Term.Var 1, 0) and y = (Term.Var 2, 0) and z = (Term.Var 0, 0) in
+      assert_eq ~expected:(Eval.level_term 0 [ x; y ]) (read [ a; b ]);
+      assert_eq ~expected:(Eval.level_term 0 [ x; y; z ]) (read [ a; b; c ]);
+      escapes (fun () -> read [ a; (variable 0, 0); c ]);
+      escapes (fun () -> read [ a; (variable 2, 1) ]);
+      escapes (fun () -> read [ a; (Term.VFlex (meta, []), 0) ]);
+      escapes (fun () -> read [ a; b; c; a ]);
+      st.faces <- { st.faces with path = 17 };
+      escapes (fun () -> read [ a; b; c ]));
   it "should recheck a projected opaque pair operation in the surviving scope"
     (fun () ->
       let variable, escapes = Rename_fixture_test.(variable, escapes) in

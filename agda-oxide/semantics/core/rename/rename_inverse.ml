@@ -596,14 +596,16 @@ let family_projection st (inverse @ local) result =
    under the original inverse with a single bounded traversal. *)
 let pruned_family st = function
   | Term.VLevel (0, [ (Term.VRigid (_, []), 1) ]) -> true
+  | Term.VLevel (0, (([ _; _ ] | [ _; _; _ ]) as atoms)) ->
+      List.for_all
+        (function Term.VRigid (_, []), 0 -> true | _ -> false)
+        atoms
   | Term.VPi (b, _, _) ->
       b.visibility = Term.Explicit
       && (not (b.erased || b.irrelevant))
       && b.tactic = None
   | Term.VRigid (_, [ Term.EApp _; Term.EApp _ ]) -> true
-  (* A projected let can retain its entire section although the
-     sealed operation on the pair needs only its sole argument.
-     Inspect its public type, never the withheld definition. *)
+  (* For a sealed pair operation inspect only its public type. *)
   | Term.VBlocked
       (head, [ Term.EProj (field, projection); Term.EApp _ ], blocker)
     when binary field && head >= 0

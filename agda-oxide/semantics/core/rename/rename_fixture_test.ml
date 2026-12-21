@@ -18,3 +18,38 @@ let mismatch rename =
   raises ~expected:"Term.Mismatch"
     ~matches:(function Term.Mismatch -> true | _ -> false)
     (fun () -> ignore (rename () : Term.term))
+
+let pair st =
+  let add name definition =
+    let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+    Term.add_global st ~name ~type_ ~type_value:set_value definition
+  in
+  let first = add "fst" Term.Axiom and second = add "snd" Term.Axiom in
+  let record =
+    {
+      Term.parameters = 0;
+      indices = 0;
+      constructors = [||];
+      record = true;
+      eta = true;
+      projections = [| first; second |];
+      transport_parameters = [||];
+      irrelevant = [| false; false |];
+      positive = [||];
+      defined = true;
+    }
+  in
+  let datatype = add "Pair" (Term.Datatype record) in
+  let constructor =
+    add "pair"
+      (Term.Constructor
+         {
+           datatype;
+           ordinal = 0;
+           parameters = 0;
+           fields = 2;
+           index_fields = None;
+         })
+  in
+  record.constructors <- [| constructor |];
+  (record, constructor, first, second)
