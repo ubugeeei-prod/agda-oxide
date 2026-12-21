@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/1-acyclic-types.lagda.md
+.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/arithmetic-series-semirings.lagda.md

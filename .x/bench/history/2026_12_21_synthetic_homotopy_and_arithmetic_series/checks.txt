@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/1-acyclic-types.lagda.md (17 definitions)
+checked .x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory.lagda.md (0 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/arithmetic-series-semirings.lagda.md (9 definitions)

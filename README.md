@@ -20,7 +20,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 A module counts when `ag2o check` accepts it with its imports, each within
 its own [step budget](.x/decisions/2284_per_module_step_budget.md).
 ≥ marks a lower bound. [All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
-The [pinned inventory](.x/bench/history/2026_12_21_case_tactic/README.md#pinned-inventory) has **8,132 / 12,343** recorded successes (65.88%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
+The [pinned inventory](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md#pinned-inventory) has **8,135 / 12,343** recorded successes (65.91%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
@@ -29,14 +29,14 @@ The [pinned inventory](.x/bench/history/2026_12_21_case_tactic/README.md#pinned-
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_21_closed_record_dependencies/README.md) | ≥489 / 502 | 97.41% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_21_case_tactic/README.md) | ≥6,171 / 9,424 | 65.48% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_21_case_tactic/README.md#coverage-by-project) | 94 / 94 | 100% |
-| &emsp;↳ [agda-core](.x/bench/history/2026_12_21_case_tactic/README.md#coverage-by-project) | 25 / 25 | 100.00% |
+| [47 additional projects](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md) | ≥6,174 / 9,424 | 65.51% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md#coverage-by-project) | 94 / 94 | 100% |
+| &emsp;↳ [agda-core](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_21_case_tactic/README.md#coverage-by-project) | ≥2,907 / 3,071 | 94.66% |
-| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_21_case_tactic/README.md#coverage-by-project) | ≥914 / 1,035 | 88.31% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md#coverage-by-project) | ≥2,910 / 3,071 | 94.76% |
+| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md#coverage-by-project) | ≥914 / 1,035 | 88.31% |
 
-[16 of the 47 additional projects](.x/bench/history/2026_12_21_case_tactic/README.md#coverage-by-project) reach 100%, including Logrel-MLTT (94/94), mech_type_theories (227/227), [Agda Prelude](.x/bench/history/2026_12_19_prelude_complete/replay.tsv) (139/139), Miller (35/35), stdlib-classes (98/98) and PLFA (26/26).
+[16 of the 47 additional projects](.x/bench/history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md#coverage-by-project) reach 100%, including Logrel-MLTT (94/94), mech_type_theories (227/227), [Agda Prelude](.x/bench/history/2026_12_19_prelude_complete/replay.tsv) (139/139), Miller (35/35), stdlib-classes (98/98) and PLFA (26/26).
 The total includes 129 HoTT-Agda, IAL, Cedille and x86-agda files checked with explicit source roots.
 Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
 [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one

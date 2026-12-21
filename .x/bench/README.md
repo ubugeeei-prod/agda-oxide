@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check synthetic homotopy theory and semiring series](history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md) covers 1-acyclic types, the synthetic homotopy index and arithmetic series.
+
 [Check the standard library case tactic](history/2026_12_21_case_tactic/README.md) checks the case tactic and its upstream comparison.
 
 [Check constructor queries and branches inside reversible trials](history/2026_12_21_speculative_constructor_checks/README.md) checks scoped reflection queries and the corresponding branch goals.

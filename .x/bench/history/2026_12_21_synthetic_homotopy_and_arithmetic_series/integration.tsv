@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/1-acyclic-types.lagda.md	17	9.40	8.07	456523776	88996060
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/1-acyclic-types.lagda.md	17	7.22	7.10	456785920	74387774
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/1-acyclic-types.lagda.md	17	7.36	7.20	457965568	75493426
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory/1-acyclic-types.lagda.md	17	7.73	7.53	462864384	77819095
+reference	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory.lagda.md	0	79.60	77.15	2221637632	606014082
+cached	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory.lagda.md	0	83.27	79.22	2220097536	624734623
+native	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory.lagda.md	0	69.15	68.97	2218770432	527867195
+projection	.x/fixtures/git/agda_unimath/src/synthetic-homotopy-theory.lagda.md	0	79.04	77.69	2200322048	608725658
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/arithmetic-series-semirings.lagda.md	9	65.80	61.21	2459942912	528663745544
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/arithmetic-series-semirings.lagda.md	9	62.60	58.49	2458959872	529064641141
+native	.x/fixtures/git/agda_unimath/src/ring-theory/arithmetic-series-semirings.lagda.md	9	57.10	55.89	2459615232	528721140162
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/arithmetic-series-semirings.lagda.md	9	58.48	57.05	2458959872	544732189659
