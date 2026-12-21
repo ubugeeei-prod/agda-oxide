@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the rules for erased Booleans](history/2026_12_21_graded_bool_erased/README.md) records the typing and equality rules for erased Booleans.
+
 [Check Boolean recursion with an nr function](history/2026_12_21_graded_bool_nr/README.md) records the Boolean rules for a modality with an nr function.
 
 [Check Boolean rules under the greatest lower bound rule](history/2026_12_21_graded_bool_greatest_lower_bound/README.md) checks Boolean recursion under the greatest lower bound rule.

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Erased.agda (1143 definitions)
