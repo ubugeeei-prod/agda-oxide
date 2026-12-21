@@ -7,6 +7,42 @@ let selection, datatype_family, naturals, addition, pair =
   Unify_fixture_test.(selection, datatype_family, naturals, addition, pair)
 
 let register it =
+  it "should count shared applications under their own binders and slots"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let x = Term.explicit "x" in
+        let arrow a b = Term.Pi (x, a, b) in
+        let fn = arrow set (arrow set set) in
+        let join =
+          Unify_fixture_test.function_of st "join" fn
+            (Term.Bind (Term.Bind (Term.Body (arrow (Term.Var 1) (Term.Var 1)))))
+        in
+        let rec duplicate = function
+          | 0 -> Term.Var 1
+          | n ->
+              let arg = duplicate (n - 1) in
+              Term.App (Term.App (Term.Def join, arg), arg)
+        in
+        let shared = duplicate 14 in
+        let mask name tree =
+          let id =
+            Unify_fixture_test.function_of st name (arrow set fn)
+              (Term.Bind (Term.Bind (Term.Bind tree)))
+          in
+          let before = st.fuel in
+          let result = Unify.nonvariant_arguments st id in
+          require (before - st.fuel < 12000) "expanded shared applications";
+          result
+        in
+        equal_int ~expected:0b001
+          (mask "domain" (Term.Body (arrow shared shared)));
+        equal_int ~expected:0b011
+          (mask "binding" (Term.Bound (shared, Term.Body shared)));
+        equal_int ~expected:0b101 (mask "single" (Term.Body shared))
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should reuse only completed field groups until evidence is withdrawn"
     (fun () ->
       let st = Term.create () in

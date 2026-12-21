@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Share completed applications during polarity analysis](history/2026_12_21_shared_polarity_applications/README.md) records polarity work and the two TypeTopology controls.
+
 [Check concrete decreasing lists in TypeTopology](history/2026_12_21_type_topology_concrete_decreasing_lists/README.md) brings the additional projects to 6,433 of 9,424.
 
 [Check finite bases raised to omega in TypeTopology](history/2026_12_21_type_topology_finite_power_omega/README.md) brings the additional projects to 6,432 of 9,424.

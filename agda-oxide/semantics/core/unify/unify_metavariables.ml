@@ -429,7 +429,7 @@ let rec solve (engine : Spines.engine) st level meta spine value left right =
     let fresh = Term.meta_count st in
     prune st level meta spine value;
     Unify_rigid_patterns.after_prune st level meta spine value fresh install;
-    match Variance.pruning_image st level meta value with
+    match Unify_rigid_patterns.pruning_image st level meta value with
     | Some (point, image) ->
         let hole = Eval.apply st (Term.VFlex (meta, spine)) point in
         engine.unify st Spines.Solve (level + 1) hole image

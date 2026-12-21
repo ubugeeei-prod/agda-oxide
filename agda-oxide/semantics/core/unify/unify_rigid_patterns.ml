@@ -127,6 +127,42 @@ let rigid_constructor st id =
   let info = Term.datatype_info st (Term.constructor_info st id).datatype in
   (not info.record) && Term.rewrite_rules_for st id = []
 
+(* A neutral argument can contain an index that occurs in a partially
+   applied map but vanishes when we compare its images at a fresh point.
+   Inspect only a visible clause with one binder left and no split. *)
+let pruning_image st level meta value =
+  let rec one_argument tree args =
+    Term.tick st;
+    match (tree, args) with
+    | Term.Bind (Term.Body _), [] -> true
+    | Term.Bind tree, Term.EApp _ :: rest -> one_argument tree rest
+    | _ -> false
+  in
+  let visible_map id args =
+    match Term.global st id with
+    | {
+     sealed = false;
+     definition = Term.Function { tree = Some tree; builtin = None; _ };
+     _;
+    } ->
+        one_argument tree args
+    | _ -> false
+  in
+  match value with
+  | Term.VDef (id, args)
+    when id >= 0
+         && (not (Term.meta_solved st meta))
+         && (not st.Term.metas.(meta).frozen)
+         && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && visible_map id args -> (
+      let point = Term.VRigid (level, []) in
+      match Eval.force st (Eval.apply st value point) with
+      | Term.VBlocked (_, _, blocker) as image when blocker = Term.rigid ->
+          Some (point, image)
+      | _ -> None)
+  | _ -> None
+
 (* An equation [?F Γ (q x) (q y) = f (?s Γ x y)] can duplicate the
    arguments of a postulate throughout a solved proof. Keep completed
    names when reading the support of the right-hand side. This can only

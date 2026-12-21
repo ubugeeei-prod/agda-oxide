@@ -1,0 +1,25 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+matching	v297o	0	0.04	0.03	29736960	418315255	checked matching.agda (504 definitions)
+matching	v298n	0	0.04	0.03	29720576	418309430	checked matching.agda (504 definitions)
+matching	v298n	0	0.04	0.03	29720576	418144122	checked matching.agda (504 definitions)
+matching	v297o	0	0.04	0.03	29720576	418165133	checked matching.agda (504 definitions)
+unequal	v297o	1	0.04	0.03	29753344	420223363	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+unequal	v298n	1	0.04	0.03	29786112	419736766	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+unequal	v298n	1	0.04	0.03	29786112	419905927	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+unequal	v297o	1	0.04	0.03	29753344	419971234	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+direct_ok	v297o	0	0.02	0.01	26017792	198574448	checked direct_ok.agda (486 definitions)
+direct_ok	v298n	0	0.02	0.01	25968640	198477819	checked direct_ok.agda (486 definitions)
+direct_ok	v298n	0	0.02	0.01	25985024	198799231	checked direct_ok.agda (486 definitions)
+direct_ok	v297o	0	0.02	0.01	26017792	198645346	checked direct_ok.agda (486 definitions)
+direct_bad	v297o	1	0.02	0.01	26034176	198113109	direct_bad.agda:333:22: typing: Q y !=< P x
+direct_bad	v298n	1	0.02	0.01	26001408	197820472	direct_bad.agda:333:22: typing: Q y !=< P x
+direct_bad	v298n	1	0.02	0.01	25985024	198177572	direct_bad.agda:333:22: typing: Q y !=< P x
+direct_bad	v297o	1	0.02	0.01	26034176	197853785	direct_bad.agda:333:22: typing: Q y !=< P x
+type_topology	v297o	0	1.47	1.43	126402560	13475823231	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	v298n	0	1.46	1.43	126353408	13469260546	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	v298n	0	1.49	1.44	126353408	13472828897	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	v297o	0	1.48	1.43	126222336	13466576738	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	v297o	0	1.29	1.25	116768768	11568936648	checked .x/fixtures/git/type_topology/source/TypeTopology/FailureOfTotalSeparatedness.lagda (115 definitions)
+type_topology	v298n	0	1.28	1.25	117653504	11537176949	checked .x/fixtures/git/type_topology/source/TypeTopology/FailureOfTotalSeparatedness.lagda (115 definitions)
+type_topology	v298n	0	1.29	1.26	117686272	11538374713	checked .x/fixtures/git/type_topology/source/TypeTopology/FailureOfTotalSeparatedness.lagda (115 definitions)
+type_topology	v297o	0	1.30	1.26	116768768	11567528384	checked .x/fixtures/git/type_topology/source/TypeTopology/FailureOfTotalSeparatedness.lagda (115 definitions)

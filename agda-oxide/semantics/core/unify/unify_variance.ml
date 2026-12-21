@@ -215,7 +215,32 @@ let rec compute_nonvariant ~calls st id =
       let slot slots index =
         match List.nth_opt slots index with Some mask -> mask | None -> -1
       in
-      let rec mentions slots depth mask = function
+      (* A solved argument can share the same application throughout a
+         proof. Collect its uses from an empty mask before combining them
+         with the caller's uses. Both the binders and the clause slots
+         determine which parameters a variable denotes. *)
+      let recent = ref [||] and left = ref 1024 in
+      let rec mentions slots depth mask term =
+        match term with
+        | Term.App _
+          when !left = 0
+               && st.Term.operand_capture = None
+               && not (Eval.rewriting_active st) -> (
+            if Array.length !recent = 0 then recent := Array.make 1024 Null;
+            let j = Hashtbl.hash_param 32 48 term lxor depth land 1023 in
+            match !recent.(j) with
+            | This (s, d, t, m) when s == slots && d = depth && term == t ->
+                Term.tick st;
+                mask lor m
+            | _ ->
+                let m = compute slots depth 0 term in
+                !recent.(j) <- This (slots, depth, term, m);
+                mask lor m)
+        | Term.App _ when !left > 0 ->
+            decr left;
+            compute slots depth mask term
+        | _ -> compute slots depth mask term
+      and compute slots depth mask = function
         | Term.Var index ->
             if index >= depth then mask lor slot slots (index - depth) else mask
         | Term.Def _ | Term.Con _ | Term.Lit _
@@ -627,39 +652,3 @@ let empty_eliminator st id =
   } ->
       empty 32 tree
   | _ -> false
-
-(* A neutral argument can contain an index that occurs in a partially
-   applied map but vanishes when we compare its images at a fresh point.
-   Inspect only a visible clause with one binder left and no split. *)
-let pruning_image st level meta value =
-  let rec one_argument tree args =
-    Term.tick st;
-    match (tree, args) with
-    | Term.Bind (Term.Body _), [] -> true
-    | Term.Bind tree, Term.EApp _ :: rest -> one_argument tree rest
-    | _ -> false
-  in
-  let visible_map id args =
-    match Term.global st id with
-    | {
-     sealed = false;
-     definition = Term.Function { tree = Some tree; builtin = None; _ };
-     _;
-    } ->
-        one_argument tree args
-    | _ -> false
-  in
-  match value with
-  | Term.VDef (id, args)
-    when id >= 0
-         && (not (Term.meta_solved st meta))
-         && (not st.Term.metas.(meta).frozen)
-         && st.operand_capture = None
-         && (not (Eval.rewriting_active st))
-         && visible_map id args -> (
-      let point = Term.VRigid (level, []) in
-      match Eval.force st (Eval.apply st value point) with
-      | Term.VBlocked (_, _, blocker) as image when blocker = Term.rigid ->
-          Some (point, image)
-      | _ -> None)
-  | _ -> None
