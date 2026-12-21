@@ -6,7 +6,7 @@ let register it =
         | 0 -> "Base"
         | n -> "twice (" ^ shared (n - 1) ^ ")"
       in
-      let source last =
+      let source body depth last =
         {|postulate
   @0 hidden : Set
   Base : Set
@@ -15,11 +15,16 @@ let register it =
   infer : {X : Set} → P X
 
 twice : Set → Set
-twice X = Pair X X
+twice X = |}
+        ^ body ^ {|
 
-test : P (Pair (|}
-        ^ shared 11 ^ ") " ^ last ^ ")\ntest = infer\n"
+test : P (Pair (|} ^ shared depth ^ ") " ^ last
+        ^ ")\ntest = infer\n"
       in
-      Source_cases.accepts ~bare:true ~options (source "Base");
-      Source_cases.rejects ~bare:true ~options (source "hidden")
-        "Cannot solve erasure constraint")
+      let check source =
+        Source_cases.accepts ~bare:true ~options (source "Base");
+        Source_cases.rejects ~bare:true ~options (source "hidden")
+          "Cannot solve erasure constraint"
+      in
+      check (source "Pair X X" 11);
+      check (source "Pair (Base → X) (Base → X)" 13))

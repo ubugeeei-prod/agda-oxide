@@ -14,6 +14,10 @@ exception Erased_variable
 
 let solution_erasure ~index (e : Session.state) ctx position expected solution =
   let core = e.core in
+  (* Record the lowest local slot read by a completed visit. At equal
+     depths sibling scopes differ only in slots introduced since entry.
+     A hit must propagate its reads to all enclosing visits. *)
+  let outer = ctx.Context.level and lowest = ref max_int in
   let status = ref Usable in
   let wait () = if !status = Usable then status := Waiting in
   let depth = Term.depth core in
@@ -43,13 +47,20 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
         match value with Term.VCon _ | Term.VLam _ -> expected | _ -> None
       in
       match !seen.(key) with
-      | Some (scope, mode, prior, saved)
-        when scope == ctx && mode = position && saved == value
+      | Some (scope, mode, prior, saved, slot)
+        when saved == value && mode = position
+             && (scope == ctx
+                || (slot = max_int && scope.Context.level = ctx.Context.level))
              && Option.equal ( == ) prior target ->
-          ()
+          lowest := min !lowest slot
       | _ ->
+          let saved = !lowest in
+          lowest := max_int;
           descend ctx ~position expected value;
-          !seen.(key) <- Some (ctx, position, target, value));
+          (* A binder opened by this visit belongs to its own subterm. *)
+          let slot = if !lowest < ctx.level then !lowest else max_int in
+          lowest := min saved slot;
+          !seen.(key) <- Some (ctx, position, target, value, slot));
     Term.restore_depth core (Term.depth core - 1)
   and descend ctx ~position expected value =
     match value with
@@ -106,6 +117,7 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
                          (Session.arguments_of_spine e spine))))
           | _ -> check_fields None)
     | Term.VRigid (level, spine) ->
+        if level >= outer then lowest := min !lowest level;
         let type_ =
           if level >= 0 && level < ctx.Context.level then (
             if (Context.slot_binder ctx level).Term.erased then
