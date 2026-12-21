@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Completeness of the space of real-valued functions](history/2026_12_21_unimath_complete_real_functions/README.md) brings the additional projects to 6,136 of 9,424.
+
 [Accumulation points of real subsets](history/2026_12_21_unimath_accumulation_points/README.md) brings the additional projects to 6,135 of 9,424.
 
 [Clamping to a closed real interval](history/2026_12_21_unimath_clamp/README.md) brings the additional projects to 6,134 of 9,424.

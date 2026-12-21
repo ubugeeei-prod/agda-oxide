@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-functions-into-real-numbers.lagda.md	3	34.88	34.54	2067529728	440047278768
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-functions-into-real-numbers.lagda.md	3	41.94	40.21	2071527424	440493455701
+native	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-functions-into-real-numbers.lagda.md	3	36.50	35.52	2072526848	440489013426
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/metric-space-of-functions-into-real-numbers.lagda.md	3	41.56	39.38	2049671168	452939347084
