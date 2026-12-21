@@ -242,20 +242,20 @@ let waits_for_instance e expected =
       Instances.try_blocker e blocker = `Waiting
   | _ -> false
 
-(* A later equality argument can determine the index of a decoder
-   before a record binder needs its constructor. *)
+(* A later equality can fix the domain of a motive or a decoder index. *)
 let waits_for_record_domain (e : Session.state) expected =
   match Eval.force e.core expected with
-  | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, _) -> (
+  | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body) -> (
       match Eval.force e.core domain with
+      | Term.VFlex _ -> (
+          match body.body with Term.Sort _ -> true | _ -> false)
       | Term.VBlocked (_, _, blocker) -> blocker >= 0
       | _ -> false)
   | _ -> false
 
-(* A pending instance can compute a projection under a sum, as
-   in [Choice (n ≡ zero) (n ≡ index i)]. Wait only on a projected
-   instance or a computation blocked by it. A rigid application
-   mentioning the instance is still rigid. *)
+(* Wait for a projected instance or a computation blocked by it, as
+   in [Choice (n ≡ zero) (n ≡ index i)]. A rigid application mentioning
+   the instance is still rigid. *)
 let waits_for_projected_index e spine =
   let projected operand =
     match Eval.force e.Session.core (Eval.force_operand e.core operand) with

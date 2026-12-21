@@ -1,6 +1,30 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for equality to fix a record pattern in a motive" (fun () ->
+      let source directive body =
+        Printf.sprintf
+          {|module Test where
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record R (A : Set) : Set where
+  no-eta-equality
+  %s
+  constructor mk
+  field b : A
+subst : {A : Set} {x y : A} → (P : A → Set) → x ≡ y → P x → P y
+subst P refl p = p
+wrap : {x y : Bool} → x ≡ y → mk x ≡ mk y
+wrap refl = refl
+test : {x y : Bool} (P : Bool → Set) → x ≡ y → P x → P y
+test P eq = subst (λ (mk b) → %s) (wrap eq)
+|}
+          directive body
+      in
+      accepts ~bare:true (source "pattern" "P b");
+      rejects ~bare:true (source "" "P b") "a pattern binder needs";
+      rejects ~bare:true (source "pattern" "P true") "!=<";
+      rejects ~bare:true (source "pattern" "_") "unsolved metavariable");
   it "should resolve a bare constructor from a use of an untyped let" (fun () ->
       let source tail =
         {|module Demo where
