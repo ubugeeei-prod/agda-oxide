@@ -29,7 +29,7 @@ type comparison =
   | Solve
   | Inspect of {
       mutable replay : bool;
-      stop_on_replay : bool;
+      stop_at : int;
       mutable spine_delay : int;
       mutable spine_shift : int;
       mutable after : int;
@@ -44,7 +44,7 @@ let[@inline] inspect_with ~stop_on_replay st @ local =
     Inspect
       {
         replay = false;
-        stop_on_replay;
+        stop_at = (if stop_on_replay then max 0 (st.fuel - 16384) else -1);
         spine_delay = 0;
         spine_shift = 0;
         after = st.fuel - 4096;
@@ -61,7 +61,7 @@ let[@inline] can_solve (mode @ local) =
   | Read -> false
   | Solve -> true
   | Inspect probe ->
-      if probe.stop_on_replay then raise Replay_required;
+      if probe.stop_at >= 0 then raise Replay_required;
       probe.replay <- true;
       false
 

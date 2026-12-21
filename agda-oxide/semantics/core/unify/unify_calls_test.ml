@@ -29,6 +29,29 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it "should limit optional inspection of a discarded neutral argument"
+    (fun () ->
+      let st = Term.create ~max_steps:32768 () in
+      st.call_inference <- Term.Unique;
+      st.retain_calls <- true;
+      let set = Unify_fixture_test.set in
+      let pair, both = pair_of st set in
+      let pi body = Term.Pi (Term.explicit "x", set, body) in
+      let duplicate =
+        Unify_fixture_test.function_of st "duplicate"
+          (pi (pi pair))
+          (Term.Bind (Term.Bind (Term.Body (both (Term.Var 0)))))
+      in
+      st.scope.completed_globals <- Term.global_count st;
+      let call i =
+        Eval.apply_global st duplicate [ tree 16; Term.VRigid (i, []) ]
+      in
+      let left = call 0 and right = call 1 in
+      (match Unify.equate st 2 left right with
+      | () -> fail "a partial inspection certified unequal images"
+      | exception Term.Mismatch -> ());
+      assert_eq ~expected:[] st.postponed;
+      assert_eq ~expected:0 st.argument_depth);
   it
     "should inspect all inputs to a completed lossy call before opening its \
      image" (fun () ->

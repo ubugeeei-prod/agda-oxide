@@ -183,6 +183,10 @@ let solving_pair st left right =
    to a solution, a trial rollback or a delay must not be replayed. *)
 let compare_calls st (mode @ local) level left right (perform @ local) =
   match (mode, st.Term.scope.call_checks, left, right) with
+  (* An optional comparison of arguments can dwarf the comparison of the
+     images. Return to the images at the next conversion boundary. *)
+  | Spines.Inspect p, _, _, _ when st.fuel <= p.stop_at ->
+      raise Spines.Replay_required
   | Spines.Inspect p, _, Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
     when i = j && left != right && can_inspect st level ->
       if not (read_call st level left right p.calls) then (

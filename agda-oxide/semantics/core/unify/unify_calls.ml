@@ -417,7 +417,7 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
       let depth = st.depth in
       Term.enter st;
       (* Only a replay-free inspection can discharge this comparison.
-         Otherwise compare the images using the ordinary solving walk. *)
+         Replay or a long probe returns to the ordinary solving walk. *)
       let read = Unify_spines.inspect_with ~stop_on_replay:true st in
       let equal =
         try engine.compare_partial_spine st read level xs ys
