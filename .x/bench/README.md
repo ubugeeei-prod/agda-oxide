@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify ring sums, semiring convolutions and real squares](history/2026_12_21_ring_sums_and_real_squares/README.md) adds five ring, semiring and real number files.
+
 [Check positive and complex products and subfinite indexing](history/2026_12_21_complex_products_and_subfinite_indexing/README.md) adds four consumers of multiplication and finite type sequences.
 
 [Distinguish local pattern projections during inference](history/2026_12_21_local_pattern_projections/README.md) checks square roots of positive rationals in Agda Unimath.

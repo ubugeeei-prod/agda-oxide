@@ -1,0 +1,5 @@
+.x/fixtures/git/agda_unimath/src/ring-theory/sums-of-finite-families-of-elements-rings.lagda.md
+.x/fixtures/git/agda_unimath/src/ring-theory/convolution-sequences-semirings.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/large-multiplicative-monoid-of-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/large-ring-of-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/squares-real-numbers.lagda.md

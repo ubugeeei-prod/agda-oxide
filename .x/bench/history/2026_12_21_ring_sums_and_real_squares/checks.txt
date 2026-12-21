@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/sums-of-finite-families-of-elements-rings.lagda.md (12 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/convolution-sequences-semirings.lagda.md (95 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/large-multiplicative-monoid-of-real-numbers.lagda.md (4 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/large-ring-of-real-numbers.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/squares-real-numbers.lagda.md (39 definitions)
