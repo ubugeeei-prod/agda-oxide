@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should recover a bundle from named predicates in a local pair type"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source family =
+        Printf.sprintf
+          {|open import Agda.Builtin.Sigma using (Σ; snd)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Bundle : Set₁ where
+  field
+    Carrier : Set
+    label : Nat
+Pair : Set → Set → Set
+Pair A B = Σ A (λ _ → B)
+Property : (b : Bundle) → Bundle.Carrier b → Set
+Property b n = (x : Bundle.Carrier b) → x ≡ n
+Family : (b : Bundle) → Bundle.Carrier b → Set
+Family b n = %s
+postulate
+  given : (b : Bundle) → Σ (Bundle.Carrier b) (λ n → Family b n)
+recover : (b : Bundle) → (n : Bundle.Carrier b) → Family b n → Bundle
+recover b _ _ = b
+example : Bundle → Bundle
+example b = recover _ n witness
+  where
+  n = Σ.fst (given b)
+  witness = snd (given b)
+check : (b : Bundle) → example b ≡ b
+check b = refl
+|}
+          family
+      in
+      accepts ~options (source "Pair (Property b n) (Property b n)");
+      rejects ~options
+        (source "Pair (Bundle.Carrier b) (n ≡ n)")
+        "unsolved metavariable";
+      rejects ~options (source "Property b n") "unsolved metavariable");
   it
     "should require evidence for the hidden telescope of a dependent pair field"
     (fun () ->

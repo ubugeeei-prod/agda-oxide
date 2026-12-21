@@ -228,33 +228,47 @@ let indexed_relation e = function
 let local_type e (ctx : Session.ctx) type_ =
   let core = e.Session.core in
   if
-    (e.shadowing || (e.defer_local_types && e.where_prefix > 0))
-    && core.faces.path < 0
-    && (core.call_inference = Term.Unique
-       || core.call_inference = Term.Lossy
-          && (not e.shadowing) && e.nesting > 1 && core.solution_trail = None
-          && e.unfolding.block < 0
-          && (not core.scope.reading_endpoint)
-          && indexed_relation e type_
-       || e.shadowing
-          && core.call_inference = Term.Lossy
-          &&
-          match type_ with
-          | Term.VCall
-              (_, [ Term.EApp _; Term.EApp _ ], (Term.VDef _ | Term.VBlocked _))
-            ->
-              true
-          (* Quoting a local equality by its expanded endpoints can
+    core.faces.path >= 0 || core.scope.reading_line
+    || not (e.shadowing || (e.defer_local_types && e.where_prefix > 0))
+  then Session.quote e ctx type_
+  else if
+    core.call_inference = Term.Lossy
+    && (not e.shadowing) && e.nesting > 1 && core.solution_trail = None
+    && e.unfolding.block < 0
+    && not core.scope.reading_endpoint
+  then
+    if indexed_relation e type_ then Eval.quote_let core ctx.level type_
+    else
+      match type_ with
+      | Term.VCall _ -> (
+          (* Expose the record before retaining its parameter calls. Keeping
+           the outer alias could infer fields that its body ignores. *)
+          match Eval.force core type_ with
+          | Term.VDef (id, _) as record
+            when id >= 0
+                 && id < core.scope.completed_globals
+                 && Term.eta_record core id ->
+              Eval.quote_let core ctx.level record
+          | _ -> Session.quote e ctx type_)
+      | _ -> Session.quote e ctx type_
+  else if
+    core.call_inference = Term.Unique
+    || e.shadowing
+       && core.call_inference = Term.Lossy
+       &&
+       match type_ with
+       | Term.VCall
+           (_, [ Term.EApp _; Term.EApp _ ], (Term.VDef _ | Term.VBlocked _)) ->
+           true
+       (* Quoting a local equality by its expanded endpoints can
              duplicate the complete proof of each argument. *)
-          | Term.VCall (_, _, Term.VDef (id, _ :: _)) | Term.VDef (id, _ :: _)
-            ->
-              id >= 0
-              && id < core.scope.completed_globals
-              && core.solution_trail = None
-              && (not core.scope.reading_endpoint)
-              && Session.builtin e "EQUALITY" = Some id
-          | _ -> false)
-    && not core.scope.reading_line
+       | Term.VCall (_, _, Term.VDef (id, _ :: _)) | Term.VDef (id, _ :: _) ->
+           id >= 0
+           && id < core.scope.completed_globals
+           && core.solution_trail = None
+           && (not core.scope.reading_endpoint)
+           && Session.builtin e "EQUALITY" = Some id
+       | _ -> false
   then Eval.quote_let core ctx.level type_
   else Session.quote e ctx type_
 
