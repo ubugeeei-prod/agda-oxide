@@ -557,8 +557,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           | _ -> false)
       (* Ordinary solving already follows rigid type constructors, but
          only this retry knows which of their arguments are applications
-         of a record projection. The family can be nested under a sum. *)
-      | _, Term.VDef (_, _ :: _)
+         of a record projection under a sum or function type. *)
+      | _, (Term.VDef (_, _ :: _) | Term.VPi _)
         when Metavariables.restrict_datatype_arguments ~projection st level meta
                spine value ->
           true

@@ -1,6 +1,52 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should recover nested pattern domains under an implicit function type"
+    (fun () ->
+      let source proof =
+        {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Sigma using (Σ; _,_)
+infixr 0 _$_
+_$_ : {A : Set} {@0 B : A → Set} → ((x : A) → B x) → (x : A) → B x
+f $ x = f x
+record Erased (@0 A : Set) : Set where
+  no-eta-equality
+  pattern
+  constructor [_]
+  field
+    @0 erased : A
+record R : Set₁ where
+  no-eta-equality
+  field
+    _≡_ : {A : Set} → A → A → Set
+record C : Set₁ where
+  no-eta-equality
+  field
+    r : R
+module M (c : Set → C) (U : Set) where
+ open R (C.r (c U)) using (_≡_)
+ postulate
+  cong : {A B : Set} {x y : A} (f : A → B) → x ≡ y → f x ≡ f y
+  ext : {A : Set} {B : A → Set} {f g : (x : A) → B x} → ((x : A) → f x ≡ g x) → f ≡ g
+
+  impl : {A : Set} {B : A → Set} {f g : {x : A} → B x} → ((x : A) → f {x} ≡ g {x}) → (λ {x} → f {x}) ≡ g
+ A = Erased U
+ postulate
+  f : A → A
+  g h : {x y : A} → f x ≡ f y → x ≡ y
+  p : {x y : A} (e : f x ≡ f y) → g e ≡ h e
+  q : {x y : A} (e : f x ≡ f y) → h e ≡ g e
+ test : _≡_ {A = Σ (A → A) (λ j → {x y : A} → j x ≡ j y → x ≡ y)}
+         (f , λ {_ _} → g) (f , λ {_ _} → h)
+ test = cong (_ ,_) $ impl λ { [ _ ] →
+                      impl λ { [ _ ] →
+                      ext λ e → |}
+        ^ proof ^ " }}\n"
+      in
+      accepts ~bare:true (source "p e");
+      rejects ~bare:true (source "q e") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should constrain a pair section through a nested relation field"
     (fun () ->
       let source proof =
