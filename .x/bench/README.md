@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check nets, finite sequences and ethane](history/2026_12_21_metric_nets_and_ethane/README.md) records five new results across real analysis, metric spaces and chemistry.
+
 [Carry specialized fields into a with-function](history/2026_12_21_refined_pair_abstraction/README.md) checks paired with-clauses after a nested carrier refinement.
 
 [Refine the carrier of a nested record in an index](history/2026_12_21_nested_carrier_indices/README.md) compares nested carrier refinement with Agda and records its cost.

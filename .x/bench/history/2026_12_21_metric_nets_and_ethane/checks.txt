@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/inhabited-finitely-enumerable-subsets-real-numbers.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/nets-metric-spaces.lagda.md (19 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/nets-located-metric-spaces.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/sums-of-finite-sequences-of-nonnegative-real-numbers.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/organic-chemistry/ethane.lagda.md (50 definitions)
