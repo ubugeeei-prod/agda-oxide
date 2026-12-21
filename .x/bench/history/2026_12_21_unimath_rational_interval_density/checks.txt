@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/density-rationals-proper-closed-intervals-real-numbers.lagda.md (1 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational density on proper real intervals](history/2026_12_21_unimath_rational_interval_density/README.md) brings the additional projects to 6,180 of 9,424.
+
 [Share inferred constructor arguments across alias uses](history/2026_12_21_constructor_alias_inference/README.md) checks inference and rejection for constructor aliases.
 
 [Rational powers and real sequences approaching zero](history/2026_12_21_unimath_rational_powers_and_real_sequences/README.md) brings the additional projects to 6,179 of 9,424.
