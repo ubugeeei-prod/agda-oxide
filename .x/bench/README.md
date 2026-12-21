@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check concrete decreasing lists in TypeTopology](history/2026_12_21_type_topology_concrete_decreasing_lists/README.md) brings the additional projects to 6,433 of 9,424.
+
 [Check finite bases raised to omega in TypeTopology](history/2026_12_21_type_topology_finite_power_omega/README.md) brings the additional projects to 6,432 of 9,424.
 
 [Check omega as a supremum in TypeTopology](history/2026_12_21_type_topology_omega/README.md) brings the additional projects to 6,431 of 9,424.

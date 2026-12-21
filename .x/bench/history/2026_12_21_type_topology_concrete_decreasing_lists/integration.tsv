@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/DecreasingListProperties-Concrete.lagda	500	22.75	20.05	1336934400	279944075567
+cached	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/DecreasingListProperties-Concrete.lagda	500	22.68	21.77	1332346880	280429232136
+native	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/DecreasingListProperties-Concrete.lagda	500	44.56	25.65	1335492608	280592577267
+projection	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/DecreasingListProperties-Concrete.lagda	500	23.92	23.22	1063993344	282655131784
