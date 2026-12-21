@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Nonnegative series and alternating signs](history/2026_12_21_unimath_series_signs/README.md) brings the additional projects to 6,157 of 9,424.
+
 [Replay solved field projections in generated clauses](history/2026_12_21_generated_clause_fields/README.md) checks both projections and stale or ill-typed replays.
 
 [Lipschitz continuity of multiplication on bounded real subsets](history/2026_12_21_unimath_lipschitz_multiplication/README.md) brings the additional projects to 6,155 of 9,424.
