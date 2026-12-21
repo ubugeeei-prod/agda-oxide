@@ -153,8 +153,9 @@ and infer_tree_now rules ~defer_constructor e ctx tree =
           rules.apply_arguments e ctx token (Term.Con id) type_ arguments
       | None
         when (defer_constructor || e.Session.defer_local_types)
-             && arguments <> [] ->
-          (* A later use of the local or with-bound value can fix its type. *)
+             && (arguments <> [] || e.shadowing) ->
+          (* A use can fix a local or with-bound application's type.
+             Inside a let this also applies to a bare constructor. *)
           let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
           let term =
             Heads.postpone_constructor e ctx token

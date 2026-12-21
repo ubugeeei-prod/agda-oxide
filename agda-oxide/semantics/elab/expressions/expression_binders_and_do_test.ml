@@ -1,6 +1,20 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should resolve a bare constructor from a use of an untyped let" (fun () ->
+      let source tail =
+        {|module Demo where
+data X : Set where c : X
+data Y : Set where c : Y
+use : X → Set
+use _ = X
+|}
+        ^ tail
+      in
+      accepts ~bare:true (source "f : let a = c in use a\nf = X.c");
+      accepts ~bare:true (source "f : Y\nf = let a = c in a");
+      rejects ~bare:true (source "f : X\nf = let a = c in X.c") "ambiguous";
+      rejects ~bare:true (source "f : let a = c in use a\nf = Y.c") "Y !=< X");
   it "should infer a dependent pair before matching the second fiber" (fun () ->
       let source result =
         Printf.sprintf

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a bare constructor from uses of a local binding](history/2026_12_21_overloaded_let_constructor/README.md) checks local uses that determine a bare constructor.
+
 [Check functoriality of short maps on metric quotients](history/2026_12_21_short_maps_functoriality/README.md) checks functoriality for short maps on metric quotients.
 
 [Check decidability of type checking and typing](history/2026_12_21_typechecking_and_typed_decidability/README.md) checks both type checking and typing decidability.

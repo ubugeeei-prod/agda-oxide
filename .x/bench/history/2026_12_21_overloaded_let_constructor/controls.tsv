@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gin1abbaa1_ginn0	0	0.07	0.01	0.02	21577728	180080034	checked ginn0.agda (485 definitions)
+gin1abbab1_ginn0	0	0.03	0.01	0.01	21610496	178720282	checked ginn0.agda (485 definitions)
+gin1abbab2_ginn0	0	0.03	0.01	0.01	21577728	179999177	checked ginn0.agda (485 definitions)
+gin1abbaa2_ginn0	0	0.13	0.01	0.01	21561344	178732504	checked ginn0.agda (485 definitions)
+gin1abbaa1_ginn1	1	0.03	0.01	0.01	21741568	179694547	ginn1.agda:490:7: typing: Y !=< X
+gin1abbab1_ginn1	1	0.05	0.01	0.01	21708800	179467795	ginn1.agda:490:7: typing: Y !=< X
+gin1abbab2_ginn1	1	0.04	0.01	0.01	21708800	179520533	ginn1.agda:490:7: typing: Y !=< X
+gin1abbaa2_ginn1	1	0.04	0.01	0.01	21708800	180902441	ginn1.agda:490:7: typing: Y !=< X
