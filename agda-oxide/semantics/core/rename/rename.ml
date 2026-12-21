@@ -34,8 +34,6 @@ let free_variables level term =
   in
   go 0 [] term
 
-(* The solution's term for an argument at [position]: its parameter, or
-   the projection of a field of a record constructor there. *)
 let parameter st domain (inverse @ local) at =
   if at > repeated then Term.Var (domain - at - 1)
   else
@@ -113,8 +111,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
               (parameter st domain inverse position)
               spine
         | Null -> (
-            (* Not an argument itself, but perhaps its projection is: the
-               innermost elimination is the last of the spine. *)
+            (* Look for a projected argument at the end of the spine. *)
             match inverse with
             | Identity | Projected_identity | Bounded _ | Dense _ -> raise Exit
             | Eta_pair (map, source, constructor) when variable = source ->
@@ -358,9 +355,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   let term =
     match inverse with
     | Sparse (_, Shared table) ->
-        (* One sparse inverse has a fixed target. Its only extensions add
-           matching fresh binders, so the source level determines every
-           new slot. Publish only after scope and occurrence checks. *)
+        (* Only share terms checked under this inverse and binder depth. *)
         Eval.Recent.read table codomain value
           ~captures:Eval.Recent.Reopened_variables
           ~hit:(fun () -> Term.tick st)
@@ -370,10 +365,6 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   st.depth <- st.depth - 1;
   term
 
-(* A tactic belongs to the type. Transport levels are optional
-   evidence: a variable can occur in the inferred sort without
-   being a parameter of the solution. Keep a representable pair
-   or fall back to structural transport, never a dangling index. *)
 and rename_binder st meta domain codomain (inverse @ local) binder closure =
   let rename term =
     rename_with st meta domain codomain inverse
@@ -580,11 +571,9 @@ let sibling_field ~projection st meta level spine value @ local =
       | _ -> None)
   | _ -> None
 
-(* A split can rebuild an eta record with one field determined by a
-   neutral call. That field has no inverse. Keep only the remaining
-   projections, checked against the same receiver, and bare arguments. *)
-let refined_inverse st meta spine = exclave_
-  let fields (map @ local) slot constructor values = exclave_
+(* Invert untouched eta projections of one receiver and distinct bare slots. *)
+let refined_inverse ~fixed st spine = exclave_
+  let fields (initial @ local) slot constructor values = exclave_
     let data = (Term.constructor_info st constructor).Term.datatype in
     let info = Term.datatype_info st data in
     let count = Array.length info.Term.projections in
@@ -604,6 +593,13 @@ let refined_inverse st meta spine = exclave_
               check
                 ((projected_key x i, field_position slot i) :: map)
                 x changed (index - 1) rest
+          | Term.VCon (id, [])
+            when fixed && (not changed) && index > 0 && id >= 0
+                 && id < Term.global_count st
+                 && (Term.constructor_info st id).fields = 0 ->
+              (* Later fields can depend on the fixed constructor. *)
+              exclave_
+              check initial owner true (index - 1) rest
           | Term.VBlocked (_, _, reason)
             when (not changed) && reason = Term.rigid ->
               exclave_ check map owner true (index - 1) rest
@@ -613,7 +609,7 @@ let refined_inverse st meta spine = exclave_
     if
       count > 1 && count < field_limit && info.defined
       && Term.eta_record st data
-    then check map (-1) false (count - 1) values
+    then check initial (-1) false (count - 1) values
     else None
   in
   let arity = List.length spine in
@@ -632,11 +628,15 @@ let refined_inverse st meta spine = exclave_
         | _ -> None)
     | _ -> None
   in
-  if
-    st.Term.operand_capture <> None
-    || Eval.rewriting_active st || st.metas.(meta).kept
-  then None
+  if st.Term.operand_capture <> None || Eval.rewriting_active st then None
   else go [] false (arity - 1) spine
+
+let refined_solution ~fixed st meta level spine value @ local =
+  match refined_inverse ~fixed st spine with
+  | None -> None
+  | Some (arity, map) ->
+      let body = rename st meta arity level map value in
+      exclave_ Some { arity; body }
 
 let rename_pattern st meta level spine value @ local =
   let width =
@@ -655,12 +655,11 @@ let rename_pattern st meta level spine value @ local =
       | _ -> Null
     in
     match invert_spine st target spine with
-    | None -> (
-        match refined_inverse st meta spine with
-        | None -> None
-        | Some (arity, map) ->
-            let body = rename st meta arity level map value in
-            exclave_ Some { arity; body })
+    | None when st.metas.(meta).kept -> None
+    | None ->
+        let mark = st.signature_mark in
+        let fixed = mark > 0 && Term.meta_birth st meta >= mark in
+        exclave_ refined_solution ~fixed st meta level spine value
     | Some (arity, map) ->
         let body = rename st meta arity level map value in
         exclave_ Some { arity; body }

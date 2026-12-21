@@ -3,6 +3,47 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should let the target determine a projection before a local split"
+    (fun () ->
+      let source fields target projection =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+data N : Set where z f : N
+pick : N → N
+pick z = z
+pick f = f
+data Step : N → N → Set where rr : {x : N} → Step x x
+data P (v : N) : Set where mk : P v
+record Pair (X Y : Set) : Set where
+  constructor _,_
+  field left : X
+        right : Y
+open Pair using (right)
+record Config : Set where
+  field
+    %s : N
+module Inner (r : Config) where
+  open Config r
+  data Related (v : N) : Set where
+    level : (s ≡ z → Step v z) → Related v
+  opaque
+    expose : {v : N} → Pair N (Related v → P v)
+    expose = f , λ _ → mk
+    check : P (pick %s)
+    check = %s (level (λ { refl → rr }))
+|}
+          fields target projection
+      in
+      List.iter
+        (fun fields ->
+          List.iter
+            (fun projection ->
+              accepts ~bare:true (source fields "s" projection);
+              rejects ~bare:true (source fields "f" projection) "!=<")
+            [ "expose .right"; "right expose" ])
+        [ "k s"; "k s tail" ]);
   it "should determine an omitted index before resolving a projection"
     (fun () ->
       let source index =

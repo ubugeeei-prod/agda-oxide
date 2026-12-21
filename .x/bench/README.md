@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer projections preceding a fixed constructor](history/2026_12_21_refined_constructor_fields/README.md) checks projected arguments and local signatures after a split.
+
 [Check the heap soundness counterexample](history/2026_12_21_heap_soundness_counterexample/README.md) checks the heap soundness counterexample.
 
 [Verify the inverse universe lemma for conversion](history/2026_12_21_inverse_universe_conversion/README.md) checks the inverse universe lemma for conversion.

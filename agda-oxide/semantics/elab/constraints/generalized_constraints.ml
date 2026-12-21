@@ -282,6 +282,39 @@ let projected_levels (e : Session.state) (ctx : Session.ctx)
     && not (Eval.rewriting_active st)
   then List.iter constrain g.created
 
+(* In a local signature a split can determine a later field of a record.
+   Solve a hidden index such as [A.1] from an earlier projection before
+   freezing it. Keep the original equation for conversion. *)
+let projected_index (e : Session.state) held pending =
+  let st = e.core in
+  let retry (q : Term.postponed) =
+    Term.tick st;
+    if not q.guarded then
+      match (Eval.force st q.left, Eval.force st q.right) with
+      | Term.VFlex (m, args), (Term.VRigid (_, [ Term.EProj _ ]) as rhs)
+      | (Term.VRigid (_, [ Term.EProj _ ]) as rhs), Term.VFlex (m, args)
+        when m >= st.signature_mark
+             && (not (Term.meta_frozen st m))
+             && List.exists
+                  (fun (h, _, _) ->
+                    Term.tick st;
+                    h = m)
+                  held -> (
+          let depth = st.depth in
+          try
+            match Rename.refined_solution ~fixed:true st m q.level args rhs with
+            | Some { arity; body } -> ignore (Unify.install st m arity body)
+            | None -> ()
+          with Exit -> st.depth <- depth)
+      | _ -> ()
+  in
+  if
+    held <> [] && st.signature_mark > 0
+    && st.call_inference = Term.Unique
+    && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then List.iter retry pending
+
 (* A postponed equation on a carrier can expose an equation between
    levels when the carrier is solved. In [Σ (carrier A) B], for example,
    the domain of B and A can have separate implicit levels until the
@@ -331,11 +364,15 @@ let partition (e : Session.state) (ctx : Session.ctx) ~dependency variables =
             | _ -> ())
         variables;
       (* A written variable remains rigid even when it names that level. *)
-      List.partition
-        (fun (m, name, _) ->
-          dependency name
-          && (Session.Ids.mem constrained m || Session.Ids.mem levels m))
-        variables
+      let held, fixed =
+        List.partition
+          (fun (m, name, _) ->
+            dependency name
+            && (Session.Ids.mem constrained m || Session.Ids.mem levels m))
+          variables
+      in
+      projected_index e held pending;
+      (held, fixed)
 
 (* When only levels remain, give postponed equations a chance to
    determine them before searching for a generalized instance.

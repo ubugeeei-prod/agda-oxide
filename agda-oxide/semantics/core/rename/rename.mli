@@ -62,6 +62,19 @@ val rename_pattern :
 (** Rename a supported pattern. The inverse is reclaimed before this call
     returns. The returned term can be retained. *)
 
+val refined_solution :
+  fixed:bool ->
+  Term.t ->
+  int ->
+  int ->
+  Term.spine ->
+  Term.value ->
+  solution option @ local
+(** Recover arguments in a refined eta record. With [fixed], allow a nullary
+    constructor and keep only projections preceding it. Use this only on local
+    indices or during retry, excluding written variables. An escaping variable
+    raises [Exit]. *)
+
 val sibling_field :
   projection:(int -> (int * int) option) ->
   Term.t ->

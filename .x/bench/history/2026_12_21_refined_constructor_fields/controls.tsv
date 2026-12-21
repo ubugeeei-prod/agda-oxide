@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+base203	sra256	0	0.04	0.03	27508736	366908935	checked sra256.agda (531 definitions)
+gc205n	sra256	0	0.08	0.03	27426816	368806408	checked sra256.agda (531 definitions)
+gc205n	sra256	0	0.06	0.03	27426816	368409036	checked sra256.agda (531 definitions)
+base203	sra256	0	0.05	0.03	27508736	368347630	checked sra256.agda (531 definitions)
+base203	srb256	1	0.05	0.03	27557888	370065066	srb256.agda:1302:18: typing: V z (config .tail) !=< V (config .k) (config .ctx)
+gc205n	srb256	1	0.10	0.04	27475968	371384801	srb256.agda:1302:18: typing: V z (config .tail) !=< V (config .k) (config .ctx)
+gc205n	srb256	1	0.06	0.04	27475968	370470894	srb256.agda:1302:18: typing: V z (config .tail) !=< V (config .k) (config .ctx)
+base203	srb256	1	0.05	0.03	27574272	370406808	srb256.agda:1302:18: typing: V z (config .tail) !=< V (config .k) (config .ctx)

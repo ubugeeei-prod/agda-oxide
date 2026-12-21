@@ -479,6 +479,15 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           (Term.VRigid (_, ([] | [ Term.EProj (0, _) ])) as x) ) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
+      (* A branch fixes one field. Give the enclosing application a chance
+         to determine its own arguments before using that local equality. *)
+      | _, (Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ])))
+        when match
+               Rename.refined_solution ~fixed:true st meta level spine value
+             with
+             | Some { arity; body } -> Metavariables.install st meta arity body
+             | None -> false ->
+          true
       | _, Term.VCon (wrapper, [ arg ])
         when match
                Unify_rigid_patterns.nested_pair projection st level spine

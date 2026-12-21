@@ -7,6 +7,85 @@ let () =
   Definition_inline_test.register it;
   Definition_body_test.register it;
   Definition_ranges_test.register it;
+  it "should recover a generalized index in a refined local signature"
+    (fun () ->
+      let source argument body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+data N : Set where z f : N
+data T (k : N) : Set where c : T k
+record Config : Set where
+  field
+    {k} : N
+    {ctx} : T k
+    s : N
+module Inner (config : Config) where
+  open Config config
+  data H (A : T k) : Set where h : H A
+  private variable
+    A : T _
+  opaque
+    reduce : s ≡ z → H A → T k
+    reduce refl x = helper x
+      where
+      helper : H %s → T k
+      helper _ = %s
+|}
+          argument body
+      in
+      accepts ~bare:true (source "A" "c");
+      rejects ~bare:true (source "c" "c") "!=<";
+      rejects ~bare:true (source "A" "_") "unsolved metavariable");
+  it "should infer an earlier projection after a field becomes a constructor"
+    (fun () ->
+      let prefix =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+data N : Set where z f : N
+data T (k : N) : Set where c : T k
+data V {k : N} : T k → Set where v : V c
+record Config : Set where
+  field
+    {k} : N
+    {ctx} : T k
+    s : N
+    tail : T s
+    after : V tail
+module Inner (config : Config) where
+  open Config config
+|}
+      in
+      let source body =
+        prefix
+        ^ {|  opaque
+    reduce : s ≡ z → V ctx → V ctx
+    reduce refl x = helper x
+      where
+      helper : V ctx → V ctx
+      helper y = |}
+        ^ body ^ "\n"
+      in
+      accepts ~bare:true (source "y");
+      rejects ~bare:true (source "after") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable";
+      let nested endpoint =
+        prefix
+        ^ {|
+  data Step : T k → T k → Set where
+    rr : {t : T k} → Step t t
+  data Related (t : T k) : Set where
+    level : (s ≡ z → Step t c) → Related t
+  opaque
+    check : Related |}
+        ^ endpoint ^ {|
+    check = level (λ { refl → rr })
+|}
+      in
+      accepts ~bare:true (nested "c");
+      rejects ~bare:true (nested "ctx") "!=<");
   it "should not generalize an omitted field of a constructor alias" (fun () ->
       let source alias =
         Printf.sprintf
