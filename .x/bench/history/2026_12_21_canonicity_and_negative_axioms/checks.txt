@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Canonicity.agda (3720 definitions)
+checked .x/fixtures/git/graded_type_theory/Application/NegativeAxioms/NegativeType.agda (422 definitions)
