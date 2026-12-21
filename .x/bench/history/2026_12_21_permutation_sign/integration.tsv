@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/sign-homomorphism.lagda.md	15	88.38	86.94	1103151104	891147026305
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/sign-homomorphism.lagda.md	15	88.38	87.14	1089273856	891428727697
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/sign-homomorphism.lagda.md	15	88.42	86.99	1088094208	892042273975
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/sign-homomorphism.lagda.md	15	88.94	87.84	1087111168	903815597602
