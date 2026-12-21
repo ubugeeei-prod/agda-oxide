@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/comparison-test-series-real-numbers.lagda.md	14	71.66	68.13	2964668416	665577638146
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/comparison-test-series-real-numbers.lagda.md	14	81.37	70.61	2964029440	666363372720
+native	.x/fixtures/git/agda_unimath/src/real-analysis/comparison-test-series-real-numbers.lagda.md	14	70.14	66.39	2974728192	665898815788
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/comparison-test-series-real-numbers.lagda.md	14	63.81	62.89	2860761088	690267380790

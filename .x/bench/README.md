@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The comparison test for real series](history/2026_12_21_unimath_comparison_of_real_series/README.md) brings the additional projects to 6,234 of 9,424.
+
 [Real vector spaces and seminorms](history/2026_12_21_unimath_seminormed_real_spaces/README.md) brings the additional projects to 6,233 of 9,424.
 
 [The complex local ring and field](history/2026_12_21_unimath_complex_local_ring_and_field/README.md) brings the additional projects to 6,231 of 9,424.
