@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Symmetry and orthogonality of real bilinear forms](history/2026_12_21_unimath_bilinear_symmetry_orthogonality/README.md) brings the additional projects to 6,249 of 9,424.
+
 [Verify erased eta and reasoning about erasure assumptions](history/2026_12_21_erased_eta_and_assumption_reasoning/README.md) checks two consumers of inversion and erasure assumptions.
 
 [Share a projected head across refined pairs](history/2026_12_21_shared_pair_heads/README.md) checks weakening with two refined pairs sharing a projection.

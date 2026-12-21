@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/symmetric-bilinear-forms-real-vector-spaces.lagda.md	2	107.64	71.45	3215704064	682738801555
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-bilinear-forms-real-vector-spaces.lagda.md	2	68.46	64.52	3207446528	683403078967
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/symmetric-bilinear-forms-real-vector-spaces.lagda.md	2	138.52	71.70	3216490496	683524904242
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-bilinear-forms-real-vector-spaces.lagda.md	2	61.22	58.54	3218538496	683730514059
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/symmetric-bilinear-forms-real-vector-spaces.lagda.md	2	70.43	67.27	3227893760	683049997246
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-bilinear-forms-real-vector-spaces.lagda.md	2	74.23	66.11	3209199616	684035466927
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/symmetric-bilinear-forms-real-vector-spaces.lagda.md	2	62.10	60.75	3206512640	704836573936
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-bilinear-forms-real-vector-spaces.lagda.md	2	77.21	72.53	3218407424	708466693417

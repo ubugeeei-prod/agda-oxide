@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/symmetric-bilinear-forms-real-vector-spaces.lagda.md (2 definitions)
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-bilinear-forms-real-vector-spaces.lagda.md (2 definitions)
