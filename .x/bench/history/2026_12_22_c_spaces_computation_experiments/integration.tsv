@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/ComputationExperiments.lagda	50	24.45	23.18	201687040	220464814147
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/ComputationExperiments.lagda	50	23.68	23.37	201621504	220734197398
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/ComputationExperiments.lagda	50	23.48	23.14	201490432	220752889168
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/ComputationExperiments.lagda	50	24.58	24.22	200671232	229825419819
+reference	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/index.lagda	0	23.47	23.16	200163328	220357755269
+cached	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/index.lagda	0	23.49	23.20	200179712	220685902787
+native	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/index.lagda	0	23.52	23.26	200245248	220683805622
+projection	.x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/index.lagda	0	24.54	24.30	196984832	230678430826

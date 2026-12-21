@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check C-Spaces computation experiments and their index](history/2026_12_22_c_spaces_computation_experiments/README.md) checks the computation experiments and their importing index.
+
 [Inspect earlier solved applications during termination checking](history/2026_12_22_earlier_solved_applications/README.md) measures an inferred tree and the C-Spaces computation experiments.
 
 [Keep solved inputs covered by a constructor field](history/2026_12_22_solved_constructor_inputs/README.md) compares inferred inputs and follows a proof into termination checking.

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/ComputationExperiments.lagda (50 definitions)
+checked .x/fixtures/git/type_topology/source/C-Spaces/UsingNotNotFunExt/index.lagda (0 definitions)
