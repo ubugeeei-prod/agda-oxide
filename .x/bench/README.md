@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify conversion soundness and inversion without eta](history/2026_12_21_conversion_soundness_and_erased_no_eta/README.md) checks conversion soundness and the inversion proof without eta.
+
 [Differentiable maps on proper closed real intervals](history/2026_12_21_unimath_differentiable_interval_maps/README.md) brings the additional projects to 6,259 of 9,424.
 
 [Verify Games and reflective subuniverses](history/2026_12_21_games_and_modal_subuniverses/README.md) checks the Games and Modal indices and both reflective subuniverses.

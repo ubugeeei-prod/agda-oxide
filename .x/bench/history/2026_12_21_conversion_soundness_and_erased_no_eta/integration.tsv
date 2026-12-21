@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Soundness.agda	1550	76.69	72.41	3356409856	546489065250
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Soundness.agda	1550	78.83	71.27	3350708224	546195736833
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Soundness.agda	1550	69.45	68.03	3354181632	545950405580
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Soundness.agda	1550	68.17	67.12	3397091328	554240903546
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased/No-eta.agda	1625	28.32	27.79	2486714368	244901025832
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased/No-eta.agda	1625	37.39	31.63	2467332096	245261410432
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased/No-eta.agda	1625	27.50	26.94	2466349056	244895527193
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased/No-eta.agda	1625	28.05	27.57	2447769600	248136694093
