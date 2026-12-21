@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gid1abbaa1_gpag0	0	0.05	0.03	0.01	29097984	344265892	checked gpag0.agda (889 definitions)
+gid1abbab1_gpag0	0	0.06	0.03	0.01	29032448	344361038	checked gpag0.agda (889 definitions)
+gid1abbab2_gpag0	0	0.11	0.03	0.01	29081600	343443817	checked gpag0.agda (889 definitions)
+gid1abbaa2_gpag0	0	0.14	0.03	0.01	29147136	343519635	checked gpag0.agda (889 definitions)
+gid1abbaa1_gpag1	1	0.05	0.03	0.01	29130752	344759717	gpag1.agda:906:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+gid1abbab1_gpag1	1	0.22	0.02	0.01	29081600	344008472	gpag1.agda:906:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+gid1abbab2_gpag1	1	0.06	0.02	0.01	29114368	343851599	gpag1.agda:906:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+gid1abbaa2_gpag1	1	0.05	0.03	0.01	29147136	344354084	gpag1.agda:906:7: typing: 0 ≡ 0 !=< 0 ≡ 1

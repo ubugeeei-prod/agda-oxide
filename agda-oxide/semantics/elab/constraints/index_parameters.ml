@@ -51,6 +51,63 @@ let relevant_field (e : Session.state) p =
     (Session.Ids.mem e.session.erased p
     || Session.Ids.mem e.session.irrelevant p)
 
+let live_pair e ctx slot first second =
+  let b = Context.slot_binder ctx slot in
+  (not (b.Term.erased || b.irrelevant))
+  && relevant_field e first && relevant_field e second
+
+(* If a constructor equality relates two parameterised records,
+   ordinary equality splitting has not exposed either pair. Only
+   replace the flexible first projection with an earlier second one.
+   The caller still checks both field types and the dependency order. *)
+let earlier_second e ctx slot first other second =
+  let core = e.Session.core in
+  let ordinary (b : Term.binder) =
+    b.visibility = Term.Explicit && not (b.irrelevant || b.erased)
+  in
+  let rec visible skip ty =
+    Term.tick core;
+    match ty with
+    | Term.Pi (_, _, body) when skip > 0 -> visible (skip - 1) body
+    | Term.Pi (a, _, Term.Pi (b, _, _)) -> ordinary a && ordinary b
+    | _ -> false
+  in
+  let pair x index p =
+    match Eval.force core (Context.slot_type ctx x) with
+    | Term.VDef (id, _ :: _) when id >= 0 && Term.eta_record core id -> (
+        match Session.datatype_of e id with
+        | Some
+            {
+              Term.defined = true;
+              record = true;
+              eta = true;
+              indices = 0;
+              projections = [| a; b |] as fields;
+              constructors = [| ctor |];
+              _;
+            }
+          when fields.(index) = p
+               && live_pair e ctx x a b
+               && not
+                    ((Term.global core id).sealed
+                   || (Term.global core ctor).sealed) ->
+            let c = Session.constructor_of e ctor in
+            if
+              c.parameters <= 64 && c.fields = 2
+              && visible c.parameters (Term.global core ctor).type_
+            then Some id
+            else None
+        | _ -> None)
+    | _ -> None
+  in
+  other >= 0 && other < slot && core.faces.path < 0
+  && core.operand_capture = None
+  && (not (Eval.rewriting_active core))
+  &&
+  match (pair slot 0 first, pair other 1 second) with
+  | Some a, Some b -> a <> b
+  | _ -> false
+
 let tail_shape spine value =
   (* Two-step constructor matches use solve_nested below. *)
   match (value, spine) with

@@ -374,6 +374,12 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
              && max x y >= flexible ->
           if x > y then solve_nested x j b i a right
           else solve_nested y j d i c left
+      | ( Term.VRigid (x, [ Term.EProj (0, p) ]),
+          (Term.VRigid (y, [ Term.EProj (1, q) ]) as v) )
+      | ( (Term.VRigid (y, [ Term.EProj (1, q) ]) as v),
+          Term.VRigid (x, [ Term.EProj (0, p) ]) )
+        when x >= flexible && Index_parameters.earlier_second e ctx x p y q ->
+          solve_projection x 0 p v
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           Term.VRigid (y, [ Term.EProj (other_field, other_projection) ]) )
         when x <> y && max x y >= flexible ->
@@ -395,14 +401,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
       | ( (Term.VRigid (other, [ Term.EProj (_, p); Term.EProj (_, q) ]) as value),
           Term.VRigid (slot, [ Term.EProj (field, projection) ]) )
         when slot >= flexible && slot <> other
-             &&
-             let binder = Context.slot_binder ctx other in
-             not
-               (binder.Term.erased || binder.irrelevant
-               || Session.Ids.mem e.session.erased p
-               || Session.Ids.mem e.session.erased q
-               || Session.Ids.mem e.session.irrelevant p
-               || Session.Ids.mem e.session.irrelevant q) ->
+             && Index_parameters.live_pair e ctx other p q ->
           solve_projection slot field projection value
       | ( Term.VRigid (x, [ Term.EProj (0, projection) ]),
           (Term.VCon (id, []) as value) )

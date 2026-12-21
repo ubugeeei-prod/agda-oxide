@@ -1,0 +1,5 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gid1ttabbaa1_perfect	0	1.84	1.58	0.03	149356544	11262341874	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+gid1ttabbab1_perfect	0	1.54	1.45	0.02	150339584	11251368625	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+gid1ttabbab2_perfect	0	1.64	1.51	0.03	150061056	11255578315	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+gid1ttabbaa2_perfect	0	1.95	1.59	0.03	149487616	11260555686	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

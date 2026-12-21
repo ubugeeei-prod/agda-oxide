@@ -1,6 +1,51 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should refine a first projection by an earlier second under a constructor"
+    (fun () ->
+      let source ?(vars = "vars") ?(tail = "Nat") equation result =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K --erasure #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+record C (A : Set) : Set where
+  constructor mk
+  field
+    defs : Nat
+    %s : A
+open C
+T = Σ Nat λ n → %s
+test : (Γ : C Nat) (w : T) → %s → %s
+|}
+          vars tail equation result
+      in
+      let eq = "suc (vars Γ) ≡ suc (fst w)" in
+      let use ?vars equation result =
+        source ?vars equation result ^ "test Γ w refl = refl\n"
+      in
+      let good = "fst w ≡ vars Γ" in
+      accepts ~bare:true (use eq good);
+      accepts ~bare:true (use "suc (fst w) ≡ suc (vars Γ)" good);
+      List.iter
+        (fun bad -> rejects ~bare:true (use eq bad) "!=<")
+        [ "snd w ≡ defs Γ"; "snd w ≡ vars Γ"; "fst w ≡ defs Γ" ];
+      let dependent result =
+        source ~tail:"n ≡ n" eq result ^ "test Γ w refl = snd w\n"
+      in
+      accepts ~bare:true (dependent "vars Γ ≡ vars Γ");
+      rejects ~bare:true (dependent "vars Γ ≡ defs Γ") "!=<";
+      rejects ~bare:true
+        (source (eq ^ " → " ^ eq) good ^ "test Γ w refl refl = refl\n")
+        "without K";
+      rejects ~bare:true (use ~vars:".vars" eq good) "irrelevant field";
+      List.iter
+        (fun vars ->
+          rejects ~bare:true
+            (use ~vars eq "snd w ≡ defs Γ")
+            "cannot decide whether")
+        [ "{vars}"; "@0 vars" ]);
   it "should match a nested projected index from a rigid neutral call"
     (fun () ->
       let source arg lhs rhs result =
