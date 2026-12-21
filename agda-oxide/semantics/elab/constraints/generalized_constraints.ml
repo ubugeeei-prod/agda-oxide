@@ -392,6 +392,36 @@ let wait_for_levels (e : Session.state) mark held =
          match ty with Term.VDef (id, []) -> id = Term.level_type | _ -> false)
        held
 
+(* A bound p ⊔ a = a on an inherited level does not determine p.
+   Keep the original hole open for the definition. Widening it over
+   the generalized family would let its sort depend on the family. *)
+let bounded_level st (ctx : Session.ctx) (m, _, ty) =
+  let pair i x y =
+    match (Eval.force st x, Eval.force st y) with
+    | Term.VFlex (h, args), Term.VRigid (j, []) ->
+        h = m && i = j
+        && Rename.full_context ctx.level (Eval.observed_spine st args)
+    | _ -> false
+  in
+  let bound a b =
+    match (a, b) with
+    | Term.VLevel (0, [ (x, 0); (y, 0) ]), Term.VRigid (i, [])
+      when i < ctx.level ->
+        pair i x y || pair i y x
+    | _ -> false
+  in
+  let check (q : Term.postponed) =
+    Term.tick st;
+    (not q.guarded)
+    &&
+    let l = Eval.force st q.left and r = Eval.force st q.right in
+    bound l r || bound r l
+  in
+  match Eval.force st ty with
+  | Term.VDef (id, []) when id = Term.level_type ->
+      List.exists check (Term.postponed st)
+  | _ -> false
+
 (* Retry can identify a hidden level with an earlier implicit level.
    Inherit the representative before widening open holes over the
    carrier. Otherwise the carrier's own sort can depend on itself. *)
@@ -421,4 +451,5 @@ let remaining (e : Session.state) (ctx : Session.ctx)
           | _ -> None)
       | _ -> None
   in
-  List.filter_map representative held
+  List.partition (bounded_level e.core ctx)
+    (List.filter_map representative held)

@@ -131,7 +131,7 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
         Metas.finish_declaration ~defer:true e (Term.meta_count e.core)
       in
       if wait then Metas.retry_equations e else if pending then retry ();
-      let held = Generalized_constraints.remaining e ctx g held in
+      let deferred, held = Generalized_constraints.remaining e ctx g held in
       List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) held;
       if wait then retry ();
       (* A written family P must remain a parameter. In [p : P a]
@@ -232,7 +232,7 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
             (* Constructor operands can now determine the candidate's
                premises while the generalized variables are still bound. *)
             if !resolved then Metas.settle_pending ~defer:true e));
-      let term = rescope e ctx ~mark:g.mark metas term in
+      let term = rescope e ctx ~mark:g.mark ~deferred metas term in
       (telescope e ctx g variables metas term, List.length variables)
 
 (* Retry the goals created in this signature or telescope once its

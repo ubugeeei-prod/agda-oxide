@@ -300,7 +300,7 @@ let find_meta ?(charge = false) e wanted term =
    need the generalized arguments. Each is replaced by a new metavariable
    that takes those as well. A hole inherited from a forward declaration
    must retain its own telescope, including when it has been pruned. *)
-let rescope e (ctx : Session.ctx) ~mark generalized term =
+let rescope e (ctx : Session.ctx) ~mark ~deferred generalized term =
   let core = e.Session.core in
   let outer meta = Eval.eval core ctx.env (Context.meta_term ctx meta) in
   let arguments =
@@ -372,7 +372,7 @@ let rescope e (ctx : Session.ctx) ~mark generalized term =
               go (wider :: meta :: seen) term)
         | _ -> go (meta :: seen) term)
   in
-  go [] term
+  go (List.map (fun (m, _, _) -> m) deferred) term
 
 (* Each index can enter the frontier once. The heap capacity is therefore
    the number of variables, and its operations need no additional storage. *)

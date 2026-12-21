@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should let the body determine a family level below a section parameter"
+    (fun () ->
+      let source level body =
+        Printf.sprintf
+          {|
+{-# OPTIONS --without-K #-}
+module test where
+open import Agda.Primitive using (Level; _⊔_)
+variable
+  a p : Level
+  A : Set a
+  P : A → Set p
+
+module _ {a : Level} (M : Set a → Set a) where
+  postulate
+    W : ∀ {i j} (X : Set i) → (X → Set j) → Set (i ⊔ j)
+    take : {X : Set a} (B : X → %s) → M (W X B) → M (W X B)
+  test : M (W (M A) P) → M (W (M A) P)
+  test %s
+|}
+          level body
+      in
+      accepts ~bare:true (source "Set a" "{P = Q} = take Q");
+      accepts ~bare:true (source "Set" "{P = Q} = take Q");
+      rejects ~bare:true (source "Set a" "x = x") "unsolved metavariable");
   it "should share the sort of a family inherited by the inverse of a split"
     (fun () ->
       let source proof =
