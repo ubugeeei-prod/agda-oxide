@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check substitution for natural numbers](history/2026_12_21_natural_substitution/README.md) records 2,860 definitions in each evaluator for substitution on naturals.
+
 [Keep nested inline continuation inputs scoped](history/2026_12_21_nested_inline_continuations/README.md) compares checked beta inputs and rejected nondecreasing calls.
 
 [Irrationality of the square root of two](history/2026_12_21_irrational_sqrt_two/README.md) brings the additional projects to 6,074 of 9,424.
