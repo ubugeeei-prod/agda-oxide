@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify ordinal transport, order examples and signed digits](history/2026_12_21_ordinal_transport_and_signed_digits/README.md) covers ordinal transport, the Taboos index and five further thesis modules.
+
 [Completeness of the space of real-valued functions](history/2026_12_21_unimath_complete_real_functions/README.md) brings the additional projects to 6,136 of 9,424.
 
 [Accumulation points of real subsets](history/2026_12_21_unimath_accumulation_points/README.md) brings the additional projects to 6,135 of 9,424.

@@ -1,0 +1,8 @@
+.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/TrichotomousLeastElement.lagda
+.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/DecreasingList.lagda
+.x/fixtures/git/type_topology/source/Taboos/index.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder-Examples.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/GlobalOptimisation.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/BoehmVerification.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter6/SequenceContinuity.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter6/SignedDigitOrder.lagda
