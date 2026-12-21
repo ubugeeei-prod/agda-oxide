@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Assumptions.agda (1422 definitions)
