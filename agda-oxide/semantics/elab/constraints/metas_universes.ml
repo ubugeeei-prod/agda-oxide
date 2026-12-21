@@ -404,7 +404,70 @@ let try_section core first (eq : Term.postponed) =
   in
   (not eq.guarded) && (attempt eq.left eq.right || attempt eq.right eq.left)
 
-let try_sections ~complete core first eq =
+(* Once a declaration can learn nothing more from its arguments,
+   lossy inference may try matching the operands of two small joins.
+   A join is not injective. Keep only a fresh assignment that makes the
+   entire equation convertible and leave every constraint for retry. *)
+let try_argument st mark also (q : Term.postponed) =
+  let rec align slot xs ys =
+    match (xs, ys) with
+    | [], [] -> slot
+    | (Term.VRigid (i, []), 0) :: xs, (Term.VRigid (j, []), 0) :: ys when i = j
+      ->
+        align slot xs ys
+    | ( ((Term.VFlex (m, _) as hole), 0) :: xs,
+        ((Term.VRigid (_, []) as rigid), 0) :: ys )
+    | ( ((Term.VRigid (_, []) as rigid), 0) :: xs,
+        ((Term.VFlex (m, _) as hole), 0) :: ys )
+      when Option.is_none slot
+           && (let birth = Term.meta_birth st m in
+               birth >= mark
+               || List.exists
+                    (fun (first, limit) ->
+                      Term.tick st;
+                      first <= birth && birth < limit)
+                    also)
+           && not (Term.meta_frozen st m || Term.meta_solved st m) ->
+        align (Some (m, hole, rigid)) xs ys
+    | _ -> None
+  in
+  match (q.left, q.right) with
+  | Term.VLevel (0, xs), Term.VLevel (0, ys)
+    when st.call_inference = Term.Lossy
+         && st.faces.path < 0 && q.arguments > 0 && (not q.guarded)
+         && List.compare_length_with xs 3 <= 0 -> (
+      match align None xs ys with
+      | Some (m, hole, rigid) ->
+          Unify.trial ~commit:true st (fun () ->
+              Unify.resume st q (fun () ->
+                  Unify.equate st q.level hole rigid;
+                  if
+                    not
+                      (Term.meta_solved st m
+                      && Unify.convertible st q.level q.left q.right)
+                  then raise Term.Mismatch))
+          = Unify.Fits
+      | None -> false)
+  | _ -> false
+
+let sealed_arguments st mark =
+  let rec search fuel = function
+    | [] -> ()
+    | _ when fuel = 0 -> ()
+    | q :: rest ->
+        Term.tick st;
+        ignore (try_argument st mark [] q);
+        search (fuel - 1) rest
+  in
+  if
+    st.Term.postponed <> []
+    && st.call_inference = Term.Lossy
+    && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then search 64 st.postponed
+
+let try_sections ~also ~complete core first eq =
   (complete || core.Term.call_inference = Term.Lossy)
   && try_section core first eq
   || (core.call_inference = Term.Unique && try_nested_section core first eq)
+  || try_argument core first also eq

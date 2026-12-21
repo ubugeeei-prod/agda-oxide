@@ -273,7 +273,7 @@ let settle_pending ~defer e =
    In particular the two levels of a Sigma can each be the whole maximum.
    Roll back both assignments if either one blocks, and check the original
    equation without solving before keeping the pair. *)
-let try_level_equation ~complete core first (eq : Term.postponed) =
+let try_level_equation ?(also = []) ~complete core first (eq : Term.postponed) =
   Term.tick core;
   let available id =
     Term.meta_birth core id >= first
@@ -304,7 +304,7 @@ let try_level_equation ~complete core first (eq : Term.postponed) =
   && core.call_inference = Term.Lossy
   && (not eq.guarded)
   && (pair eq.left eq.right || pair eq.right eq.left)
-  || Metas_universes.try_sections ~complete core first eq
+  || Metas_universes.try_sections ~also ~complete core first eq
 
 (* Cumulativity leaves the universe of an implicit argument underconstrained.
    Default only level metas whose remaining constraints permit zero. A level
@@ -442,7 +442,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
       then
         while
           List.exists
-            (try_level_equation ~complete e.core mark)
+            (try_level_equation ~also ~complete e.core mark)
             (Term.postponed e.core)
         do
           settle_and_retry ()

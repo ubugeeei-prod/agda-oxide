@@ -146,6 +146,32 @@ test x y = law _
       rejects ~bare:true ~options (source "y") "!=<";
       rejects ~bare:true ~options:"{-# OPTIONS --safe --cubical #-}\n"
         (source "x") "unsolved metavariable");
+  it "should only pair aligned level joins in lossy argument inference"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source ?(block = "abstract") kind actual =
+        Printf.sprintf
+          {|
+open import Agda.Primitive using (Level; _⊔_)
+data Box (l : Level) : Set l where
+  box : Box l
+postulate
+  F : {a : Level} (b c : Level) (X : %s (a ⊔ b ⊔ c)) → Set
+  elem : {a b c : Level} (X : %s (a ⊔ b ⊔ c)) → F {a} b c X
+module _ (a b c : Level) (X : %s (%s)) where
+  %s
+    f : F b c X
+    f = elem {_} {b} {c} X
+|}
+          kind kind kind actual block
+      in
+      let aligned = source "Box" "a ⊔ b ⊔ c" in
+      let missing = "Missing type signature for abstract definition f." in
+      accepts ~bare:true ~options aligned;
+      accepts ~bare:true ~options (source ~block:"" "Box" "a ⊔ b ⊔ c");
+      rejects ~bare:true aligned missing;
+      rejects ~bare:true ~options (source "Set" "a ⊔ b ⊔ c") missing;
+      rejects ~bare:true ~options (source "Box" "b ⊔ a ⊔ c") missing);
   it "should keep unmarked functions out of first-order inference" (fun () ->
       let options =
         "{-# OPTIONS --safe --no-require-unique-meta-solutions #-}\n"

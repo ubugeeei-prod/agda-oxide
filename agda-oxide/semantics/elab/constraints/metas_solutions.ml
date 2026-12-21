@@ -359,11 +359,9 @@ let adopt_record_fields (e : Session.state) ~checked ~covered obligation
 let pruned_unit = Metas_checks.pruned_unit
 let solution_has_meta = Metas_checks.solution_has_meta
 
-(* A local sealed signature may reuse an inferred carrier from an
-   enclosing declaration. If that carrier is still open, its ordinary
-   type check cannot yet read back the sort. The enclosing obligation
-   already records the universe. Share it only for equal types in the
-   same environment, keeping both obligations for the eventual solution. *)
+(* A sealed signature can reuse an open carrier's recorded universe
+   when its sort cannot yet be read back. Require equal types in the
+   same environment and keep both obligations for the final check. *)
 let inherit_local_levels (e : Session.state) mark =
   let st = e.core in
   let rec find ctx solution level budget = function
@@ -412,7 +410,9 @@ let inherit_local_levels (e : Session.state) mark =
     && st.operand_capture = None
     && (not (Eval.rewriting_active st))
     && Metas_checks.has_open_meta e mark (Term.meta_count st)
-  then inspect 64 e.obligations
+  then inspect 64 e.obligations;
+  if not (Options.cumulativity e.options) then
+    Metas_universes.sealed_arguments st mark
 
 let settle_obligations (e : Session.state) =
   let checked =
