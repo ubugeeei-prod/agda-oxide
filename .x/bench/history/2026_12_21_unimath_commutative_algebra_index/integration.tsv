@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra.lagda.md	0	55.11	53.49	3109421056	590315757283
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra.lagda.md	0	53.71	51.69	3113156608	590213683390
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra.lagda.md	0	50.48	49.40	3110993920	590073232413
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra.lagda.md	0	57.08	51.15	3144810496	604281622577
