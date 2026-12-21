@@ -1,0 +1,8 @@
+.x/fixtures/git/type_topology/source/Iterative/Sets.lagda
+.x/fixtures/git/type_topology/source/Iterative/Sets-Addendum.lagda
+.x/fixtures/git/type_topology/source/Iterative/Multisets-Addendum.lagda
+.x/fixtures/git/type_topology/source/Iterative/Multisets-HFLO.lagda
+.x/fixtures/git/type_topology/source/Iterative/Multisets-IdentificationExample.lagda
+.x/fixtures/git/type_topology/source/InjectiveTypes/Resizing.lagda
+.x/fixtures/git/type_topology/source/InjectiveTypes/ExamplesCounterExamplesArticle.lagda
+.x/fixtures/git/type_topology/source/Groups/GroupStructureGivesEM.lagda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify iterative sets and applications](history/2026_12_21_iterative_sets_and_applications/README.md) checks eight TypeTopology roots after retaining relation indices.
+
 [Retain both indices of inferred local relations](history/2026_12_21_inferred_relation_indices/README.md) checks both indices of inferred local relations.
 
 [Verify graded reduction and the zero-one instance](history/2026_12_21_graded_reduction_zero_one/README.md) checks graded reduction and its zero-one instance.
