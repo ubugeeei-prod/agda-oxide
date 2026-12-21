@@ -1,0 +1,1 @@
+checked .x/fixtures/git/standard_library_meta/Tactic/Case.agda (62 definitions)
