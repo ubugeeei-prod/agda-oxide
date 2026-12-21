@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log
+.x/fixtures/git/type_topology/source/Factorial/Law.lagda	i213base	1	checked .x/fixtures/git/type_topology/source/Factorial/Law.lagda (93 definitions)	3.68	3.65	0.02	269352960	i213base_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Factorial/Law.lagda	i213base	2	checked .x/fixtures/git/type_topology/source/Factorial/Law.lagda (93 definitions)	4.35	4.24	0.03	269320192	i213base_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Factorial/Law.lagda	i213p2	1	checked .x/fixtures/git/type_topology/source/Factorial/Law.lagda (93 definitions)	3.89	3.83	0.03	269025280	i213p2_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Factorial/Law.lagda	i213p2	2	checked .x/fixtures/git/type_topology/source/Factorial/Law.lagda (93 definitions)	4.22	4.15	0.03	269336576	i213p2_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/UF/Choice.lagda	i213base	1	checked .x/fixtures/git/type_topology/source/UF/Choice.lagda (603 definitions)	4.72	4.49	0.06	300564480	i213base_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/UF/Choice.lagda	i213base	2	checked .x/fixtures/git/type_topology/source/UF/Choice.lagda (603 definitions)	4.16	4.02	0.03	298811392	i213base_tt_ctrl1_2_reference
+.x/fixtures/git/type_topology/source/UF/Choice.lagda	i213p2	1	checked .x/fixtures/git/type_topology/source/UF/Choice.lagda (603 definitions)	4.44	4.27	0.05	299073536	i213p2_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/UF/Choice.lagda	i213p2	2	checked .x/fixtures/git/type_topology/source/UF/Choice.lagda (603 definitions)	3.99	3.93	0.03	298369024	i213p2_tt_ctrl1_2_reference

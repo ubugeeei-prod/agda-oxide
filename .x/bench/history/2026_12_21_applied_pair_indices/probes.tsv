@@ -1,0 +1,7 @@
+probe	Agda_2.8.0	reference	cached	native	projection	reference_result
+forward	accept	0	0	0	0	checked forward.agda (1 definitions)
+reverse	accept	0	0	0	0	checked reverse.agda (1 definitions)
+mismatch	reject	1	1	1	1	mismatch.agda:8:22: typing: Nat !=< P (f i .fst)
+occurs	reject	1	1	1	1	occurs.agda:8:15: typing: cannot decide whether the constructor refl applies: x occurs in f x .fst
+non_eta	reject	1	1	1	1	non_eta.agda:13:15: typing: cannot decide whether the constructor refl applies: pair x a ≟ f i
+duplicate	reject	1	1	1	1	duplicate.agda:7:11: typing: cannot decide whether the constructor refl applies: f i .fst ≟ f i .snd

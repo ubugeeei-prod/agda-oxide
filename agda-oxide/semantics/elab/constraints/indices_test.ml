@@ -4,6 +4,19 @@ let accepts, check, rejects = Source_cases.(accepts, check, rejects)
 let () =
   describe "indices" @@ fun it ->
   Index_fields_test.register it;
+  it "should project a function result at a dependent pair index" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let law eq rhs =
+        Printf.sprintf
+          {|open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+law : (P : ℕ → Set) (f : ℕ → Σ ℕ P) (i x : ℕ) (a : P x) →
+      %s → P (fst (f i))
+law P f i x a refl = %s
+|}
+          eq rhs
+      in
+      accepts ~options (law "f i ≡ (x , a)" "a");
+      rejects ~options (law "(x , a) ≡ f i" "x") "!=<");
   it "should refine an eta field at a constant constructor function" (fun () ->
       let source ?(eta = "") equation result =
         Printf.sprintf

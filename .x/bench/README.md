@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refine pair fields against the result of a function](history/2026_12_21_applied_pair_indices/README.md) checks applied pair indices in both equality orientations.
+
 [Resolve overloaded record patterns in typed let bindings](history/2026_12_21_typed_let_patterns/README.md) compares local record arguments sharing a name with a data constructor.
 
 [Polynomials over commutative rings](history/2026_12_21_unimath_polynomial_rings/README.md) brings the additional projects to 6,106 of 9,424.

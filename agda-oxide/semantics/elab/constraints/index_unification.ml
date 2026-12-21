@@ -12,8 +12,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
       in
       let left = read left in
       let right = read right in
-      (* Compare a stuck eta record by its dependent projections.
-         They can fix flexible fields without inverting the computation. *)
+      (* Project a stuck computation or function result at the record
+         telescope. Solve for fields only, never for the function. *)
       let expand id fields neutral =
         let info = Session.constructor_of e id in
         match Option.map (Eval.force e.core) domain with
@@ -44,19 +44,22 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             else neutral
         | _ -> neutral
       in
+      let neutral = function
+        | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
+        | Term.VRigid (i, [ Term.EApp _ ]) when i >= 0 && i < ctx.level ->
+            let b = Context.slot_binder ctx i in
+            not (b.Term.irrelevant || b.erased)
+        | _ -> false
+      in
       let #(left, right) =
         match (left, right) with
-        | Term.VCon (id, fields), Term.VBlocked (_, _, blocker)
-          when blocker = Term.rigid ->
+        | Term.VCon (id, fields), _ when neutral right ->
             #(left, expand id fields right)
-        | Term.VBlocked (_, _, blocker), Term.VCon (id, fields)
-          when blocker = Term.rigid ->
+        | _, Term.VCon (id, fields) when neutral left ->
             #(expand id fields left, right)
         | _ -> #(left, right)
       in
-      (* An equation that cannot be solved yet does not end the search: as
-         Agda's unifier tries the later equations, a constructor clash
-         among them still makes the constructor inapplicable. *)
+      (* Later equations can still reveal a constructor clash. *)
       let blocked outcome =
         match unify_indices ~strict e ctx ~flexible rest with
         | Session.Impossible -> Session.Impossible
@@ -146,9 +149,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           | Some id ->
               product_field e ctx other other_field other_projection = Some id
       in
-      (* A closed constructor fixes the first field independently of the
-         remaining telescope. Rebuild the eta record so later projections
-         retain their values at the refined types. *)
+      (* A closed constructor can determine the first field independently. *)
       let solve_first slot projection id replacement =
         refine_field slot 0 projection replacement @@ fun type_ ->
         let binder = Context.slot_binder ctx slot in
@@ -452,9 +453,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
                    && (record
                       || indices > 0 && Sizes.active e
                          && Option.is_some info.index_fields) -> (
-                (* Keep dependent record fields and sized constructor
-                   fields at their equation types. A variable living at
-                   a smaller size cannot be solved at a larger one. *)
+                (* Keep dependent fields at their equation types to
+                   prevent solving a smaller size at a larger one. *)
                 let parameters =
                   Context.take info.parameters
                     (Session.arguments_of_spine e spine)
