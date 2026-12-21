@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/H-level/Truncation/Church.agda	971	18.36	12.42	744341504	147237131377
+cached	.x/fixtures/git/equality/src/H-level/Truncation/Church.agda	971	22.22	13.09	743227392	147816684469
+native	.x/fixtures/git/equality/src/H-level/Truncation/Church.agda	971	9.95	9.85	738656256	147235951818
+projection	.x/fixtures/git/equality/src/H-level/Truncation/Church.agda	971	10.66	10.54	740163584	156948956115

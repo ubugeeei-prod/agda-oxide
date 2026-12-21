@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/H-level/Truncation/Church.agda (971 definitions)

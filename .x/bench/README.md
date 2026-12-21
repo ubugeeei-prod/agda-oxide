@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Church truncation in Equality](history/2026_12_21_equality_church_truncation/README.md) brings the additional projects to 6,421 of 9,424.
+
 [Check the Equality tree sort examples](history/2026_12_21_equality_tree_sort_examples/README.md) brings the additional projects to 6,420 of 9,424.
 
 [Check partial tree sort in Equality](history/2026_12_21_equality_tree_sort_partial/README.md) brings the additional projects to 6,419 of 9,424.
