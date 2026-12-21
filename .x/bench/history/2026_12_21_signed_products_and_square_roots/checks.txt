@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-rings.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/multiplication-negative-real-numbers.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-and-negative-real-numbers.lagda.md (17 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/square-roots-nonnegative-real-numbers.lagda.md (87 definitions)

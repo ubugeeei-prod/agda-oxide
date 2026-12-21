@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-rings.lagda.md	13	64.84	61.74	2925314048	559311886734
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-rings.lagda.md	13	61.76	59.04	2858418176	559273395045
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-rings.lagda.md	13	80.98	64.99	2857893888	560017814053
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/sums-of-finite-families-of-elements-commutative-rings.lagda.md	13	70.57	64.94	3052666880	571427634785
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-negative-real-numbers.lagda.md	5	68.40	63.67	2886844416	557327064175
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-negative-real-numbers.lagda.md	5	66.53	62.15	2886615040	557413945702
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-negative-real-numbers.lagda.md	5	63.65	60.54	2887090176	557284286677
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-negative-real-numbers.lagda.md	5	59.25	57.73	2819358720	571317234622
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-and-negative-real-numbers.lagda.md	17	69.86	62.12	2891563008	558891197852
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-and-negative-real-numbers.lagda.md	17	79.54	65.26	2891612160	559571568349
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-and-negative-real-numbers.lagda.md	17	67.06	62.47	2891841536	559056053603
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-and-negative-real-numbers.lagda.md	17	62.96	60.21	2947317760	573958673483
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/square-roots-nonnegative-real-numbers.lagda.md	87	80.09	64.22	2941861888	558264062331
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/square-roots-nonnegative-real-numbers.lagda.md	87	69.04	63.64	2943238144	557950955875
+native	.x/fixtures/git/agda_unimath/src/real-numbers/square-roots-nonnegative-real-numbers.lagda.md	87	64.81	60.80	2941140992	557640362766
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/square-roots-nonnegative-real-numbers.lagda.md	87	58.60	56.78	2954084352	571999962800

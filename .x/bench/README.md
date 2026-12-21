@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check signed products, square roots and commutative sums](history/2026_12_21_signed_products_and_square_roots/README.md) adds three real number files and commutative ring sums.
+
 [Resolve a record pattern among data constructors](history/2026_12_21_overloaded_record_patterns/README.md) compares overloaded binders, invalid fields and ambiguous records.
 
 [Verify ring sums, semiring convolutions and real squares](history/2026_12_21_ring_sums_and_real_squares/README.md) adds five ring, semiring and real number files.
