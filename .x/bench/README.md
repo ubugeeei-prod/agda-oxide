@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Replay every Logrel-MLTT root on one release](history/2026_12_21_logrel_replay/README.md) confirms all 94 Logrel-MLTT roots on one release.
+
 [Inspect completed calls and bound readback of map pairs](history/2026_12_21_completed_map_pairs/README.md) checks universe invariance in TypeTopology.
 
 [Restrict arguments under completed sealed families](history/2026_12_21_sealed_family_arguments/README.md) checks a previously ambiguous lambda domain in Graded Type Theory.
