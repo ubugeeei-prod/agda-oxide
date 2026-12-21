@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Completeness.agda (958 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Lift.agda (2327 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check completeness and lifting of algorithmic conversion](history/2026_12_21_completeness_and_lift_conversion/README.md) checks conversion completeness and its lifting rules.
+
 [Products of uniformly continuous maps on proper closed intervals](history/2026_12_21_unimath_interval_map_products/README.md) brings the additional projects to 6,320 of 9,424.
 
 [Check the equality instance and hidden erasure relation](history/2026_12_21_algorithmic_equality_and_hidden_erasure/README.md) checks the equality instance and the hidden erasure relation.

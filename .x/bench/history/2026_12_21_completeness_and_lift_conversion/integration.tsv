@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Completeness.agda	958	111.12	101.61	3690627072	795299108960
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Completeness.agda	958	106.26	98.40	3660447744	796606031081
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Completeness.agda	958	103.21	97.04	3662544896	796513129726
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Completeness.agda	958	109.64	101.12	3669327872	802110833372
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Lift.agda	2327	89.92	84.39	3850403840	679077780838
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Lift.agda	2327	95.29	85.61	3855417344	679628715764
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Lift.agda	2327	88.96	82.30	3850977280	679538199580
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Lift.agda	2327	94.04	86.15	3841376256	687496086012
