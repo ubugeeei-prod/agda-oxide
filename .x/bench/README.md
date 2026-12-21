@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Absolute convergence in Banach spaces and the reals](history/2026_12_21_unimath_absolute_convergence/README.md) brings the additional projects to 6,291 of 9,424.
+
 [Induced real norms and Euclidean metrics](history/2026_12_21_unimath_euclidean_metric_comparison/README.md) brings the additional projects to 6,289 of 9,424.
 
 [Check type checking soundness and conversion under erasure](history/2026_12_21_typechecking_soundness_and_erasure_conversion/README.md) checks soundness of type checking and conversion under erasure.

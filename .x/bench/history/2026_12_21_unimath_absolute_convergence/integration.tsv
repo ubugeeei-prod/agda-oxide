@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/absolute-convergence-series-real-banach-spaces.lagda.md	10	77.31	71.58	2893955072	699056221516
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/absolute-convergence-series-real-numbers.lagda.md	3	74.28	69.97	2946367488	702422331816
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/absolute-convergence-series-real-banach-spaces.lagda.md	10	79.66	71.26	2892972032	699736463906
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/absolute-convergence-series-real-numbers.lagda.md	3	76.78	69.84	2951528448	700788506419
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/absolute-convergence-series-real-banach-spaces.lagda.md	10	70.70	67.08	2906488832	699503674632
+native	.x/fixtures/git/agda_unimath/src/real-analysis/absolute-convergence-series-real-numbers.lagda.md	3	67.50	64.30	2948513792	700258273221
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/absolute-convergence-series-real-banach-spaces.lagda.md	10	76.63	70.99	2930409472	723783075533
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/absolute-convergence-series-real-numbers.lagda.md	3	75.08	70.21	2916892672	727409500424

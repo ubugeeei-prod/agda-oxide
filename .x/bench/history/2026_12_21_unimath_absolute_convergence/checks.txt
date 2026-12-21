@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/functional-analysis/absolute-convergence-series-real-banach-spaces.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-analysis/absolute-convergence-series-real-numbers.lagda.md (3 definitions)
