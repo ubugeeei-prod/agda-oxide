@@ -1,0 +1,6 @@
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/finitely-enumerable-types.lagda.md (68 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/disjunction.lagda.md (9 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/inhabited-finitely-enumerable-types.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/sums-of-finite-sequences-of-real-numbers.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/suprema-families-real-numbers.lagda.md (46 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/absolute-value-real-numbers.lagda.md (35 definitions)

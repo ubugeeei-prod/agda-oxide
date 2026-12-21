@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify finite enumeration, disjunction and real bounds](history/2026_12_21_finite_enumeration_and_real_bounds/README.md) adds six finite enumeration and real number files.
+
 [Exponential series in rational ring extensions](history/2026_12_21_exponential_series_extensions/README.md) brings the additional projects to 6,059 of 9,424.
 
 [Formal power series over commutative semirings](history/2026_12_21_formal_power_series_semirings/README.md) brings the additional projects to 6,058 of 9,424.
