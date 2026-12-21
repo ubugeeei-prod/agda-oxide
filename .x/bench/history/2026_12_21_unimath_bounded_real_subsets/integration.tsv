@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/inhabited-totally-bounded-subsets-real-numbers.lagda.md	48	61.39	60.17	3144384512	655231015920
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/inhabited-totally-bounded-subsets-real-numbers.lagda.md	48	69.56	64.11	3147038720	656262497397
+native	.x/fixtures/git/agda_unimath/src/real-numbers/inhabited-totally-bounded-subsets-real-numbers.lagda.md	48	66.32	60.65	3157491712	656234266763
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/inhabited-totally-bounded-subsets-real-numbers.lagda.md	48	58.32	56.19	3063152640	677097395846
