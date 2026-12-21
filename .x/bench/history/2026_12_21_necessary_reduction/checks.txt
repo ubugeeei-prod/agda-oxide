@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Reduction/Necessary.agda (3035 definitions)

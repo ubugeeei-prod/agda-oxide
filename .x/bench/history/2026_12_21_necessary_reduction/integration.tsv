@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Reduction/Necessary.agda	3035	165.13	159.49	3864690688	1572910405630
+cached	.x/fixtures/git/graded_type_theory/Graded/Reduction/Necessary.agda	3035	150.31	149.52	3843145728	1570175598132
+native	.x/fixtures/git/graded_type_theory/Graded/Reduction/Necessary.agda	3035	149.93	149.09	3840212992	1570294394480
+projection	.x/fixtures/git/graded_type_theory/Graded/Reduction/Necessary.agda	3035	152.11	151.20	3884711936	1582493465909
