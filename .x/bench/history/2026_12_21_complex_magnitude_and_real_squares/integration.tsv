@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/magnitude-complex-numbers.lagda.md	19	48.68	47.59	3010985984	583858907879
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/extensionality-multiplication-bilinear-form-real-numbers.lagda.md	1	39.08	37.56	2675195904	577641530630
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/magnitude-complex-numbers.lagda.md	19	153.59	48.64	3006480384	584217373975
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/extensionality-multiplication-bilinear-form-real-numbers.lagda.md	1	40.04	37.73	2675212288	577873402912
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/magnitude-complex-numbers.lagda.md	19	46.84	44.24	3004022784	584098475695
+native	.x/fixtures/git/agda_unimath/src/real-numbers/extensionality-multiplication-bilinear-form-real-numbers.lagda.md	1	45.55	37.76	2675245056	577954234665
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/magnitude-complex-numbers.lagda.md	19	41.07	39.49	2969419776	599173828621
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/extensionality-multiplication-bilinear-form-real-numbers.lagda.md	1	41.37	38.23	2686107648	592529530431

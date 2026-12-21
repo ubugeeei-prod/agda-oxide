@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complex magnitude and vanishing real squares](history/2026_12_21_complex_magnitude_and_real_squares/README.md) brings the additional projects to 6,094 of 9,424.
+
 [Preserve a dependent tail after an equality copies a parameter](history/2026_12_21_copied_parameter_tail/README.md) tests two successive equalities in a dependent pair.
 
 [Check factorial laws and finite arithmetic](history/2026_12_21_factorial_and_finite_arithmetic/README.md) records the factorial and finite arithmetic imports in TypeTopology.
