@@ -416,4 +416,46 @@ make g = compose pack g
           result
       in
       accepts ~bare:true (source "L");
-      rejects ~bare:true (source "R") "!=<")
+      rejects ~bare:true (source "R") "!=<");
+  it "should recover an earlier projection but leave a repeated slot ambiguous"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality using (_≡_; refl)
+data N : Set where z f : N
+module T where
+  data Term (k : N) : Set where
+    unit : Term k
+    prod : Term k → Term k → Term k
+  data Value {k : N} : Term k → Set where
+    unit : Value unit
+    prod : ∀ {t u} → Value (prod t u)
+data Box (n : N) : Set where
+  bb : Box n
+record Config : Set where
+  field
+    {k} : N
+    {ctx} : T.Term k
+    s : N
+    last : N
+module Inner (config : Config) where
+  open Config config using (k; s)
+  elim : (p : N) → (P : N → Set) → P p → P p
+  elim p P g = g
+  opaque
+|}
+      in
+      accepts ~bare:true
+        (source
+       ^ {|    check : s ≡ z → (p : N) → (t u : T.Term k) → T.Value (T.prod t u)
+    check refl p t u = elim p _ T.prod
+|}
+        );
+      rejects ~bare:true
+        (source
+       ^ {|    check : s ≡ z → (p : N) → Box p
+    check refl p = elim p _ bb
+|}
+        )
+        "unsolved metavariable")

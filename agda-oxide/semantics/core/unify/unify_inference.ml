@@ -483,8 +483,16 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
       | _ when reconstruct_pair level meta spine value spine -> true
       (* A branch fixes one field. Give the enclosing application a chance
          to determine its own arguments before using that local equality. *)
-      | _, (Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ])))
-        when match
+      | ( _,
+          ( Term.VLevel (_, [])
+          | Term.VDef _ | Term.VCon _ | Term.VBlocked _
+          | Term.VRigid
+              (_, ([] | [ Term.EProj _ ] | [ Term.EProj _; Term.EApp _ ])) ) )
+        when (match value with
+             | Term.VBlocked (_, _, reason) -> reason = Term.rigid
+             | _ -> true)
+             &&
+             match
                Rename.refined_solution ~fixed:true st meta level spine value
              with
              | Some { arity; body } -> Metavariables.install st meta arity body

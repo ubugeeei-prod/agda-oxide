@@ -92,7 +92,8 @@ exception Wait_for_head
 let rec rename_with st meta domain codomain (inverse @ local) value =
   Term.enter st;
   (match inverse with
-  | Bounded remaining | Sparse (_, Limited remaining) ->
+  | Bounded remaining
+  | Sparse (_, (Limited remaining | Refined (_, _, remaining))) ->
       if !remaining = 0 then raise Wait_for_head;
       if !remaining land 63 = 0 then Term.tick st;
       decr remaining
@@ -413,8 +414,13 @@ and rename_spine ?(receiver = false) st meta domain codomain (inverse @ local)
       let argument = Eval.force_operand st argument in
       let fn = rename_spine st meta domain codomain inverse head rest in
       let arg =
-        match argument with
-        | Term.VCall (id, args, Term.VCon _)
+        match (inverse, head, argument) with
+        | Sparse (_, Refined (slot, record, _)), Term.Meta _, Term.VCon _
+          when record == argument ->
+            (* A nested meta can be applied to the very same refined
+               argument. Do not rebuild it from dependent projections. *)
+            Term.Var (domain - slot - 1)
+        | _, _, Term.VCall (id, args, Term.VCon _)
           when receiver && st.call_inference = Term.Unique -> (
             let depth = st.depth in
             (* Keep the projected index only if all call arguments fit. *)
@@ -571,71 +577,21 @@ let sibling_field ~projection st meta level spine value @ local =
       | _ -> None)
   | _ -> None
 
-(* Invert untouched eta projections of one receiver and distinct bare slots. *)
-let refined_inverse ~fixed st spine = exclave_
-  let fields (initial @ local) slot constructor values = exclave_
-    let data = (Term.constructor_info st constructor).Term.datatype in
-    let info = Term.datatype_info st data in
-    let count = Array.length info.Term.projections in
-    let rec check (map @ local) owner changed index = function
-      | [] when index = -1 && changed && owner >= 0 ->
-          exclave_ Some ((record_key slot, constructor) :: map)
-      | field :: rest when index >= 0 && not (Term.irrelevant_field info index)
-        -> (
-          Term.tick st;
-          match Eval.force st (Eval.force_operand st field) with
-          | Term.VRigid (x, [ Term.EProj (i, id) ])
-            when (owner < 0 || x = owner)
-                 && i = index
-                 && info.projections.(i) = id
-                 && not (mapped x map) ->
-              exclave_
-              check
-                ((projected_key x i, field_position slot i) :: map)
-                x changed (index - 1) rest
-          | Term.VCon (id, [])
-            when fixed && (not changed) && index > 0 && id >= 0
-                 && id < Term.global_count st
-                 && (Term.constructor_info st id).fields = 0 ->
-              (* Later fields can depend on the fixed constructor. *)
-              exclave_
-              check initial owner true (index - 1) rest
-          | Term.VBlocked (_, _, reason)
-            when (not changed) && reason = Term.rigid ->
-              exclave_ check map owner true (index - 1) rest
-          | _ -> None)
-      | _ -> None
-    in
-    if
-      count > 1 && count < field_limit && info.defined
-      && Term.eta_record st data
-    then check initial (-1) false (count - 1) values
-    else None
-  in
-  let arity = List.length spine in
-  let rec go (map @ local) found slot args = exclave_
-    match args with
-    | [] when found -> Some (arity, map)
-    | Term.EApp arg :: rest -> (
-        Term.tick st;
-        match Eval.force st (Eval.force_operand st arg) with
-        | Term.VRigid (x, []) when not (mapped x map || projected x map) ->
-            go ((x, slot) :: map) found (slot - 1) rest
-        | Term.VCon (id, values) when not found -> (
-            match fields map slot id values with
-            | Some map -> go map true (slot - 1) rest
-            | None -> None)
-        | _ -> None)
-    | _ -> None
-  in
-  if st.Term.operand_capture <> None || Eval.rewriting_active st then None
-  else go [] false (arity - 1) spine
-
 let refined_solution ~fixed st meta level spine value @ local =
-  match refined_inverse ~fixed st spine with
+  match Rename_refined.invert ~fixed st spine with
   | None -> None
-  | Some (arity, map) ->
-      let body = rename st meta arity level map value in
+  | Some (arity, map, slot, record) ->
+      let body =
+        match value with
+        | Term.VDef _ when fixed && st.faces.path < 0 -> (
+            let reads = stack_ Refined (slot, record, ref family_nodes) in
+            try
+              rename_with st meta arity level
+                (stack_ Sparse (map, reads))
+                value [@nontail]
+            with Wait_for_head -> raise Exit)
+        | _ -> rename st meta arity level map value
+      in
       exclave_ Some { arity; body }
 
 let rename_pattern st meta level spine value @ local =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve shared record arguments during refinement](history/2026_12_21_refined_record_arguments/README.md) retains shared arguments of refined record families.
+
 [Verify the enriched underlying pseudofunctor](history/2026_12_21_enriched_underlying_pseudofunctor/README.md) checks the enriched underlying pseudofunctor.
 
 [Verify functoriality of isometries on metric quotients](history/2026_12_21_isometry_functoriality/README.md) checks functoriality of isometries on metric quotients.

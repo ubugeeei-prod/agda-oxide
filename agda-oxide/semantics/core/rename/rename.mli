@@ -72,8 +72,9 @@ val refined_solution :
   solution option @ local
 (** Recover arguments in a refined eta record. With [fixed], allow a nullary
     constructor and keep only projections preceding it. Use this only on local
-    indices or during retry, excluding written variables. An escaping variable
-    raises [Exit]. *)
+    indices or during retry, excluding written variables. Repeated bare slots
+    are unavailable. A nested meta may use the identical refined argument as a
+    whole. An escaping variable raises [Exit]. *)
 
 val sibling_field :
   projection:(int -> (int * int) option) ->

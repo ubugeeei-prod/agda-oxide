@@ -112,7 +112,11 @@ let[@zero_alloc] rec fill_positions (positions : int array @ local) slot =
       fill_positions positions (slot - 1) rest
   | _ -> raise (Term.Internal "non-variable argument in a dense inverse")
 
-type reads = Direct | Shared of Eval.Recent.t @@ global | Limited of int ref
+type reads =
+  | Direct
+  | Shared of Eval.Recent.t @@ global
+  | Limited of int ref
+  | Refined of int * Term.value * int ref
 
 type inverse =
   | Identity
@@ -145,13 +149,9 @@ let extend domain codomain (inverse @ local) @ local =
   | Projected_identity -> Identity
   | Identity | Bounded _ | Dense _ -> inverse
 
-(* An argument that is a constructor of a record with eta and relevant
-   fields, such as [?f (x , y)], stands for its fields: Agda's [inverseSubst] maps each
-   field's variable to the projection of the solution's parameter. Such a
-   variable is kept at a position below [repeated] that codes the
-   parameter's position and the field, and the parameter's own key, below
-   every other key but those of frozen metavariables, holds the
-   constructor. The first path at depth d has code 2^d - 2. *)
+(* For an eta record, a field variable maps to a projection of a
+   parameter. The position is below [repeated]. The record key stores
+   the constructor. The first path at depth d has code 2^d - 2. *)
 let pair_depth = 16
 let field_stride = 1 lsl (pair_depth + 1)
 let field_position position field = -(3 + (position * field_stride) + field)
