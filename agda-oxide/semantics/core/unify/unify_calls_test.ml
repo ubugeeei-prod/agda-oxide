@@ -373,6 +373,33 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should skip unused arguments once an erased input requires replay"
+    (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      st.call_inference <- Term.Unique;
+      st.retain_calls <- true;
+      let set = Unify_fixture_test.set in
+      let pair, both = pair_of st set in
+      let pi body = Term.Pi (Term.explicit "x", set, body) in
+      let duplicate =
+        Unify_fixture_test.function_of st "duplicate"
+          (pi (pi pair))
+          (Term.Bind (Term.Bind (Term.Body (both (Term.Var 1)))))
+      in
+      st.scope.completed_globals <- Term.global_count st;
+      let call value =
+        Eval.apply_global st duplicate
+          [ Term.VDef (Term.erased, Term.spine_of [ value ]); tree 16 ]
+      in
+      let m = Term.fresh_meta st in
+      Term.mark_irrelevant_goal st m;
+      let hole = Term.VFlex (m, []) and proof = Unify_fixture_test.set_value in
+      let left = call hole and right = call proof in
+      Unify.equate st 2 left right;
+      assert_eq ~expected:proof (Eval.force st hole);
+      assert_eq ~expected:[] st.postponed;
+      assert_eq ~expected:0 st.depth;
+      assert_eq ~expected:0 st.argument_depth);
   it "should replay an erased evidence request on the call images" (fun () ->
       let check swap =
         let st = Term.create () in

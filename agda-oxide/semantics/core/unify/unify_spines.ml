@@ -21,14 +21,15 @@ type lambda_read = {
   stack_bound : int;
 }
 
-(* A read can certify that solving would follow exactly the same branches.
-   Any decision depending on the mode invalidates that certificate, even
-   when the read later succeeds through another branch. *)
+exception Replay_required
+
+(* Optional inspections can stop as soon as a branch depends on the mode. *)
 type comparison =
   | Read
   | Solve
   | Inspect of {
       mutable replay : bool;
+      stop_on_replay : bool;
       mutable spine_delay : int;
       mutable spine_shift : int;
       mutable after : int;
@@ -37,14 +38,13 @@ type comparison =
       mutable weakened : Unify_weakening.read or_null;
     }
 
-(* Each inspection owns its replay flag and completed reads. The initial
-   delay and probe backoff are independent of the admission cost. *)
-let[@inline] inspect st @ local =
+let[@inline] inspect_with ~stop_on_replay st @ local =
   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
     exclave_
     Inspect
       {
         replay = false;
+        stop_on_replay;
         spine_delay = 0;
         spine_shift = 0;
         after = st.fuel - 4096;
@@ -54,11 +54,14 @@ let[@inline] inspect st @ local =
       }
   else Read
 
+let[@inline] inspect st @ local = exclave_ inspect_with ~stop_on_replay:false st
+
 let[@inline] can_solve (mode @ local) =
   match mode with
   | Read -> false
   | Solve -> true
   | Inspect probe ->
+      if probe.stop_on_replay then raise Replay_required;
       probe.replay <- true;
       false
 

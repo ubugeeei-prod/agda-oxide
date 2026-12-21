@@ -414,10 +414,16 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
          && ((Unify_bodies.can_project st && inspect_images st i x y)
             || inspect_lossy st i xs x y) -> (
       Term.tick st;
+      let depth = st.depth in
       Term.enter st;
-      let read = Unify_spines.inspect st in
-      let equal = engine.compare_partial_spine st read level xs ys in
-      st.depth <- st.depth - 1;
+      (* Only a replay-free inspection can discharge this comparison.
+         Otherwise compare the images using the ordinary solving walk. *)
+      let read = Unify_spines.inspect_with ~stop_on_replay:true st in
+      let equal =
+        try engine.compare_partial_spine st read level xs ys
+        with Unify_spines.Replay_required -> false
+      in
+      st.depth <- depth;
       equal
       && match read with Inspect { replay = false; _ } -> true | _ -> false)
   | _ -> false
