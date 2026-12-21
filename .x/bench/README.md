@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify substitution introductions and neutral type equality](history/2026_12_21_substitution_and_neutral_equality/README.md) verifies introductions under substitution and neutral type equality.
+
 [Nonnegative series and alternating signs](history/2026_12_21_unimath_series_signs/README.md) brings the additional projects to 6,157 of 9,424.
 
 [Replay solved field projections in generated clauses](history/2026_12_21_generated_clause_fields/README.md) checks both projections and stale or ill-typed replays.
