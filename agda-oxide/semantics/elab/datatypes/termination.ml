@@ -51,7 +51,15 @@ let check_group captures (e : Session.state) members =
                if Hashtbl.find_opt component id = Some root && has_calls tree
                then start id tree)
              functions;
-           match SizeChange.check !graph with
+           let outcome =
+             if
+               SizeChange.edges !graph >= 128
+               && SizeChange.strict_cycles ~first:1 ~spend:(Term.charge core)
+                    !graph
+             then None
+             else SizeChange.check !graph
+           in
+           match outcome with
            | None -> Hashtbl.replace confirmed root ()
            | Some caller -> (
                match !failing with

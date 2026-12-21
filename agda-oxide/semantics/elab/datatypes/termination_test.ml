@@ -114,6 +114,41 @@ let run_differential () =
           'T'
         else 'O'
   in
+  it "should check two decreasing positions across a large mutual block"
+    (fun () ->
+      let block loop =
+        let source = Buffer.create 8192 in
+        let add fmt = Printf.bprintf source fmt in
+        add
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tag : Set where
+  t₀ t₁ t₂ t₃ : Tag
+mutual
+|};
+        for i = 0 to 31 do
+          add "  f%d : Nat → Nat → Tag → Nat\n" i
+        done;
+        for i = 0 to 31 do
+          add "  f%d zero _ _ = zero\n" i;
+          add "  f%d (suc n) zero _ = zero\n" i;
+          List.iteri
+            (fun j t ->
+              let target, args =
+                if loop && i = 0 && j = 0 then (0, "(suc n) (suc m)")
+                else
+                  ( (i + j + 1) mod 32,
+                    if j = 0 then "n (suc (suc m))" else "(suc n) m" )
+              in
+              add "  f%d (suc n) (suc m) %s = f%d %s %s\n" i t target args t)
+            [ "t₀"; "t₁"; "t₂"; "t₃" ]
+        done;
+        Buffer.contents source
+      in
+      Source_cases.accepts ~bare:true (block false);
+      Source_cases.rejects ~bare:true (block true)
+        "termination checking failed for f0");
   let cases seed count =
     let state = ref seed in
     List.init count (fun i -> (Printf.sprintf "T%d" i, generate state))

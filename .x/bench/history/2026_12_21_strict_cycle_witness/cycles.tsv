@@ -1,0 +1,17 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gi2abbawa1_gicycle0	0	0.46	0.12	0.01	26460160	687208606	checked gicycle0.agda (37 definitions)
+gi2abbawb1_gicycle0	0	0.02	0.01	0.01	20643840	180176046	checked gicycle0.agda (37 definitions)
+gi2abbawb2_gicycle0	0	0.03	0.01	0.01	20692992	180736436	checked gicycle0.agda (37 definitions)
+gi2abbawa2_gicycle0	0	0.13	0.11	0.01	26411008	685977563	checked gicycle0.agda (37 definitions)
+gi2abbawa1_gicycle1	1	0.14	0.13	0.01	26525696	793843879	gicycle1.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawb1_gicycle1	1	0.16	0.14	0.01	26656768	794599793	gicycle1.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawb2_gicycle1	1	0.15	0.14	0.01	26673152	794260730	gicycle1.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawa2_gicycle1	1	0.17	0.15	0.01	26525696	795191556	gicycle1.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawa1_gicycle2	0	0.23	0.19	0.02	28327936	1176970208	checked gicycle2.agda (37 definitions)
+gi2abbawb1_gicycle2	0	0.03	0.01	0.01	23085056	191937144	checked gicycle2.agda (37 definitions)
+gi2abbawb2_gicycle2	0	0.03	0.01	0.01	23085056	192306642	checked gicycle2.agda (37 definitions)
+gi2abbawa2_gicycle2	0	0.22	0.19	0.01	28311552	1174656890	checked gicycle2.agda (37 definitions)
+gi2abbawa1_gicycle3	1	0.24	0.22	0.01	28557312	1347874020	gicycle3.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawb1_gicycle3	1	0.27	0.23	0.01	28606464	1349435805	gicycle3.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawb2_gicycle3	1	0.27	0.22	0.01	28622848	1348134860	gicycle3.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument
+gi2abbawa2_gicycle3	1	0.36	0.22	0.01	28606464	1347324246	gicycle3.agda:39:3: typing: termination checking failed for f0: a recursive call does not decrease any argument

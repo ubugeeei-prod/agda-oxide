@@ -451,6 +451,125 @@ let create ?(cutoff = 0) ?(max_edges = 20_000) ?(max_compositions = 1_000_000)
 
 let edges graph = graph.count
 
+(* Select one non-increasing slot per function. Even at cutoff zero
+   composition preserves a strict step there and [best] keeps it.
+   Any cycle through such a step has a usable strict diagonal. *)
+type parameter = {
+  id : int;
+  mutable incoming : (parameter * matrix) list;
+  mutable outgoing : (parameter * matrix) list;
+  mutable slot : int;
+  mutable group : int;
+}
+
+let strict_cycles ~first ~spend graph =
+  let exception Blocked in
+  let exception Limit in
+  let budget = ref 131_072 in
+  let charge n =
+    if n > !budget then raise Limit;
+    budget := !budget - n;
+    spend n
+  in
+  let preserves order =
+    order <> unknown && (depth_of order = 0 || decreasing order)
+  in
+  let rec assign n slot =
+    n.slot <- slot;
+    List.iter
+      (fun (p, m) ->
+        charge (m.columns + 1);
+        if slot >= m.rows then raise Blocked;
+        if p.slot < 0 then
+          let rec choose i =
+            if i >= m.columns then raise Blocked
+            else if preserves (get m slot i) then assign p i
+            else choose (i + 1)
+          in
+          choose first
+        else if not (preserves (get m slot p.slot)) then raise Blocked)
+      n.incoming
+  in
+  let rec prove second calls =
+    let nodes = Hashtbl.create 64 in
+    let node id =
+      if id < 0 then raise Limit;
+      match Hashtbl.find_opt nodes id with
+      | Some n -> n
+      | None ->
+          let n = { id; incoming = []; outgoing = []; slot = -1; group = -1 } in
+          Hashtbl.add nodes id n;
+          n
+    in
+    List.iter
+      (fun ((caller, callee), ms) ->
+        let p = node caller and n = node callee in
+        List.iter
+          (fun m ->
+            charge 1;
+            if m.columns > 64 || m.rows > 64 then raise Limit;
+            n.incoming <- (p, m) :: n.incoming;
+            p.outgoing <- (n, m) :: p.outgoing)
+          ms)
+      calls;
+    let weak p n m =
+      charge 1;
+      not (decreasing (get m n.slot p.slot))
+    in
+    (* Kosaraju on the calls with no strict decrease. Every remaining
+       closed path lies entirely inside one of these components. *)
+    let finish, inner = (ref [], ref []) in
+    let rec forward n =
+      if n.slot < 0 then raise Blocked;
+      if n.group = -1 then (
+        n.group <- -2;
+        List.iter (fun (p, m) -> if weak n p m then forward p) n.outgoing;
+        finish := n :: !finish)
+    in
+    let rec backward root n =
+      if n.group = -2 then (
+        n.group <- root.id;
+        List.iter
+          (fun (p, m) ->
+            if weak p n m then (
+              backward root p;
+              if p.group = root.id then (
+                if second then raise Blocked;
+                inner := ((p.id, n.id), [ m ]) :: !inner)))
+          n.incoming)
+    in
+    let rec trial n slot =
+      if slot < first then raise Blocked;
+      try
+        charge (3 * Hashtbl.length nodes);
+        Hashtbl.iter
+          (fun _ p ->
+            p.slot <- -1;
+            p.group <- -1)
+          nodes;
+        assign n slot;
+        finish := [];
+        Hashtbl.iter (fun _ p -> forward p) nodes;
+        List.iter
+          (fun p ->
+            if p.group = -2 then (
+              inner := [];
+              backward p p;
+              if !inner <> [] then prove true !inner))
+          !finish
+      with Blocked -> trial n (slot - 1)
+    in
+    match calls with
+    | ((start, _), seed :: _) :: _ -> trial (node start) (seed.columns - 1)
+    | _ -> raise Blocked
+  in
+  let calls = graph.calls in
+  try
+    if first < 0 || graph.count > 512 then raise Limit;
+    prove false calls;
+    calls == graph.calls
+  with Limit | Blocked -> false
+
 let charge graph amount =
   graph.count <- graph.count + amount;
   if graph.count > graph.max_edges then raise Resource_exhausted

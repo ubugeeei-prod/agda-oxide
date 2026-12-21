@@ -127,6 +127,13 @@ val add : t -> caller:int -> callee:int -> matrix -> unit
 val edges : t -> int
 (** The calls recorded so far, including those replaced since. *)
 
+val strict_cycles : first:int -> spend:(int -> unit) -> t -> bool
+(** Sufficient proof for every closed call to have a usable strict decrease.
+    Search for one argument per function from index [first] onwards. Calls
+    outside the bounded search or missing an argument can return [false], in
+    which case use [check]. Charge the visited entries via [spend]. The call
+    graph and its closure budgets are unchanged. *)
+
 val check : t -> int option
 (** Close the graph as Agda's [complete] does, composing the recorded calls with
     those found so far until a round finds nothing new, and return the least
