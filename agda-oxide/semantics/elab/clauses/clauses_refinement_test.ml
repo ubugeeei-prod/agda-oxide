@@ -1,6 +1,39 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep a dependent field available after splitting its index"
+    (fun () ->
+      let source result =
+        {|data Nat : Set where
+  zero : Nat
+  suc : Nat → Nat
+
+data Vec : Nat → Set where
+  nil : Vec zero
+  cons : {n : Nat} → Nat → Vec n → Vec (suc n)
+
+record Packed : Set where
+  constructor pack
+  field
+    size : Nat
+    items : Vec size
+
+data Rel : Nat → Nat → Set where
+  base : Rel zero zero
+  step : {n : Nat} → Rel (suc n) zero
+
+first : (p : Packed) → Rel (Packed.size p) zero → Nat
+first p base = zero
+first (pack (suc n) (cons x xs)) step = x
+
+data _≡_ (x : Nat) : Nat → Set where
+  refl : x ≡ x
+
+law : first (pack (suc zero) (cons (suc zero) nil)) step ≡ |}
+        ^ result ^ "\nlaw = refl\n"
+      in
+      accepts ~bare:true (source "suc zero");
+      rejects ~bare:true (source "zero") "!=<");
   it "should try a hidden constructor index that binds a fresh field" (fun () ->
       let source extra =
         {|

@@ -323,32 +323,7 @@ let projection_source e (p : Session.problem) variable =
   match Eval.force e.Session.core (Context.slot_type p.ctx variable) with
   | Term.VDef (id, Term.EApp right :: Term.EApp left :: _)
     when Session.builtin e "EQUALITY" = Some id -> (
-      let available slot =
-        slot >= p.flexible && slot < p.ctx.level && slot <> variable
-        &&
-        let binder = Context.slot_binder p.ctx slot in
-        (not (binder.Term.irrelevant || binder.erased))
-        &&
-        match
-          ( Eval.force e.core (Context.slot_value e.core p.ctx slot),
-            Eval.force e.core (Context.slot_type p.ctx slot) )
-        with
-        | Term.VRigid (i, []), Term.VDef (data, _) when i = slot && data >= 0
-          -> (
-            match Session.datatype_of e data with
-            | Some
-                {
-                  Term.record = true;
-                  eta = true;
-                  defined = true;
-                  projections = [| _; _ |];
-                  irrelevant = [| false; false |];
-                  _;
-                } ->
-                not (Term.global e.core data).Term.sealed
-            | _ -> false)
-        | _ -> false
-      in
+      let available = Clauses_refinement.available_pair e p variable in
       let read operand =
         Eval.force e.core (Eval.force_operand e.core operand)
       in
@@ -366,6 +341,27 @@ let projection_source e (p : Session.problem) variable =
             if List.length xs > List.length ys then (x, y) else (y, x)
           in
           if available a then a else if available b then b else variable
+      | _ -> variable)
+  | Term.VDef (id, Term.EApp _ :: Term.EApp left :: _) when id >= 0 -> (
+      (* A relation can determine the first field while leaving the
+         second as a projection. Give both fields their own slots if a
+         subsequent row explicitly decomposes this pair. *)
+      match Session.datatype_of e id with
+      | Some { Term.indices; defined = true; _ } when indices >= 2 -> (
+          match Eval.force e.core (Eval.force_operand e.core left) with
+          | Term.VRigid (x, [ Term.EProj (0, _) ])
+            when x < variable
+                 && Clauses_refinement.available_pair e p variable x
+                 && List.exists
+                      (fun (row : Session.row) ->
+                        Term.tick e.core;
+                        List.exists
+                          (function
+                            | Session.P_con _, slot -> slot = x | _ -> false)
+                          row.active)
+                      p.rows ->
+              x
+          | _ -> variable)
       | _ -> variable)
   | _ -> variable
 

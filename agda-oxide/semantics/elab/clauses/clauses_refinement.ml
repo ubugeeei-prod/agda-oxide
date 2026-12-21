@@ -607,3 +607,28 @@ let absurd_index (e : Session.state) (p : Session.problem) slot =
     if List.mem head heads then raise Skip;
     Some (index, head :: heads)
   with Skip -> None
+
+let available_pair (e : Session.state) (p : Session.problem) variable slot =
+  slot >= p.flexible && slot < p.ctx.level && slot <> variable
+  &&
+  let binder = Context.slot_binder p.ctx slot in
+  (not (binder.Term.irrelevant || binder.erased))
+  &&
+  match
+    ( Eval.force e.core (Context.slot_value e.core p.ctx slot),
+      Eval.force e.core (Context.slot_type p.ctx slot) )
+  with
+  | Term.VRigid (i, []), Term.VDef (data, _) when i = slot && data >= 0 -> (
+      match Session.datatype_of e data with
+      | Some
+          {
+            Term.record = true;
+            eta = true;
+            defined = true;
+            projections = [| _; _ |];
+            irrelevant = [| false; false |];
+            _;
+          } ->
+          not (Term.global e.core data).Term.sealed
+      | _ -> false)
+  | _ -> false
