@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain completed calls in paired copattern signatures](history/2026_12_21_paired_copattern_signatures/README.md) reuses completed calls in two-field copattern signatures.
+
 [Check product associativity and the two-variable adjunction](history/2026_12_21_product_associativity/README.md) checks product associativity and the two-variable adjunction.
 
 [Verify values in the logical relation for erasure](history/2026_12_21_erasure_value/README.md) checks values in the logical relation for erasure.

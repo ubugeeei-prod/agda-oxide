@@ -380,12 +380,24 @@ let plan ~path_field (e : Session.state) (ctx : Session.ctx) id name head
             (Term.global e.core projection).Term.type_value
             (parameters @ [ self ])
         in
-        (* Keep the family calls of the field type, as for a split's
-           signature, so lossy inference can compare their arguments. *)
+        (* A dependent pair can duplicate proofs from earlier fields.
+           Retain completed names when forming its auxiliary signatures.
+           The current group and every operand still undergo readback. *)
+        let quote =
+          if
+            count = 2 && (not lazy_)
+            && e.core.call_inference = Term.Unique
+            && e.core.faces.path < 0
+            && (not
+                  (e.core.scope.reading_line || e.core.scope.reading_endpoint))
+            && e.core.scope.completed_globals > 0
+          then Eval.quote_let
+          else Eval.quote_signature
+        in
         let auxiliary =
           Session.add_function e ctx (auxiliary_name index)
             (Context.close_above ctx.level inner
-               (Eval.quote_signature e.core inner.level type_))
+               (quote e.core inner.level type_))
         in
         if Session.Ids.mem e.session.erased projection then
           Session.Ids.replace e.session.erased auxiliary ();

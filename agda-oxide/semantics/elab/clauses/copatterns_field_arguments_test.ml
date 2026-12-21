@@ -2,6 +2,56 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should retain checked family arguments in dependent pair fields"
+    (fun () ->
+      let source depth tag item =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k (suc n))
+
+data Wrap (n : Nat) (P : Nat → Set) : Set where
+  box : Wrap n P
+F : Nat → Set
+F n = Wrap n (λ k → grow %d n ≡ grow %d k)
+
+record Outer (P : Nat → Set) : Set where
+  field
+    tag : Nat
+    item : P tag
+open Outer
+sample : (x : Nat) → F x → Outer F
+tag (sample x p) = %s
+item (sample x p) = %s
+|}
+          depth depth tag item
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth tag item =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (Source.of_string (source depth tag item))
+          in
+          Test.require
+            (Result.is_ok (check 25_000 10 "x" "p"))
+            "expanded the family when checking the second field";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 200 10 "x" "p")).kind;
+          List.iter
+            (fun (tag, item) ->
+              Test.assert_eq ~expected:Check.Typing
+                (Result.get_error (check 25_000 2 tag item)).kind)
+            [ ("suc x", "p"); ("x", "_") ])
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ];
+      rejects ~bare:true (source 2 "x" "other") "not in scope");
   it "should align positional implicit variables in mixed field clauses"
     (fun () ->
       let options = Copatterns_sources_test.safe in
