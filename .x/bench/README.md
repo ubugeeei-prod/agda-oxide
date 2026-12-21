@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the TypeTopology decidability index](history/2026_12_22_type_topology_decidability_index/README.md) brings the additional projects to 6,464 of 9,424.
+
 [Check examples of the internal decision procedure](history/2026_12_22_graded_internal_examples/README.md) checks the examples of internal type checking.
 
 [Check step functions on domains](history/2026_12_22_domain_step_functions/README.md) checks the construction of step functions on domains.

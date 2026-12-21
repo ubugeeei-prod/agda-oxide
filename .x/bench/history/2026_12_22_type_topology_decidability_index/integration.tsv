@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/NotionsOfDecidability/index.lagda	0	19.23	18.75	915030016	228605952329
+cached	.x/fixtures/git/type_topology/source/NotionsOfDecidability/index.lagda	0	19.47	18.75	915030016	228774884946
+native	.x/fixtures/git/type_topology/source/NotionsOfDecidability/index.lagda	0	19.82	19.35	915013632	228648371594
+projection	.x/fixtures/git/type_topology/source/NotionsOfDecidability/index.lagda	0	19.44	19.05	860880896	231262617597
