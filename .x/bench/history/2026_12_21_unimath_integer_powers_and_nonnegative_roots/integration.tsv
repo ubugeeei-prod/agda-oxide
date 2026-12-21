@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/integer-powers-positive-real-numbers.lagda.md	13	55.40	54.08	3070476288	678868848557
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/nonzero-roots-nonnegative-real-numbers.lagda.md	20	70.67	67.18	3300671488	696199749474
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/integer-powers-positive-real-numbers.lagda.md	13	63.94	61.54	3024306176	680130532532
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/nonzero-roots-nonnegative-real-numbers.lagda.md	20	102.49	73.06	3299393536	697339457720
+native	.x/fixtures/git/agda_unimath/src/real-numbers/integer-powers-positive-real-numbers.lagda.md	13	73.99	66.06	3020275712	680793426631
+native	.x/fixtures/git/agda_unimath/src/real-numbers/nonzero-roots-nonnegative-real-numbers.lagda.md	20	75.26	69.09	3298672640	697222447862
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/integer-powers-positive-real-numbers.lagda.md	13	66.98	63.17	3120496640	701303626768
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/nonzero-roots-nonnegative-real-numbers.lagda.md	20	72.90	67.75	3260252160	719147674342

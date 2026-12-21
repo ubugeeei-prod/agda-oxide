@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/integer-powers-positive-real-numbers.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/nonzero-roots-nonnegative-real-numbers.lagda.md (20 definitions)
