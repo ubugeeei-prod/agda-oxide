@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/universal-algebra.lagda.md	0	33.71	28.33	1486405632	319399166529
+cached	.x/fixtures/git/agda_unimath/src/universal-algebra.lagda.md	0	64.81	29.02	1904934912	319681952448
+native	.x/fixtures/git/agda_unimath/src/universal-algebra.lagda.md	0	25.00	24.18	1900937216	319602911848
+projection	.x/fixtures/git/agda_unimath/src/universal-algebra.lagda.md	0	26.03	25.07	1550827520	326779873886

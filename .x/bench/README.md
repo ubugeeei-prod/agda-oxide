@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Universal algebra index](history/2026_12_21_unimath_universal_algebra_index/README.md) brings the additional projects to 6,316 of 9,424.
+
 [Quotient algebras](history/2026_12_21_unimath_quotient_algebras/README.md) brings the additional projects to 6,315 of 9,424.
 
 [Verify conversion symmetry and reduction under erasure](history/2026_12_21_conversion_symmetry_and_erasure_reduction/README.md) checks symmetry of conversion and reduction in the erasure relation.
