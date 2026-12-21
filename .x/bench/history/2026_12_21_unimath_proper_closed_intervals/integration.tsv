@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/proper-closed-intervals-real-numbers.lagda.md	162	54.63	43.43	2124824576	449834385750
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/proper-closed-intervals-real-numbers.lagda.md	162	86.24	43.67	2125430784	450042427987
+native	.x/fixtures/git/agda_unimath/src/real-numbers/proper-closed-intervals-real-numbers.lagda.md	162	39.44	38.87	2118041600	449466061965
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/proper-closed-intervals-real-numbers.lagda.md	162	38.17	37.67	2123563008	464370313166

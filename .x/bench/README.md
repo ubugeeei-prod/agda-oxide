@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Proper closed real intervals](history/2026_12_21_unimath_proper_closed_intervals/README.md) brings the additional projects to 6,175 of 9,424.
+
 [Check synthetic homotopy theory and semiring series](history/2026_12_21_synthetic_homotopy_and_arithmetic_series/README.md) covers 1-acyclic types, the synthetic homotopy index and arithmetic series.
 
 [Check the standard library case tactic](history/2026_12_21_case_tactic/README.md) checks the case tactic and its upstream comparison.
