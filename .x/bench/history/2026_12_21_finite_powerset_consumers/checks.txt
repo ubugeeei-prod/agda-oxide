@@ -1,0 +1,5 @@
+checked .x/fixtures/git/type_topology/source/UF/Powerset-Fin.lagda (228 definitions)
+checked .x/fixtures/git/type_topology/source/DomainTheory/Examples/Powerset.lagda (636 definitions)
+checked .x/fixtures/git/type_topology/source/Locales/Compactness/Properties.lagda (570 definitions)
+checked .x/fixtures/git/type_topology/source/OrderedTypes/FreeJoinSemiLattice.lagda (263 definitions)
+checked .x/fixtures/git/type_topology/source/Taboos/FiniteSubsetTaboo.lagda (208 definitions)

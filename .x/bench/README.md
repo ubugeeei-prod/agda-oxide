@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the finite powerset and four consumers](history/2026_12_21_finite_powerset_consumers/README.md) verifies five resolutions of the same pair pattern failure.
+
 [Finite minima of real numbers](history/2026_12_21_unimath_finite_minima/README.md) brings the additional projects to 6,118 of 9,424.
 
 [Check searchable types and signed digit intervals](history/2026_12_21_searchable_types_and_interval_objects/README.md) records four further TypeTopology thesis modules.
