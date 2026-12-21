@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Value.agda	563	153.23	127.21	3701047296	1112597536612
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Value.agda	563	144.69	123.60	3706470400	1112314106897
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Value.agda	563	146.66	122.86	3698753536	1112628315359
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Value.agda	563	182.33	124.97	3712204800	1121492837358

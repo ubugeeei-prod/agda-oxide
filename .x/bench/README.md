@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify values in the logical relation for erasure](history/2026_12_21_erasure_value/README.md) checks values in the logical relation for erasure.
+
 [Keep earlier projections visible in interleaved copatterns](history/2026_12_21_interleaved_projections/README.md) checks interleaved projections in declaration order.
 
 [Preserve shared record arguments during refinement](history/2026_12_21_refined_record_arguments/README.md) retains shared arguments of refined record families.
