@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/polynomials-commutative-rings.lagda.md (28 definitions)

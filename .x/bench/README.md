@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Polynomials over commutative rings](history/2026_12_21_unimath_polynomial_rings/README.md) brings the additional projects to 6,106 of 9,424.
+
 [Check finite maxima, nonzero reals and compactness](history/2026_12_21_finite_maxima_and_compactness/README.md) compares finite maxima and verifies compact metric spaces.
 
 [Diaconescu's theorem](history/2026_12_21_unimath_diaconescu/README.md) brings the additional projects to 6,100 of 9,424.

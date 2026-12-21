@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/commutative-algebra/polynomials-commutative-rings.lagda.md	28	38.33	37.89	2966077440	565278425909
+cached	.x/fixtures/git/agda_unimath/src/commutative-algebra/polynomials-commutative-rings.lagda.md	28	41.36	40.48	2882830336	569285100763
+native	.x/fixtures/git/agda_unimath/src/commutative-algebra/polynomials-commutative-rings.lagda.md	28	47.23	44.24	2884386816	569395027446
+projection	.x/fixtures/git/agda_unimath/src/commutative-algebra/polynomials-commutative-rings.lagda.md	28	94.81	48.00	2891251712	581597882576
