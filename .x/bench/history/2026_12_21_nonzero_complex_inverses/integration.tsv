@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplicative-inverses-nonzero-complex-numbers.lagda.md	10	87.84	85.15	2214871040	818413945
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplicative-inverses-nonzero-complex-numbers.lagda.md	10	86.98	84.89	2214051840	774812826
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplicative-inverses-nonzero-complex-numbers.lagda.md	10	95.69	91.16	2212872192	855778213
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplicative-inverses-nonzero-complex-numbers.lagda.md	10	82.52	81.95	2183626752	755979199
