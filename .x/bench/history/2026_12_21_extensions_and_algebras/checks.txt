@@ -1,0 +1,5 @@
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/ExtensionSystem.agda (12 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/Base.agda (81 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Algebra.agda (43 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/ExtensionSystem.agda (116 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/UniversalConstructions/WeightedLimit.agda (1 definitions)

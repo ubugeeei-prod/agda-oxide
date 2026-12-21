@@ -1,0 +1,5 @@
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Comonad/ExtensionSystem.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/DistributiveLaw/ComonadOverMonad/Base.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Algebra.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/ExtensionSystem.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/UniversalConstructions/WeightedLimit.agda

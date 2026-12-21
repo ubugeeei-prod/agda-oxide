@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify extension systems, algebras and weighted limits](history/2026_12_21_extensions_and_algebras/README.md) checks two extension systems, a distributive law, algebras and weighted limits.
+
 [Check four monad and comonad modules](history/2026_12_21_monad_and_comonad_roots/README.md) checks the monad, comonad, functor and Kleisli modules.
 
 [Verify the fundamental lemma for Level](history/2026_12_21_fundamental_level/README.md) checks the fundamental lemma for Level.
