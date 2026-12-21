@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complex vector spaces](history/2026_12_21_unimath_complex_vector_spaces/README.md) brings the additional projects to 6,244 of 9,424.
+
 [The Euclidean dot product](history/2026_12_21_unimath_euclidean_dot_product/README.md) brings the additional projects to 6,243 of 9,424.
 
 [Verify inversion for Erased and typed reduction](history/2026_12_21_erased_inversion_and_reduction/README.md) covers typed reduction and inversion for Erased.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-vector-spaces.lagda.md	27	139.60	76.46	3230285824	721237310646
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-vector-spaces.lagda.md	27	80.81	72.53	3254697984	720843436735
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-vector-spaces.lagda.md	27	158.99	76.46	3246751744	721263958898
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-vector-spaces.lagda.md	27	91.97	76.57	3061284864	744712843779
