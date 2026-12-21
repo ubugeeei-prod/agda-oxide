@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the universal property of the Sierpinski locale](history/2026_12_22_type_topology_sierpinski_universal_property/README.md) brings the additional projects to 6,473 of 9,424.
+
 [Check Scott domains and Sierpinski properties](history/2026_12_22_spectral_scott_locales/README.md) checks two TypeTopology modules in all four evaluators.
 
 [Wait for the enclosing use before a nested local split](history/2026_12_22_nested_local_splits/README.md) checks nested patterns against Agda and measures three controls.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/Sierpinski/UniversalProperty.lagda	621	11.17	4.09	405209088	48428386567
+cached	.x/fixtures/git/type_topology/source/Locales/Sierpinski/UniversalProperty.lagda	621	5.19	4.97	406978560	48414205410
+native	.x/fixtures/git/type_topology/source/Locales/Sierpinski/UniversalProperty.lagda	621	9.40	5.41	404733952	48389060806
+projection	.x/fixtures/git/type_topology/source/Locales/Sierpinski/UniversalProperty.lagda	621	6.62	5.70	403570688	49613830227
