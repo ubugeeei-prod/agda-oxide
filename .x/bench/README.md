@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer an eta pair with an extended sibling](history/2026_12_21_extended_pair_siblings/README.md) checks a copied component and a constructor extending its sibling.
+
 [Refine indices with projected neutral calls](history/2026_12_21_projected_call_indices/README.md) checks projected neutral calls in nested pair refinements.
 
 [Refine matching projections of two nested pairs](history/2026_12_21_copied_pair_heads/README.md) checks matching projections and the remaining suffix of a nested pair.

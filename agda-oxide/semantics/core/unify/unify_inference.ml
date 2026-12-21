@@ -260,7 +260,9 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                  && second = info.Term.projections.(1)
                  && List.equal same_arg args rest -> (
               match (x, y) with
-              | Term.VRigid (_, []), Term.VRigid (_, []) ->
+              | _
+                when Unify_rigid_patterns.paired_fields st level first second x
+                       y ->
                   Metavariables.assign st level meta args
                     (Term.VCon
                        ( info.constructors.(0),

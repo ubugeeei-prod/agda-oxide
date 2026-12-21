@@ -205,6 +205,50 @@ let eta_pair projection st first =
       else None
   | _ -> None
 
+(* If one side of an eta pair is copied, the other can be extended
+   by a constructor over the original sibling. Require an ordinary
+   indexed extension with rigid indices and a fully applied payload.
+   Assignment still inverts the complete spine and both equations retry. *)
+let paired_fields st level first second x y =
+  let force op = Eval.force st (Eval.force_operand st op) in
+  let plain op =
+    match force op with
+    | Term.VRigid (i, []) -> i >= 0 && i < level
+    | _ -> false
+  in
+  let visible id fields =
+    let ctor = Term.constructor_info st id in
+    let rec check skip fields ty =
+      Term.tick st;
+      match (ty, fields) with
+      | _, [] -> true
+      | Term.Pi (_, _, body), _ when skip > 0 -> check (skip - 1) fields body
+      | Term.Pi (b, _, body), _ :: rest ->
+          (not (b.erased || b.irrelevant)) && check 0 rest body
+      | _ -> false
+    in
+    ctor.parameters <= 32 && ctor.fields <= 8
+    && List.compare_length_with fields ctor.fields = 0
+    && (not (Term.global st id).Term.sealed)
+    && (not (Term.global st ctor.datatype).Term.sealed)
+    && (Term.datatype_info st ctor.datatype).defined && rigid_constructor st id
+    && check ctor.parameters fields (Term.global st id).type_
+  in
+  match (x, y) with
+  | Term.VRigid (_, []), Term.VRigid (_, []) -> true
+  | ( Term.VRigid (source, [ Term.EProj (0, p) ]),
+      Term.VCon (id, ([ payload; receiver; index ] as fields)) )
+    when source >= 0 && source < level && p = first
+         && st.Term.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && visible id fields -> (
+      match (force receiver, force payload) with
+      | Term.VRigid (slot, [ Term.EProj (1, q) ]), Term.VCon (nested, args)
+        when source = slot && q = second && args <> [] ->
+          plain index && visible nested args && List.for_all plain args
+      | _ -> false)
+  | _ -> false
+
 (* [?m p.fst p.snd.fst p.snd.snd = wrap p]. Rebuild just the
    receiver of this unary constructor. The ordinary pattern inverse
    must account for the entire spine, including any earlier arguments. *)
