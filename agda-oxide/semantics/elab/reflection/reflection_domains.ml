@@ -395,9 +395,8 @@ let closed (r : Values.run) ctx checked value sort ~normalising =
   | Some term -> Session.eval e ctx term
   | None -> Queries.quote_value r ctx ~normalising value sort
 
-(* For an unsplit clause with direct variable patterns, recover the
-   original checked domain before any aliases could have unfolded.
-   getContext sees only the preceding binders, inferType sees all. *)
+(* Recover the checked domain before unfolding aliases. getContext
+   sees only preceding binders, inferType sees all direct slots. *)
 let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
   let e = r.e in
   let core = e.core in
@@ -521,11 +520,13 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
              && r.excluded = Values.No_exclusions
              && Option.is_some (Session.datatype_of r.e id) ->
           Quotation.reflect_tc_term r.e ctx r.kit signature sort
+      | [], Term.App _ ->
+          Reflection_checks.global_equality r ctx id signature value sort
       | _ -> apply 0 arguments (Unify.instantiate_solved core 0 signature))
   | _ -> None
 
 let hole (r : Values.run) (ctx : Session.ctx) checked value sort =
-  let fallback () = Queries.clause_type r ctx checked value sort in
+  let fallback () = Reflection_checks.clause_type r ctx checked value sort in
   match Term.spine_view [] checked with
   | Term.Meta id, _ when r.excluded = Values.No_exclusions -> (
       match Session.Generated.find_opt id !(r.holes) with
@@ -548,7 +549,7 @@ let inferred (r : Values.run) (ctx : Session.ctx) checked value sort =
   in
   match written with
   | Some _ -> written
-  | None -> Queries.clause_type r ctx checked value sort
+  | None -> Reflection_checks.clause_type r ctx checked value sort
 
 (* Reordered entries need the full environment but only their own
    prefix of the reflected telescope. Withhold escaping domains when
