@@ -163,6 +163,41 @@ let pruning_image st level meta value =
       | _ -> None)
   | _ -> None
 
+(* A solution is closed. If its actual arguments and the rest of
+   the spine are all variables already used by the retained constructor
+   field, none of them can be outside that support. Leave the equation
+   to conversion without normalizing the proof inside the solution. *)
+let covered_input ~contains (st : Term.t) level spine value =
+  match (spine, value) with
+  | ( Term.EApp { Term.operand_raw = Term.VFlex (id, (_ :: _ as args)) } :: rest,
+      Term.VCon
+        (_, [ { Term.operand_raw = Term.VCall (fn, _, Term.VPending _) } ]) )
+    when fn >= 0
+         && fn < st.Term.scope.completed_globals
+         && st.call_inference = Term.Unique
+         && st.retain_calls && st.faces.path < 0
+         && (not (st.scope.reading_line || st.scope.reading_endpoint))
+         && Term.meta_solved st id ->
+      let mentioned =
+        Rename.free_variables level (Eval.quote_let st level value)
+      in
+      let rec covered = function
+        | [] -> true
+        | Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: xs ->
+            Term.tick st;
+            contains st x mentioned && covered xs
+        | _ -> false
+      in
+      covered args && covered rest
+  | _ -> false
+
+let needs_pruning ~contains st level spine value =
+  st.Term.operand_capture <> None
+  || Eval.rewriting_active st
+  || not
+       (Unify_variance.blocks_pruning st spine
+       || covered_input ~contains st level spine value)
+
 (* An equation [?F Γ (q x) (q y) = f (?s Γ x y)] can duplicate the
    arguments of a postulate throughout a solved proof. Keep completed
    names when reading the support of the right-hand side. This can only

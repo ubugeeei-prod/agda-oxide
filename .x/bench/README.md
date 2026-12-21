@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep solved inputs covered by a constructor field](history/2026_12_22_solved_constructor_inputs/README.md) compares inferred inputs and follows a proof into termination checking.
+
 [Check box congruence for a level](history/2026_12_22_graded_box_cong_for_level/README.md) checks box congruence for a level in Graded Type Theory.
 
 [Shadow constructors in bare let bindings](history/2026_12_22_bare_let_constructors/README.md) compares local scope, rejected patterns and the TypeTopology basis.

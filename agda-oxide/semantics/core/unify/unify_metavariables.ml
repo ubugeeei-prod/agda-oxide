@@ -446,9 +446,7 @@ and prune st level meta spine value =
             contains st head mentioned)
         [@nontail]
     | Rigidly_blocked_argument | Unsupported_argument ->
-        if
-          st.operand_capture <> None || Eval.rewriting_active st
-          || not (Variance.blocks_pruning st spine)
+        if Unify_rigid_patterns.needs_pruning ~contains st level spine value
         then prune_neutral_arguments st level meta spine value
     | Variables _ -> ()
 

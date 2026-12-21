@@ -1,0 +1,17 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+flex_input	gt356n	0	0.02	0.01	23183360	180827154	checked flex_input.agda (6 definitions)
+flex_input	tt361n	0	0.02	0.01	23199744	180840785	checked flex_input.agda (6 definitions)
+flex_input	tt361n	0	0.02	0.01	23199744	181041601	checked flex_input.agda (6 definitions)
+flex_input	gt356n	0	0.02	0.01	23183360	180631074	checked flex_input.agda (6 definitions)
+known_input	gt356n	0	0.02	0.01	23166976	179412510	checked known_input.agda (6 definitions)
+known_input	tt361n	0	0.02	0.01	23199744	179122146	checked known_input.agda (6 definitions)
+known_input	tt361n	0	0.02	0.01	23199744	179580235	checked known_input.agda (6 definitions)
+known_input	gt356n	0	0.02	0.01	23166976	179492408	checked known_input.agda (6 definitions)
+missing_input	gt356n	1	0.02	0.01	23183360	180878430	missing_input.agda:15:34: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_input	tt361n	1	0.02	0.01	23199744	180841863	missing_input.agda:15:34: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_input	tt361n	1	0.02	0.01	23199744	180873421	missing_input.agda:15:34: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_input	gt356n	1	0.02	0.01	23183360	180766645	missing_input.agda:15:34: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	gt356n	0	2.86	2.78	183697408	26490771349	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt361n	0	2.84	2.79	183664640	26470706583	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt361n	0	2.83	2.78	183861248	26473977671	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	gt356n	0	2.80	2.77	185024512	26467533877	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)

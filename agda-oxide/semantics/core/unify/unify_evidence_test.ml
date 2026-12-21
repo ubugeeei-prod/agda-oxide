@@ -332,6 +332,49 @@ let register it =
       Unify.Metavariables.prune st 1 meta spine (tower 64 x);
       require (not (Term.meta_solved st meta)) "pruned through a constructor";
       equal_int ~expected:1 (Term.meta_count st));
+  it "should keep completed constructor fields when pruning a solved input"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.retain_calls <- true;
+        let nat, _, suc = naturals st in
+        let b = Term.explicit "n" in
+        let type_ = Term.Pi (b, Term.Def nat, Term.Def nat) in
+        let p =
+          Term.add_global st ~name:"p" ~type_ ~type_value:(eval st [] type_)
+            Term.Axiom
+        in
+        let body = Term.App (Term.Def p, Term.Var 0) in
+        let fn = function_of st "g" type_ (Term.Bind (Term.Body body)) in
+        st.scope.completed_globals <- Term.global_count st;
+        let x, y = (variable 0, variable 1) in
+        let arguments = Term.spine_of [ x ] and reduct = Atomic.make None in
+        let pending = Term.VPending { callee = fn; arguments; reduct } in
+        let field = Term.VCall (fn, arguments, pending) in
+        let value = Term.VCon (suc, [ { Term.operand_raw = field } ]) in
+        let id = Term.fresh_meta st in
+        Unify.set_solution st id (eval st [] (Term.Lam (b, body)));
+        let input = Term.VFlex (id, arguments) in
+        let prune arg =
+          let meta = Term.fresh_meta st in
+          let spine = Term.spine_of [ arg; input ] in
+          Unify.Metavariables.prune st 2 meta spine value;
+          Eval.force st (Term.VFlex (meta, spine))
+        in
+        (match prune x with
+        | Term.VFlex (_, args) ->
+            assert_eq ~expected:(Term.spine_of [ x; input ]) args
+        | _ -> fail "lost the covered inputs");
+        assert_eq ~expected:None (Atomic.get reduct);
+        match prune y with
+        | Term.VFlex (_, [ Term.EApp arg ]) ->
+            assert_eq
+              ~expected:(Term.VDef (p, arguments))
+              (Eval.force st arg.operand_raw)
+        | _ -> fail "kept an absent variable"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should reconsider a constructor when a rewrite makes it neutral"
     (fun () ->
       let st = Term.create () in
