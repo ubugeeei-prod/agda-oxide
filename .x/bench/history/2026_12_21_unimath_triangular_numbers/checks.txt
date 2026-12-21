@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/triangular-numbers.lagda.md (19 definitions)

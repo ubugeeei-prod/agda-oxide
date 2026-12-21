@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/triangular-numbers.lagda.md	19	40.19	39.47	2424455168	518866491777
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/triangular-numbers.lagda.md	19	35.16	34.76	2422931456	518920249144
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/triangular-numbers.lagda.md	19	35.41	34.90	2423308288	519018794466
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/triangular-numbers.lagda.md	19	37.63	37.23	2430582784	534530193481
