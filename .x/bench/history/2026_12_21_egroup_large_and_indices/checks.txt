@@ -1,0 +1,3 @@
+checked .x/fixtures/git/type_topology/source/deprecated/EGroups/Large.lagda (187 definitions)
+checked .x/fixtures/git/type_topology/source/deprecated/EGroups/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/deprecated/index.lagda (0 definitions)

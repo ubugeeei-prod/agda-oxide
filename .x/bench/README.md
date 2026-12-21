@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the large egroup and both enclosing indices](history/2026_12_21_egroup_large_and_indices/README.md) checks a large egroup and both enclosing import graphs.
+
 [Check free egroups on setoids and types](history/2026_12_21_egroup_free_constructions/README.md) checks the free egroup constructions on types and setoids.
 
 [Check the mediating map into an egroup](history/2026_12_21_egroup_mediating_map/README.md) checks the mediating map after importing the free group.

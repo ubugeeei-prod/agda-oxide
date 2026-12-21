@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/deprecated/EGroups/Large.lagda	187	23.81	23.48	436584448	211976211975
+cached	.x/fixtures/git/type_topology/source/deprecated/EGroups/Large.lagda	187	23.18	23.00	435781632	211974906946
+native	.x/fixtures/git/type_topology/source/deprecated/EGroups/Large.lagda	187	23.12	22.95	435683328	211953530650
+projection	.x/fixtures/git/type_topology/source/deprecated/EGroups/Large.lagda	187	23.92	23.56	435666944	213379699661
+reference	.x/fixtures/git/type_topology/source/deprecated/EGroups/index.lagda	0	23.85	23.47	436289536	212500120451
+cached	.x/fixtures/git/type_topology/source/deprecated/EGroups/index.lagda	0	23.98	23.58	437731328	212535278329
+native	.x/fixtures/git/type_topology/source/deprecated/EGroups/index.lagda	0	23.92	23.51	437764096	212536649751
+projection	.x/fixtures/git/type_topology/source/deprecated/EGroups/index.lagda	0	24.07	23.70	428933120	214535077930
+reference	.x/fixtures/git/type_topology/source/deprecated/index.lagda	0	24.62	24.22	451592192	218559991891
+cached	.x/fixtures/git/type_topology/source/deprecated/index.lagda	0	24.73	24.31	454213632	218792958080
+native	.x/fixtures/git/type_topology/source/deprecated/index.lagda	0	24.64	24.19	454705152	218801656342
+projection	.x/fixtures/git/type_topology/source/deprecated/index.lagda	0	24.58	24.16	450789376	220573361749
