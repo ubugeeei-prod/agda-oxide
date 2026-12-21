@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Identity.agda	810	22.57	16.83	1216757760	231964575782
+cached	.x/fixtures/git/equality/src/Modality/Identity.agda	810	41.04	22.15	1222508544	232479359656
+native	.x/fixtures/git/equality/src/Modality/Identity.agda	810	46.45	23.32	1218379776	232407505541
+projection	.x/fixtures/git/equality/src/Modality/Identity.agda	810	15.95	15.80	1214611456	240410761158

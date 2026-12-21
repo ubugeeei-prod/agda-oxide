@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the identity modality in Equality](history/2026_12_21_equality_identity_modality/README.md) brings the additional projects to 6,351 of 9,424.
+
 [Infer an eta pair with an extended sibling](history/2026_12_21_extended_pair_siblings/README.md) checks a copied component and a constructor extending its sibling.
 
 [Refine indices with projected neutral calls](history/2026_12_21_projected_call_indices/README.md) checks projected neutral calls in nested pair refinements.
