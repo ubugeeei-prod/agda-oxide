@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	64	77.27	71.74	3150888960	698740317474
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	64	91.45	74.47	3156164608	699689870268
+native	.x/fixtures/git/agda_unimath/src/real-analysis/differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	64	181.58	76.94	3103014912	700409404332
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md	64	112.82	75.88	3156312064	722624863248
