@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify admissible rules for graded vectors](history/2026_12_21_graded_vector_rules/README.md) checks the length-indexed vector rules.
+
 [Verify admissible rules for graded sums](history/2026_12_21_graded_sum_rules/README.md) records both injections and the sum eliminator.
 
 [Verify the rules for erased Booleans](history/2026_12_21_graded_bool_erased/README.md) records the typing and equality rules for erased Booleans.
