@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/functional-analysis/additive-complete-metric-abelian-groups-real-banach-spaces.lagda.md (3 definitions)

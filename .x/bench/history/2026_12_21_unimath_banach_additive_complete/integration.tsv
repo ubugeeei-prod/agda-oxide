@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/additive-complete-metric-abelian-groups-real-banach-spaces.lagda.md	3	69.54	61.78	3164471296	687611850538
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/additive-complete-metric-abelian-groups-real-banach-spaces.lagda.md	3	74.61	70.35	3162472448	688504670573
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/additive-complete-metric-abelian-groups-real-banach-spaces.lagda.md	3	83.64	73.69	3153690624	688925068452
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/additive-complete-metric-abelian-groups-real-banach-spaces.lagda.md	3	176.58	76.65	3182362624	712779958567
