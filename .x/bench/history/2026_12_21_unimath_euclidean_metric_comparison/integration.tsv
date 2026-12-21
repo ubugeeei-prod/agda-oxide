@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md	13	78.41	72.87	3197239296	712440285294
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-inner-product-spaces.lagda.md	26	75.93	71.56	3186720768	720467092904
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md	13	81.46	72.05	3207331840	713054726795
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-inner-product-spaces.lagda.md	26	79.14	72.07	3186933760	721084389992
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md	13	72.01	68.40	3209461760	712792313658
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-inner-product-spaces.lagda.md	26	73.22	68.68	3191160832	720838476059
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md	13	77.72	72.32	3189489664	733663898938
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-inner-product-spaces.lagda.md	26	78.73	72.32	3137683456	743580335478

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-inner-product-spaces.lagda.md (26 definitions)
