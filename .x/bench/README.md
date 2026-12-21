@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspect completed calls blocked on the same opaque definition](history/2026_12_21_completed_opaque_calls/README.md) measures repeated arguments in completed calls with opaque results.
+
 [Check the fundamental lemma for Lift](history/2026_12_21_fundamental_lift/README.md) checks all four evaluators on the fundamental lemma for Lift.
 
 [Verify extension systems, algebras and weighted limits](history/2026_12_21_extensions_and_algebras/README.md) checks two extension systems, a distributive law, algebras and weighted limits.

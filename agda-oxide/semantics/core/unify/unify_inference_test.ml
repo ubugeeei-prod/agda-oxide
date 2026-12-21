@@ -8,6 +8,92 @@ let selection, naturals, addition, literal_cases, pair =
   Unify_fixture_test.(selection, naturals, addition, literal_cases, pair)
 
 let register it =
+  it "should inspect completed calls before comparing opaque eliminations"
+    (fun () ->
+      let check eval_mode =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let arrow a b = Term.Pi (x, a, b) in
+        let fn = arrow F.set F.set in
+        let select, _ = F.selection ~result_type:(fun _ -> fn) st in
+        let head =
+          match Eval.force st (select (variable 0) (variable 1)) with
+          | Term.VBlocked (id, _, _) -> id
+          | _ -> fail "expected a stuck selection"
+        in
+        let choice =
+          match (Term.global st head).type_ with
+          | Term.Pi (_, ty, _) -> ty
+          | _ -> fail "missing selection domain"
+        in
+        let opaque =
+          Term.add_global st ~name:"opaque" ~type_:choice
+            ~type_value:(eval st [] choice)
+            (Term.Function { tree = None; constant = None; builtin = None })
+        in
+        (Term.global st opaque).sealed <- true;
+        let rec duplicate = function
+          | 0 -> Term.App (Term.Var 1, Term.Var 0)
+          | n ->
+              let arg = duplicate (n - 1) in
+              Term.App (Term.App (Term.Var 2, arg), arg)
+        in
+        let make name body =
+          let image =
+            Term.App
+              (Term.App (Term.Def head, Term.Def opaque), Term.Lam (x, body))
+          in
+          F.function_of st name
+            (arrow (arrow F.set fn) (arrow fn fn))
+            (Term.Bind (Term.Bind (Term.Body image)))
+        in
+        let early = make "early" (duplicate 8) in
+        let ignores = make "constant" (Term.Var 0) in
+        st.scope.completed_globals <- Term.global_count st;
+        let late = make "late" (duplicate 8) in
+        let eta i =
+          eval st
+            [ variable i ]
+            (Term.Lam (x, Term.App (Term.Var 1, Term.Var 0)))
+        in
+        let call id arg =
+          let args = [ variable 0; arg ] in
+          let image = Eval.force st (Eval.apply_global st id args) in
+          (match image with
+          | Term.VBlocked (i, _, k) when i = head && k = Term.undefined opaque
+            ->
+              ()
+          | _ -> fail "the image did not wait for the opaque choice");
+          Term.VCall (id, Term.spine_of args, image)
+        in
+        let compare expected a b =
+          let start = st.fuel in
+          assert_eq ~expected
+            (Unify.check_spine st Unify.Solve 3 (Term.spine_of [ a ])
+               (Term.spine_of [ b ]));
+          start - st.fuel
+        in
+        let l = call early (variable 1) and r = call early (eta 1) in
+        let late_l = call late (variable 1) and late_r = call late (eta 1) in
+        let m = Term.fresh_meta st in
+        Eval.with_record_lines st (fun () ->
+            require (compare true l r < 64) "expanded the completed call";
+            require (compare true r l < 64) "expanded the opposite call";
+            require (compare true late_l late_r > 64) "used an unfinished call";
+            ignore (compare false l (call early (eta 2)));
+            ignore
+              (compare true
+                 (call ignores (Term.VFlex (m, [])))
+                 (call ignores (variable 1)));
+            assert_eq ~expected:false (Term.meta_solved st m);
+            assert_eq ~expected:[] st.postponed;
+            assert_eq ~expected:0 st.depth)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should return the original equation when a postponed call mismatches"
     (fun () ->
       let st = Term.create () in

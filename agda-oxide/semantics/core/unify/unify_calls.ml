@@ -361,6 +361,22 @@ let record_builder st id =
   | Term.Function { tree = Some t; _ } -> body 64 t
   | _ -> false
 
+(* A completed map can duplicate its arguments throughout the spine of
+   an opaque elimination. Inspect the original arguments when both
+   calls are stuck on the same previously checked declaration. *)
+let inspect_images st id left right =
+  match (left, right) with
+  | (Term.VPending _ | Term.VCon _), (Term.VPending _ | Term.VCon _) ->
+      record_builder st id
+  | Term.VBlocked (i, _ :: _, x), Term.VBlocked (j, _ :: _, y) ->
+      i = j && i >= 0
+      && i < st.Term.scope.completed_globals
+      && x = y && Term.is_undefined x
+      && Term.undefined_function x < st.scope.completed_globals
+      && (not st.scope.reading_endpoint)
+      && Eval.can_reuse_opening st
+  | _ -> false
+
 (* A record builder may duplicate its parameters in every field. Inspect
    the arguments of a completed call once before forcing either image.
    A mismatch says nothing about a non-injective function. A request to
@@ -368,16 +384,14 @@ let record_builder st id =
 let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
     right =
   match (mode, left, right) with
-  | ( Unify_spines.Solve,
-      Term.VCall (i, xs, (Term.VPending _ | Term.VCon _)),
-      Term.VCall (j, ys, (Term.VPending _ | Term.VCon _)) )
+  | Unify_spines.Solve, Term.VCall (i, xs, x), Term.VCall (j, ys, y)
     when i = j && i >= 0
          && i < st.Term.scope.completed_globals
          && st.faces.path < 0 && st.retain_calls
          && Unify_bodies.can_project st
          && st.operand_capture = None
          && (not (Eval.rewriting_active st))
-         && record_builder st i -> (
+         && inspect_images st i x y -> (
       Term.tick st;
       Term.enter st;
       let read = Unify_spines.inspect st in
