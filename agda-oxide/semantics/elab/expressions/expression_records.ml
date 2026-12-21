@@ -313,8 +313,8 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
               | Parse.Lambda _
                 when waits_for_instance e obligation.constructor_type ->
                   true
-              | Parse.Lambda ({ pattern = Some _; _ } :: _, _) ->
-                  Expression_waiting.waits_for_record_domain e
+              | Parse.Lambda ({ pattern = Some p; _ } :: _, _) ->
+                  Expression_waiting.waits_for_record_domain e ctx p
                     obligation.constructor_type
                   || waits_for_telescope e ctx obligation.constructor_type
                   || Options.cubical e.options <> `None

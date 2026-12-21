@@ -146,8 +146,8 @@ and check e ctx (expr : Parse.expr) expected =
       (* An early pair split can tie a local result to the projections. *)
       postpone_lambda e ctx expr expected
   | Parse.Lambda
-      ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
-    when Expression_waiting.waits_for_record_domain e expected ->
+      ({ pattern = Some p; visibility = Explicit; type_ = None; _ } :: _, _)
+    when Expression_waiting.waits_for_record_domain e ctx p expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, _)
     when waits_for_instance e expected

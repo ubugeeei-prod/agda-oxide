@@ -22,6 +22,38 @@ module M {a b : Level} where
       rejects ~bare:true
         (source "Erased (∀ x → f (h x) ≡ _)")
         "unsolved metavariable");
+  it "should infer an eta record motive before its pair of indices" (fun () ->
+      let source pattern body =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Test where
+open import Agda.Builtin.Sigma using (Σ; _,_)
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+data Empty : Set where
+data Either (A B : Set) : Set where
+  yes : A → Either A B
+  no : B → Either A B
+Dec : {A : Set} → (A → Set) → A → Set
+Dec {A} P x = Either (P x) ((y : A) → P y → Empty)
+private variable
+  A : Set
+  P Q : A → Set
+  x y : A
+both : Dec P x → Dec Q y → Dec (λ (%s) → P u × Q v) (x , y)
+both (no f) _ = no (λ _ (p , _) → f _ p)
+both (yes _) (no g) = no (λ _ (_ , q) → %s)
+both (yes p) (yes q) = yes (p , q)
+|}
+          pattern body
+      in
+      List.iter
+        (fun pattern ->
+          accepts ~bare:true (source pattern "g _ q");
+          rejects ~bare:true (source pattern "g _ _") "unsolved metavariable";
+          rejects ~bare:true (source pattern "g _ g") "!=<")
+        [ "u , v"; "_,_ u v" ]);
   it "should wait for equality to fix a record pattern in a motive" (fun () ->
       let source directive body =
         Printf.sprintf

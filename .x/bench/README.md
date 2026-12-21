@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer an eta record before checking motive indices](history/2026_12_21_eta_record_motive/README.md) restores eta record motives in product decisions.
+
 [Verify necessary conditions for graded reduction](history/2026_12_21_necessary_reduction/README.md) checks Graded.Reduction.Necessary with all four evaluators.
 
 [Verify the endpoints of Delay](history/2026_12_21_delay_endpoints/README.md) checks the path endpoints in Cubical.CoData.Delay.

@@ -1,3 +1,30 @@
+(* A unique eta constructor can infer the motive's carrier before
+   a later operand commits its indices. Only inspect the pattern head. *)
+let infers_record_domain e ctx pattern =
+  let rec outer (expr : Parse.expr) =
+    match expr.form with
+    | Paren inner ->
+        Term.tick e.Session.core;
+        outer inner
+    | _ -> expr
+  in
+  let entity =
+    match
+      Operators.tree_of ~sections:false ~constructors:true e ctx (outer pattern)
+    with
+    | Mixfix.Operator (name, origin, _) -> (
+        match Patterns.pattern_operator e origin name with
+        | Some { entity; _ } -> Some entity
+        | None -> None)
+    | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Ident; _ } as head), _) ->
+        Session.find_entity e head
+    | _ -> None
+  in
+  match entity with
+  | Some (Session.Constructors [ { constructor = id; fixed = None } ]) ->
+      Term.eta_record e.core (Session.constructor_of e id).datatype
+  | _ -> false
+
 let record_pattern_type e ctx token ids type_ =
   let known = Eval.force e.Session.core type_ in
   (* Only a record pattern can bind fields by projection. An overloaded

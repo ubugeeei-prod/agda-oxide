@@ -1,0 +1,13 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+direct_ok	xp250base	0	0.02	0.01	26017792	197028339	checked direct_ok.agda (486 definitions)
+direct_ok	xp250c	0	0.02	0.01	26034176	196468430	checked direct_ok.agda (486 definitions)
+direct_ok	xp250c	0	0.02	0.01	26034176	196572233	checked direct_ok.agda (486 definitions)
+direct_ok	xp250base	0	0.02	0.01	26017792	196443052	checked direct_ok.agda (486 definitions)
+direct_bad	xp250base	1	0.02	0.01	26050560	196198048	direct_bad.agda:333:22: typing: Q y !=< P x
+direct_bad	xp250c	1	0.02	0.01	26050560	195889574	direct_bad.agda:333:22: typing: Q y !=< P x
+direct_bad	xp250c	1	0.02	0.01	26050560	196047897	direct_bad.agda:333:22: typing: Q y !=< P x
+direct_bad	xp250base	1	0.02	0.01	26050560	195822329	direct_bad.agda:333:22: typing: Q y !=< P x
+type_topology	xp250base	0	1.48	1.44	126468096	13489385791	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	xp250c	0	1.44	1.42	126713856	13476208368	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	xp250c	0	1.44	1.42	126713856	13467705562	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	xp250base	0	1.44	1.42	126746624	13466469962	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

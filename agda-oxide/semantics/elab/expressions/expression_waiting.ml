@@ -243,13 +243,13 @@ let waits_for_instance e expected =
   | _ -> false
 
 (* A later equality can fix the domain of a motive or a decoder index. *)
-let waits_for_record_domain (e : Session.state) expected =
+let waits_for_record_domain (e : Session.state) ctx pattern expected =
   match Eval.force e.core expected with
   | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body) -> (
-      match Eval.force e.core domain with
-      | Term.VFlex _ -> (
-          match body.body with Term.Sort _ -> true | _ -> false)
-      | Term.VBlocked (_, _, blocker) -> blocker >= 0
+      match (Eval.force e.core domain, body.body) with
+      | Term.VFlex _, Term.Sort _ ->
+          not (Binders.infers_record_domain e ctx pattern)
+      | Term.VBlocked (_, _, blocker), _ -> blocker >= 0
       | _ -> false)
   | _ -> false
 
