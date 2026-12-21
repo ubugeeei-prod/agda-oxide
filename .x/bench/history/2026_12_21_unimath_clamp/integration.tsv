@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/clamp-function-closed-interval-real-numbers.lagda.md	18	106.78	46.83	1965146112	455236328827
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/clamp-function-closed-interval-real-numbers.lagda.md	18	39.65	39.07	1974304768	454495465715
+native	.x/fixtures/git/agda_unimath/src/real-numbers/clamp-function-closed-interval-real-numbers.lagda.md	18	41.34	39.72	1975386112	454544626957
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/clamp-function-closed-interval-real-numbers.lagda.md	18	39.99	39.05	1969930240	467607713427

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Clamping to a closed real interval](history/2026_12_21_unimath_clamp/README.md) brings the additional projects to 6,134 of 9,424.
+
 [Metric additive group and apartness of real numbers](history/2026_12_21_unimath_metric_group_and_apartness/README.md) brings the additional projects to 6,133 of 9,424.
 
 [Infer the level of a section at a repeated endpoint](history/2026_12_21_repeated_section_endpoint/README.md) checks universe inference across transport at an existing variable.

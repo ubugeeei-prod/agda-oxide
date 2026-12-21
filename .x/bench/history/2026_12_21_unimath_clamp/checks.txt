@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/clamp-function-closed-interval-real-numbers.lagda.md (18 definitions)
