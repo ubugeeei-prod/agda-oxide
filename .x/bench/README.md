@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check canonicity with erased matches](history/2026_12_21_erased_matches_canonicity/README.md) records the separate proof for erased matches.
+
 [Check canonicity with negative or erased axioms](history/2026_12_21_negative_erased_canonicity/README.md) checks the application to negative or erased axioms.
 
 [Check canonicity with negative axioms](history/2026_12_21_negative_canonicity/README.md) checks the application to negative axioms.

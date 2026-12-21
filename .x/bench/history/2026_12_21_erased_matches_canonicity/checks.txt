@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/Canonicity/ErasedMatches.agda (2796 definitions)

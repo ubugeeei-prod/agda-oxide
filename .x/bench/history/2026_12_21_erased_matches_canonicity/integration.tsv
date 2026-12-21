@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/Canonicity/ErasedMatches.agda	2796	185.82	184.42	4655431680	1711781506693
+cached	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/Canonicity/ErasedMatches.agda	2796	185.76	184.20	4661526528	1711398208932
+native	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/Canonicity/ErasedMatches.agda	2796	188.04	185.16	4691951616	1711881562998
+projection	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/Canonicity/ErasedMatches.agda	2796	187.71	185.03	4710006784	1722648063509
