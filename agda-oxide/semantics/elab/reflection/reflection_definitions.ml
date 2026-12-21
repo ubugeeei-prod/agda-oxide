@@ -107,3 +107,79 @@ let definition (r : Values.run) (ctx : Session.ctx) id =
           | _ -> fallback ())
       | _ -> fallback ())
   | _ -> fallback ()
+
+type reduction = Projected of Term.value | Exclude of Values.exclusions
+
+(* A singleton allow-list permits beta reduction of an original record
+   projection. Check the entire reflected application before selecting
+   the field, including parameters and the other constructor arguments.
+   Leave a different bare definition at the head of the result. *)
+let reduce (r : Values.run) ctx options computation =
+  let e = r.e in
+  let refuse () = Reflection_declarations.restricted r in
+  let source () =
+    match Eval.force e.core computation with
+    | Term.VDef (op, spine)
+      when List.assoc_opt op r.operations = Some "AGDATCMREDUCE" -> (
+        match Values.arguments r spine with
+        | [ term ] when Reflection_queries.can_reflect r term -> term
+        | _ -> refuse ())
+    | _ -> refuse ()
+  in
+  let select id =
+    let record, slot =
+      match
+        ( Session.Ids.find_opt e.session.fields id,
+          (Term.global e.core id).projection_status )
+      with
+      | Some field, Term.Projection_at _
+        when Term.rewrite_rules_for e.core id = [] ->
+          field
+      | _ -> refuse ()
+    in
+    let info = Term.datatype_info e.core record in
+    if
+      info.projections.(slot) <> id
+      || Term.irrelevant_field info slot
+      || (Term.global e.core record).sealed
+    then refuse ();
+    let term = source () in
+    let ty = Session.eval e ctx (Session.fresh_meta e ctx) in
+    let checked = Reflected_terms.unreflect ~infer:true r ctx term ty in
+    let checked = Unify.instantiate_solved e.core ctx.level checked in
+    let receiver =
+      match Term.spine_view [] checked with
+      | Term.Def head, args
+        when head = id && List.length args = info.parameters + 1 ->
+          List.nth args info.parameters
+      | _ -> refuse ()
+    in
+    match Term.spine_view [] receiver with
+    | Term.Con c, fields
+      when c = info.constructors.(0)
+           && List.length fields = Array.length info.projections
+           && Term.rewrite_rules_for e.core c = [] -> (
+        match List.nth fields slot with
+        | Term.Def other as field
+          when other >= 0 && other <> id
+               && Term.rewrite_rules_for e.core other = [] -> (
+            match Quotation.reflect_tc_term e ctx r.kit field (lazy ty) with
+            | Some out -> Session.eval e ctx out
+            | None -> refuse ())
+        | _ -> refuse ())
+    | _ -> refuse ()
+  in
+  match Values.view r options with
+  | Term.VCon (pair, [ flag; names ])
+    when pair = Reflection_declarations.sigma_pair r
+         && Reflection_queries.boolean r (Eval.force_operand e.core flag) -> (
+      if r.excluded <> Values.No_exclusions || !(r.normalising) then refuse ();
+      match Values.view r (Eval.force_operand e.core names) with
+      | Term.VCon (cons, [ item; tail ]) when cons = r.kit.cons -> (
+          match Values.view r (Eval.force_operand e.core tail) with
+          | Term.VCon (nil, []) when nil = r.kit.nil ->
+              Projected
+                (select (Values.name r (Eval.force_operand e.core item)))
+          | _ -> refuse ())
+      | _ -> refuse ())
+  | _ -> Exclude (Reflection_declarations.exclusions r options)

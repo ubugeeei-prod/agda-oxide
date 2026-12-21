@@ -272,19 +272,21 @@ and evaluate publish (r : Values.run) ctx computation continuations =
           proceed_result r ctx
             (run r inner computation Declarations.Done)
             continuations
-      | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; computation ] ->
-          let excluded = Declarations.exclusions r options in
-          if excluded = r.excluded then run r ctx computation continuations
-          else
-            let depth = Term.depth e.core in
-            Term.enter e.core;
-            let result =
-              Fun.protect
-                ~finally:(fun () -> Term.restore_depth e.core depth)
-                (fun () ->
-                  run { r with excluded } ctx computation Declarations.Done)
-            in
-            proceed_result r ctx result continuations
+      | Some "AGDATCMWITHREDUCEDEFS", [ _; _; opts; task ] -> (
+          match Reflection_definitions.reduce r ctx opts task with
+          | Projected result -> proceed r ctx result continuations
+          | Exclude excluded ->
+              if excluded = r.excluded then run r ctx task continuations
+              else
+                let depth = Term.depth e.core in
+                Term.enter e.core;
+                let result =
+                  Fun.protect
+                    ~finally:(fun () -> Term.restore_depth e.core depth)
+                    (fun () ->
+                      run { r with excluded } ctx task Declarations.Done)
+                in
+                proceed_result r ctx result continuations)
       | Some "AGDATCMASKREDUCEDEFS", [] ->
           let names = Declarations.excluded_names r ctx in
           proceed r ctx

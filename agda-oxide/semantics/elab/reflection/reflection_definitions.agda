@@ -35,3 +35,26 @@ read n = observe
 
 witness : read 2 ≡ 1
 witness = refl
+
+open import Agda.Builtin.Bool using (true)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Reflection
+  using (withReduceDefs; reduce; arg-info; visible; modality; relevant; quantity-ω)
+
+macro
+  project : Term → TC ⊤
+  project h =
+    bindTC (withReduceDefs (true , (quote Bundle.second ∷ []))
+      (reduce (def (quote Bundle.second)
+        (explicit (con (quote bundle)
+          (explicit (def (quote one) []) ∷ explicit (def (quote two) []) ∷ [])) ∷ [])))) λ where
+      (def (quote two) []) → unify h (lit (nat 2))
+      _ → typeError (strErr "wrong projection" ∷ [])
+    where
+    explicit = arg (arg-info visible (modality relevant quantity-ω))
+
+selected : Nat
+selected = project
+
+selection : selected ≡ 2
+selection = refl
