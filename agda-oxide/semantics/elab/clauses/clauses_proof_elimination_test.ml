@@ -40,11 +40,9 @@ check (tm b) = %s
         (source ~extra:"  free : ∀ {k} → Nat → T false k"
            ~extra_case:"up (free n) = free (suc n)" ())
         "incomplete pattern matching");
-  it "should retain a completed family across top-level and nested splits"
-    (fun () ->
-      let family depth =
-        Printf.sprintf
-          {|{-# OPTIONS --safe --without-K #-}
+  let family depth =
+    Printf.sprintf
+      {|{-# OPTIONS --safe --without-K #-}
 module Demo where
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Equality using (_≡_)
@@ -59,8 +57,10 @@ data Wrap (P : Nat → Set) : Set where
 F : Nat → Set
 F n = Wrap (λ k → grow %d n ≡ grow %d k)
 |}
-          depth depth
-      in
+      depth depth
+  in
+  it "should retain a completed family across top-level and nested splits"
+    (fun () ->
       let source depth index =
         family depth
         ^ Printf.sprintf
@@ -100,6 +100,43 @@ split n (suc k) _ = box
             (Result.get_error (check 200 8 "n")).kind;
           Test.assert_eq ~expected:Check.Typing
             (Result.get_error (check 6_500 2 "(suc n)")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should substitute through completed field types after a second split"
+    (fun () ->
+      let source depth rhs =
+        family depth
+        ^ Printf.sprintf
+            {|
+open import Agda.Builtin.Sigma using (Σ; _,_)
+T : Set
+T = Σ Nat (λ n → Σ Nat (λ m → F n))
+use : (n : Nat) → F n → Nat
+use n _ = n
+split : Nat → T → Nat
+split zero (n , m , p) = %s
+split (suc k) (n , m , p) = m
+|}
+            rhs
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth body =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (Source.of_string (source depth body))
+          in
+          Test.require
+            (Result.is_ok (check 6500 11 "n"))
+            "expanded the earlier field";
+          Test.require
+            (Result.is_ok (check 6500 2 "use n p"))
+            "lost the refined index";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 200 11 "n")).kind;
+          List.iter
+            (fun body ->
+              Test.assert_eq ~expected:Check.Typing
+                (Result.get_error (check 6500 2 body)).kind)
+            [ "use m p"; "use n _" ])
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should preserve a retained call when restricting either path endpoint"
     (fun () ->

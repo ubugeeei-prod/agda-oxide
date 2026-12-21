@@ -1,0 +1,21 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+early_index	tt316n	0	0.09	0.08	41730048	1160333416	checked early_index.agda (10 definitions)
+early_index	tt318n	0	0.01	0.00	17743872	141554179	checked early_index.agda (10 definitions)
+early_index	tt318n	0	0.01	0.00	17743872	141564962	checked early_index.agda (10 definitions)
+early_index	tt316n	0	0.10	0.08	41746432	1160926588	checked early_index.agda (10 definitions)
+use_index	tt316n	0	0.01	0.00	17842176	141951599	checked use_index.agda (10 definitions)
+use_index	tt318n	0	0.01	0.00	17793024	141968819	checked use_index.agda (10 definitions)
+use_index	tt318n	0	0.01	0.00	17793024	142025304	checked use_index.agda (10 definitions)
+use_index	tt316n	0	0.01	0.00	17842176	142028842	checked use_index.agda (10 definitions)
+wrong_index	tt316n	1	0.01	0.00	17825792	142282816	wrong_index.agda:22:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf m) (leaf (suc m))) (fork (leaf (suc m)) (leaf (suc (suc m)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+wrong_index	tt318n	1	0.01	0.00	17809408	141904249	wrong_index.agda:22:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf m) (leaf (suc m))) (fork (leaf (suc m)) (leaf (suc (suc m)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+wrong_index	tt318n	1	0.01	0.00	17809408	142233211	wrong_index.agda:22:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf m) (leaf (suc m))) (fork (leaf (suc m)) (leaf (suc (suc m)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+wrong_index	tt316n	1	0.01	0.00	17825792	141895153	wrong_index.agda:22:32: typing: Wrap (λ k → fork (fork (leaf n) (leaf (suc n))) (fork (leaf (suc n)) (leaf (suc (suc n)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k))))) !=< Wrap (λ k → fork (fork (leaf m) (leaf (suc m))) (fork (leaf (suc m)) (leaf (suc (suc m)))) ≡ fork (fork (leaf k) (leaf (suc k))) (fork (leaf (suc k)) (leaf (suc (suc k)))))
+missing_index	tt316n	1	0.01	0.00	17809408	142054972	missing_index.agda:22:32: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_index	tt318n	1	0.01	0.00	17743872	141861859	missing_index.agda:22:32: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_index	tt318n	1	0.01	0.00	17743872	141890411	missing_index.agda:22:32: typing: unsolved metavariable: this implicit argument cannot be inferred
+missing_index	tt316n	1	0.01	0.00	17793024	141770326	missing_index.agda:22:32: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt316n	0	1.47	1.42	125501440	13439318072	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt318n	0	1.46	1.43	125632512	13436332439	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt318n	0	1.46	1.43	125681664	13435841968	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt316n	0	1.45	1.42	125485056	13418537858	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

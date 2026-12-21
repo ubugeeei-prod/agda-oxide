@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain completed calls in field types after a later split](history/2026_12_21_refined_field_types/README.md) measures a nested pair split and the large group construction.
+
 [Verify the large egroup and both enclosing indices](history/2026_12_21_egroup_large_and_indices/README.md) checks a large egroup and both enclosing import graphs.
 
 [Check free egroups on setoids and types](history/2026_12_21_egroup_free_constructions/README.md) checks the free egroup constructions on types and setoids.

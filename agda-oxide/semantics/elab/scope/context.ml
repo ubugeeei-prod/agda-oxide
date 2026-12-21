@@ -471,12 +471,9 @@ let hide names ctx =
 let refresh core ctx value =
   Eval.eval core ctx.env (Eval.quote core ctx.level value)
 
-(* Give [slot] the definition [value] and re-evaluate the values and types of
-   the slots at or above [flexible]. Earlier partial refinements can also
-   mention a field introduced by a later split. Refresh from the oldest
-   such record without making its other fields flexible.
-   A partial record refinement keeps the original slot available for the
-   projections it did not determine. *)
+(* Refresh from [flexible] or the oldest partial record that can
+   mention newer fields. A partial split keeps its slot available for
+   projections that it did not determine. *)
 let refine core ctx ?(keep_bound = false) ~flexible slot value =
   let index = ctx.level - 1 - slot in
   let env =
@@ -495,16 +492,17 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
   (* Types in the unchanged prefix can only mention earlier levels. A
      definition or an earlier refinement can refer to a newer constructor
      field, so stop at the first slot that is no longer its own variable. *)
+  let ordinary =
+    ctx.level <= 64 && first_partial = max_int && (not keep_bound)
+    && core.Term.call_inference = Term.Unique
+    && core.faces.path < 0
+    && core.operand_capture = None
+    && (not core.scope.reading_line)
+    && (not core.scope.reading_endpoint)
+    && not (Eval.rewriting_active core)
+  in
   let type_limit =
-    if
-      ctx.level <= 64 && first_partial = max_int && (not keep_bound)
-      && core.Term.call_inference = Term.Unique
-      && core.faces.path < 0
-      && core.operand_capture = None
-      && (not core.scope.reading_line)
-      && (not core.scope.reading_endpoint)
-      && not (Eval.rewriting_active core)
-    then
+    if ordinary then
       let rec earlier pos first env bound =
         match (env, bound) with
         | [], [] -> first
@@ -517,13 +515,16 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
       min recent (ctx.level - earlier (ctx.level - 1) slot ctx.env ctx.bound)
     else recent
   in
-  let renew_recent quote skip values =
-    List.mapi
-      (fun i value ->
-        if i < type_limit && i <> skip then
-          Eval.eval core env (quote core ctx.level value)
-        else value)
-      values
+  (* A later split can revisit an earlier field's entire proof.
+     Keep completed calls and substitute through their arguments. *)
+  let quote =
+    if ordinary && type_limit > index + 1 && core.scope.completed_globals > 0
+    then Eval.quote_let
+    else Eval.quote_for_split
+  in
+  let renew i value =
+    if i < type_limit then Eval.eval core env (quote core ctx.level value)
+    else value
   in
   (* A partial refinement can still refer to projections of the old slot.
      Re-evaluating that slot's new value would just read those fields back. *)
@@ -542,7 +543,7 @@ let refine core ctx ?(keep_bound = false) ~flexible slot value =
             }
           else cell)
         env;
-    types = renew_recent Eval.quote_for_split (-1) ctx.types;
+    types = List.mapi renew ctx.types;
     bound;
   }
 
