@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/geometric-sequences-real-numbers.lagda.md	13	74.69	67.49	2837594112	695383996779
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/geometric-sequences-real-numbers.lagda.md	13	63.45	61.03	2836054016	695757713423
+native	.x/fixtures/git/agda_unimath/src/real-numbers/geometric-sequences-real-numbers.lagda.md	13	69.73	66.90	2841575424	695816526159
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/geometric-sequences-real-numbers.lagda.md	13	74.94	72.19	2855632896	719884973567

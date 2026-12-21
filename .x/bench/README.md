@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Real geometric sequences](history/2026_12_21_unimath_real_geometric_sequences/README.md) brings the additional projects to 6,224 of 9,424.
+
 [The local ring of Dedekind reals](history/2026_12_21_unimath_dedekind_local_ring/README.md) brings the additional projects to 6,223 of 9,424.
 
 [Integer powers and roots of nonnegative reals](history/2026_12_21_unimath_integer_powers_and_nonnegative_roots/README.md) brings the additional projects to 6,222 of 9,424.
