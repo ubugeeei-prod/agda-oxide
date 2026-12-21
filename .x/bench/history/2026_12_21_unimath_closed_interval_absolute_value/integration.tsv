@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/absolute-value-closed-intervals-real-numbers.lagda.md	4	40.39	39.01	2088239104	442178084288
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/absolute-value-closed-intervals-real-numbers.lagda.md	4	37.87	36.40	2079014912	442453116682
+native	.x/fixtures/git/agda_unimath/src/real-numbers/absolute-value-closed-intervals-real-numbers.lagda.md	4	37.96	36.48	2090123264	442382972953
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/absolute-value-closed-intervals-real-numbers.lagda.md	4	30.05	29.72	2017067008	453032200397

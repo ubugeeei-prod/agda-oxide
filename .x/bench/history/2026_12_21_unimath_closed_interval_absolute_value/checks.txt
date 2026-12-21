@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/absolute-value-closed-intervals-real-numbers.lagda.md (4 definitions)
