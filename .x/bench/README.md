@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the erased instance for combined erasure](history/2026_12_22_graded_combined_erasure/README.md) checks the erased instance of the combined erasure modality.
+
 [Check quasi-decidable propositions in TypeTopology](history/2026_12_22_quasidecidable/README.md) checks the TypeTopology quasi-decidability module.
 
 [Verify failure of trichotomy and the ordinal notation imports](history/2026_12_22_failure_of_trichotomy/README.md) checks the trichotomy theorem and the six imports of the notation module.

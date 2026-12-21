@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined/Erased.agda	2165	278.69	274.57	5199446016	2740173503099
+cached	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined/Erased.agda	2165	281.20	277.36	5218861056	2745114795094
+native	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined/Erased.agda	2165	280.59	276.31	5224464384	2745288226243
+projection	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined/Erased.agda	2165	281.97	278.21	5235638272	2778194860824

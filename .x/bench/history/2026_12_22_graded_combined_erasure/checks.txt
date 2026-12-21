@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Erasure/Combined/Erased.agda (2165 definitions)
