@@ -1,0 +1,5 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/WellOrderingTaboo.lagda (502 definitions)
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter2/Finite.lagda (18 definitions)
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces.lagda (93 definitions)
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigit.lagda (55 definitions)
+checked .x/fixtures/git/type_topology/source/UF/Choice.lagda (603 definitions)

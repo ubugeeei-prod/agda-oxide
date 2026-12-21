@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check finite choice and closeness spaces](history/2026_12_21_finite_choice_and_closeness/README.md) covers the finite choice, ordinal and thesis imports.
+
 [Complex magnitude and vanishing real squares](history/2026_12_21_complex_magnitude_and_real_squares/README.md) brings the additional projects to 6,094 of 9,424.
 
 [Preserve a dependent tail after an equality copies a parameter](history/2026_12_21_copied_parameter_tail/README.md) tests two successive equalities in a dependent pair.
