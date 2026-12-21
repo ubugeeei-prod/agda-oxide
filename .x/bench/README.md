@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the fundamental lemma for Universe](history/2026_12_21_fundamental_universe/README.md) checks Universe after the Level and Lift erasure proofs.
+
 [Inspect completed calls blocked on the same opaque definition](history/2026_12_21_completed_opaque_calls/README.md) measures repeated arguments in completed calls with opaque results.
 
 [Check the fundamental lemma for Lift](history/2026_12_21_fundamental_lift/README.md) checks all four evaluators on the fundamental lemma for Lift.
