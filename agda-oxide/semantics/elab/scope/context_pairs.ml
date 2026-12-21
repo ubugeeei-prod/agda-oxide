@@ -350,6 +350,12 @@ let apply core ~level ~env ~bound fn variable owner constructor first fields =
         Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 0, first))
       in
       match args with
+      (* A copied field of an earlier bound parameter is already available
+         through that parameter. Keep only the original free suffix. *)
+      | [
+          ({ Term.operand_raw = Term.VRigid _ } as right);
+          { Term.operand_raw = Term.VRigid (source, [ Term.EProj _ ]) };
+        ]
       | [ right; { Term.operand_raw = Term.VRigid (source, []) } ]
         when third = constructor -> (
           let tail =

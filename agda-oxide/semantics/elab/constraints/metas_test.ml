@@ -124,6 +124,46 @@ let () =
       check later;
       Test.assert_eq ~expected:11 !calls);
   Metas_dependencies_test.register it;
+  it "should recover the free tail after copying a projected index" (fun () ->
+      let source ?(eq = "a ≡ x r") ?(pair = "Nat") ?(tail = "b , e") branch =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+record R : Set where
+  no-eta-equality
+  pattern
+  constructor box
+  field y x : Nat
+open R
+case_of_ : {A B : Set} → A → (A → B) → B
+case v of f = f v
+module _ (r : R) where
+  same : {n : Nat} → n ≡ n
+  same = refl
+  check : {P : Set} → P → Nat
+  check _ = zero
+  T = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ a → Σ (%s) λ _ → %s
+  test : T → Nat
+  test = λ (l , m , a , %s) → case e of λ { %s }
+|}
+          pair eq tail branch
+      in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      let use goal = "refl → check {P = " ^ goal ^ "} same" in
+      accepts ~bare:true (source (use "b ≡ b"));
+      accepts ~bare:true (source ~eq:"x r ≡ a" (use "a ≡ x r"));
+      accepts ~bare:true (source ~pair:"a ≡ a" "refl → check {P = x r ≡ x r} b");
+      List.iter
+        (fun goal -> rejects ~bare:true (source (use goal)) "!=<")
+        [ "a ≡ y r"; "b ≡ a"; "l ≡ x r"; "m ≡ x r" ];
+      rejects ~bare:true (source "()") "not absurd";
+      rejects ~bare:true
+        (source ~pair:"a ≡ x r" ~tail:"e , q"
+           "refl → case q of λ { refl → zero }")
+        "without K");
   it "should keep exactly the free field after matching a nested suffix"
     (fun () ->
       let source ?(other = "y") goal =

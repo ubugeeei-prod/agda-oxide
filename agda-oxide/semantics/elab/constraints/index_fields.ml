@@ -148,17 +148,11 @@ let partial_eta (e : Session.state) (ctx : Session.ctx) slot value =
         project (Array.length info.projections - 1) false false [] fields
   | _ -> None
 
-(* Whether [slot] occurs strongly rigidly in a constructor-headed [value]:
-   reached from the root through fully applied constructors of inductive
-   datatypes alone. Only such an occurrence makes [x = c …] a cycle, since a
-   solution would then be a proper part of itself. An occurrence under a
-   stuck application, a projection, a lambda, or a metavariable can vanish
-   once that part computes: [n = suc (pred n)] holds for [n = 1]. Record
-   constructors are not followed, so an equation through one stays
-   undecided. Irrelevant fields are the erased value and mention no slot.
-   [force] puts each value in weak-head normal form first, like Agda's
-   [forceNotFree] before its cycle rule. This is [rigid?] of [Occurs] in
-   indices.agda, whose [true] answers [decided-cycle] proves sound. *)
+(* A rigid cycle under full inductive constructors has no solution.
+   Do not descend into records, stuck calls, projections or metas:
+   [n = suc (pred n)] holds at [n = 1]. Force before testing as in
+   Agda's [forceNotFree]. See [Occurs.rigid?] and [decided-cycle]
+   in indices.agda. *)
 let occurs_strongly_rigid (e : Session.state) slot value =
   let under_constructor value =
     match Eval.force e.core value with
@@ -184,10 +178,8 @@ let occurs_strongly_rigid (e : Session.state) slot value =
   | Some fields -> Eval.exists_value e.core rigid fields
   | None -> false
 
-(* A different projection can supply a field of a simple product. Check the
-   whole constructor telescope so replacing that field cannot change a later
-   field's type. Restrict this case to relevant, unerased global field types
-   and parameterless records with eta. *)
+(* A parameterless eta product with independent global field types
+   allows replacement by a different projection. Check all binders. *)
 let product_field e ctx slot field projection =
   let binder = Context.slot_binder ctx slot in
   if binder.Term.irrelevant || binder.erased then None
@@ -280,18 +272,20 @@ let same_first_field (e : Session.state) ctx ~domain slot other projection left
       | _ -> false)
   | _ -> false
 
-let eta_record_field e type_ field projection =
+let record_field ~refine e type_ field projection =
   match type_ with
   | Term.VDef (data, _) -> (
       match Session.datatype_of e data with
-      | Some { Term.record = true; eta = true; projections; irrelevant; _ } as
-        record
-        when field < Array.length projections
+      | Some { Term.record = true; eta; projections; irrelevant; _ } as record
+        when (eta || not refine)
+             && field < Array.length projections
              && projections.(field) = projection
              && not irrelevant.(field) ->
           record
       | _ -> None)
   | _ -> None
+
+let eta_record_field e t i p = record_field ~refine:true e t i p
 
 let replace_eta_field (e : Session.state) (record : Term.datatype) value field
     replacement =
@@ -372,20 +366,18 @@ let constant_field e ctx expected binder body =
       | _ -> false)
   | _ -> false
 
-(* Prefer solving a bare variable unless the pair's type already
-   depends on it. In that case solving the variable would create a
-   cycle through the dependent tail. *)
+(* Prefer a flexible bare variable unless its solution would be cyclic. *)
 let prefer_tail e (ctx : Session.ctx) ~flexible slot = function
   | Term.VCon _ -> true
+  | Term.VRigid (x, [ Term.EProj _ ]) -> x >= 0 && x < slot
   | Term.VRigid (x, []) ->
       x <> slot
       && (x < flexible
          || depends_through_types e ctx x (Term.Var (ctx.level - 1 - slot)))
   | _ -> false
 
-(* Match an index at the head of a dependent pair inside a
-   chain of tails. Recompute the domain from the refined prefix at each
-   step and rebuild the pairs from the inside out. *)
+(* Read an earlier projection without reconstructing its record.
+   Only the dependent pairs rebuilt along the target path require eta. *)
 let tail_field (e : Session.state) ctx ~domain slot spine replacement =
   let ( let* ) = Option.bind in
   let binder = Context.slot_binder ctx slot in
@@ -428,6 +420,15 @@ let tail_field (e : Session.state) ctx ~domain slot spine replacement =
           | Term.VRigid (x, []) ->
               Unify.convertible e.core ctx.Context.level expected
                 (Context.slot_type ctx x)
+          | Term.VRigid (x, [ Term.EProj (i, p) ]) ->
+              let b = Context.slot_binder ctx x in
+              let t = Eval.force e.core (Context.slot_type ctx x) in
+              live p
+              && (not (b.erased || b.irrelevant))
+              && Option.is_some (record_field ~refine:false e t i p)
+              && Option.fold ~none:false
+                   ~some:(Unify.convertible e.core ctx.level expected)
+                   (Session.type_of e ctx replacement)
           | _ -> false
         in
         if
@@ -604,10 +605,8 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot (later, outer_id)
       Some (replace_eta_field e outer value later nested)
     else None
 
-(* A fresh constructor field may be bound by the pattern of a run-time
-   index instead of its erased declaration. For both data and record
-   constructors, only a full application exposes its run-time fields.
-   Record eta does not affect a field supplied by a constructor. *)
+(* Full constructor applications expose fields forced by run-time
+   indices, even for records without eta. *)
 let bind_forced_fields (e : Session.state) (ctx : Session.ctx) fresh slot
     solution =
   let rec erased_field count (binders : Term.binder list) =

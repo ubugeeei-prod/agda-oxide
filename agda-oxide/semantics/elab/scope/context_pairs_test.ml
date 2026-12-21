@@ -85,6 +85,45 @@ let register ~three ~set it =
       Test.assert_eq
         ~expected:(projected (id + 3))
         (Context.fresh_meta core ctx);
+      let after_projection ?(owner = 2) ?(source = 1) ?(hidden = false)
+          ?(projection = second) ?(depth = 3) retain =
+        let tail = List.init depth (fun _ -> Term.EProj (1, projection)) in
+        let copy = Term.VRigid (source, [ Term.EProj (0, first) ]) in
+        let value =
+          pack
+            (Term.VRigid (2, [ Term.EProj (0, first) ]))
+            (pack next (pack copy (Term.VRigid (owner, tail))))
+        in
+        let ctx =
+          {
+            ctx with
+            env = { Term.operand_raw = value } :: List.tl ctx.env;
+            bound = [ true; not hidden; true ];
+          }
+        in
+        let id = Term.meta_count core in
+        let fn =
+          if hidden then Term.App (Term.Meta id, Term.Var 2) else applied id
+        in
+        let heads =
+          Term.App (Term.App (fn, Term.Proj (Term.Var 0, 0, first)), key)
+        in
+        let expected =
+          if retain then Term.App (heads, Term.Proj (suffix, 1, second))
+          else heads
+        in
+        Test.assert_eq ~expected (Context.fresh_typed_meta core ctx);
+        Test.assert_eq
+          ~expected:(Term.App (fn, Term.Var 0))
+          (Context.meta_term ctx id)
+      in
+      after_projection true;
+      after_projection ~source:2 false;
+      after_projection ~owner:1 false;
+      after_projection ~hidden:true false;
+      after_projection ~projection:first false;
+      after_projection ~depth:2 false;
+      after_projection ~depth:4 false;
       let check_suffix ?(owner = 2) ?(source = 1) ?(hidden = false)
           ?(projection = first) retain =
         let middle =

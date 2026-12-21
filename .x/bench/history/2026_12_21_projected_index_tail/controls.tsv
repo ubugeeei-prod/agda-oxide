@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+base181	gep4096	0	1.43	0.29	79495168	2529977645	checked gep4096.agda (20482 definitions)
+ge181n	gep4096	0	1.45	0.29	79921152	2530467458	checked gep4096.agda (20482 definitions)
+ge181n	gep4096	0	0.35	0.28	80199680	2510177685	checked gep4096.agda (20482 definitions)
+base181	gep4096	0	0.33	0.30	79609856	2507549758	checked gep4096.agda (20482 definitions)
+base181	gen4096	1	0.34	0.30	79675392	2526868144	gen4096.agda:8201:58: typing: n ≡ n !=< n ≡ 0
+ge181n	gen4096	1	0.36	0.32	80052224	2527615603	gen4096.agda:8201:58: typing: n ≡ n !=< n ≡ 0
+ge181n	gen4096	1	0.33	0.29	80019456	2526654698	gen4096.agda:8201:58: typing: n ≡ n !=< n ≡ 0
+base181	gen4096	1	0.34	0.31	80199680	2526336291	gen4096.agda:8201:58: typing: n ≡ n !=< n ≡ 0

@@ -333,8 +333,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           solve_projection slot field projection variable
       | ( Term.VRigid
             (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)),
-          ((Term.VCon _ | Term.VRigid (_, [])) as value) )
-      | ( ((Term.VCon _ | Term.VRigid (_, [])) as value),
+          ((Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ]))) as value) )
+      | ( ((Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ]))) as value),
           Term.VRigid
             (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)) )
         when slot >= flexible

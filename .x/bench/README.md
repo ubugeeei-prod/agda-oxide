@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve free tails after matching projected indices](history/2026_12_21_projected_index_tail/README.md) checks nested equality splits with projected indices.
+
 [Intermediate values with interleaved mutual definitions](history/2026_12_21_unimath_interleaved_intermediate_value/README.md) brings the additional projects to 6,240 of 9,424.
 
 [Bilinear forms on real vector spaces](history/2026_12_21_unimath_real_bilinear_forms/README.md) brings the additional projects to 6,239 of 9,424.
