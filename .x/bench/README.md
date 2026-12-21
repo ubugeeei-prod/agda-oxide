@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check absoluteness of compactness and its example](history/2026_12_21_absoluteness_of_compactness/README.md) checks compactness and its direct example.
+
 [Cauchy sequences and iterated halving](history/2026_12_21_unimath_cauchy_sequences_and_halving/README.md) brings the additional projects to 6,189 of 9,424.
 
 [Increasing real endomaps](history/2026_12_21_unimath_increasing_real_endomaps/README.md) brings the additional projects to 6,187 of 9,424.

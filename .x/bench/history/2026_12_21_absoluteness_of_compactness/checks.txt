@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactness.lagda (91 definitions)
+checked .x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactnessExample.lagda (128 definitions)

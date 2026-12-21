@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactness.lagda	91	1.26	1.22	122126336	9958489157
+cached	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactness.lagda	91	1.26	1.22	121634816	9949273617
+native	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactness.lagda	91	1.24	1.21	122175488	9950361162
+projection	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactness.lagda	91	1.21	1.17	121520128	10068446863
+reference	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactnessExample.lagda	128	1.22	1.18	120913920	10079835146
+cached	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactnessExample.lagda	128	1.26	1.22	120127488	10080919741
+native	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactnessExample.lagda	128	1.21	1.18	120029184	10078616057
+projection	.x/fixtures/git/type_topology/source/TypeTopology/AbsolutenessOfCompactnessExample.lagda	128	1.19	1.16	120291328	10189894072
