@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DedekindReals/Addition.lagda	308	25.35	16.82	787054592	132076311211
+cached	.x/fixtures/git/type_topology/source/DedekindReals/Addition.lagda	308	17.70	16.16	783335424	132053362348
+native	.x/fixtures/git/type_topology/source/DedekindReals/Addition.lagda	308	15.56	15.14	781221888	131949862606
+projection	.x/fixtures/git/type_topology/source/DedekindReals/Addition.lagda	308	15.02	14.51	833814528	133889230245

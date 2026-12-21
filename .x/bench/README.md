@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check addition on Dedekind reals](history/2026_12_21_dedekind_addition/README.md) records 308 definitions of Dedekind real addition in each evaluator.
+
 [Match rebuilt small naturals in retained calls](history/2026_12_21_retained_natural_arguments/README.md) checks arithmetic reuse and invalidation after retraction.
 
 [The order theory index in Agda Unimath](history/2026_12_21_order_theory_index/README.md) brings the additional projects to 6,050 of 9,424.
