@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Accumulation points of real subsets](history/2026_12_21_unimath_accumulation_points/README.md) brings the additional projects to 6,135 of 9,424.
+
 [Clamping to a closed real interval](history/2026_12_21_unimath_clamp/README.md) brings the additional projects to 6,134 of 9,424.
 
 [Metric additive group and apartness of real numbers](history/2026_12_21_unimath_metric_group_and_apartness/README.md) brings the additional projects to 6,133 of 9,424.

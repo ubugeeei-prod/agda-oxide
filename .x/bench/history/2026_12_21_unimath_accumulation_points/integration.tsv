@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/accumulation-points-subsets-real-numbers.lagda.md	12	106.56	45.99	2250276864	446063733834
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/accumulation-points-subsets-real-numbers.lagda.md	12	40.02	39.23	2257485824	445452952855
+native	.x/fixtures/git/agda_unimath/src/real-numbers/accumulation-points-subsets-real-numbers.lagda.md	12	39.85	38.37	2256338944	445422558082
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/accumulation-points-subsets-real-numbers.lagda.md	12	40.81	39.81	2229534720	458335653835
