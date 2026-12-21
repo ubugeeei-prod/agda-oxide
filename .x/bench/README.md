@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify displayed magmoids and product constructions](history/2026_12_21_displayed_magmoid_and_products/README.md) checks six displayed and product constructions.
+
 [Verify full reduction in conversion](history/2026_12_21_conversion_full_reduction/README.md) checks full reduction in conversion.
 
 [Keep completed builders in record module applications](history/2026_12_21_applied_record_builder/README.md) keeps completed builders in applied record modules.

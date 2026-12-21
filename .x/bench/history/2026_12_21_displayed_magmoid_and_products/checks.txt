@@ -1,0 +1,6 @@
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Magmoid.agda (120 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Instances/Reindex/Eq/Base.agda (106 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Quotient/More.agda (34 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Presented.agda (57 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Base.agda (99 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToRight.agda (32 definitions)

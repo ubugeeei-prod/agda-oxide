@@ -1,0 +1,6 @@
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Magmoid.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Instances/Reindex/Eq/Base.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Quotient/More.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Presented.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Base.agda
+.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToRight.agda
