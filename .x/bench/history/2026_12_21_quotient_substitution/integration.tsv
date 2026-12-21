@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Quotient.agda	3650	120.14	118.45	2871001088	1061358246549
+cached	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Quotient.agda	3650	113.50	112.63	2846588928	1061350175600
+native	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Quotient.agda	3650	123.60	121.02	2845671424	1061470639838
+projection	.x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Quotient.agda	3650	125.87	123.28	2847440896	1079748152948
