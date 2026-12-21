@@ -89,6 +89,32 @@ let () =
         (Rename.rename st meta 1 2 [ (1, 0) ] call);
       assert_eq ~expected:0 (Term.depth st);
       escapes (fun () -> Rename.rename st meta 1 2 [ (0, 0) ] call));
+  it "should recover a surviving variable from a pruned lossy call" (fun () ->
+      let st = Term.create () in
+      st.Term.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let _, pair, _, _ = Rename_inverse_test.pair st in
+      let select first result =
+        let arg = Term.VCon (pair, cells [ variable 0; first ]) in
+        Term.VCall (17, spine [ arg ], result)
+      in
+      let call = select (variable 2) (variable 2) in
+      assert_eq
+        ~expected:
+          (Term.App
+             ( Term.Def 17,
+               Term.App (Term.App (Term.Con pair, Term.Var 0), Term.Var 2) ))
+        (Rename.rename_full st meta 3 call);
+      let rename map = Rename.rename st meta 2 3 map call in
+      assert_eq ~expected:(Term.Var 1) (rename [ (2, 0); (1, 1) ]);
+      assert_eq ~expected:(Term.Var 0) (rename [ (1, 0); (2, 1) ]);
+      assert_eq ~expected:0 (Term.depth st);
+      escapes (fun () -> rename [ (0, 0); (1, 1) ]);
+      Term.restore_depth st 0;
+      escapes (fun () ->
+          Rename.rename st meta 2 3
+            [ (1, 0); (2, 1) ]
+            (select (variable 1) (variable 2))));
   it "should check every argument of a reduced lossy call" (fun () ->
       let st = Term.create () in
       st.Term.call_inference <- Term.Lossy;

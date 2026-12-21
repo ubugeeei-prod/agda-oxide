@@ -173,14 +173,11 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         | This position -> Term.Var (domain - position - 1)
         | Null ->
             flexible st meta domain codomain inverse (Term.Meta other) spine)
-    (* Pruning can remove parameters of a projection or the intermediate
-       type of a composite map. Preserve a call that still fits. Otherwise
-       check the entire reduced result against the same inverse, including
-       the indices of a pointwise equality and both map applications. *)
+    (* Keep a scoped call. Recheck the complete image of an escaping
+       projection or composition under the same inverse. *)
     | Term.VCall (id, [], Term.VPending _)
       when Eval.returns_recursive_field st id ->
-        (* The closed definition contains just a constructor and its own
-           name. Opening it would copy the same tail without end. *)
+        (* Unfolding this closed constructor would repeat its own tail. *)
         Term.tick st;
         Term.Def id
     | Term.VCall (id, spine, Term.VPending p)
@@ -190,9 +187,8 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         Term.tick st;
         flexible st meta domain codomain inverse (Term.Def id) spine
     | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
-        (* No argument is inferred from this call. Rename its unfolded
-           value as before, unless that exceeds a small budget; then keep
-           the call itself if it fits the solution's scope. *)
+        (* In unique mode, try the unfolded value within a small budget,
+           then retain the call only if its arguments fit. *)
         let depth = st.depth
         and saved = st.fuel in
         let limit = min saved unfolded_budget in
@@ -244,15 +240,19 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             | Term.VLam _ when composition result ->
                 Term.tick st;
                 true
-            (* A pruned level can still occur in the parameters of calls
-               under a reconstructed pair. Retry a rigid result or that
-               pair's constructor under the same complete inverse. *)
+            (* A reconstructed pair may have lost a level argument. *)
             | (Term.VRigid _ | Term.VDef _)
               when match inverse with Eta_pair _ -> true | _ -> false ->
                 true
-            (* A section call may retain a parameter absent from the
-               image of an abstract operation, a pair or an applied
-               field. Recheck the entire image in the pruned context. *)
+            | Term.VRigid (x, []) -> (
+                match spine with
+                | Term.EApp { operand_raw = Term.VCon (_, [ _; first ]) } :: _
+                  -> (
+                    match first.operand_raw with
+                    | Term.VRigid (y, []) -> x = y
+                    | _ -> false)
+                | _ -> false)
+            (* A section parameter may disappear from the result. *)
             | Term.VBlocked (head, Term.EApp _ :: _, blocker)
               when head >= 0
                    && (blocker = Term.undefined head || blocker = Term.rigid) ->
