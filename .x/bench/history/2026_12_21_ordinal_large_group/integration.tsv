@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/BuraliForti.lagda	256	32.12	31.85	521076736	307527215446
+cached	.x/fixtures/git/type_topology/source/Ordinals/BuraliForti.lagda	256	32.00	31.73	512557056	307358024487
+native	.x/fixtures/git/type_topology/source/Ordinals/BuraliForti.lagda	256	32.72	32.13	512507904	307458191519
+projection	.x/fixtures/git/type_topology/source/Ordinals/BuraliForti.lagda	256	32.84	32.30	514621440	309587042874

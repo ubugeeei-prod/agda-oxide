@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the ordinal instance of the large group construction](history/2026_12_21_ordinal_large_group/README.md) checks the application to the type of ordinals.
+
 [Check the large group with no small copy](history/2026_12_21_type_topology_large_group/README.md) checks the proof that the large group has no small copy.
 
 [Retain completed calls in field types after a later split](history/2026_12_21_refined_field_types/README.md) measures a nested pair split and the large group construction.
