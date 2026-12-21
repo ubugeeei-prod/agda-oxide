@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/binary-mean-real-numbers.lagda.md	6	56.41	55.43	3113664512	679476617337
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/constructive-intermediate-value-theorem.lagda.md	84	59.97	58.21	3187949568	710479005134
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/binary-mean-real-numbers.lagda.md	6	53.13	51.96	3112042496	680130527816
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/constructive-intermediate-value-theorem.lagda.md	84	73.11	66.21	3182608384	711236579142
+native	.x/fixtures/git/agda_unimath/src/real-numbers/binary-mean-real-numbers.lagda.md	6	56.09	54.78	3116679168	680002418915
+native	.x/fixtures/git/agda_unimath/src/real-analysis/constructive-intermediate-value-theorem.lagda.md	84	69.03	65.81	3184754688	711758143582
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/binary-mean-real-numbers.lagda.md	6	63.64	61.33	3167682560	700773491380
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/constructive-intermediate-value-theorem.lagda.md	84	71.06	67.20	3262693376	736191407683

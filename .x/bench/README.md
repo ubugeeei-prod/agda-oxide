@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The constructive intermediate value theorem](history/2026_12_21_unimath_constructive_intermediate_value/README.md) brings the additional projects to 6,217 of 9,424.
+
 [Verify canonicity and negative axioms](history/2026_12_21_canonicity_and_negative_axioms/README.md) records canonicity and the negative axioms application.
 
 [Multiplication on positive and nonzero reals](history/2026_12_21_unimath_multiplicative_real_structure/README.md) brings the additional projects to 6,213 of 9,424.
