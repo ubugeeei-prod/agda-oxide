@@ -1,4 +1,110 @@
 let register it =
+  it "should carry one completed function field across ordinary retries"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:4000000 () in
+        st.call_inference <- Term.Lossy;
+        let pi =
+          Term.VPi
+            ( Term.explicit "x",
+              Term.set_zero,
+              { Term.env = []; body = Term.Var 0 } )
+        in
+        let expected = Term.VCall (0, [], pi) in
+        let parent () =
+          {
+            Session.obligation_ctx = Context.empty ();
+            obligation_meta = Term.VFlex (0, []);
+            obligation_type = Term.set_zero;
+            obligation_token = 0;
+            obligation_mode = Session.Compile_time;
+            obligation_irrelevant = false;
+            obligation_binder = false;
+            obligation_unused_sort = false;
+            obligation_field = Null;
+          }
+        in
+        let calls = ref 0 and owner = parent () in
+        let a = Metas.field_path 1 0 and b = Metas.field_path 1 1 in
+        let run ?(core = st) ?(who = owner) ?(cost = 65536) ?(ty = expected)
+            ?(action = fun () -> true) path =
+          let visit =
+            Metas.Dependencies.check_field core (fun _ () _ ->
+                incr calls;
+                Term.charge core cost;
+                action ())
+          in
+          visit who path () ty
+        in
+        run a;
+        run a;
+        Test.assert_eq ~expected:1 !calls;
+        run ~who:(parent ()) a;
+        run ~ty:pi a;
+        run 0;
+        run 0;
+        run b;
+        run a;
+        Test.assert_eq ~expected:7 !calls;
+        let fork = Term.fork st ~fuel:1000000 in
+        run ~core:fork a;
+        Term.withhold_definitions st;
+        run a;
+        st.solution_trail <- Some [];
+        run a;
+        st.solution_trail <- None;
+        Test.assert_eq ~expected:10 !calls;
+        let retry action =
+          Term.withhold_definitions st;
+          let before = !calls in
+          run ~action a;
+          run a;
+          Test.assert_eq ~expected:(before + 2) !calls
+        in
+        retry (fun () -> false);
+        retry (fun () ->
+            Term.withhold_definitions st;
+            true);
+        retry (fun () ->
+            st.solved <- st.solved + 1;
+            true);
+        retry (fun () ->
+            ignore (Term.fresh_meta st);
+            true);
+        retry (fun () ->
+            st.scope.argument_reads <- st.scope.argument_reads + 1;
+            true);
+        Term.withhold_definitions st;
+        run ~cost:65535 a;
+        run a;
+        Test.assert_eq ~expected:22 !calls;
+        st.depth <- 1;
+        run a;
+        st.depth <- 0;
+        run a;
+        ignore
+          (Term.add_global st ~name:"opaque"
+             ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
+             Term.Axiom);
+        run a;
+        run a;
+        Test.assert_eq ~expected:25 !calls;
+        retry (fun () ->
+            st.postponed <-
+              {
+                Term.level = 0;
+                left = pi;
+                right = expected;
+                origin = 0;
+                inversion = 0;
+                arguments = 0;
+                guarded = false;
+              }
+              :: st.postponed;
+            true)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should certify only complete dependency trees of local record fields"
     (fun () ->
       let check eval_mode =

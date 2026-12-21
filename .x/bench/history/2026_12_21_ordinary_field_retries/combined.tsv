@@ -1,0 +1,17 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+pair_ok	tt313o	0	0.01	0.00	17760256	140903220	checked pair_ok.agda (9 definitions)
+pair_ok	tt313n	0	0.01	0.00	17727488	140597387	checked pair_ok.agda (9 definitions)
+pair_ok	tt313n	0	0.01	0.00	17727488	140874755	checked pair_ok.agda (9 definitions)
+pair_ok	tt313o	0	0.01	0.00	17760256	140738158	checked pair_ok.agda (9 definitions)
+pair_bad	tt313o	1	0.01	0.00	17727488	140529742	pair_bad.agda:21:42: typing: suc n ≡ suc n !=< suc n ≡ n
+pair_bad	tt313n	1	0.01	0.00	17694720	140695180	pair_bad.agda:21:42: typing: suc n ≡ suc n !=< suc n ≡ n
+pair_bad	tt313n	1	0.01	0.00	17694720	140602540	pair_bad.agda:21:42: typing: suc n ≡ suc n !=< suc n ≡ n
+pair_bad	tt313o	1	0.01	0.00	17727488	140360201	pair_bad.agda:21:42: typing: suc n ≡ suc n !=< suc n ≡ n
+pair_hole	tt313o	1	0.01	0.00	17711104	140558196	pair_hole.agda:25:25: typing: unsolved metavariable: this implicit argument cannot be inferred
+pair_hole	tt313n	1	0.01	0.00	17694720	140467028	pair_hole.agda:25:25: typing: unsolved metavariable: this implicit argument cannot be inferred
+pair_hole	tt313n	1	0.01	0.00	17694720	140467149	pair_hole.agda:25:25: typing: unsolved metavariable: this implicit argument cannot be inferred
+pair_hole	tt313o	1	0.01	0.00	17727488	140831268	pair_hole.agda:25:25: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt313o	0	1.46	1.42	126140416	13457913183	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt313n	0	1.49	1.45	126648320	13424327461	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt313n	0	1.47	1.43	125501440	13423298339	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt313o	0	1.48	1.43	126156800	13446129170	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

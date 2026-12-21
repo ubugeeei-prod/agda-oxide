@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reuse a completed function field on an ordinary retry](history/2026_12_21_ordinary_field_retries/README.md) measures proof retries and rejects two invalid pairs.
+
 [Verify admissible rules for graded vectors](history/2026_12_21_graded_vector_rules/README.md) checks the length-indexed vector rules.
 
 [Verify admissible rules for graded sums](history/2026_12_21_graded_sum_rules/README.md) records both injections and the sum eliminator.

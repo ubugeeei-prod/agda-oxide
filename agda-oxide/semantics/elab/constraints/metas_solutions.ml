@@ -277,6 +277,7 @@ let adopt_record_fields (e : Session.state) ~checked ~covered obligation
             Session.obligation_meta = value;
             Session.obligation_mode = mode;
             Session.obligation_unused_sort = false;
+            Session.obligation_field = Null;
             Session.obligation_type = expected;
           }
         in
@@ -356,9 +357,6 @@ let adopt_record_fields (e : Session.state) ~checked ~covered obligation
   | _ -> ());
   !added
 
-let pruned_unit = Metas_checks.pruned_unit
-let solution_has_meta = Metas_checks.solution_has_meta
-
 (* A sealed signature can reuse an open carrier's recorded universe
    when its sort cannot yet be read back. Require equal types in the
    same environment and keep both obligations for the final check. *)
@@ -416,7 +414,12 @@ let inherit_local_levels (e : Session.state) mark =
 
 let settle_obligations (e : Session.state) =
   let checked =
-    Metas_checks.field_checks e.core (fun obligation value expected ->
+    let fields =
+      if Metas_dependencies.ordinary_retries e then
+        Metas_dependencies.check_field
+      else Metas_checks.field_checks
+    in
+    fields e.core (fun obligation value expected ->
         conform e obligation.Session.obligation_ctx obligation.obligation_token
           value expected)
   in
@@ -454,19 +457,14 @@ let settle_obligations (e : Session.state) =
         with
         | Term.VFlex (found, _), Term.VFlex (original, _)
           when Int.equal found original
-               || pruned_unit e original found obligation.obligation_type ->
+               || Metas_checks.pruned_unit e original found
+                    obligation.obligation_type ->
             expand_eta e found obligation;
             e.obligations <- obligation :: e.obligations
         | solution, _ ->
-            (* Solved, if only to another metavariable: one that stands for
-               a generalizable variable has a type to compare with. *)
-            (* The interval [I : IUniv] as the type of an unannotated
-               binder. agx gave the binder [Set ℓ] for a fresh [ℓ], which
-               only the sort of the function type reads: a function type
-               out of [I] has the sort of its codomain, as one out of
-               [Set lzero] does. *)
-            (* Likewise [Level : LevelUniv] under --level-universe, when
-               only a clause body fixes the binder's type. *)
+            (* An unannotated binder of type [I] or [Level] contributed
+               [Set ℓ] only to the function sort. The domain contributes
+               zero, leaving the codomain's sort unchanged. *)
             let interval =
               obligation.obligation_binder
               && (Options.cubical e.options <> `None || e.core.level_universe)

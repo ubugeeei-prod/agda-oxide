@@ -220,3 +220,45 @@ let closed_record core ~block pending solution =
               fields ->
       closed core pending solution
   | _ -> false
+
+let ordinary_retries (e : Session.state) =
+  e.core.faces.path < 0
+  && e.core.call_inference = Term.Lossy
+  && not (Options.sized_types e.options || Options.cumulativity e.options)
+
+(* A pair of proofs can outlive a single settlement. When the field's
+   type is a call returning a function, opening a lambda to compare it
+   again can repeat the whole proof. Further assignments preserve a
+   completed equality. Keep one witness on the parent, never on a
+   newly adopted field. Retractions include withholding definitions. *)
+let check_field (st : Term.t) check obligation path value expected =
+  match expected with
+  | Term.VCall (_, _, Term.VPi _)
+    when path > 0 && st.solution_trail = None && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && (not st.scope.reading_line)
+         && not st.scope.reading_endpoint -> (
+      let epoch = st.retractions and scope = st.scope in
+      match obligation.Session.obligation_field with
+      | This (gen, stamp, globals, depth, key)
+        when key = path && stamp = epoch && depth = st.depth
+             && gen = scope.generation && globals = st.global_count ->
+          Term.tick st
+      | _ ->
+          let before = st.fuel
+          and reads = scope.argument_reads
+          and depth = st.depth in
+          let solved = st.solved
+          and metas = st.meta_count
+          and pending = st.postponed in
+          if
+            check obligation value expected
+            && before - st.fuel >= 65536
+            && depth = st.depth && epoch = st.retractions
+            && pending == st.postponed
+            && reads = scope.argument_reads
+            && solved = st.solved && metas = st.meta_count
+          then
+            obligation.obligation_field <-
+              This (scope.generation, epoch, st.global_count, depth, path))
+  | _ -> ignore (check obligation value expected)

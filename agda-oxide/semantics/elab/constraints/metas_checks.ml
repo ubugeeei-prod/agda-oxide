@@ -126,6 +126,7 @@ let expect_meta_type ?(binder = false) ?(unused_domain_sort = false) e ctx token
       Session.obligation_irrelevant = e.erasing > 0;
       Session.obligation_binder = binder;
       Session.obligation_unused_sort = unused_domain_sort;
+      Session.obligation_field = Null;
     }
     :: e.obligations;
   Sizes.bounded_meta e ctx token meta type_
