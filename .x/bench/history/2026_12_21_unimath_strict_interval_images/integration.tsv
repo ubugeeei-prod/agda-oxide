@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-real-maps-proper-closed-intervals-real-numbers.lagda.md	15	58.83	46.85	2489565184	451755310079
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-real-maps-proper-closed-intervals-real-numbers.lagda.md	15	45.61	43.65	2491269120	451612020333
+native	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-real-maps-proper-closed-intervals-real-numbers.lagda.md	15	40.60	39.77	2498805760	451600627017
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-real-maps-proper-closed-intervals-real-numbers.lagda.md	15	38.21	37.59	2515730432	464752699088

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Images of strictly increasing interval maps](history/2026_12_21_unimath_strict_interval_images/README.md) brings the additional projects to 6,229 of 9,424.
+
 [Verify admissible functions, pairs and typed eta](history/2026_12_21_admissible_sigma_and_eta/README.md) covers dependent functions, pairs and eta for unrestricted terms.
 
 [The Heyting field of real numbers](history/2026_12_21_unimath_real_heyting_field/README.md) brings the additional projects to 6,225 of 9,424.
