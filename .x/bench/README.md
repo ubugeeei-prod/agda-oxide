@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check type checking soundness and conversion under erasure](history/2026_12_21_typechecking_soundness_and_erasure_conversion/README.md) checks soundness of type checking and conversion under erasure.
+
 [Cartesian products of set quotients](history/2026_12_21_unimath_cartesian_set_quotients/README.md) brings the additional projects to 6,285 of 9,424.
 
 [Identity and composition of differentiable maps](history/2026_12_21_unimath_identity_chain_rule/README.md) brings the additional projects to 6,284 of 9,424.

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Soundness.agda	1508	69.28	67.44	3372105728	545309002426
+cached	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Soundness.agda	1508	66.55	65.45	3335110656	544860856579
+native	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Soundness.agda	1508	66.27	65.15	3326164992	544196782807
+projection	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Soundness.agda	1508	76.55	71.29	3391356928	553218325192
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Conversion.agda	1412	68.22	66.49	3390111744	541656501377
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Conversion.agda	1412	67.50	66.21	3390881792	541985703659
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Conversion.agda	1412	65.08	64.06	3394011136	541701988083
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Conversion.agda	1412	73.66	69.09	3374120960	550459472859

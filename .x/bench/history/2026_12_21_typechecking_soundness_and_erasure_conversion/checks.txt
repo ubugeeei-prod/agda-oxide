@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typechecking/Soundness.agda (1508 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Conversion.agda (1412 definitions)
