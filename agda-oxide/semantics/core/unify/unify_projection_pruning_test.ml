@@ -4,6 +4,36 @@ let record_fixture = Unify_fixture_test.record_fixture
 let naturals, addition, pair = Unify_fixture_test.(naturals, addition, pair)
 
 let register it =
+  it "should drop a field application only when its argument escapes" (fun () ->
+      let check reverse escaping =
+        let st = Term.create () in
+        let _, first, second = pair st ~irrelevant:false in
+        let app operand_raw = Term.EApp { Term.operand_raw } in
+        let field arg =
+          Term.VRigid (0, [ app arg; app (variable 1); Term.EProj (1, second) ])
+        in
+        let target =
+          Term.VRigid (0, [ app (variable 1); Term.EProj (0, first) ])
+        in
+        let argument = field (variable (if escaping then 2 else 1)) in
+        let m = Term.fresh_meta st in
+        let infer x =
+          Term.VFlex (m, Term.spine_of [ variable 0; variable 1; x ])
+        in
+        let left = infer argument in
+        if reverse then Unify.equate st 3 target left
+        else Unify.equate st 3 left target;
+        assert_eq ~expected:escaping (Term.meta_solved st m);
+        if escaping then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:[] (Term.postponed st);
+          assert_eq ~expected:target (Eval.force st (infer (variable 2))))
+      in
+      List.iter
+        (fun reverse ->
+          check reverse true;
+          check reverse false)
+        [ false; true ]);
   it "should drop only a projection absent from the entire path" (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(whole = false)
           ?(used = false) ?(registered = true) expected =

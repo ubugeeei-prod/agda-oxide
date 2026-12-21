@@ -21,7 +21,6 @@ type argument_heads =
   | Rigidly_blocked_argument
   | Unsupported_argument
 
-(* Prepending the heads puts the outermost argument first. *)
 let rec argument_heads st (heads @ local) arity pattern spine @ local =
   match spine with
   | [] -> exclave_ Variables (arity, heads, pattern)
@@ -29,6 +28,7 @@ let rec argument_heads st (heads @ local) arity pattern spine @ local =
       let argument = Eval.force_operand st argument in
       Term.tick st;
       match Eval.force st argument with
+      | Term.VRigid (_, [ Term.EApp _; Term.EApp _; Term.EProj _ ])
       | Term.VRigid (_, Term.EApp _ :: Term.EProj _ :: Term.EApp _ :: _) ->
           Unsupported_argument
       | Term.VRigid (variable, eliminations) ->
@@ -42,7 +42,6 @@ let rec argument_heads st (heads @ local) arity pattern spine @ local =
       | _ -> Unsupported_argument)
   | Term.EProj _ :: _ -> Unsupported_argument
 
-(* One binder for every lambda of a solution: solutions are retained. *)
 let solution_binder = Term.explicit "x"
 
 let install st meta domain body =
@@ -430,7 +429,7 @@ let rec solve (engine : Spines.engine) st level meta spine value left right =
         engine.unify st Spines.Solve (level + 1) hole image
     | None -> engine.postpone st Spines.Solve level left right)
 
-(* Inspect both [f] and [x] in [(f y).field x], retaining calls in pairs. *)
+(* Inspect the full argument in [(f y).field x] and [f.field y x]. *)
 and prune st level meta spine value =
   if not st.Term.metas.(meta).Term.frozen then
     match argument_heads st [] 0 true spine with
@@ -604,6 +603,7 @@ and prune_neutral_arguments st level meta spine value =
                 | _ -> Null
               in
               result eliminations
+          | Term.VRigid (_, [ Term.EApp _; Term.EApp _; Term.EProj _ ])
           | Term.VRigid (_, Term.EApp _ :: Term.EProj _ :: Term.EApp _ :: _) ->
               This (not (rigid_outside st level mentioned argument))
           | Term.VRigid (head, _) -> This (contains st head mentioned)
