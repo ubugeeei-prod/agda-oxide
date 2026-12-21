@@ -157,6 +157,53 @@ module Take (x y z : ℕ) where
 module Use = Take first 1 last
 |}
         "ambiguous module arguments");
+  it "should specialize named functions without expanding their result"
+    (fun () ->
+      let check eval_mode max_steps height rhs name =
+        let source =
+          Source.of_string
+            (Printf.sprintf
+               {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  tip : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero x = tip x
+grow (suc n) x = fork (grow n x) (grow n (suc x))
+big : Nat → Tree
+big = grow %d
+data Witness (t : Tree) : Set where
+  proof : Witness t
+module Take (f : Nat → Tree) where
+  check : (n : Nat) → Witness (f n) → Nat
+  check _ _ = zero
+  count : Nat
+  count = zero
+answer : Nat → Nat
+answer n = %s
+  where open Take %s
+|}
+               height rhs name)
+        in
+        Check.run ~eval_mode ~max_steps ~path:"Demo.agda" source
+      in
+      List.iter
+        (fun mode ->
+          Test.assert_eq ~expected:12
+            (Check.declarations
+               (Result.get_ok (check mode 6500 12 "count" "big")));
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check mode 100 12 "count" "big")).kind;
+          let reject rhs name message =
+            let d = Result.get_error (check mode 6500 3 rhs name) in
+            Test.assert_eq ~expected:Check.Typing d.kind;
+            Test.require (Test.contains d.message message) d.message
+          in
+          reject "check n 0" "big" "!=<";
+          reject "count" "_" "unsolved metavariable")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should substitute module arguments under reclosed lambdas" (fun () ->
       let core = Term.create () in
       let binder = Term.explicit "x" in

@@ -56,6 +56,38 @@ let specialized_member_type core ~shift arguments count type_ =
   in
   drop count type_
 
+(* Keep names in the signatures of a fully applied module. An
+   implicit argument can be the solved application of a metavariable to
+   the surrounding clause variables. Reclosing the signature shifts
+   those variables just as for a projected record parameter. *)
+let named_application (e : Session.state) (ctx : Session.ctx) prefix count given
+    =
+  let core = e.core in
+  let rec solved = function
+    | Term.Meta m -> Term.meta_solved core m
+    | Term.App (fn, Term.Var i) when i >= 0 && i < ctx.level ->
+        Term.tick core;
+        solved fn
+    | _ -> false
+  in
+  let rec check named n = function
+    | [] -> named && n = 0
+    | arg :: rest -> (
+        Term.tick core;
+        match arg with
+        | Term.Def id when id >= 0 && id < core.scope.completed_globals ->
+            check true (n - 1) rest
+        | Term.Lit _ -> check named (n - 1) rest
+        | _ -> solved arg && check named (n - 1) rest)
+  in
+  prefix = 0
+  && core.call_inference = Term.Unique
+  && core.faces.path < 0
+  && core.operand_capture = None
+  && (not (Eval.rewriting_active core))
+  && List.for_all Fun.id ctx.bound
+  && check false count given
+
 (* A complete application inside a section can put the same proof in
    many members. Keep calls to completed definitions in those signatures.
    The readback still unfolds a call whose arguments would escape. *)

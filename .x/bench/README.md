@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain named functions when specializing a module](history/2026_12_21_named_module_functions/README.md) checks member specialization with completed function arguments.
+
 [Preserve original seals when applying a module](history/2026_12_21_abstract_applied_members/README.md) checks transparent and sealed members through module applications.
 
 [Infer a copied pair tail under a later proof split](history/2026_12_21_split_proof_suffix/README.md) checks copied indices followed by a split proof tuple.

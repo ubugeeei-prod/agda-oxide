@@ -302,6 +302,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let supplied = List.length given in
         check_arity supplied;
         let values = List.map (Session.eval e ctx) given in
+        let named = Arguments.named_application e ctx prefix count given in
         let written_arguments =
           let record = function
             | Term.VCon (id, _ :: _) -> (
@@ -332,11 +333,12 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
             && List.for_all Fun.id ctx.bound
           in
           if
-            (not e.defer_local_types)
-            &&
-            if ctx.Context.level = 0 || Option.is_some compact then
-              List.exists (fun v -> record (Eval.observed e.core v)) values
-            else local_receiver ()
+            named
+            || (not e.defer_local_types)
+               &&
+               if ctx.Context.level = 0 || Option.is_some compact then
+                 List.exists (fun v -> record (Eval.observed e.core v)) values
+               else local_receiver ()
           then Some (Array.of_list given)
           else None
         in
@@ -433,10 +435,11 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                            true
                        | _ -> false ->
                     Lazy.force projected
-                (* Retaining the whole local builder in ordinary members
-                   duplicates work. Reserve it for projections with a
-                   constructed index, where quoting expands that index. *)
-                | Some _, _ when ctx.level > 0 && Option.is_none compact -> (
+                (* Keep a local builder only for a projected index that
+                   readback would expand. Named arguments are compact. *)
+                | Some _, _
+                  when (not named) && ctx.level > 0 && Option.is_none compact
+                  -> (
                     match (site, Eval.observed e.core type_) with
                     | Some _, Term.VDef (_, spine)
                       when List.exists

@@ -1,0 +1,5 @@
+binary	file	real_s	user_s	rss_bytes	instructions	exit	result
+base200	ttfnarg	0.03	0.01	19038208	142799454	3	ttfnarg.agda:1:1: resource: checking resource budget exhausted
+tt21app	ttfnarg	0.07	0.01	17268736	133573890	0	checked ttfnarg.agda (12 definitions)
+tt21app	ttfnarg	0.02	0.01	17252352	133933128	0	checked ttfnarg.agda (12 definitions)
+base200	ttfnarg	0.03	0.01	19038208	142821476	3	ttfnarg.agda:1:1: resource: checking resource budget exhausted

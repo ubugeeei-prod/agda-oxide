@@ -1,0 +1,5 @@
+run	result	real_s	user_s	rss_bytes	instructions
+base200_ttctrlapp1_reference	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	1.25	1.17	93765632	8670796698
+tt21app_ttctrlapp2_reference	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	2.14	1.09	93339648	8687593900
+tt21app_ttctrlapp3_reference	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	1.19	1.13	93716480	8657039177
+base200_ttctrlapp4_reference	checked .x/fixtures/git/type_topology/source/Games/FiniteHistoryDependent.lagda (104 definitions)	1.24	1.12	94420992	8658630197
