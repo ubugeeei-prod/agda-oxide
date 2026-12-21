@@ -15,7 +15,7 @@ exception Erased_variable
 (* A lambda may be checked at several expected types. Only opening
    the body at the same rigid level is independent of those types.
    This table belongs to one read of the fixed solution store. *)
-let open_erasure_body core table level closure =
+let open_erasure_body ?(sharing = false) core table level closure =
   let compute () = Eval.instantiate core closure (Term.VRigid (level, [])) in
   if core.operand_capture <> None || Eval.rewriting_active core then compute ()
   else
@@ -44,7 +44,8 @@ let open_erasure_body core table level closure =
     | Null ->
         let before = core.fuel in
         let body = compute () in
-        if before - core.fuel >= 256 then (
+        let cost = before - core.fuel in
+        if cost >= 256 || (sharing && cost > 0) then (
           let first =
             if first >= 0 then first
             else (
@@ -55,6 +56,21 @@ let open_erasure_body core table level closure =
           Array.blit !table first !table (first + 1) 7;
           !table.(first) <- This (closure, level, bound, body));
         body
+
+(* A completed visit only consults a local slot for its quantity and
+   type. Compare the short suffix containing every such read. *)
+let same_erasure_scope (a : Context.t) (b : Context.t) slot =
+  let rec same i =
+    i = a.level
+    || (Context.slot_binder a i).Term.erased
+       = (Context.slot_binder b i).Term.erased
+       && Context.slot_type a i == Context.slot_type b i
+       && same (i + 1)
+  in
+  a == b
+  || a.level = b.level
+     && (slot = max_int
+        || (slot >= 0 && slot < a.level && a.level - slot <= 8 && same slot))
 
 let solution_erasure ~index (e : Session.state) ctx position expected solution =
   let core = e.core in
@@ -82,8 +98,7 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
     match !seen.(key) with
     | Some (scope, mode, prior, saved, slot)
       when saved == value && mode = position
-           && (scope == ctx
-              || (slot = max_int && scope.Context.level = ctx.Context.level))
+           && same_erasure_scope scope ctx slot
            && Option.equal ( == ) prior target ->
         slot
     | _ when key + 1 < limit -> lookup ctx position value target (key + 1) limit
@@ -101,7 +116,7 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
       (* Deeply nested uses of the same constructor collide on short
          prefixes. Once a walk is large, probe up to sixteen adjacent
          slots in the same table. Every hit still checks the full key. *)
-      let width = if !visits < 262144 then 1 else 16 in
+      let width = if !visits < 65536 then 1 else 16 in
       let key =
         if width = 1 then Hashtbl.hash value land (Array.length !seen - 1)
         else
@@ -230,7 +245,10 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
               )
           | _ -> (Term.VDef (Term.erased, []), None)
         in
-        let body = open_erasure_body core openings ctx.level closure in
+        let body =
+          open_erasure_body ~sharing:(!visits >= 65536) core openings ctx.level
+            closure
+        in
         check
           (Session.bind e ctx binder.Term.name binder domain)
           ~position body_type body

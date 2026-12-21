@@ -1,4 +1,21 @@
 let register it =
+  it "should compare the quantities and types of every local erasure dependency"
+    (fun () ->
+      let core = Term.create () in
+      let set = Term.VSort (Term.VUniverse Term.zero_level) in
+      let bind ctx erased ty =
+        let x = Term.explicit "x" in
+        Context.bind core ctx "x" { x with erased } ty
+      in
+      let pair erased ty = bind (bind (Context.empty ()) erased ty) false set in
+      let outer = pair false set in
+      let matches = Metas.same_erasure_scope outer in
+      Test.assert_eq ~expected:true (matches (pair false set) 0);
+      Test.assert_eq ~expected:false (matches (pair true set) 0);
+      Test.assert_eq ~expected:true (matches (pair true set) 1);
+      Test.assert_eq ~expected:false
+        (matches (pair false (Term.VSort Term.VLevel_universe)) 0);
+      Test.assert_eq ~expected:false (matches (bind outer false set) max_int));
   it "should share costly erasure openings only for the same closure and level"
     (fun () ->
       let check eval_mode =
@@ -27,6 +44,14 @@ let register it =
           before - Term.remaining_steps core
         in
         let closure () : Term.closure = { env = []; body = deep 300 } in
+        let small : Term.closure = { env = []; body = deep 3 } in
+        let small_table = ref [||] in
+        ignore (Metas.open_erasure_body core small_table 1 small);
+        Test.assert_eq ~expected:0 (Array.length !small_table);
+        ignore (Metas.open_erasure_body ~sharing:true core small_table 1 small);
+        Test.require
+          (Array.length !small_table > 0)
+          "did not share a short opening";
         let first = closure () in
         Test.assert_eq ~expected:true (open_at 1 first >= 256);
         Test.assert_eq ~expected:1 (open_at 1 first);
