@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational sequences approximating zero](history/2026_12_21_unimath_rational_sequences_zero/README.md) brings the additional projects to 6,154 of 9,424.
+
 [Check nonzero complex numbers and their addition](history/2026_12_21_nonzero_complex_numbers/README.md) checks nonzero complex numbers and their addition.
 
 [Alternating sequences and real series](history/2026_12_21_unimath_alternation_and_series/README.md) brings the additional projects to 6,151 of 9,424.
