@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Foundation index](history/2026_12_21_unimath_foundation_index/README.md) brings the additional projects to 6,317 of 9,424.
+
 [Universal algebra index](history/2026_12_21_unimath_universal_algebra_index/README.md) brings the additional projects to 6,316 of 9,424.
 
 [Quotient algebras](history/2026_12_21_unimath_quotient_algebras/README.md) brings the additional projects to 6,315 of 9,424.
