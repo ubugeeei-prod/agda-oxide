@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Formal power series over rings and polynomials over semirings](history/2026_12_21_unimath_series_and_polynomials/README.md) brings the additional projects to 6,082 of 9,424.
+
 [Keep the tail of a pair after splitting a view](history/2026_12_21_view_pair_tails/README.md) checks fresh meta arguments after a view fixes two indices.
 
 [Check nets, finite sequences and ethane](history/2026_12_21_metric_nets_and_ethane/README.md) records five new results across real analysis, metric spaces and chemistry.

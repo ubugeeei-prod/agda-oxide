@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/formal-power-series-commutative-rings.lagda.md (35 definitions)
+checked .x/fixtures/git/agda_unimath/src/commutative-algebra/polynomials-commutative-semirings.lagda.md (171 definitions)
