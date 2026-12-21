@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/Games/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/Modal/ReflectiveSubuniverse.lagda (71 definitions)
+checked .x/fixtures/git/type_topology/source/Modal/SigmaClosedReflectiveSubuniverse.lagda (35 definitions)
+checked .x/fixtures/git/type_topology/source/Modal/index.lagda (0 definitions)

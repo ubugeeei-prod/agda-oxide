@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Games/index.lagda	0	5.36	4.88	316817408	62418775
+cached	.x/fixtures/git/type_topology/source/Games/index.lagda	0	4.63	4.45	315817984	57725023
+native	.x/fixtures/git/type_topology/source/Games/index.lagda	0	4.76	4.55	316145664	58914417
+projection	.x/fixtures/git/type_topology/source/Games/index.lagda	0	4.95	4.75	323862528	59982927
+reference	.x/fixtures/git/type_topology/source/Modal/ReflectiveSubuniverse.lagda	71	1.21	1.11	100417536	35605384
+cached	.x/fixtures/git/type_topology/source/Modal/ReflectiveSubuniverse.lagda	71	1.21	1.10	101629952	35477863
+native	.x/fixtures/git/type_topology/source/Modal/ReflectiveSubuniverse.lagda	71	1.19	1.11	100564992	35533342
+projection	.x/fixtures/git/type_topology/source/Modal/ReflectiveSubuniverse.lagda	71	1.40	1.21	100745216	36927458
+reference	.x/fixtures/git/type_topology/source/Modal/SigmaClosedReflectiveSubuniverse.lagda	35	1.40	1.34	101728256	38213759
+cached	.x/fixtures/git/type_topology/source/Modal/SigmaClosedReflectiveSubuniverse.lagda	35	1.37	1.24	101990400	36662296
+native	.x/fixtures/git/type_topology/source/Modal/SigmaClosedReflectiveSubuniverse.lagda	35	1.36	1.27	102776832	36647864
+projection	.x/fixtures/git/type_topology/source/Modal/SigmaClosedReflectiveSubuniverse.lagda	35	1.37	1.26	102875136	36729997
+reference	.x/fixtures/git/type_topology/source/Modal/index.lagda	0	1.38	1.27	102072320	37154630
+cached	.x/fixtures/git/type_topology/source/Modal/index.lagda	0	1.21	1.09	102285312	35513740
+native	.x/fixtures/git/type_topology/source/Modal/index.lagda	0	1.19	1.13	101433344	35601803
+projection	.x/fixtures/git/type_topology/source/Modal/index.lagda	0	1.21	1.15	101613568	35518520

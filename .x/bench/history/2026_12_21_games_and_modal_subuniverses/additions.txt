@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/Games/index.lagda
+.x/fixtures/git/type_topology/source/Modal/ReflectiveSubuniverse.lagda
+.x/fixtures/git/type_topology/source/Modal/SigmaClosedReflectiveSubuniverse.lagda
+.x/fixtures/git/type_topology/source/Modal/index.lagda
