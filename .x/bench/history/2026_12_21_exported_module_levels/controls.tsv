@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+mix206n	ttfnctrl	0	0.02	0.00	17268736	135093049	checked ttfnctrl.agda (12 definitions)
+ag211n	ttfnctrl	0	0.02	0.00	17301504	134633365	checked ttfnctrl.agda (12 definitions)
+ag211n	ttfnctrl	0	0.02	0.01	17301504	134195813	checked ttfnctrl.agda (12 definitions)
+mix206n	ttfnctrl	0	0.02	0.00	17235968	134659016	checked ttfnctrl.agda (12 definitions)
+mix206n	ttfnarg	0	0.02	0.00	17235968	134115346	checked ttfnarg.agda (12 definitions)
+ag211n	ttfnarg	0	0.02	0.00	17285120	134191677	checked ttfnarg.agda (12 definitions)
+ag211n	ttfnarg	0	0.02	0.01	17334272	134579171	checked ttfnarg.agda (12 definitions)
+mix206n	ttfnarg	0	0.02	0.00	17235968	134446948	checked ttfnarg.agda (12 definitions)

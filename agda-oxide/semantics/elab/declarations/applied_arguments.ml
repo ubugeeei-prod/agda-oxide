@@ -56,7 +56,7 @@ let specialized_member_type core ~shift arguments count type_ =
   in
   drop count type_
 
-(* Keep names in the signatures of a fully applied module. An
+(* Keep names in local signatures of a fully applied module. An
    implicit argument can be the solved application of a metavariable to
    the surrounding clause variables. Reclosing the signature shifts
    those variables just as for a projected record parameter. *)
@@ -80,7 +80,8 @@ let named_application (e : Session.state) (ctx : Session.ctx) prefix count given
         | Term.Lit _ -> check named (n - 1) rest
         | _ -> solved arg && check named (n - 1) rest)
   in
-  prefix = 0
+  (* Exported signatures must reify solved levels in the enclosing scope. *)
+  e.defer_local_types && prefix = 0
   && core.call_inference = Term.Unique
   && core.faces.path < 0
   && core.operand_capture = None

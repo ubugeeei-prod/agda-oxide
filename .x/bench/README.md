@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Reify solved levels in exported member signatures](history/2026_12_21_exported_module_levels/README.md) checks module application output against the original HIR snapshots.
+
 [Check typed decidable equality and erasure for Empty](history/2026_12_21_decidable_equality_and_empty/README.md) checks typed equality and the validity proof for Empty.
 
 [Check the decision procedure for conversion](history/2026_12_21_decidable_conversion_proof/README.md) checks the complete conversion decision procedure.
