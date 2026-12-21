@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+base184	gop4096	0	0.07	0.06	34914304	613107487	checked gop4096.agda (4100 definitions)
+go184n	gop4096	0	1.18	0.06	34603008	638945902	checked gop4096.agda (4100 definitions)
+go184n	gop4096	0	0.09	0.07	34799616	615305486	checked gop4096.agda (4100 definitions)
+base184	gop4096	0	0.07	0.05	34914304	613870126	checked gop4096.agda (4100 definitions)
+base184	gon4096	1	0.08	0.06	35356672	633287047	gon4096.agda:8211:11: typing: the operator part ⊢ belongs to declarations with different precedence levels or associativity
+go184n	gon4096	1	0.08	0.06	35340288	634397461	gon4096.agda:8211:11: typing: the operator part ⊢ belongs to declarations with different precedence levels or associativity
+go184n	gon4096	1	0.09	0.06	35340288	633303925	gon4096.agda:8211:11: typing: the operator part ⊢ belongs to declarations with different precedence levels or associativity
+base184	gon4096	1	0.09	0.07	35274752	634956834	gon4096.agda:8211:11: typing: the operator part ⊢ belongs to declarations with different precedence levels or associativity

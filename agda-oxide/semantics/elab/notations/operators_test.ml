@@ -199,6 +199,50 @@ f (x ∷ []) = x
         "different precedence levels";
       (* The name itself is still usable. *)
       accepts (own "infixr 4 _∷_\n" ^ "v : V\nv = _∷_ 1 []\n"));
+  it "should reject conflicting fixities only for possible spellings" (fun () ->
+      let source body =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat)
+module A where
+  infix 4 _⊢_⇒_ _⊢_∷_
+  _⊢_⇒_ : Nat → Nat → Nat → Nat
+  x ⊢ y ⇒ z = x
+  _⊢_∷_ : Nat → Nat → Nat → Nat
+  x ⊢ y ∷ z = y
+module B where
+  infix 10 _⊢_⇒_
+  _⊢_⇒_ : Nat → Nat → Nat → Nat
+  x ⊢ y ⇒ z = z
+infix 5 _⊩_⇒_
+_⊩_⇒_ : Nat → Nat → Nat → Nat
+x ⊩ y ⇒ z = z
+|}
+        ^ body
+      in
+      let open_both body = source ("open A\nopen B\n" ^ body) in
+      let accepts text = accepts ~bare:true (open_both text) in
+      let rejects body = rejects ~bare:true (open_both body) in
+      accepts
+        {|
+left : (1 ⊢ 2 ∷ 3) ≡ 2
+left = refl
+right : (1 ⊩ 2 ⇒ 3) ≡ 3
+right = refl
+nested : (1 ⊢ 2 ∷ (1 ⊩ 2 ⇒ 3)) ≡ 2
+nested = refl
+qualified : (1 A.⊢ 2 ⇒ 3) ≡ 1
+qualified = refl
+|};
+      rejects "wrong : (1 ⊢ 2 ∷ 3) ≡ 3\nwrong = refl\n" "!=<";
+      List.iter
+        (fun text -> rejects text "different precedence levels")
+        [
+          "bad : Nat\nbad = 1 ⊢ 2 ⇒ 3\n";
+          "bad : Nat → Nat\nbad = 1 ⊢ 2 ⇒_\n";
+          "bad : Nat → Nat\nbad = (_⊢ 2 ⇒ 3)\n";
+        ]);
   it "should select an infix binding only when one whole parse survives"
     (fun () ->
       let definitions =

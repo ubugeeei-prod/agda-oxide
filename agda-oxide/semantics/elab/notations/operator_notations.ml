@@ -114,12 +114,9 @@ let opening ~qualified scope (lookup @ local) name =
 let qualified_opening scope name =
   opening ~qualified:true scope (Scope.notations scope) name
 
-(* [p_q] is two parts of an operator, one following the other, written with
-   the hole between them left open: [,_]] of [[_,_]]. [[_≈_]] of [_[_≈_]]
-   leaves the two holes between its three parts open, and [∼⟨_⟩_] of
-   [_∼⟨_⟩_] also its last hole: an empty piece at either end stands for the
-   operator's outer hole on that side. A single part with an outer hole open
-   is an [opening] instead. *)
+(* A joined section spells consecutive operator parts with open holes.
+   Leading and trailing empty pieces stand for the outer holes. A single
+   part with one outer hole is handled by [opening]. *)
 let joined ~qualified scope (lookup @ local) name =
   let pieces = String.split_on_char '_' name in
   let leading = String.equal (List.hd pieces) "" in
@@ -256,10 +253,31 @@ let fixity_error e token name =
    ^ " belongs to declarations with different precedence levels or \
       associativity")
 
-(* In a pattern a name like [_∙] can only be a variable, so [sections] is
-   off there. *)
-let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
-    ~sections e ctx (atom : Parse.expr) =
+let conflicting (n : Mixfix.notation) = Scope.is_conflicting n.fixity
+
+(* Ignore a conflict only when its unqualified spelling is impossible.
+   Spaces need no token. Joined sections may supply several parts. *)
+let possible e atoms (notation : Mixfix.notation) =
+  let present part =
+    part = " "
+    || List.exists
+         (fun (atom : Parse.expr) ->
+           Term.tick e.Session.core;
+           match atom.form with
+           | Parse.Ident when atom.first = atom.last ->
+               let name = Session.text e atom.last in
+               Term.charge e.core (String.length name);
+               name = part
+               || String.contains name '_'
+                  && List.mem part (String.split_on_char '_' name)
+           | _ -> false)
+         atoms
+  in
+  (not (conflicting notation)) || Array.for_all present notation.parts
+
+(* In patterns [_∙] is a variable, so sections are off. *)
+let classify ?(atoms = []) ?(retry = false) ?(parts = [])
+    ?(constructors = false) ~tails ~sections e ctx (atom : Parse.expr) =
   match atom.form with
   | Parse.Ident when atom.first = atom.last -> (
       let name = Session.text e atom.first in
@@ -270,17 +288,22 @@ let classify ?(retry = false) ?(parts = []) ?(constructors = false) ~tails
       then Mixfix.Atom atom
       else
         match scoped_notations ~constructors e ctx name with
-        | notations
-          when List.exists
-                 (fun (notation : Mixfix.notation) ->
-                   Scope.is_conflicting notation.fixity)
-                 notations -> (
-            match notations with
+        | notations when List.exists conflicting notations -> (
+            let remaining =
+              if sections && (not constructors) && atoms <> [] then
+                List.filter (possible e atoms) notations
+              else notations
+            in
+            match remaining with
+            | [] when Session.Spellings.mem name tails ->
+                Mixfix.Part (atom, name, [])
+            | _ :: _ when not (List.exists conflicting remaining) ->
+                Mixfix.Part (atom, name, remaining)
             | [ notation ]
               when retry && notation.leading && notation.trailing
                    && Array.length notation.parts = 1
                    && Context.lookup ctx notation.name < 0 ->
-                Mixfix.Part (atom, name, notations)
+                Mixfix.Part (atom, name, remaining)
             | _ -> fixity_error e atom.first name)
         | [] when Session.Spellings.mem name tails ->
             Mixfix.Part (atom, name, [])
@@ -410,7 +433,7 @@ let (readings @ portable) ?(recover = false)
     ?(tails = Session.Spellings.of_list []) ?(constructors = false) ~sections e
     ctx (atoms : Parse.expr list) =
   let parse parts =
-    List.map (classify ~parts ~constructors ~tails ~sections e ctx) atoms
+    List.map (classify ~atoms ~parts ~constructors ~tails ~sections e ctx) atoms
     |> Array.of_list |> Mixfix.resolve |> Result.to_option
   in
   let rec subsets = function
@@ -433,7 +456,7 @@ let (readings @ portable) ?(recover = false)
       let classify_choice atom =
         let shared = dual ~recover ~constructors:false ~tails e ctx atom in
         let parts = if shared then [ atom ] else [] in
-        (classify ~parts ~tails ~sections e ctx atom, shared)
+        (classify ~atoms ~parts ~tails ~sections e ctx atom, shared)
       in
       let tokens = Array.of_list (List.map classify_choice atoms) in
       let step () = Term.tick e.Session.core in
@@ -528,7 +551,7 @@ let resolve_infix e ctx tails atoms (atom : Parse.expr) name
         in
         let classify_one token =
           if token == atom then Mixfix.Part (token, name, [ candidate ])
-          else classify ~tails ~sections:true e ctx token
+          else classify ~atoms ~tails ~sections:true e ctx token
         in
         let tokens = Array.of_list (List.map classify_one atoms) in
         match Mixfix.resolve tokens with
@@ -549,10 +572,8 @@ let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
   let tails = qualified_tails ~constructors e atoms in
   let tokens =
     let retry = sections && (not constructors) && e.Session.infix_pairs <> [] in
-    let tokens =
-      Array.of_list
-        (List.map (classify ~retry ~constructors ~tails ~sections e ctx) atoms)
-    in
+    let token = classify ~atoms ~retry ~constructors ~tails ~sections e ctx in
+    let tokens = Array.of_list (List.map token atoms) in
     if not retry then tokens
     else
       let rec conflict i =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check for required parts before reporting a mixfix conflict](history/2026_12_21_mixfix_required_parts/README.md) checks competing operator spellings in the erasure logical relation.
+
 [Complete metric groups from real Banach spaces](history/2026_12_21_unimath_banach_additive_complete/README.md) brings the additional projects to 6,262 of 9,424.
 
 [Verify conversion soundness and inversion without eta](history/2026_12_21_conversion_soundness_and_erased_no_eta/README.md) checks conversion soundness and the inversion proof without eta.
