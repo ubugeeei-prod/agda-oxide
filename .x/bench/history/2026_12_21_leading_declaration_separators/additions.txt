@@ -1,0 +1,4 @@
+.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/ABCIsomorphicABC.agda
+.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/AToTheOneIsomorphicA.agda
+.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/TheOneTimesAIsomorphicA.agda
+.x/fixtures/git/club/lectures/stlc-ccc/src/ML.agda

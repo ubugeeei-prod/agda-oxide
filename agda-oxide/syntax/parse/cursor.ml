@@ -176,7 +176,7 @@ let leave cursor = cursor.depth <- cursor.depth - 1
 
 (* A block starting on the keyword's line is tentative. A nested block can
    start left of that column if it still lies inside the confirmed layout. *)
-let block cursor parse_item =
+let block ?(column = 0) cursor parse_item =
   let indent = cursor.indent in
   let tentative_parent = cursor.tentative_parent in
   let confirmed = if tentative_parent < 0 then indent else tentative_parent in
@@ -194,11 +194,12 @@ let block cursor parse_item =
     | _ -> false
   in
   (if position < cursor.count && not (closes ()) then
-     let column = column_at cursor position in
+     let continued = column > 0 in
+     let column = if continued then column else column_at cursor position in
      if column > confirmed then (
        cursor.indent <- column;
        cursor.tentative_parent <-
-         (if begins_line cursor position then -1 else confirmed);
+         (if continued || begins_line cursor position then -1 else confirmed);
        let running = ref true in
        while !running do
          cursor.item <- cursor.position;

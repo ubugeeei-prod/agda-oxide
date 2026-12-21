@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve layout after explicit import separators](history/2026_12_21_leading_declaration_separators/README.md) checks three Club exercises and their importer.
+
 [Check the dependencies of closed record solutions](history/2026_12_21_closed_record_dependencies/README.md) checks both Kan extensions from limits and colimits.
 
 [Check the minimum map, difference isometry and nonnegative multiplication](history/2026_12_21_minimum_difference_and_multiplication/README.md) adds three real arithmetic roots.

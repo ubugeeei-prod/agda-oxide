@@ -575,8 +575,8 @@ let header_follows cursor =
   done;
   !result = Some true
 
-(* Each leading pragma, [open] or [import] starts at its own column.
-   Leave [module] for [parse] to distinguish a header from an alias. *)
+(* A semicolon after an import or open keeps the original layout
+   column for the next item, including a headerless body. *)
 let leading_declarations (cursor : Cursor.cursor) =
   let starts_item () =
     let position = cursor.position in
@@ -589,10 +589,15 @@ let leading_declarations (cursor : Cursor.cursor) =
   in
   let leading = ref [] in
   while starts_item () do
-    cursor.indent <- Cursor.column_at cursor cursor.position;
+    if cursor.indent = 0 then
+      cursor.indent <- Cursor.column_at cursor cursor.position;
     cursor.item <- cursor.position;
+    let pragma = Cursor.kind cursor = Lex.Pragma in
     leading := declaration cursor :: !leading;
-    cursor.indent <- 0;
+    if (not pragma) && Cursor.accept cursor Lex.Semicolon then (
+      if Cursor.kind cursor = Lex.End then
+        Cursor.fail cursor "expected a declaration after the semicolon")
+    else cursor.indent <- 0;
     cursor.item <- -1
   done;
   List.rev !leading
@@ -631,8 +636,11 @@ let headed_file (cursor : Cursor.cursor) ~preamble =
 
 (* Without a header, the leading declarations start the top-level body. *)
 let headerless_file (cursor : Cursor.cursor) ~leading =
+  let column = cursor.indent in
+  cursor.indent <- 0;
   let body =
-    if cursor.position < cursor.count then Cursor.block cursor declaration
+    if cursor.position < cursor.count then
+      Cursor.block ~column cursor declaration
     else []
   in
   file cursor ~preamble:[] ~header:None (leading @ body)

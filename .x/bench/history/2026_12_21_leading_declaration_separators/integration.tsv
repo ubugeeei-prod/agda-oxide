@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/ABCIsomorphicABC.agda	42	1.01	0.06	35979264	521728620
+cached	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/ABCIsomorphicABC.agda	42	0.07	0.05	35913728	490239720
+native	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/ABCIsomorphicABC.agda	42	0.09	0.07	35962880	492516405
+projection	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/ABCIsomorphicABC.agda	42	0.08	0.06	35946496	496152065
+reference	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/AToTheOneIsomorphicA.agda	101	0.09	0.07	38125568	597100738
+cached	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/AToTheOneIsomorphicA.agda	101	0.11	0.08	38076416	594531893
+native	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/AToTheOneIsomorphicA.agda	101	0.08	0.07	38158336	600746036
+projection	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/AToTheOneIsomorphicA.agda	101	0.09	0.07	38141952	611312578
+reference	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/TheOneTimesAIsomorphicA.agda	42	0.07	0.05	35831808	497212527
+cached	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/TheOneTimesAIsomorphicA.agda	42	0.08	0.06	35962880	496514108
+native	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/TheOneTimesAIsomorphicA.agda	42	0.07	0.06	35897344	497986619
+projection	.x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/TheOneTimesAIsomorphicA.agda	42	0.08	0.06	35880960	501931880
+reference	.x/fixtures/git/club/lectures/stlc-ccc/src/ML.agda	127	0.10	0.07	37191680	584463116
+cached	.x/fixtures/git/club/lectures/stlc-ccc/src/ML.agda	127	0.09	0.07	37175296	584649941
+native	.x/fixtures/git/club/lectures/stlc-ccc/src/ML.agda	127	0.08	0.06	37191680	581741441
+projection	.x/fixtures/git/club/lectures/stlc-ccc/src/ML.agda	127	0.09	0.07	37175296	587612098

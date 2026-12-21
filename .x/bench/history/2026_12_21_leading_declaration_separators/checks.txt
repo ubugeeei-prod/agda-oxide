@@ -1,0 +1,4 @@
+checked .x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/ABCIsomorphicABC.agda (42 definitions)
+checked .x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/AToTheOneIsomorphicA.agda (101 definitions)
+checked .x/fixtures/git/club/lectures/stlc-ccc/src/Exercises/TheOneTimesAIsomorphicA.agda (42 definitions)
+checked .x/fixtures/git/club/lectures/stlc-ccc/src/ML.agda (127 definitions)

@@ -103,6 +103,21 @@ two = Set
       | _ -> fail "missing module header");
       equal_int ~expected:1 (List.length (Parse.preamble file));
       equal_int ~expected:2 (List.length (Parse.declarations file)));
+  it "should keep the preamble column across explicit separators" (fun () ->
+      let file =
+        parse
+          "open import M using (A; B); open A; open B\nmodule N where\nx = y\n"
+      in
+      require (Option.is_some (Parse.header file)) "lost the module header";
+      equal_int ~expected:3 (List.length (Parse.preamble file));
+      equal_int ~expected:1 (List.length (Parse.declarations file));
+      equal_int ~expected:3
+        (List.length (declarations "import M; x : T\nx = y\n"));
+      equal_int ~expected:2
+        (List.length (declarations "import M; open M\n  using (A)\n"));
+      rejects "import M;" "expected a declaration";
+      rejects "import M;\nopen M" "expected a declaration";
+      rejects "import M;; open M" "expected an expression");
   it "should distinguish a header from an alias after leading imports"
     (fun () ->
       let leading = "import A\nopen A\n" in
