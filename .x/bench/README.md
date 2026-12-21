@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the combined derived typing rules](history/2026_12_21_graded_admissible_rules/README.md) checks all five public imports of the derived typing rules.
+
 [Check Bag-equivalence in Equality](history/2026_12_21_equality_bag_equivalence/README.md) brings the additional projects to 6,414 of 9,424.
 
 [Check the derived rules for identity types](history/2026_12_21_graded_admissible_identity/README.md) checks a second prerequisite of the collected typing rules.
