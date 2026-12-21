@@ -34,6 +34,7 @@ let no_sizes = { successor = -1; bound = (fun _ -> None) }
    one. *)
 type context = {
   store : Term.t;
+  dot_heads : int list ref;
   zero : int;
   suc : int;
   offset : int -> int;
@@ -101,6 +102,68 @@ and equal context size term pattern =
       | Variable _ | Successor _ | Other -> false)
   | _ -> false
 
+(* Limit the extra syntax retained to the first few distinct heads in
+   checked refinements of the current branch. A miss remains opaque. *)
+let rec known_dot core id = function
+  | [] -> false
+  | head :: rest ->
+      Term.tick core;
+      head = id || known_dot core id rest
+
+let remember_dot core dot_heads id =
+  if
+    id >= 0
+    && (not (known_dot core id !dot_heads))
+    && List.length !dot_heads < 16
+  then dot_heads := id :: !dot_heads
+
+(* For an opaque application Agda's [subTerm] checks syntactic equality
+   with a dot pattern. Compare only complete first-order spines. Never
+   unfold an application or use any one of its arguments as evidence. *)
+let compare_dot context argument pattern =
+  let core = context.store in
+  let rec same depth value other =
+    Term.tick core;
+    match (Eval.force core value, Eval.force core other) with
+    | Term.VRigid (a, []), Term.VRigid (b, []) -> a >= 0 && a = b
+    | Term.VLit a, Term.VLit b -> a = b
+    | Term.VCon (a, xs), Term.VCon (b, ys) ->
+        a >= 0 && a = b && depth > 0 && fields (depth - 1) xs ys
+    | _ -> false
+  and fields depth left right =
+    match (left, right) with
+    | [], [] -> true
+    | x :: xs, y :: ys ->
+        same depth (Eval.force_operand core x) (Eval.force_operand core y)
+        && fields depth xs ys
+    | _ -> false
+  in
+  let rec spine xs ys =
+    match (xs, ys) with
+    | [], [] -> true
+    | Term.EApp x :: xs, Term.EApp y :: ys ->
+        same 64 (Eval.force_operand core x) (Eval.force_operand core y)
+        && spine xs ys
+    | _ -> false
+  in
+  match Eval.force core argument with
+  | Term.VBlocked (id, (_ :: _ as args), k)
+    when k = Term.rigid && known_dot core id !(context.dot_heads) ->
+      let rec below depth value =
+        Term.tick core;
+        match Eval.force core value with
+        | Term.VBlocked (i, xs, b) when b = k && i = id && spine args xs -> le
+        | Term.VCon (constructor, xs) when depth > 0 ->
+            SizeChange.set_usable true
+              (SizeChange.increase
+                 (-context.offset constructor)
+                 (supremum
+                    (List.map (below (depth - 1)) (Eval.rev_values core xs []))))
+        | _ -> unknown
+      in
+      below 64 pattern
+  | _ -> unknown
+
 (* Agda's [compareTerm']: how a call argument relates to a parameter
    pattern of the caller. *)
 let rec compare_term context size argument pattern =
@@ -138,9 +201,8 @@ let rec compare_term context size argument pattern =
            (compare_term context size first pattern)
            rest)
   | Other, _ ->
-      (* Agda's [subTerm] on anything else: without dot patterns, nothing
-           else equals a pattern. *)
-      unknown
+      if !(context.dot_heads) = [] then unknown
+      else compare_dot context argument pattern
 
 (* Agda's [compareVar]: how a variable of the call relates to a pattern. *)
 and compare_variable context size level pattern =
@@ -169,6 +231,7 @@ type leaf = Term.operand list * int * (int * Term.value) list * int list Lazy.t
 
 type matrix = {
   graph : SizeChange.t ref;
+  dot_heads : int list ref;
   current : leaf ref;
   no_leaf : leaf;
   sized : bool;
@@ -265,6 +328,7 @@ let build (e : Session.state) captures (group : Termination_group.t) =
   let context =
     {
       store = core;
+      dot_heads = ref [];
       zero = Option.value ~default:(-1) (Session.builtin e "ZERO");
       suc = Option.value ~default:(-1) (Session.builtin e "SUC");
       offset =
@@ -369,4 +433,14 @@ let build (e : Session.state) captures (group : Termination_group.t) =
     in
     SizeChange.add !graph ~caller ~callee matrix
   in
-  { graph; current; no_leaf; sized; sizes; opaque; structural_column; record }
+  {
+    graph;
+    dot_heads = context.dot_heads;
+    current;
+    no_leaf;
+    sized;
+    sizes;
+    opaque;
+    structural_column;
+    record;
+  }

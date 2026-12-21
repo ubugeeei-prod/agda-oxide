@@ -3,6 +3,44 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination argument shapes" @@ fun it ->
+  it "should match an entire rigid dot application inside a refined index"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let source call =
+        Printf.sprintf
+          {|
+data _≡_ {A : Set} (x : A) : A → Set where
+  refl : x ≡ x
+data Box (A : Set) : Set where
+  box : A → Box A
+data D : Set
+each : D → D
+data D where
+  leaf : D
+  mk : (x : Box D) (y z : D) → x ≡ box (each y) → D
+each leaf = leaf
+each (mk x y z q) = z
+other : D → D
+other leaf = leaf
+other (mk x y z q) = z
+mutual
+  go : D → D
+  go leaf = leaf
+  go (mk x y z q) = step x y z q
+  step : (x : Box D) (y z : D) → x ≡ box (each y) → D
+  step x y z refl = %s
+|}
+          call
+      in
+      accepts ~bare:true ~options (source "go (each y)");
+      let reject call =
+        rejects ~bare:true ~options (source call) "termination checking failed"
+      in
+      reject "go (each z)";
+      reject "go (each (each y))";
+      reject "go (other y)";
+      reject "go (mk x y z refl)";
+      reject "step x y z refl");
   it "should preserve descent through a projection of an applied variable"
     (fun () ->
       let traversal call =

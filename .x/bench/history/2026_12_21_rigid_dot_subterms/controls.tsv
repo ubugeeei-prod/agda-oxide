@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+base190	gsp1024	0	0.60	0.07	35962880	749561749	checked gsp1024.agda (2057 definitions)
+gs191n	gsp1024	0	0.09	0.07	36306944	730068860	checked gsp1024.agda (2057 definitions)
+gs191n	gsp1024	0	0.08	0.07	36077568	730528717	checked gsp1024.agda (2057 definitions)
+base190	gsp1024	0	0.11	0.09	36012032	725309885	checked gsp1024.agda (2057 definitions)
+base190	gsn1024	1	0.08	0.07	35979264	734406059	gsn1024.agda:6157:3: typing: termination checking failed for go1023: a recursive call does not decrease any argument
+gs191n	gsn1024	1	0.09	0.07	36110336	742194202	gsn1024.agda:6157:3: typing: termination checking failed for go1023: a recursive call does not decrease any argument
+gs191n	gsn1024	1	0.09	0.07	36372480	742043492	gsn1024.agda:6157:3: typing: termination checking failed for go1023: a recursive call does not decrease any argument
+base190	gsn1024	1	0.10	0.08	36012032	734601292	gsn1024.agda:6157:3: typing: termination checking failed for go1023: a recursive call does not decrease any argument

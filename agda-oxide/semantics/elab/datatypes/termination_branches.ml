@@ -446,23 +446,21 @@ let create (e : Session.state) captures (group : Termination_group.t)
                 match values with
                 | value :: tail ->
                     if index = next then
-                      let value =
-                        if Session.Ids.length e.session.higher_inductive = 0
-                        then shape env term
-                        else forced_shape env term
-                      in
+                      let value = forced_shape env term in
                       { Term.operand_raw = value }
                       :: update (index + 1) tail remaining
                     else value :: update (index + 1) tail refinements
                 | [] -> raise (Term.Internal "termination index refinement"))
           in
+          let outer_dots = !(matrix.dot_heads) in
           let env = update 0 env refinements in
           let env =
             if refresh || refinements <> [] then
               refresh_environment core size env
             else env
           in
-          walk ~prefix ~remaining ~types caller subtree env size parameters lets
+          walk ~prefix ~remaining ~types caller subtree env size parameters lets;
+          matrix.dot_heads := outer_dots
         in
         Iarray.iteri
           (fun ordinal branch ->

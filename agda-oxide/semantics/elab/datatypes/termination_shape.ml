@@ -174,6 +174,7 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
         | _ -> None)
     | _ -> None
   in
+  let dot_heads = matrix.dot_heads in
   let rec shape env term =
     match term with
     | Term.Var index -> Eval.force_operand core (List.nth env index)
@@ -245,6 +246,18 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
                     | Some (_, field), Some (record, rest) ->
                         projected env record field origin ~canonical:true rest
                     | _ -> opaque)
+                | _ when Termination_compare.known_dot core id !dot_heads ->
+                    let depth = Term.depth core in
+                    Term.enter core;
+                    let actuals =
+                      List.map
+                        (fun arg ->
+                          Term.tick core;
+                          shape env arg)
+                        arguments
+                    in
+                    Term.restore_depth core depth;
+                    Term.VBlocked (id, Term.spine_of actuals, Term.rigid)
                 | _ -> applied_open env id arguments))
         | _ -> opaque)
     | Term.Proj (record, field, projection) ->
@@ -538,6 +551,11 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
       when Session.Ids.mem e.session.higher_inductive
              (Term.constructor_info core id).Term.datatype ->
         opaque
+    | Term.Def id, _ when id <> sizes.successor && core.faces.path < 0 ->
+        if
+          id < first_member && Session.Ids.length e.session.higher_inductive = 0
+        then Termination_compare.remember_dot core dot_heads id;
+        shape env term
     | ((Term.Con _ | Term.Def _) as head), arguments ->
         List.fold_left
           (fun value argument ->

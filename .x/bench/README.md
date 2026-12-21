@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recognize a complete rigid application in a forced index](history/2026_12_21_rigid_dot_subterms/README.md) checks termination after refining an index to a dotted subterm.
+
 [Real numbers and theorem indexes](history/2026_12_21_unimath_real_number_theorem_indexes/README.md) brings the additional projects to 6,295 of 9,424.
 
 [Reciprocal and scalar derivative rules](history/2026_12_21_unimath_reciprocal_scalar_derivatives/README.md) brings the additional projects to 6,293 of 9,424.

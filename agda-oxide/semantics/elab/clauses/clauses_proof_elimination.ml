@@ -357,13 +357,33 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
     | Some id when Options.sized_types e.options -> id
     | _ -> -1
   in
-  let rec structural value =
+  let rec structural ?(dots = true) value =
     Term.tick e.core;
     match Eval.force e.core value with
     | Term.VLit (Term.Nat _ | Term.Wide_nat _) | Term.VRigid (_, []) -> true
     | Term.VDef (id, [ Term.EApp inner ]) when id = successor ->
         let inner = Eval.force_operand e.core inner in
-        structural inner
+        structural ~dots inner
+    | Term.VBlocked (id, (_ :: _ as spine), k)
+      when dots && k = Term.rigid && id >= 0 && e.core.faces.path < 0
+           && Session.Ids.length e.session.higher_inductive = 0
+           && Session.copied_from e.session id < 0
+           && (not (Session.Ids.mem e.session.fields id))
+           && (not (Session.Ids.mem e.session.inline id))
+           && (not (Eval.rewriting_active e.core))
+           && not (Term.global e.core id).Term.sealed -> (
+        (* Agda's [termToPattern] retains a rigid application as a dot.
+           A checked index can identify that whole application, never one
+           of its arguments. Preserve only first-order inputs. *)
+        match (Term.global e.core id).Term.definition with
+        | Term.Function { tree = Some _; builtin = None; _ } ->
+            List.for_all
+              (function
+                | Term.EApp arg ->
+                    structural ~dots:false (Eval.force_operand e.core arg)
+                | Term.EProj _ -> false)
+              spine
+        | _ -> false)
     | Term.VCon (id, args) -> (
         let constructor = Session.constructor_of e id in
         match Session.datatype_of e constructor.Term.datatype with
@@ -376,7 +396,7 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
             (* An eta wrapper preserves the shapes in its fields, even at the
                root of an index. Only data inside it can witness descent. *)
             List.length args = constructor.fields
-            && Eval.for_all_values e.core structural args
+            && Eval.for_all_values e.core (structural ~dots) args
         | _ -> false)
     | _ -> false
   in
@@ -390,7 +410,7 @@ let index_refinements (e : Session.state) (before : Session.ctx) split
           if was_bound && (not bound) && index <> split then
             match Eval.force e.core value with
             | ( Term.VLit (Term.Nat _ | Term.Wide_nat _)
-              | Term.VCon _ | Term.VDef _ ) as shape
+              | Term.VCon _ | Term.VDef _ | Term.VBlocked _ ) as shape
               when structural shape ->
                 (index, Session.quote e after shape) :: found
             (* An index equation can also identify two variables. *)
