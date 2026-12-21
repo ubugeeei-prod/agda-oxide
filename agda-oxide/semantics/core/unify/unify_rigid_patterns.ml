@@ -22,6 +22,35 @@ let rigid_application st head spine =
     (fun rule -> clash rule.Term.patterns spine)
     (Term.rewrite_rules_for st head)
 
+(* In a sealed signature a saturated type former cannot discard an
+   argument while we infer an outer domain. Only follow its own blocker.
+   A call waiting on a different function may reduce after the match. *)
+let sealed_family st id arguments blocker =
+  id >= 0
+  && blocker = Term.undefined id
+  && id < st.Term.scope.completed_globals
+  && st.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  &&
+  match Term.global st id with
+  | {
+   sealed = true;
+   definition = Term.Function { tree = None; builtin = None; _ };
+   type_;
+   _;
+  } ->
+      let rec relevant fuel args term =
+        Term.tick st;
+        match (args, term) with
+        | [], Term.Sort (Term.Universe _) -> true
+        | Term.EApp _ :: rest, Term.Pi (binder, _, body)
+          when fuel > 0 && not (binder.irrelevant || binder.erased) ->
+            relevant (fuel - 1) rest body
+        | _ -> false
+      in
+      arguments <> [] && relevant 32 arguments type_
+  | _ -> false
+
 let rigid_constructor st id =
   let info = Term.datatype_info st (Term.constructor_info st id).datatype in
   (not info.record) && Term.rewrite_rules_for st id = []

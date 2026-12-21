@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a lambda domain through a sealed family" (fun () ->
+      let source last =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+opaque
+  R : Bool → Bool → Bool → Set
+  R _ _ _ = Bool
+  consume : ∀ {a} → R a true true → Bool
+  consume _ = true
+  make : ∀ {b} → R true b %s
+  make = false
+
+test : Bool → Bool
+test = let lemma = λ h → consume h in λ x → lemma make
+|}
+          last
+      in
+      accepts ~bare:true (source "true");
+      rejects ~bare:true (source "false")
+        "R true true false !=< R true true true");
   it "should keep a local pair and its projections over a completed family"
     (fun () ->
       let source result =

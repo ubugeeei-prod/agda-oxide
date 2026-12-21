@@ -275,7 +275,8 @@ let restrict_datatype_arguments ?projection ?(shared_scope = false)
   in
   let rigid_constructor = Unify_rigid_patterns.rigid_constructor in
   let neutral id arguments blocker =
-    blocker = Term.rigid
+    (blocker = Term.rigid
+    || Unify_rigid_patterns.sealed_family st id arguments blocker)
     && (clause_neutral st id
        ||
        match ((Term.global st id).Term.definition, arguments) with

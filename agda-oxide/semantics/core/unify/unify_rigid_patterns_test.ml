@@ -2,6 +2,58 @@ let assert_eq = Test.assert_eq
 let set, set_value = Unify_fixture_test.(set, set_value)
 
 let register it =
+  it "should restrict only relevant arguments of a completed sealed family"
+    (fun () ->
+      let check ?(sealed = true) ?(published = true) ?(own = true)
+          ?(ignored = false) ?(erased = false) ?(partial = false)
+          ?(frozen = false) ?(rollback = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let x, y = Unify_fixture_test.(variable 0, variable 1) in
+        let binder =
+          { (Term.explicit "i") with irrelevant = ignored; erased }
+        in
+        let type_ =
+          Term.Pi (binder, set, Term.Pi (Term.explicit "j", set, set))
+        in
+        let id =
+          Term.add_global st ~name:"Family" ~type_
+            ~type_value:(Unify_fixture_test.eval st [] type_)
+            (Term.Function { tree = None; constant = None; builtin = None })
+        in
+        (Term.global st id).sealed <- sealed;
+        if published then st.scope.completed_globals <- Term.global_count st;
+        let outer = Term.fresh_meta st and inner = Term.fresh_meta st in
+        if frozen then Term.freeze_meta st inner;
+        let args = Term.spine_of [ x ] in
+        let arg = Term.VFlex (inner, Term.spine_of [ x; y ]) in
+        let spine = Term.spine_of (if partial then [ arg ] else [ arg; x ]) in
+        let blocker = Term.undefined (if own then id else Term.erased) in
+        let left = Term.VFlex (outer, args) in
+        let right = Term.VBlocked (id, spine, blocker) in
+        let result =
+          Unify.trial ~commit:true st (fun () ->
+              if not (Unify.restrict_datatype_arguments st 2 outer args right)
+              then raise Term.Mismatch;
+              Unify.equate st 2 left right;
+              Unify.equate st 2 arg x;
+              if rollback then Unify.equate st 2 arg y)
+        in
+        assert_eq ~expected (result = Unify.Fits);
+        assert_eq ~expected (Term.meta_solved st outer);
+        assert_eq ~expected (Term.meta_solved st inner);
+        if expected then (
+          assert_eq ~expected:true (Unify.convertible st 2 left right);
+          assert_eq ~expected:(Term.Var 1) (Eval.quote st 2 arg))
+      in
+      check true;
+      check ~sealed:false false;
+      check ~published:false false;
+      check ~own:false false;
+      check ~ignored:true false;
+      check ~erased:true false;
+      check ~partial:true false;
+      check ~frozen:true false;
+      check ~rollback:true false);
   it "should restrict the second field only in a checked projected family"
     (fun () ->
       let check ?(known = true) ?(projected = true) ?(eta = true)

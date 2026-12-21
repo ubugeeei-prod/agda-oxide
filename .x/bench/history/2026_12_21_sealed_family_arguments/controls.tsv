@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gab128a1_seal128ok	0	1.22	0.01	0.04	20905984	170948641	checked seal128ok.agda (259 definitions)
+gab128b1_seal128ok	0	0.02	0.00	0.01	20692992	139984983	checked seal128ok.agda (259 definitions)
+gab128b2_seal128ok	0	0.03	0.01	0.01	20774912	139687717	checked seal128ok.agda (259 definitions)
+gab128a2_seal128ok	0	0.02	0.00	0.00	20856832	140115709	checked seal128ok.agda (259 definitions)
+gab128a1_seal128bad	1	0.06	0.01	0.01	21102592	153524026	seal128bad.agda:398:7: typing: true ≡ true !=< true ≡ false
+gab128b1_seal128bad	1	0.03	0.01	0.01	20938752	143505029	seal128bad.agda:398:7: typing: true ≡ true !=< true ≡ false
+gab128b2_seal128bad	1	0.02	0.01	0.01	20971520	141225177	seal128bad.agda:398:7: typing: true ≡ true !=< true ≡ false
+gab128a2_seal128bad	1	0.02	0.01	0.01	21020672	141877572	seal128bad.agda:398:7: typing: true ≡ true !=< true ≡ false
