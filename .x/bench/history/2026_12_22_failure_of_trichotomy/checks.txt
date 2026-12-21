@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/FailureOfTrichotomy.lagda (384 definitions)
+checked .x/fixtures/git/type_topology/source/Ordinals/NotationInterpretation.lagda (0 definitions)

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTrichotomy.lagda	384	31.78	31.46	538624000	323232572304
+cached	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTrichotomy.lagda	384	31.63	31.49	540540928	323440599485
+native	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTrichotomy.lagda	384	31.56	31.34	539492352	323466753138
+projection	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTrichotomy.lagda	384	31.97	31.69	529088512	327450835297
+reference	.x/fixtures/git/type_topology/source/Ordinals/NotationInterpretation.lagda	0	111.91	111.42	551387136	867531372319
+cached	.x/fixtures/git/type_topology/source/Ordinals/NotationInterpretation.lagda	0	111.85	111.28	549568512	867885811710
+native	.x/fixtures/git/type_topology/source/Ordinals/NotationInterpretation.lagda	0	111.98	111.38	558530560	867881824105
+projection	.x/fixtures/git/type_topology/source/Ordinals/NotationInterpretation.lagda	0	112.44	111.89	554663936	873887602678
