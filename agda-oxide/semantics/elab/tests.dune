@@ -102,6 +102,7 @@
   metaprograms_test
   reflection_checks_test
   reflection_domains_test
+  reflection_definitions_test
   reflection_holes_test
   reflection_queries_test
   reflection_values_test

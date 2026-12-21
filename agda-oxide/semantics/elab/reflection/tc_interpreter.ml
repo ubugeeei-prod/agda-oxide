@@ -233,7 +233,7 @@ and evaluate publish (r : Values.run) ctx computation continuations =
           proceed r ctx (Queries.get_type r ctx id) continuations
       | Some "AGDATCMGETDEFINITION", [ name_value ] ->
           proceed r ctx
-            (Reflection_domains.definition r ctx (Values.name r name_value))
+            (Reflection_definitions.definition r ctx (Values.name r name_value))
             continuations
       | Some "AGDATCMEXTENDCONTEXT", [ _; _; text; argument; computation ] ->
           let (binder : Term.binder), domain =
