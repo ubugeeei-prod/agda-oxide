@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/TerminalLocale/Properties.lagda	411	3.41	3.20	202571776	50292148
+cached	.x/fixtures/git/type_topology/source/Locales/TerminalLocale/Properties.lagda	411	3.42	3.31	200359936	50628155
+native	.x/fixtures/git/type_topology/source/Locales/TerminalLocale/Properties.lagda	411	3.58	3.42	201277440	51234506
+projection	.x/fixtures/git/type_topology/source/Locales/TerminalLocale/Properties.lagda	411	3.45	3.23	200835072	49975480

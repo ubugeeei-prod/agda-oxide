@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Locales/TerminalLocale/Properties.lagda (411 definitions)
