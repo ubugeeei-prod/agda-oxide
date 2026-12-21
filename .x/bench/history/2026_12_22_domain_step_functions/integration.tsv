@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/StepFunctions.lagda	1214	6.85	6.78	246595584	65669477908
+cached	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/StepFunctions.lagda	1214	6.86	6.79	245612544	65702307625
+native	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/StepFunctions.lagda	1214	6.88	6.78	245874688	65711742746
+projection	.x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/StepFunctions.lagda	1214	6.90	6.84	245563392	66541865692
