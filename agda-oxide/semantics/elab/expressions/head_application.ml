@@ -92,9 +92,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         String.equal (Term.short_name (Term.global e.core id).Term.name) name
     | _ -> false
   in
-  (* A bare polymorphic step needs its hidden parameters inferred.
-     A written application can already determine the intermediate
-     universe from its own arguments. Leave it in source order. *)
+  (* Only a bare step needs help inferring the intermediate universe.
+     A written application can determine it from its own arguments. *)
   let implicit_step argument =
     match argument with
     | {
@@ -363,19 +362,21 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         check_final term applied_family defer_functions operands argument domain
           closure
     | Term.VPi (binder, domain, closure), argument :: (_ :: _ as rest)
-      when (map_before_proof
-           || Operands.maps_macro e ctx domain expected rest
-           || Head_records.inverse_map e expected domain closure rest
-           || Head_records.indexed_path_record e expected closure rest
-           || Head_targets.endpoint_proof e expected closure rest
-           || Order.indexed_lambda e closure argument rest)
-           && binder.visibility = Term.Explicit
+      when binder.visibility = Term.Explicit
            && (not (binder.erased || binder.irrelevant))
            && argument.arg_visibility = Term.Explicit
            && argument.arg_name = None
            && argument.arg_checker = None
            && Order.operand argument
-           && not (Operands.clausal_operand argument.arg_tree) ->
+           && (not (Operands.clausal_operand argument.arg_tree))
+           && (map_before_proof
+              || Operands.maps_macro e ctx domain expected rest
+              || Head_records.inverse_map e expected domain closure rest
+              || Head_records.indexed_path_record e expected closure rest
+              || Head_targets.endpoint_proof e expected closure rest
+              || Order.indexed_lambda e closure argument rest
+              || Head_targets.mapped_endpoints e ctx expected argument domain
+                   closure rest) ->
         let argument = check e ctx argument domain in
         let result =
           Eval.instantiate e.core closure (Session.eval e ctx argument)

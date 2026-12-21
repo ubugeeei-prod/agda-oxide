@@ -3,6 +3,47 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head targets" @@ fun it ->
+  it "should infer both images before comparing projections under a section"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source first tail proof =
+        Printf.sprintf
+          {|open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.List using (List; []; _∷_)
+data Other : Set where
+  _∷_ : Nat → Other → Other
+
+data _≡_ {A : Set} : A → A → Set where
+  refl : {x : A} → x ≡ x
+
+LC : {X Y : Set} → (X → Y) → Set
+LC f = ∀ {x y} → f x ≡ f y → x ≡ y
+
+module _ (A : Set) where
+  Pair : A → Set
+  Pair a = Σ A (λ _ → a ≡ a)
+  get : (a : A) → Pair a → A
+  get _ = fst
+  postulate
+    join : {a : A} → LC (get a)
+postulate
+  ap : {X Y : Set} (f : X → Y) {x y : X} → x ≡ y → f x ≡ f y
+  ap₂ : {X Y Z : Set} (f : X → Y → Z) {x x' : X} {y y' : Y}
+      → x ≡ x' → y ≡ y' → f x y ≡ f x' y'
+
+example : (n : Nat) (p q : n ≡ n) →
+  _≡_ {List (Σ Nat (λ _ → Pair Nat n))} ((n , (zero , p)) ∷ []) ((n , (%s , q)) ∷ %s)
+example n p q = ap₂ _∷_ (ap (n ,_) (join Nat %s)) refl
+|}
+          first tail proof
+      in
+      accepts ~bare:true ~options (source "zero" "[]" "refl");
+      rejects ~bare:true ~options (source "n" "[]" "refl") "!=<";
+      rejects ~bare:true ~options
+        (source "zero" "((n , (zero , q)) ∷ [])" "refl")
+        "!=<";
+      rejects ~bare:true ~options (source "zero" "[]" "_") "unsolved");
   it "should recover distinct pair endpoints before checking their images"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
