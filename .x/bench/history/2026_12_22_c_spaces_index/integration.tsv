@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/C-Spaces/index.lagda	0	25.28	24.99	237551616	237914729197
+cached	.x/fixtures/git/type_topology/source/C-Spaces/index.lagda	0	25.32	25.01	237535232	238243771763
+native	.x/fixtures/git/type_topology/source/C-Spaces/index.lagda	0	25.29	25.03	237633536	238235983281
+projection	.x/fixtures/git/type_topology/source/C-Spaces/index.lagda	0	26.40	26.17	240402432	247916173345
