@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/universal-algebra/quotient-algebras.lagda.md (12 definitions)

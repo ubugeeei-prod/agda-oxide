@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/universal-algebra/quotient-algebras.lagda.md	12	31.65	27.35	1494974464	321419768685
+cached	.x/fixtures/git/agda_unimath/src/universal-algebra/quotient-algebras.lagda.md	12	37.69	30.51	1501741056	321992657214
+native	.x/fixtures/git/agda_unimath/src/universal-algebra/quotient-algebras.lagda.md	12	51.12	29.50	1505984512	321950765760
+projection	.x/fixtures/git/agda_unimath/src/universal-algebra/quotient-algebras.lagda.md	12	32.94	29.45	1444446208	328284831515
