@@ -68,6 +68,7 @@
  (modules
   unify
   unify_arguments
+  unify_singletons
   unify_calls
   unify_clause_heads
   unify_conversion
@@ -260,6 +261,7 @@
   rename/rename_inverse.agda
   unify/unify.agda
   unify/unify_arguments.agda
+  unify/unify_singletons.agda
   unify/unify_calls.agda
   unify/unify_clause_heads.agda
   unify/unify_conversion.agda

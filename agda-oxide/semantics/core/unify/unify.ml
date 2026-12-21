@@ -231,7 +231,10 @@ and unify_spine st (mode @ local) level left right =
    open when no clause of [f] uses its second argument. An erased argument can
    still supply checked evidence for an irrelevant goal on the other side. *)
 and unify_stuck_spines st (mode @ local) level id left right =
-  compare_stuck st mode level id left right false
+  let pending = st.Term.postponed in
+  compare_stuck st mode level id left right false;
+  if st.postponed != pending && mode = Solve && nonvariant_arguments st id = 0
+  then Unify_singletons.retry engine st level id left right pending
 
 and unify_call_spines st level id left right =
   compare_stuck st Solve level id left right

@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a constant family only over a singleton record" (fun () ->
+      let options = "{-# OPTIONS --without-K #-}\n" in
+      let source directive domain point =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_)
+record Lift (A : Set) : Set where
+  %s
+  constructor lift
+  field lower : A
+U = Lift %s
+E : Nat → (U → Set) → Set
+E zero P = ⊤
+E (suc n) P = P (lift %s)
+postulate
+  make : {A : Set} {x y : A} → (n : Nat) → E n (λ _ → x ≡ y)
+test : {A : Set} (n : Nat) (g h : U → A) → E n (λ i → g i ≡ h i)
+test n g h = make n
+|}
+          directive domain point
+      in
+      accepts ~bare:true ~options (source "" "⊤" "tt");
+      List.iter
+        (fun input -> rejects ~bare:true ~options input "unsolved metavariable")
+        [ source "" "Nat" "zero"; source "no-eta-equality" "⊤" "tt" ]);
   it "should wait for a function applied to an erased implicit binder"
     (fun () ->
       let options = "{-# OPTIONS --without-K --erasure #-}\n" in
