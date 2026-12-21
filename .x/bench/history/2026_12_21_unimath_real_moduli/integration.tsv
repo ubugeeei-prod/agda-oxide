@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	10	142.71	36.31	2551283712	540929570429
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/modulated-suprema-families-real-numbers.lagda.md	23	47.62	46.24	2873769984	533621250677
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	10	36.20	35.71	2551414784	541031064956
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/modulated-suprema-families-real-numbers.lagda.md	23	48.78	47.23	2870509568	533873913665
+native	.x/fixtures/git/agda_unimath/src/real-numbers/pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	10	35.84	35.41	2551005184	540916037501
+native	.x/fixtures/git/agda_unimath/src/real-numbers/modulated-suprema-families-real-numbers.lagda.md	23	49.75	47.67	2871230464	533688489932
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	10	41.84	40.64	2866020352	561892788428
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/modulated-suprema-families-real-numbers.lagda.md	23	46.81	45.88	2877210624	547795565016

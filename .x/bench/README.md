@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Continuity and supremum moduli on the reals](history/2026_12_21_unimath_real_moduli/README.md) brings the additional projects to 6,108 of 9,424.
+
 [Refine pair fields against the result of a function](history/2026_12_21_applied_pair_indices/README.md) checks applied pair indices in both equality orientations.
 
 [Resolve overloaded record patterns in typed let bindings](history/2026_12_21_typed_let_patterns/README.md) compares local record arguments sharing a name with a data constructor.
