@@ -5,7 +5,7 @@ let selection, datatype_family, pair =
   Unify_fixture_test.(selection, datatype_family, pair)
 
 let register it =
-  it "should inspect completed calls after solving without assigning arguments"
+  it "should inspect wide calls before solving and short calls after solving"
     (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
@@ -27,6 +27,13 @@ let register it =
             (Term.Bind (Term.Bind (Term.Body (Term.Lam (x, duplicate 8)))))
         in
         let early = make "early" in
+        let wide =
+          let fn = arrow set set in
+          Unify_fixture_test.function_of st "wide"
+            (arrow set (arrow (arrow set fn) (arrow fn fn)))
+            (Term.Bind
+               (Term.Bind (Term.Bind (Term.Body (Term.Lam (x, duplicate 8))))))
+        in
         st.scope.completed_globals <- Term.global_count st;
         let late = make "late" in
         let eta i =
@@ -44,7 +51,16 @@ let register it =
         let l = call early (variable 1) and r = call early (eta 1) in
         let solved = Term.fresh_meta st and m = Term.fresh_meta st in
         let hole = call early (Term.VFlex (m, [])) in
+        let applied arg =
+          Eval.apply_global st wide [ variable 2; variable 0; arg ]
+        in
+        let left = applied (variable 1) and right = applied (eta 1) in
         Eval.with_record_lines st (fun () ->
+            assert_eq ~expected:true (compare true left right < 64);
+            ignore (compare false left (applied (eta 2)));
+            ignore (compare false left (applied (Term.VFlex (m, []))));
+            assert_eq ~expected:false (Term.meta_solved st m);
+            assert_eq ~expected:[] st.postponed;
             assert_eq ~expected:true (compare true l r > 64);
             let probe () =
               ignore (Unify.install st solved 0 set);

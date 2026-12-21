@@ -593,7 +593,14 @@ let congruent engine st (mode @ local) level left right =
          && (st.Term.call_inference = Term.Lossy
             || st.faces.path < 0 && st.retain_calls && i >= 0
                && i < st.scope.completed_globals
-               && Unify_bodies.can_compare_copies st)
+               && (Unify_bodies.can_compare_copies st
+                  ||
+                  match (xs, ys) with
+                  | _ :: _ :: _ :: _, _ :: _ :: _ :: _ ->
+                      Unify_bodies.can_project st
+                      && (not st.scope.reading_endpoint)
+                      && Eval.can_reuse_opening st
+                  | _ -> false))
          && st.operand_capture = None
          && not (Eval.rewriting_active st) ->
       Term.tick st;
