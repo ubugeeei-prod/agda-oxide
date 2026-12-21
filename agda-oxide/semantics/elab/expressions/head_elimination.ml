@@ -396,18 +396,20 @@ let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
   let module Names = Head_names in
   Names.erased_use e token projection;
   let name = Term.short_name (Term.global e.core projection).Term.name in
-  (* A projection that belongs to one record tells the type of a value
-     whose type is still unknown, as the application of the projection
-     function would: [n .force] makes [n] a [Thunk F i]. *)
   let type_ =
     match
       ( force_indexed_type e type_,
         Session.Ids.find_opt e.session.fields projection )
     with
+    (* An earlier operand's equation can determine the record index. *)
+    | Term.VBlocked (_, _, m), Some _
+      when m >= 0 && (not supplied) && Term.postponed e.core <> [] ->
+        Metas.retry_equations e;
+        type_
+    (* A unique projection can also determine a flexible receiver. *)
     | Term.VFlex _, Some (record, _) ->
         let info = Option.get (Session.datatype_of e record) in
-        (* Parameters bound by an enclosing module are already in scope,
-           just as for a prefix application of the projection. *)
+        (* Prefix and postfix projections share module parameters. *)
         let shared = Session.shared_parameters e ctx record in
         let rec parameters slot record_type arguments =
           if slot = info.Term.parameters then List.rev arguments
@@ -426,9 +428,8 @@ let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
         let arguments =
           parameters 0 (Term.global e.core record).Term.type_value []
         in
-        (* The equation can wait for a later argument to determine a
-         dependent family. Use the required record type now and retain
-         the equation for the declaration's ordinary retry. *)
+        (* If the family needs a later operand, retain the equation
+           for the ordinary retry and use the required record now. *)
         let required = Term.VDef (record, Term.spine_of arguments) in
         Session.unify e ctx token type_ required;
         required
@@ -448,9 +449,8 @@ let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
         Names.sibling_field e data index term
           (Term.Proj (term, index, projection))
       in
-      (* The field itself retains the checked principal. Its type often
-         needs only the record parameters, as in [p i .fst]. Computing
-         the entire path here can expand a transport before selection. *)
+      (* Keep the principal in the term. The type can need only the
+         parameters, avoiding a transport before selection. *)
       let principal =
         Names.projection_principal ~supplied e ctx token record projection
           parameters

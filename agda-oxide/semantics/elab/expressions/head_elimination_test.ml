@@ -3,6 +3,61 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  it "should retry a blocked index before selecting a postfix field" (fun () ->
+      let source tail =
+        {|
+{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma using (Σ; _,_; snd; fst)
+data J : Set where
+  c : J
+  t : Nat → J
+  eq : Nat → Nat → J
+data E (x y : Nat) : Set where e : E x y
+data T (x : Nat) : Set where tm : T x
+data C : Set where cc : C
+F : J → Set
+F c = C
+F (t x) = T x
+F (eq x y) = E x y
+W : J → Set
+W c = Nat
+W (t x) = C
+W (eq x y) = Σ C λ _ → Σ (T x) λ _ → T y
+mapJ : J → J
+mapJ c = c
+mapJ (t x) = eq x x
+mapJ (eq x y) = eq x y
+opaque
+  sub : {j : J} → F j → Nat → F (mapJ j)
+  sub {c} _ _ = cc
+  sub {t x} _ _ = e
+  sub {eq x y} _ _ = e
+  wf : {j : J} → F j → W j
+  wf {c} _ = 0
+  wf {t x} _ = cc
+  wf {eq x y} _ = cc , tm , tm
+refl : {x : Nat} → T x → E x x
+refl _ = e
+|}
+        ^ tail
+      in
+      let sample body =
+        source ("pick : (x : Nat) → T x → T x\npick x p = " ^ body ^ "\n")
+      in
+      accepts ~bare:true (sample "wf (sub (refl p) 0) .snd .snd");
+      accepts ~bare:true (sample "wf (sub p 0) .snd .snd");
+      rejects ~bare:true (sample "wf (sub _ 0) .snd .snd") "not a field";
+      rejects ~bare:true (sample "wf (sub (refl p) cc) .snd .snd") "!=<";
+      rejects ~bare:true (sample "wf p .snd .snd") "not a field";
+      let projections field =
+        source
+          ("pick : (x y : Nat) → E x y → T x\npick x y p = wf (sub p 0) .snd ."
+         ^ field ^ "\n")
+      in
+      accepts ~bare:true (projections "fst");
+      rejects ~bare:true (projections "snd") "!=<");
   it "should settle projected endpoints before comparing their images"
     (fun () ->
       let options = "{-# OPTIONS --lossy-unification #-}\n" in

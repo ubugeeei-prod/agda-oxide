@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Resolve a blocked index before postfix field selection](history/2026_12_21_blocked_postfix_index/README.md) retries a blocked index before selecting a postfix field.
+
 [Check qualified record constructors in let patterns](history/2026_12_21_qualified_record_let/README.md) checks qualified constructor patterns in a let.
 
 [Refine a record index using an earlier second projection](history/2026_12_21_earlier_second_projection/README.md) uses a second projection from an earlier pair in an index.

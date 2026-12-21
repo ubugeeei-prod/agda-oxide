@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gwf1abbaa1_gwfab0	0	0.03	0.01	0.01	26198016	234956264	checked gwfab0.agda (236 definitions)
+gwf1abbab1_gwfab0	0	0.04	0.01	0.01	26230784	235165743	checked gwfab0.agda (236 definitions)
+gwf1abbab2_gwfab0	0	0.03	0.01	0.01	26247168	233743949	checked gwfab0.agda (236 definitions)
+gwf1abbaa2_gwfab0	0	0.03	0.01	0.01	26279936	233308376	checked gwfab0.agda (236 definitions)
+gwf1abbaa1_gwfab1	1	0.03	0.01	0.01	26230784	234090668	gwfab1.agda:476:13: typing: T y !=< T x
+gwf1abbab1_gwfab1	1	0.03	0.01	0.01	26214400	233441036	gwfab1.agda:476:13: typing: T y !=< T x
+gwf1abbab2_gwfab1	1	0.03	0.01	0.01	26198016	234217011	gwfab1.agda:476:13: typing: T y !=< T x
+gwf1abbaa2_gwfab1	1	0.04	0.02	0.01	26247168	234398690	gwfab1.agda:476:13: typing: T y !=< T x
