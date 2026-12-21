@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/Typechecking.agda
+.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Reduction.agda
