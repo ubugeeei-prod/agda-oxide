@@ -386,6 +386,31 @@ let apply core ~level ~env ~bound fn variable owner constructor first fields =
           in
           let prefix = Term.Proj (Term.Proj (variable, 1, second), 1, second) in
           walk 2 heads prefix third args)
+  (* After [refl] fixes [t] in [(a , t , rest)], solving the
+     next equality can still require a projection of [rest]. *)
+  | [
+   {
+     Term.operand_raw =
+       Term.VCon
+         ( nested,
+           [
+             {
+               Term.operand_raw =
+                 Term.VRigid (_, Term.EProj (1, second) :: _) as tail;
+             };
+             { Term.operand_raw = Term.VRigid (source, []) };
+           ] );
+   };
+   _;
+  ]
+    when nested = constructor && pair_first core constructor second = Some first
+    -> (
+      match
+        parameter_tail core ~level ~env ~bound variable owner constructor 2
+          source tail
+      with
+      | This suffix -> Term.App (head, suffix)
+      | Null -> head)
   | [ right; _ ] -> (
       match
         view_tail core ~level ~bound variable owner constructor

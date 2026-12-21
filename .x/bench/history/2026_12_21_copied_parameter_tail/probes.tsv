@@ -1,0 +1,12 @@
+probe	reference	cached	native	projection	reference_result
+qeq0	0	0	0	0	checked qeq0.agda (12 definitions)
+qeq1	0	0	0	0	checked qeq1.agda (12 definitions)
+qeq2	1	1	1	1	qeq2.agda:19:3: typing: D x !=< D y
+qeq3	0	0	0	0	checked qeq3.agda (12 definitions)
+qeq4	1	1	1	1	qeq4.agda:19:3: typing: D x !=< D y
+qeq5	1	1	1	1	qeq5.agda:19:3: typing: D (_ .fst) !=< D y
+qeq6	0	0	0	0	checked qeq6.agda (12 definitions)
+qtyped00	0	0	0	0	checked qtyped00.agda (22 definitions)
+qtyped01	0	0	0	0	checked qtyped01.agda (22 definitions)
+qfirst512ok	0	0	0	0	checked qfirst512ok.agda (3589 definitions)
+qfirst512bad	1	1	1	1	qfirst512bad.agda:3087:3: typing: D x !=< D y

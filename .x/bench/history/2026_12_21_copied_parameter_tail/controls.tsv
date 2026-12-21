@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gq8first512abbaa1_qfirst512ok	0	0.09	0.07	0.01	38748160	694877439	checked qfirst512ok.agda (3589 definitions)
+gq8first512abbab1_qfirst512ok	0	1.10	0.07	0.02	38584320	719183278	checked qfirst512ok.agda (3589 definitions)
+gq8first512abbab2_qfirst512ok	0	0.09	0.07	0.01	38584320	694842924	checked qfirst512ok.agda (3589 definitions)
+gq8first512abbaa2_qfirst512ok	0	0.09	0.07	0.01	38715392	695512128	checked qfirst512ok.agda (3589 definitions)
+gq8first512abbaa1_qfirst512bad	1	0.09	0.07	0.01	38764544	699296948	qfirst512bad.agda:3087:3: typing: D x !=< D y
+gq8first512abbab1_qfirst512bad	1	0.10	0.08	0.01	38780928	697587412	qfirst512bad.agda:3087:3: typing: D x !=< D y
+gq8first512abbab2_qfirst512bad	1	0.08	0.07	0.01	38600704	696822671	qfirst512bad.agda:3087:3: typing: D x !=< D y
+gq8first512abbaa2_qfirst512bad	1	0.10	0.08	0.01	38846464	696399707	qfirst512bad.agda:3087:3: typing: D x !=< D y
