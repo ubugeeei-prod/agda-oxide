@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces.lagda.md	52	66.00	63.63	3261939712	707686141510
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces.lagda.md	52	61.54	60.36	3246194688	708089436732
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces.lagda.md	52	72.10	67.18	3249913856	708556215871
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces.lagda.md	52	69.90	66.69	3239493632	731412987158
