@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Omega.lagda	313	58.39	27.63	955809792	279733550014
+cached	.x/fixtures/git/type_topology/source/Ordinals/Omega.lagda	313	18.88	18.66	951435264	279418076189
+native	.x/fixtures/git/type_topology/source/Ordinals/Omega.lagda	313	18.97	18.62	951812096	279503515619
+projection	.x/fixtures/git/type_topology/source/Ordinals/Omega.lagda	313	18.97	18.61	1075150848	282263121717
