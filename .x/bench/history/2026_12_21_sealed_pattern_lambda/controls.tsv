@@ -1,0 +1,9 @@
+run	first_line	elapsed_s	user_s	max_rss_bytes	instructions
+gi232n_c14_41_reference	checked .x/fixtures/git/cs410_14/Ex2Sol.agda (60 definitions)	0.03	0.01	22167552	157689873
+cs33_c14_42_reference	checked .x/fixtures/git/cs410_14/Ex2Sol.agda (60 definitions)	0.02	0.01	22151168	155664585
+cs33_c14_43_reference	checked .x/fixtures/git/cs410_14/Ex2Sol.agda (60 definitions)	0.02	0.01	22151168	157492289
+gi232n_c14_44_reference	checked .x/fixtures/git/cs410_14/Ex2Sol.agda (60 definitions)	0.03	0.01	22151168	157368550
+gi232n_c14_45_reference	.x/fixtures/git/cs410_14/Ex4Sol.agda:267:1: typing: unsupported: pragma NO_TERMINATION_CHECK	0.02	0.01	21184512	153213188
+cs33_c14_46_reference	.x/fixtures/git/cs410_14/Ex4Sol.agda:14:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST	0.04	0.02	26198016	232570768
+cs33_c14_47_reference	.x/fixtures/git/cs410_14/Ex4Sol.agda:14:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST	0.05	0.02	26230784	232991764
+gi232n_c14_48_reference	.x/fixtures/git/cs410_14/Ex4Sol.agda:267:1: typing: unsupported: pragma NO_TERMINATION_CHECK	0.03	0.01	21184512	152580024

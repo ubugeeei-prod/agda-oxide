@@ -570,6 +570,24 @@ let extended_lambda e ctx (expr : Parse.expr) expected =
                    nodes)
       in
       Definitions.define_function ~defer_metas e ctx id expr.first nodes;
+      (* The private helper belongs to the enclosing nonterminating
+         function. Withhold its checked tree before returning a reference,
+         leaving uncompiled and unrelated group members alone. *)
+      (if
+         e.non_terminating_body && e.nesting > 0 && (not e.shadowing)
+         && e.sealing = Session.Transparent
+         && Option.is_none e.generalizing
+         && Option.is_none e.quoted_patterns
+       then
+         match (Term.global e.core id).definition with
+         | Term.Function { tree = Some _; builtin = None; constant = None } ->
+             Session.withhold e id
+               {
+                 Session.owner = Session.Non_terminating;
+                 withheld = None;
+                 eta = false;
+               }
+         | _ -> ());
       (match e.quoted_patterns with
       | None -> ()
       | Some patterns ->

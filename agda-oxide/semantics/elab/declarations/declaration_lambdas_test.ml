@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register ~without_k it =
+  it "should seal a checked pattern lambda with its nonterminating owner"
+    (fun () ->
+      let apply = "apply : (ℕ → ℕ) → ℕ → ℕ\napply f n = f n\n" in
+      let mark = "{-# NON_TERMINATING #-}\n" in
+      let held cases =
+        "held : ℕ → ℕ\nheld n = apply (λ { " ^ cases ^ " }) n\n"
+      in
+      let source body = held ("zero → n ; (suc k) → " ^ body) in
+      let checked body = apply ^ mark ^ source body in
+      accepts (checked "held n");
+      rejects (apply ^ source "held n") "termination checking failed";
+      rejects (checked "true") "Bool !=< Nat";
+      rejects (checked "_") "unsolved";
+      rejects (apply ^ mark ^ held "zero → n") "incomplete pattern matching";
+      rejects (checked "zero" ^ "bad : held 0 ≡ 0\nbad = refl\n") "!=<";
+      rejects
+        (checked "held n" ^ "spin : ℕ → ℕ\nspin n = spin n\n")
+        "termination checking failed for spin");
   it
     "should keep the argument of a recursive instance field in a pattern lambda"
     (fun () ->

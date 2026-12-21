@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Seal a pattern lambda with its nonterminating owner](history/2026_12_21_sealed_pattern_lambda/README.md) checks private pattern lambdas in nonterminating definitions.
+
 [Verify iterative sets and applications](history/2026_12_21_iterative_sets_and_applications/README.md) checks eight TypeTopology roots after retaining relation indices.
 
 [Retain both indices of inferred local relations](history/2026_12_21_inferred_relation_indices/README.md) checks both indices of inferred local relations.
