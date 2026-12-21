@@ -441,14 +441,12 @@ let mixed_branches e ctx clauses =
      constructor selects the outer branch. Keep the trailing patterns
      in the field clauses so splitting on [refl] can force [.x]. *)
   let split args following =
-    let rec take suffix = function
+    let rec take record_suffix suffix = function
       (* The record witness after a constructor can use different field
          names or wildcards in each projection. Leave each irrefutable
          pattern inside its own clause, with coverage checked there. *)
       | Mixfix.Leaf ({ Parse.form = Paren _; _ } as expr) :: rest
-        when only_fields
-             &&
-             match Patterns.pattern_of e ctx expr with
+        when match Patterns.pattern_of e ctx expr with
              | Session.P_con ([ id ], fields, _) ->
                  Term.eta_record e.core
                    (Session.constructor_of e id).Term.datatype
@@ -460,7 +458,7 @@ let mixed_branches e ctx clauses =
                       fields
              | _ -> false ->
           Term.tick e.core;
-          take (expr :: suffix) rest
+          take true (expr :: suffix) rest
       | Mixfix.Leaf
           ({ Parse.form = Ident | Underscore | Dot _ | Paren _; _ } as expr)
         :: rest
@@ -471,12 +469,13 @@ let mixed_branches e ctx clauses =
                  | Session.P_var _ | Session.P_wild | Session.P_dot _ -> true
                  | _ -> false) ->
           Term.tick e.core;
-          take (expr :: suffix) rest
+          take record_suffix (expr :: suffix) rest
       | head :: _ as reversed
         when suffix <> [] && Option.is_some (constructor head) ->
           let prefix = List.rev reversed in
-          (* Do not collapse a projection in front of a possible catch-all.
-             A whole-value clause may still need the trailing arguments. *)
+          (* A whole-value clause may still need the trailing arguments.
+             Move a record pattern only if every whole-value clause,
+             even an earlier one, selects a disjoint branch. *)
           if
             List.for_all
               (fun (_, _, lhs) ->
@@ -485,12 +484,12 @@ let mixed_branches e ctx clauses =
                 | Patterns.Lhs_name (_, _, other) -> separate prefix other
                 | Patterns.Lhs_field _ -> true
                 | Patterns.Lhs_ellipsis -> false)
-              following
+              (if record_suffix && not only_fields then clauses else following)
           then (prefix, suffix)
           else (args, [])
       | _ -> (args, [])
     in
-    take [] (List.rev args)
+    take false [] (List.rev args)
   in
   let branch args prefix suffix clause ids at after =
     let part = field args clause ids at after in

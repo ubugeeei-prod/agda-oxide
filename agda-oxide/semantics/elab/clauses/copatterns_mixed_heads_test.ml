@@ -2,6 +2,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   let options = Copatterns_sources_test.safe in
+  it "should keep a record argument in its field after a disjoint whole clause"
+    (fun () ->
+      let prefix =
+        {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+Pair = Σ Nat (λ _ → Nat)
+family : Nat → Set
+family zero = Nat
+family (suc _) = Pair
+
+f : (n : Nat) → Nat → Pair → family n
+f zero k p = k
+fst (f (suc n) k (x , p)) = x
+|}
+      in
+      let complete =
+        prefix
+        ^ {|
+snd (f (suc n) k p) = snd p
+law : (k x y : Nat) → f (suc zero) k (x , y) ≡ (x , y)
+law k x y = refl
+|}
+      in
+      accepts ~bare:true ~options complete;
+      rejects ~bare:true ~options prefix "no clause defines the field snd";
+      rejects ~bare:true ~options (prefix ^ "snd (f (suc n) k p) = p\n") "!=<");
   it "should check the first pair in each branch before its dependent law"
     (fun () ->
       let prefix =
