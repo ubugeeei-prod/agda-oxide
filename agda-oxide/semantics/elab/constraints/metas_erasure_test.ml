@@ -1,4 +1,37 @@
 let register it =
+  it
+    "should reduce a partial function before accepting its inferred runtime use"
+    (fun () ->
+      let options = "{-# OPTIONS --erasure #-}\n" in
+      let source declaration =
+        Printf.sprintf
+          {|open import Agda.Builtin.Equality using (_≡_; refl)
+%s
+use : {@0 A : Set} {f : A → A} → @0 f ≡ pass {A} → A → A
+use {f = f} _ = f
+test : {@0 A : Set} → A → A
+test {A} = use (refl {x = pass {A}})
+|}
+          declaration
+      in
+      let signature = "pass : {A : Set} → A → A" in
+      Source_cases.accepts ~bare:true ~options
+        (source (signature ^ "\npass x = x"));
+      Source_cases.rejects ~bare:true ~options
+        (source ("postulate " ^ signature))
+        "unsolved metavariable");
+  it "should reject an erased capture left in an inferred function body"
+    (fun () ->
+      Source_cases.rejects ~bare:true ~options:"{-# OPTIONS --erasure #-}\n"
+        {|open import Agda.Builtin.Equality using (_≡_; refl)
+keep : {A : Set} → A → A → A
+keep v x = v
+use : {@0 A : Set} {@0 v : A} {f : A → A} → @0 f ≡ keep {A} v → A → A
+use {f = f} _ = f
+test : {@0 A : Set} {@0 v : A} → A → A
+test {A} {v} = use {v = v} (refl {x = keep {A} v})
+|}
+        "unsolved metavariable");
   it "should check every distinct branch of a shared erasure solution"
     (fun () ->
       let options = "{-# OPTIONS --erasure #-}\n" in

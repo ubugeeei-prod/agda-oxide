@@ -550,11 +550,7 @@ let unsolved e first limit =
 
 let check_solution_erasure e obligation solution =
   let ctx = obligation.Session.obligation_ctx in
-  let position = if obligation.obligation_irrelevant then Weak else Strong in
-  try
-    solution_erasure ~index:false e ctx position obligation.obligation_type
-      solution
-  with
+  try check_runtime_solution e obligation solution with
   | Erased_variable -> unsolved_argument e obligation.obligation_token
   | Erased_head ->
       Session.fail e obligation.obligation_token

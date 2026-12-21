@@ -243,6 +243,68 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
     (fun () -> check ctx ~position (Some expected) solution);
   !status
 
+(* A partial definition can mention erased locals even when its body
+   uses none of them. Try one more argument beneath a short lambda
+   prefix. Only replace an unrestricted solution in its original
+   context, after checking conversion and the new body's quantity. *)
+let reduce_partial_solution (e : Session.state) obligation position solution =
+  let st = e.core and ctx = obligation.Session.obligation_ctx in
+  let rec expand id level expected value =
+    Term.tick st;
+    match Eval.force st expected with
+    | Term.VPi (binder, _, body) -> (
+        let point = Term.VRigid (level, []) in
+        match Eval.force st value with
+        | Term.VLam (arg, closure) when level - ctx.level < 8 ->
+            Term.Lam
+              ( arg,
+                expand id (level + 1)
+                  (Eval.instantiate st body point)
+                  (Eval.instantiate st closure point) )
+        | Term.VDef (fn, _) as head
+          when fn >= 0
+               && fn < st.scope.completed_globals
+               && not (Session.Ids.mem e.session.erased fn) -> (
+            match (Term.global st fn).definition with
+            | Term.Function { tree = Some _; builtin = None; _ } ->
+                let result = Eval.force st (Eval.apply st head point) in
+                Term.Lam (binder, Rename.rename_full st id (level + 1) result)
+            | _ -> raise Exit)
+        | _ -> raise Exit)
+    | _ -> raise Exit
+  in
+  match obligation.obligation_meta with
+  | Term.VFlex (id, spine)
+    when Term.meta_solved st id
+         && (not (Term.meta_frozen st id || st.metas.(id).kept))
+         && st.operand_capture = None && st.solution_trail = None
+         && (not (Eval.rewriting_active st))
+         && Rename.full_context ctx.level (Eval.observed_spine st spine) -> (
+      let depth = Term.depth st in
+      try
+        let ty = obligation.obligation_type in
+        let body = expand id ctx.level ty solution in
+        let candidate = Session.eval e ctx body in
+        solution_erasure ~index:false e ctx position ty candidate = Usable
+        && Unify.convertible st ctx.level candidate solution
+        && Unify.install st id ctx.level body
+      with Exit | Erased_variable | Erased_head ->
+        Term.restore_depth st depth;
+        false)
+  | _ -> false
+
+let check_runtime_solution e obligation solution =
+  let ctx = obligation.Session.obligation_ctx in
+  let position = if obligation.obligation_irrelevant then Weak else Strong in
+  try
+    solution_erasure ~index:false e ctx position obligation.obligation_type
+      solution
+  with
+  | Erased_variable
+  when reduce_partial_solution e obligation position solution
+  ->
+    Usable
+
 let usable_index_solution ?expected e ctx slot value =
   e.Session.compile_time > 0
   || (not (Options.erasure e.options))
