@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover a partial application after pruning](history/2026_12_21_pruned_partial_application/README.md) compares explicit and false equality proofs with a TypeTopology control.
+
 [Check erased equivalences and embeddings in Equality](history/2026_12_21_equality_erased_equivalence_embedding/README.md) brings the additional projects to 6,406 of 9,424.
 
 [Check isometries out of metric quotients](history/2026_12_21_metric_quotient_isometries/README.md) checks the universal property of metric quotients for isometries.

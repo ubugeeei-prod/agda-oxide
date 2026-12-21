@@ -1,0 +1,13 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+explicit	tp264base	0	0.02	0.01	25985024	195232557	checked control_ok.agda (89 definitions)
+explicit	tp265n	0	0.02	0.01	26001408	195215627	checked control_ok.agda (89 definitions)
+explicit	tp265n	0	0.02	0.01	26001408	195205854	checked control_ok.agda (89 definitions)
+explicit	tp264base	0	0.02	0.01	25985024	195288184	checked control_ok.agda (89 definitions)
+wrong	tp264base	1	0.02	0.01	26066944	195901730	control_bad.agda:189:39: typing: choose (step v) (λ _ → false) (_918 a b v f p) ≡ false !=< choose (step v) (λ _ → false) (_918 a b v f p) ≡ f (act a)
+wrong	tp265n	1	0.02	0.01	26066944	196071588	control_bad.agda:189:39: typing: choose (step v) (λ _ → false) (_918 a b v f p) ≡ false !=< choose (step v) (λ _ → false) (_918 a b v f p) ≡ f (act a)
+wrong	tp265n	1	0.02	0.01	26066944	196036027	control_bad.agda:189:39: typing: choose (step v) (λ _ → false) (_918 a b v f p) ≡ false !=< choose (step v) (λ _ → false) (_918 a b v f p) ≡ f (act a)
+wrong	tp264base	1	0.02	0.01	26066944	196151716	control_bad.agda:189:39: typing: choose (step v) (λ _ → false) (_918 a b v f p) ≡ false !=< choose (step v) (λ _ → false) (_918 a b v f p) ≡ f (act a)
+type_topology	tp264base	0	1.48	1.43	126877696	13490469068	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tp265n	0	1.44	1.42	127729664	13467816621	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tp265n	0	1.44	1.41	126599168	13469683712	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tp264base	0	1.45	1.43	126779392	13468210223	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

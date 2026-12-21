@@ -75,6 +75,14 @@ let rec reject_occurrence st = function
 (* Steps for renaming the unfolded value of a call retained in unique mode. *)
 let unfolded_budget = 8192
 
+(* A section can return a partial application that no longer
+   mentions the discarded parameters. Recheck the remaining
+   arguments with the same scope and budget as a pruned family. *)
+let retained_function st = function
+  | Term.VDef (head, Term.EApp _ :: _) ->
+      head >= 0 && head < Term.global_count st && Eval.awaits_arguments st head
+  | _ -> false
+
 let path_eliminator st id =
   id >= 0
   && id < Term.global_count st
@@ -277,8 +285,10 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             | _ -> false
           in
           if retry then rename_with st meta domain codomain inverse result
-          else if st.faces.path >= 0 || not (pruned_family st result) then
-            raise Exit
+          else if
+            st.faces.path >= 0
+            || not (pruned_family st result || retained_function st result)
+          then raise Exit
           else (
             Term.tick st;
             match inverse with

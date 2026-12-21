@@ -4,6 +4,32 @@ let cells, variable, spine, set_value, escapes =
   Rename_fixture_test.(cells, variable, spine, set_value, escapes)
 
 let register it =
+  it "should recheck a partial function after pruning section parameters"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      let meta = Term.fresh_meta st in
+      let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let tree = Some (Term.Bind (Term.Bind (Term.Body (Term.Var 1)))) in
+      let add name tree =
+        Term.add_global st ~name ~type_ ~type_value:set_value
+          (Term.Function { tree; builtin = None; constant = None })
+      in
+      let fn = add "first" tree and opaque = add "unknown" None in
+      let read head arg =
+        Term.restore_depth st 0;
+        let partial = Term.VDef (head, spine [ arg ]) in
+        let call = Term.VCall (17, spine [ variable 0; variable 1 ], partial) in
+        Rename.rename st meta 2 3 [ (1, 1); (2, 0) ] call
+      in
+      assert_eq
+        ~expected:(Term.App (Term.Def fn, Term.Var 0))
+        (read fn (variable 1));
+      assert_eq ~expected:0 (Term.depth st);
+      escapes (fun () -> read fn (variable 0));
+      escapes (fun () -> read opaque (variable 1));
+      Rename_fixture_test.mismatch (fun () -> read fn (Term.VFlex (meta, [])));
+      assert_eq ~expected:false (Term.meta_solved st meta));
   it "should pass a shared refinement intact to a nested metavariable"
     (fun () ->
       let check mode =

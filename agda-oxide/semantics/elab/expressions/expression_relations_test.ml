@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a section returning a partial application" (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source args =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+choose : {b : Bool} → (b ≡ false → Bool) → (b ≡ true → Bool) → Bool
+choose {false} f g = f refl
+choose {true} f g = g refl
+left : {b : Bool} {f : b ≡ false → Bool} {g : b ≡ true → Bool}
+       (p : b ≡ false) → choose {b} f g ≡ f p
+left refl = refl
+rev : {x y : Bool} → x ≡ y → y ≡ x
+rev refl = refl
+chain : (x : Bool) {y z : Bool} → x ≡ y → y ≡ z → x ≡ z
+chain x refl q = q
+act : Bool → Bool → Bool
+act x false = x
+act x true = true
+step : Bool → Bool
+step false = false
+step true = true
+move : {v : Bool} → v ≡ false → step v ≡ false
+move refl = refl
+module Test (a b : Bool) where
+ section : Bool → Bool
+ section = act a
+ raw : Bool → ((Bool → Bool) → Bool) → Bool
+ raw v f = choose {v} (λ _ → f section) (λ _ → true)
+ test : (v : Bool) (f : (Bool → Bool) → Bool) (p : v ≡ false) → f section ≡ raw (step v) f
+ test v f p = chain (f section) (rev (left %s(move p))) refl
+|}
+          args
+      in
+      accepts ~bare:true ~options (source "");
+      rejects ~bare:true ~options (source "{f = λ _ → false} ") "!=<");
   it "should infer both relation arguments through a local pair operation"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
