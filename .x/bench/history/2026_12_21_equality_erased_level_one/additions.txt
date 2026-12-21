@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Erased/Level-1.agda
+.x/fixtures/git/equality/src/Vec/Data.agda

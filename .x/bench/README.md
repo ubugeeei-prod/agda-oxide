@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check erased equality and vector data in Equality](history/2026_12_21_equality_erased_level_one/README.md) brings the additional projects to 6,401 of 9,424.
+
 [Verify the internal decidability procedure](history/2026_12_21_internal_decidability/README.md) checks the internal decidability procedure in Graded Type Theory.
 
 [Infer an eta record before checking motive indices](history/2026_12_21_eta_record_motive/README.md) restores eta record motives in product decisions.

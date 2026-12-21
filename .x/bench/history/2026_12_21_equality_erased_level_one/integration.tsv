@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Erased/Level-1.agda	2118	20.54	18.58	1225424896	242484257078
+reference	.x/fixtures/git/equality/src/Vec/Data.agda	895	30.23	21.39	1259323392	245666957616
+cached	.x/fixtures/git/equality/src/Erased/Level-1.agda	2118	29.50	20.63	1230454784	242893701101
+cached	.x/fixtures/git/equality/src/Vec/Data.agda	895	18.80	18.57	1257734144	245447541022
+native	.x/fixtures/git/equality/src/Erased/Level-1.agda	2118	20.39	19.70	1223163904	242682675118
+native	.x/fixtures/git/equality/src/Vec/Data.agda	895	25.98	21.38	1259470848	245686776755
+projection	.x/fixtures/git/equality/src/Erased/Level-1.agda	2118	25.97	22.05	1246134272	250684175507
+projection	.x/fixtures/git/equality/src/Vec/Data.agda	895	41.25	25.65	1261404160	254004985527
