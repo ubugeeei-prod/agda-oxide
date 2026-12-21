@@ -348,10 +348,11 @@ let let_pattern e ctx name lhs (clause : Parse.clause) =
   && clause.using_ = [] && clause.with_patterns = [] && clause.where_ = None
   && clause.rhs <> None
   &&
-  (* A bare name can shadow a pattern synonym in a local definition. *)
+  (* A bare name introduces a local definition even when it shadows
+     a constructor or a pattern synonym. An applied head is a pattern. *)
   match (Scope.find e.scope name, lhs) with
-  | Some { entity = Session.Constructors _; _ }, _
-  | Some { entity = Session.Synonym _; _ }, Patterns.Lhs_name (_, _, _ :: _) ->
+  | ( Some { entity = Session.Constructors _ | Session.Synonym _; _ },
+      Patterns.Lhs_name (_, _, _ :: _) ) ->
       Context.lookup ctx name < 0
   | _ -> false
 

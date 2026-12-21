@@ -283,6 +283,20 @@ increment x =
       rejects
         (local [ "x = 1"; "x = suc x" ] "x" ^ "bad : v ≡ 1\nbad = refl\n")
         "!=<");
+  it "should shadow a constructor only in the body of a bare let" (fun () ->
+      let source =
+        "data Kind : Set where tm lvl : Kind\n\
+         choose : Kind → ℕ\n\
+         choose tm = 1\n\
+         choose lvl = 2\n"
+      in
+      accepts
+        (source
+       ^ "x : ℕ\nx = let tm = choose tm in tm\nvalue : x ≡ 1\nvalue = refl\n");
+      rejects (source ^ "x : Kind\nx = let tm = choose tm in tm\n") "!=<";
+      rejects
+        (source ^ "x : ℕ\nx = let suc n = 1 in n\n")
+        "a pattern binder needs the constructor of a record with eta");
   it "should infer a let pattern's parameters from its use" (fun () ->
       let declarations =
         {|

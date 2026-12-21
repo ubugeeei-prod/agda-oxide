@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Shadow constructors in bare let bindings](history/2026_12_22_bare_let_constructors/README.md) compares local scope, rejected patterns and the TypeTopology basis.
+
 [Check properties of ordinal exponentiation via transport](history/2026_12_22_type_topology_properties_via_transport/README.md) brings the additional projects to 6,466 of 9,424.
 
 [Check the relation between ordinal exponentiation constructions](history/2026_12_22_type_topology_relating_constructions/README.md) brings the additional projects to 6,465 of 9,424.

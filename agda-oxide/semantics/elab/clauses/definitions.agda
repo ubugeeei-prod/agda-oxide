@@ -68,6 +68,21 @@ advance (bounded n p) =
 advance-visible : ∀ n p → advance (bounded n p) ≡ bounded (suc n) zero
 advance-visible n p = refl
 
+-- The right-hand side sees the constructor. The body sees a natural.
+module ConstructorLet where
+  data Kind : Set where
+    tm lvl : Kind
+
+  choose : Kind → ℕ
+  choose tm = suc zero
+  choose lvl = zero
+
+  chosen : ℕ
+  chosen = let tm = choose tm in tm
+
+  chosen-value : chosen ≡ suc zero
+  chosen-value = refl
+
 -- A typed let may change the type of an enclosing variable. Its own
 -- right-hand side still refers to that variable. The next binding
 -- receives the result, including when it shadows the same name again.

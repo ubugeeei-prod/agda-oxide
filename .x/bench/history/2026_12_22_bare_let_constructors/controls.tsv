@@ -1,0 +1,17 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+typed	tt355n	0	0.01	0.00	16089088	138463904	checked Typed.agda (7 definitions)
+typed	gt356n	0	0.01	0.00	16138240	137910190	checked Typed.agda (7 definitions)
+typed	gt356n	0	0.01	0.00	16138240	137986293	checked Typed.agda (7 definitions)
+typed	tt355n	0	0.01	0.00	16105472	138064203	checked Typed.agda (7 definitions)
+arg	tt355n	1	0.01	0.00	16056320	138178898	Arg.agda:5:9: typing: a pattern binder needs the constructor of a record with eta
+arg	gt356n	1	0.01	0.00	16089088	138109338	Arg.agda:5:9: typing: a pattern binder needs the constructor of a record with eta
+arg	gt356n	1	0.01	0.00	16089088	138022613	Arg.agda:5:9: typing: a pattern binder needs the constructor of a record with eta
+arg	tt355n	1	0.01	0.00	16056320	138122127	Arg.agda:5:9: typing: a pattern binder needs the constructor of a record with eta
+qualified	tt355n	1	0.01	0.00	16023552	138216591	Qualified.agda:5:9: typing: expected a function clause
+qualified	gt356n	1	0.01	0.00	16056320	137935207	Qualified.agda:5:9: typing: expected a function clause
+qualified	gt356n	1	0.01	0.00	16056320	138043605	Qualified.agda:5:9: typing: expected a function clause
+qualified	tt355n	1	0.01	0.00	16023552	138202780	Qualified.agda:5:9: typing: expected a function clause
+type_topology	tt355n	0	2.83	2.78	183664640	26485238243	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	gt356n	0	2.80	2.76	183631872	26469720608	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	gt356n	0	2.86	2.80	184614912	26477246188	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt355n	0	2.86	2.79	185516032	26480324785	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
