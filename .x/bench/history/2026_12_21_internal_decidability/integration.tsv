@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal.agda	3850	118.36	117.74	3593322496	1111904550751
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal.agda	3850	118.24	117.63	3600171008	1112363913886
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal.agda	3850	118.58	117.78	3604840448	1112452462495
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal.agda	3850	118.96	118.29	3591602176	1121241225833

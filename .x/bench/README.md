@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the internal decidability procedure](history/2026_12_21_internal_decidability/README.md) checks the internal decidability procedure in Graded Type Theory.
+
 [Infer an eta record before checking motive indices](history/2026_12_21_eta_record_motive/README.md) restores eta record motives in product decisions.
 
 [Verify necessary conditions for graded reduction](history/2026_12_21_necessary_reduction/README.md) checks Graded.Reduction.Necessary with all four evaluators.

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Internal.agda (3850 definitions)
