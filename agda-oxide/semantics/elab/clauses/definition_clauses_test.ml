@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should let the enclosing use determine a nested local split" (fun () ->
+      let source pattern result =
+        Printf.sprintf
+          {|record Pair : Set where
+  constructor pair
+  field first second : Bool
+pick : Pair → Bool
+pick = outer where
+  outer : _ → Bool
+  outer = inner where
+    inner : _ → Bool
+    inner (pair %s y) = %s
+|}
+          pattern result
+      in
+      let proof = "test : pick (pair true false) ≡ true\ntest = refl\n" in
+      accepts (source "x" "x" ^ proof);
+      rejects (source "x" "y" ^ proof) "false ≡ true";
+      rejects (source "true" "true") "incomplete pattern matching";
+      rejects (source "x" "?") "unsolved goal";
+      rejects (source "x" "pick (pair x y)") "termination checking failed");
   it "should keep the endpoints of an inferred equality in a let" (fun () ->
       let source depth arg =
         Source.of_string

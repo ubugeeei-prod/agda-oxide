@@ -253,8 +253,12 @@ let rec define_function ?(trailing = Session.As_written) ?written_in
     }
   in
   let compile_here () =
-    if pending_telescope then
-      raise (Clauses.Stuck_split (token, "undetermined function type"));
+    if
+      pending_telescope
+      || postpone && e.defer_local_types && (not e.shadowing)
+         && e.compile_time = 0 && (not e.irrelevant_body)
+         && Definition_ranges.nested_split e id nodes
+    then raise (Clauses.Stuck_split (token, "undetermined function type"));
     Clauses.check_absurd_clauses ~postpone e p;
     let tree = compile_clause_bodies ~postpone ~parameters:ctx.level e p in
     check_unreachable_clauses ~postpone e p;

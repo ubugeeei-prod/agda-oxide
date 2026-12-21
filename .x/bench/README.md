@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Wait for the enclosing use before a nested local split](history/2026_12_22_nested_local_splits/README.md) checks nested patterns against Agda and measures three controls.
+
 [Preserve scoped calls in rigid solutions](history/2026_12_22_rigid_solution_calls/README.md) restores the quotient check and retains the Church proof.
 
 [Check the TypeTopology C-Spaces index](history/2026_12_22_c_spaces_index/README.md) checks both C-Spaces developments through their common index.

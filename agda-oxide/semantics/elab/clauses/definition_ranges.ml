@@ -43,6 +43,38 @@ let signature_open_count e id =
         !count)
     0 e.deferred
 
+(* An unpatterned local definition can pass an open domain directly to
+   a nested helper. Its first parenthesised argument may require a split
+   before the use of the outer definition has supplied the domain. *)
+let nested_split e id = function
+  | [
+      {
+        Session.patterns = [];
+        withs = [];
+        where_ = Some (Parse.Local_where decls);
+        _;
+      };
+    ] ->
+      signature_open_count e id > 0
+      && List.exists
+           (fun d ->
+             Term.tick e.core;
+             match d.Parse.decl with
+             | Parse.Clause
+                 {
+                   lhs =
+                     {
+                       form =
+                         Parse.Raw_app (_ :: { form = Parse.Paren _; _ } :: _);
+                       _;
+                     };
+                   _;
+                 } ->
+                 true
+             | _ -> false)
+           decls
+  | _ -> false
+
 (* The remaining clauses of a mutual block can still determine an earlier
    function's signature. Hand its open ranges to the next pending function
    so the last definition checks them before the group is closed. The
