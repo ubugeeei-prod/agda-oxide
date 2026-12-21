@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complex sesquilinear forms and seminorms](history/2026_12_21_unimath_complex_forms_seminorms/README.md) brings the additional projects to 6,271 of 9,424.
+
 [Check the complex numbers index](history/2026_12_21_unimath_complex_numbers_index/README.md) verifies the aggregate of complex number constructions.
 
 [Derivatives of constant maps and sums](history/2026_12_21_unimath_constant_sum_derivatives/README.md) brings the additional projects to 6,268 of 9,424.

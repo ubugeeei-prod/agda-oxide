@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/sesquilinear-forms-complex-vector-spaces.lagda.md	16	63.86	62.50	3229843456	720324414151
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-complex-vector-spaces.lagda.md	33	79.28	74.63	3231514624	725988859195
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/sesquilinear-forms-complex-vector-spaces.lagda.md	16	69.19	65.50	3190980608	720824014638
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-complex-vector-spaces.lagda.md	33	101.96	77.52	3224387584	727003704511
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/sesquilinear-forms-complex-vector-spaces.lagda.md	16	61.72	59.97	3178708992	720672429296
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-complex-vector-spaces.lagda.md	33	194.25	79.57	3185967104	727756782612
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/sesquilinear-forms-complex-vector-spaces.lagda.md	16	83.45	73.97	3070377984	745158390867
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-complex-vector-spaces.lagda.md	33	98.06	78.23	3080716288	750306273358

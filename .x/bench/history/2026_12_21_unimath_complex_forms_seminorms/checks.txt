@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/sesquilinear-forms-complex-vector-spaces.lagda.md (16 definitions)
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-complex-vector-spaces.lagda.md (33 definitions)
