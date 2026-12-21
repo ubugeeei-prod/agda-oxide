@@ -302,6 +302,12 @@ let inspect_clause mode core first_member functions count found earlier term =
     | Term.Meta _ -> true
     | _ -> false
   in
+  (* The source scan can spend its entire allowance before the first
+     solved argument. Reserve one shared scan of applied values for
+     the clause. A spent scan still requires exact quotation. *)
+  let applied =
+    match mode with Retained _ -> Retained (ref (4 * scan_limit)) | _ -> mode
+  in
   let solution size id term =
     if earlier <> [] && variables term && List.mem id earlier then ()
     else if may_reach_member ~mode core first_member [] term then
@@ -310,6 +316,9 @@ let inspect_clause mode core first_member functions count found earlier term =
             { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
       in
       let value = Eval.eval core env term in
+      let mode =
+        match mode with Retained left when !left <= 0 -> applied | _ -> mode
+      in
       if
         readback_calls ~mode core first_member
           (fun id ->

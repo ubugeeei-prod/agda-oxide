@@ -132,6 +132,34 @@ test n p m w = aux m w
       Test.assert_eq ~expected:[ member ] (members (Term.Var 0));
       Test.assert_eq ~expected:[ member ] (members (Term.Def member));
       Test.assert_eq ~expected:fresh (Term.meta_count core));
+  it "should inspect a solved function after the retained syntax scan runs out"
+    (fun () ->
+      let core = Term.create ~max_steps:256 () in
+      core.call_inference <- Term.Lossy;
+      let member =
+        Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+          ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+      in
+      let rec tree n =
+        if n = 0 then Term.Var 0
+        else
+          let child = tree (n - 1) in
+          Term.App (child, child)
+      in
+      let binder = Term.explicit "x" in
+      let m = Term.fresh_meta core in
+      let body = Term.Lam (binder, tree 12) in
+      core.metas.(m).solution <- Some (Term.VLam (binder, { env = []; body }));
+      let ignored = Term.App (Term.Meta m, Term.Def member) in
+      let clause = Term.App (tree 15, ignored) in
+      let members t =
+        Termination.clause_members ~bounded:true core member
+          [ (member, (), (), ()) ]
+          1 [] t
+      in
+      Test.assert_eq ~expected:[] (members clause);
+      Test.assert_eq ~expected:[ member ]
+        (members (Term.App (clause, Term.Def member))));
   it "should inspect an instance solution after a large captured environment"
     (fun () ->
       let core = Term.create ~max_steps:70_000 () in
