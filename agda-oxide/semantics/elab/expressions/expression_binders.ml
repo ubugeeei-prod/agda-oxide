@@ -586,7 +586,7 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
               | _ -> annotation_type rules e ctx annotation
             in
             (domain, share_annotation annotation domain rest)
-        | None -> (Session.eval e ctx (Session.fresh_meta e ctx), None)
+        | None -> (Session.eval e ctx (Context.fresh_meta e.core ctx), None)
       in
       Sizes.require_inhabited_domain e ctx token domain;
       let binder =

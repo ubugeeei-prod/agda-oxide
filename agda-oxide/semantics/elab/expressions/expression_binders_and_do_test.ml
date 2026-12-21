@@ -1,6 +1,27 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain erased types in an inferred lambda domain" (fun () ->
+      let source body =
+        {|{-# OPTIONS --erasure --hidden-argument-puns #-}
+module Test where
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Primitive using (Level)
+postulate Erased : {a : Level} → @0 Set a → Set a
+module M {a b : Level} where
+  test : {@0 A : Set a} {@0 B : Set b} {@0 f : A → B} → (@0 g : B → A) → Set b
+  test {f} g = lemma g
+    where
+    lemma = λ (@0 h) → |}
+        ^ body
+      in
+      accepts ~bare:true (source "Erased (∀ x → f (h x) ≡ x)");
+      rejects ~bare:true
+        (source "∀ x → f (h x) ≡ x")
+        "Variable f is declared erased";
+      rejects ~bare:true
+        (source "Erased (∀ x → f (h x) ≡ _)")
+        "unsolved metavariable");
   it "should wait for equality to fix a record pattern in a motive" (fun () ->
       let source directive body =
         Printf.sprintf
