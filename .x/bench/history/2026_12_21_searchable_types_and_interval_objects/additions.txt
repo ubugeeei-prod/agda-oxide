@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces-Examples.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigitIntervalObject.lagda

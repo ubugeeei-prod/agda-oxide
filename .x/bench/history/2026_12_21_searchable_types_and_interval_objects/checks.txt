@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces-Examples.lagda (268 definitions)
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes.lagda (157 definitions)
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder.lagda (132 definitions)
+checked .x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigitIntervalObject.lagda (142 definitions)

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces-Examples.lagda	268	4.72	4.44	321650688	41351295948
+cached	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces-Examples.lagda	268	4.45	4.25	320913408	41349301808
+native	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces-Examples.lagda	268	4.58	4.38	320798720	41349707214
+projection	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/ClosenessSpaces-Examples.lagda	268	4.36	4.21	319782912	41551918999
+reference	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes.lagda	157	4.34	4.29	346095616	47535039015
+cached	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes.lagda	157	4.32	4.26	348979200	47542420466
+native	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes.lagda	157	4.32	4.27	345489408	47524159808
+projection	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes.lagda	157	4.45	4.36	353386496	47861283766
+reference	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder.lagda	132	4.69	4.60	335020032	46369346124
+cached	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder.lagda	132	4.38	4.30	335462400	46354647592
+native	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder.lagda	132	4.13	4.08	336691200	46339246205
+projection	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ApproxOrder.lagda	132	4.83	4.70	336642048	46743469782
+reference	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigitIntervalObject.lagda	142	4.79	4.68	308903936	48213943108
+cached	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigitIntervalObject.lagda	142	4.49	4.42	309493760	48228457614
+native	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigitIntervalObject.lagda	142	4.21	4.16	308199424	48213784751
+projection	.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter5/SignedDigitIntervalObject.lagda	142	4.45	4.40	339312640	50338217570
