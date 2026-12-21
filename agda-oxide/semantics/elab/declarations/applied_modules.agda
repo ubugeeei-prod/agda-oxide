@@ -45,6 +45,19 @@ module Half = M ℕ
 half : ∀ n → Half.it n ≡ n
 half n = refl
 
+-- A constructor module inherits the surrounding section parameters.
+-- Applying them in two steps leaves the datatype parameter polymorphic.
+module Outer (A B : Set) where
+  data Triple (C : Set) : Set where
+    pack : A → B → C → Triple C
+
+module First = Outer.Triple Bool
+module Both = First ℕ
+
+specialized-constructor : ∀ {C : Set} (b : Bool) (n : ℕ) (c : C) →
+  Both.pack b n c ≡ Outer.pack b n c
+specialized-constructor b n c = refl
+
 module Inferred {x} = M ℕ x
 
 inferred-argument : Inferred.it {x = 4} ≡ 4

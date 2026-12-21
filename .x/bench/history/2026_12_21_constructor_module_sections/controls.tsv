@@ -1,0 +1,5 @@
+build	file	definitions	wall_s	user_s	max_rss_bytes
+cc200	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/Category/Forded.agda	49	4.80	4.51	245940224
+cc3f	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/Category/Forded.agda	49	4.94	4.55	248152064
+cc3f	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/Category/Forded.agda	49	4.97	4.58	247070720
+cc200	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/Free/Category/Forded.agda	49	4.80	4.49	246824960

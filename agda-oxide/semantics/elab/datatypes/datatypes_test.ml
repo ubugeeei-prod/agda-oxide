@@ -19,6 +19,110 @@ data T (A : Set) : Set where
   Datatype_cubes_test.register ~cubical it;
   Datatype_erasure_test.register it;
   Datatype_headers_test.register it;
+  let section =
+    {|module _ (A : Set) where
+  data Expr : Set where
+    leaf : A → Expr
+    pair : Expr → Expr → Expr
+|}
+  in
+  it "should specialize a constructor module under a fresh record binder"
+    (fun () ->
+      accepts
+        (section
+       ^ {|record Q : Set₁ where
+  field carrier : Set
+  T : Set
+  T = Expr carrier
+  open Expr T public
+one : (X : Q) → Q.T X → Expr (Q.T X)
+one X = Q.leaf {X}
+|}
+        );
+      let specialized = section ^ "module B = Expr Bool\n" in
+      accepts (specialized ^ "ok : Expr Bool\nok = B.leaf true\n");
+      rejects (specialized ^ "bad : Expr ℕ\nbad = B.leaf zero\n") "!=<";
+      rejects
+        (specialized ^ "open B public\nbad : Expr Bool\nbad = leaf true\n")
+        "cannot resolve overloaded constructors");
+  it "should retain fixed parameters through aliases and partial applications"
+    (fun () ->
+      rejects
+        (section
+       ^ {|module E = Expr
+module B = E Bool
+bad : Expr ℕ
+bad = B.leaf zero
+|})
+        "!=<";
+      let partial =
+        {|module N (A B : Set) where
+  data D : Set where
+    con : A → B → D
+module M = N.D Bool
+module X = M ℕ
+|}
+      in
+      accepts (partial ^ "ok : N.D Bool ℕ\nok = X.con true zero\n");
+      rejects (partial ^ "bad : N.D ℕ ℕ\nbad = X.con zero zero\n") "!=<");
+  it "should leave datatype parameters outside the module telescope" (fun () ->
+      let own =
+        {|module N (A : Set) where
+  data D (B : Set) : Set where
+    con : A → B → D B
+|}
+      in
+      accepts
+        (own ^ "module X = N.D Bool\nok : N.D Bool ℕ\nok = X.con true zero\n");
+      rejects (own ^ "module X = N.D Bool ℕ\n") "the module takes 1 argument";
+      rejects (section ^ "module E = Expr true\n") "!=<";
+      rejects (section ^ "module E = Expr _\n") "unsolved");
+  it "should check hidden parameters in a constructor module application"
+    (fun () ->
+      let hidden =
+        {|module _ {A : Set} (x : A) where
+  data T : Set where
+    pt : T
+|}
+      in
+      accepts (hidden ^ "module X = T true\nok : T true\nok = X.pt\n");
+      rejects (hidden ^ "module X = T {Bool} zero\n") "!=<");
+  it "should require the instance of a constructor module" (fun () ->
+      let source =
+        {|module _ (b : Bool) where
+  data Tagged : Set where
+    mk : Tagged
+module I = Tagged {{...}}
+|}
+      in
+      let default = source ^ "instance\n  flag : Bool\n  flag = true\n" in
+      accepts (default ^ "ok : Tagged true\nok = I.mk\n");
+      accepts (source ^ "ok : Tagged true\nok = I.mk {{true}}\n");
+      rejects (source ^ "bad : Tagged true\nbad = I.mk\n") "No instance";
+      rejects (default ^ "bad : Tagged false\nbad = I.mk\n") "false != true";
+      rejects
+        (section
+       ^ "module I = Expr {{...}}\nbad : Expr Bool\nbad = I.leaf true\n")
+        "instance search needs a goal");
+  it "should retain the visibility of a constructor module" (fun () ->
+      rejects
+        {|module N (A : Set) where
+  private
+    data Hidden : Set where
+      ctor : Hidden
+module H = N.Hidden Bool
+|}
+        "no module N.Hidden";
+      rejects
+        {|module N (A : Set) where
+  abstract
+    data D : Set where
+      con : A → D
+module M = N.D Bool
+bad : N.D Bool
+bad = M.con true
+|}
+        "is abstract");
   it "should check a constructor universe after a mutual field alias is known"
     (fun () ->
       let source field =

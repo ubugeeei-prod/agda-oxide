@@ -121,12 +121,70 @@ let restore_receiver e (scope : Session.entity Scope.t) =
       | _ -> entry)
     ~modules:(fun _ inner -> inner)
 
+(* A datatype's constructor module takes exactly its enclosing section.
+   Aliasing the module may change its name but preserves that section's
+   identity. Keep all of its parameters on a partial application so the
+   next copy still knows which arguments have been fixed. *)
+let constructor_section e (contents : Session.entity Scope.t) data ~prefix =
+  let rec same_sections sections declared =
+    match (sections, declared) with
+    | [], [] -> true
+    | section :: rest, (id, _) :: outer ->
+        Term.tick e.Session.core;
+        section = id && same_sections rest outer
+    | _ -> false
+  in
+  match Session.Ids.find_opt e.session.datatype_sections data with
+  | Some ((_, level) :: _ as declared) -> (
+      match contents.telescope with
+      | Some t
+        when level = t.prefix + t.arity
+             && level > prefix
+             && Scope.Names.is_empty contents.modules
+             && same_sections t.sections declared ->
+          Some (level - prefix)
+      | _ -> None)
+  | _ -> None
+
+let enclosing_parameters e (contents : Session.entity Scope.t) data ~prefix
+    ~supplied =
+  match constructor_section e contents data ~prefix with
+  | Some _ as section -> section
+  | None -> (
+      let applied =
+        Hashtbl.find_opt e.session.module_sections contents.identity
+      in
+      match
+        (applied, Session.Ids.find_opt e.session.datatype_sections data)
+      with
+      | Some applied, Some declared ->
+          let rec innermost = function
+            | [] -> None
+            | (section, level) :: outer ->
+                if List.mem_assoc section applied then
+                  let wanted = level - prefix in
+                  if wanted > 0 && wanted <= supplied then Some wanted else None
+                else innermost outer
+          in
+          innermost declared
+      | _ -> None)
+
 (* A reexported constructor refers to a specialised datatype. Opening
    its enclosing module with {{...}} changes the last module binder
    there too. Keep the number of arguments the constructor must insert. *)
-let instance_constructors (e : Session.state) prefix count copy uses =
+let instance_constructors (e : Session.state) contents prefix count copy uses =
   let adapt use =
-    match use.Session.fixed with
+    let fixed =
+      match use.Session.fixed with
+      | Some _ as fixed -> fixed
+      | None -> (
+          let data = (Session.constructor_of e use.constructor).Term.datatype in
+          match constructor_section e contents data ~prefix with
+          | Some arity when arity = count ->
+              Some (Session.global_entity data prefix count)
+          | _ -> None)
+    in
+    match fixed with
     | Some (Session.Global { prefix = owner; parameters; _ } as fixed)
       when owner = prefix && parameters >= count -> (
         match copy fixed with

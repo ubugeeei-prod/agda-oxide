@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Apply constructor modules with their enclosing section](history/2026_12_21_constructor_module_sections/README.md) checks constructor modules under partial and instance applications.
+
 [Reify solved levels in exported member signatures](history/2026_12_21_exported_module_levels/README.md) checks module application output against the original HIR snapshots.
 
 [Check typed decidable equality and erasure for Empty](history/2026_12_21_decidable_equality_and_empty/README.md) checks typed equality and the validity proof for Empty.

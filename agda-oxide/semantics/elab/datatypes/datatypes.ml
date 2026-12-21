@@ -588,6 +588,15 @@ let data (e : Session.state) ctx token name params signature constructors =
         (fun name constructor ->
           Session.declare e name (Session.plain_constructors [ constructor ]))
         names ids;
+      (* The constructor module inherits the enclosing section's
+         parameters. Datatype parameters remain arguments of the
+         constructors, outside the module telescope. *)
+      let space =
+        match e.sections with
+        | (_, level) :: _ when level > 0 && level = ctx.level ->
+            Session.declared_section e ctx ~prefix:level space
+        | _ -> space
+      in
       let space = Scope.name_module space (Session.text e name) in
       e.scope <- Scope.add_module e.scope [ Session.text e name ] space;
       if not e.private_ then

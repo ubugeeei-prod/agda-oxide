@@ -189,7 +189,8 @@ let instance_application e namespace (ctx : Session.ctx) token
             | None -> ());
             Session.global_entity copy ctx.level 0
         | Session.Constructors uses ->
-            instance_constructors e prefix count (entity depth name) uses
+            instance_constructors e contents prefix count (entity depth name)
+              uses
         | Session.Erased_alias member ->
             Session.erase_alias (entity depth name member)
         | Session.Notation notation ->
@@ -600,41 +601,27 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
            where the datatype was declared and where the applied module
            ends. *)
         and enclosing_copy depth data =
-          let applied =
-            Hashtbl.find_opt e.session.module_sections contents.Scope.identity
-          in
-          let declared =
-            Session.Ids.find_opt e.session.datatype_sections data
-          in
-          match (applied, declared) with
-          | Some applied, Some declared -> (
-              let rec innermost = function
-                | [] -> 0
-                | (section, level) :: outer ->
-                    if List.mem_assoc section applied then level
-                    else innermost outer
+          match
+            Copies.enclosing_parameters e contents data ~prefix ~supplied
+          with
+          | None -> None
+          | Some wanted ->
+              let member =
+                Session.Global
+                  {
+                    id = data;
+                    prefix;
+                    parameters = wanted;
+                    reexported = wanted < supplied;
+                  }
               in
-              match innermost declared - prefix with
-              | wanted when wanted > 0 && wanted <= supplied ->
-                  let member =
-                    Session.Global
-                      {
-                        id = data;
-                        prefix;
-                        parameters = wanted;
-                        reexported = wanted < supplied;
-                      }
-                  in
-                  let copy =
-                    entity depth
-                      (Term.short_name (Term.global e.core data).Term.name)
-                      member
-                  in
-                  if e.root then
-                    e.session.definitions <- e.session.definitions - 1;
-                  Some copy
-              | _ -> None)
-          | _ -> None
+              let copy =
+                entity depth
+                  (Term.short_name (Term.global e.core data).Term.name)
+                  member
+              in
+              if e.root then e.session.definitions <- e.session.definitions - 1;
+              Some copy
         (* One copy of a datatype serves its name and its constructors. *)
         and shared owner depth name = function
           | Session.Global { id; parameters; reexported = false; _ } as original
