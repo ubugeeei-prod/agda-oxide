@@ -1,4 +1,36 @@
 let register it =
+  it "should use named predicates in an inferred local function type" (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source predicate =
+        Printf.sprintf
+          {|open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Bundle : Set₁ where
+  field
+    Carrier : Set
+    label : Nat
+Property : (b : Bundle) → Bundle.Carrier b → Set
+Property b n = (x : Bundle.Carrier b) → x ≡ n
+postulate
+  given : (b : Bundle) (n : Bundle.Carrier b) → %s
+recover : (b : Bundle) → (n : Bundle.Carrier b) → (%s) → Bundle
+recover b _ _ = b
+example : (b : Bundle) → Bundle.Carrier b → Bundle
+example b n = recover _ n witness
+  where
+  module _ where
+    witness = given b n
+check : (b : Bundle) (n : Bundle.Carrier b) → example b n ≡ b
+check b n = refl
+|}
+          predicate predicate
+      in
+      Source_cases.accepts ~options (source "Property b n → Property b n");
+      let reject predicate =
+        Source_cases.rejects ~options (source predicate) "unsolved metavariable"
+      in
+      reject "Bundle.Carrier b → n ≡ n";
+      reject "(x : Bundle.Carrier b) → x ≡ n");
   it
     "should skip the index of a constant record family until conversion needs \
      the field" (fun () ->

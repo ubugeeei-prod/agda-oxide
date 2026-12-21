@@ -1,0 +1,25 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+local_function	tt340n	0	0.03	0.02	31113216	370232922	checked local_function.agda (9 definitions)
+local_function	tt342n	0	0.02	0.00	23134208	167168513	checked local_function.agda (9 definitions)
+local_function	tt342n	0	0.02	0.00	23117824	167562946	checked local_function.agda (9 definitions)
+local_function	tt340n	0	0.03	0.02	31113216	369757937	checked local_function.agda (9 definitions)
+wrong_application	tt340n	1	0.03	0.02	31129600	369923995	wrong_application.agda:22:15: typing: n ≡ n !=< n ≡ suc n
+wrong_application	tt342n	1	0.02	0.00	23150592	167478155	wrong_application.agda:22:15: typing: n ≡ n !=< n ≡ suc n
+wrong_application	tt342n	1	0.02	0.00	23150592	167359071	wrong_application.agda:22:15: typing: n ≡ n !=< n ≡ suc n
+wrong_application	tt340n	1	0.03	0.02	31129600	369617536	wrong_application.agda:22:15: typing: n ≡ n !=< n ≡ suc n
+unknown_function	tt340n	1	0.02	0.01	22511616	196635473	unknown_function.agda:20:19: typing: unsolved metavariable: this implicit argument cannot be inferred
+unknown_function	tt342n	1	0.02	0.00	21528576	160170393	unknown_function.agda:20:19: typing: unsolved metavariable: this implicit argument cannot be inferred
+unknown_function	tt342n	1	0.02	0.00	21512192	160199353	unknown_function.agda:20:19: typing: unsolved metavariable: this implicit argument cannot be inferred
+unknown_function	tt340n	1	0.02	0.01	22511616	196480745	unknown_function.agda:20:19: typing: unsolved metavariable: this implicit argument cannot be inferred
+bare_nested_arg	tt340n	1	0.01	0.00	17661952	142568437	bare_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+bare_nested_arg	tt342n	1	0.01	0.00	17694720	142417500	bare_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+bare_nested_arg	tt342n	1	0.01	0.00	17694720	142445655	bare_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+bare_nested_arg	tt340n	1	0.01	0.00	17661952	142159917	bare_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+carrier_nested_arg	tt340n	1	0.01	0.00	17661952	142275596	carrier_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+carrier_nested_arg	tt342n	1	0.01	0.00	17678336	142064657	carrier_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+carrier_nested_arg	tt342n	1	0.01	0.00	17678336	142205243	carrier_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+carrier_nested_arg	tt340n	1	0.01	0.00	17661952	142419491	carrier_nested_arg.agda:16:15: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt340n	0	2.97	2.91	183910400	27800311010	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda (500 definitions)
+type_topology	tt342n	0	2.95	2.91	184795136	27777132195	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda (500 definitions)
+type_topology	tt342n	0	3.03	2.96	184123392	27785510772	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda (500 definitions)
+type_topology	tt340n	0	2.99	2.94	184745984	27784218338	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/CompactBasis.lagda (500 definitions)

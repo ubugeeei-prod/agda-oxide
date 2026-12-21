@@ -240,6 +240,9 @@ let local_type e (ctx : Session.ctx) type_ =
     if indexed_relation e type_ then Eval.quote_let core ctx.level type_
     else
       match type_ with
+      (* Once the function type is exposed, preserve the predicates
+         on its domain and result for the enclosing application. *)
+      | Term.VPi _ -> Eval.quote_let core ctx.level type_
       | Term.VCall _ -> (
           (* Expose the record before retaining its parameter calls. Keeping
            the outer alias could infer fields that its body ignores. *)

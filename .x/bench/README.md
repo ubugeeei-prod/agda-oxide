@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve predicates in inferred local function types](history/2026_12_22_local_function_predicates/README.md) compares a nested function, two missing labels and the compact basis.
+
 [Check the small compact basis construction](history/2026_12_22_compact_basis/README.md) checks the construction of a small basis of compact elements.
 
 [Retain checked calls when pruning rigid map inputs](history/2026_12_22_rigid_map_inputs/README.md) measures the compact basis check and its imports.
