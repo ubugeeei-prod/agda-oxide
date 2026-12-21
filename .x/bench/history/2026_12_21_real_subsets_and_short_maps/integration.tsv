@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-nonnegative-real-numbers.lagda.md	2	73.26	63.80	2669428736	562914914094
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-nonnegative-real-numbers.lagda.md	2	58.26	56.32	2674556928	562448612029
+native	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-nonnegative-real-numbers.lagda.md	2	57.91	56.31	2673262592	562229822678
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/saturation-inequality-nonnegative-real-numbers.lagda.md	2	55.26	54.44	2695446528	577298576447
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-maximum-real-numbers.lagda.md	7	70.09	63.45	2810904576	569908858293
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-maximum-real-numbers.lagda.md	7	60.52	57.62	2812641280	570217354191
+native	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-maximum-real-numbers.lagda.md	7	67.82	62.54	2812362752	570282393982
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/short-map-binary-maximum-real-numbers.lagda.md	7	70.49	65.93	2885877760	582127636540
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/subsets-real-numbers.lagda.md	12	82.31	66.00	2028994560	569637617108
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/subsets-real-numbers.lagda.md	12	98.20	68.01	2100609024	571781793281
+native	.x/fixtures/git/agda_unimath/src/real-numbers/subsets-real-numbers.lagda.md	12	90.59	66.91	2101608448	571742326709
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/subsets-real-numbers.lagda.md	12	101.19	69.96	2167750656	587460429380
