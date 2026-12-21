@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Equality.agda (224 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Empty.agda (2005 definitions)

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Equality.agda	224	123.41	110.42	3775414272	862429705435
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Equality.agda	224	115.04	108.77	3781001216	862408106852
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Equality.agda	224	131.60	111.69	3784507392	862890062944
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable/Equality.agda	224	121.66	111.05	3777806336	869589144111
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Empty.agda	2005	147.82	134.96	4103389184	1176581197438
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Empty.agda	2005	146.27	135.88	4105945088	1176436634105
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Empty.agda	2005	160.38	137.08	4099538944	1176835169143
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Empty.agda	2005	147.00	135.68	4099522560	1184429134746
