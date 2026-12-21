@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	96	50.69	47.23	2089795584	472470930428
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	96	50.79	47.97	2096562176	473014360708
+native	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	96	58.57	49.62	2094120960	473048657151
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md	96	53.41	49.50	2092236800	486026709052

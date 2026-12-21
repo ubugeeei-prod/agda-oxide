@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cofinal and coinitial real automorphisms](history/2026_12_21_unimath_cofinal_increasing_automorphisms/README.md) brings the additional projects to 6,197 of 9,424.
+
 [Split a forced hidden index before the proof argument](history/2026_12_21_forced_hidden_index/README.md) checks a forced index in an inequality proof.
 
 [Maps on proper real intervals](history/2026_12_21_unimath_proper_interval_maps/README.md) brings the additional projects to 6,196 of 9,424.
