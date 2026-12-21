@@ -99,24 +99,23 @@ let face_systems e (clauses : (int * Parse.clause) list) =
   in
   group clauses
 
-(* An interleaved block puts all clauses at the first clause's position,
-   and all constructors at the first data body's position. Signatures
-   stay in place, so a later signature does not enter an earlier scope. *)
+(* Group bodies at their first occurrence without moving signatures.
+   An ellipsis inherits only an adjacent with-clause's group. *)
 let interleave e (inner : Parse.declaration list) =
   let order = ref [] in
   let emit group = order := group :: !order in
   let single entry = emit (ref [ entry ]) in
   let functions = ref (Scope.no_names ()) in
   let datatypes = ref (Scope.no_names ()) in
+  let parent = ref None in
   let data_body (entry : Parse.declaration) name members =
     let spelling = Session.text e name in
     match Session.Names.find_opt spelling !datatypes with
     | None -> Session.fail e name ("missing type signature for " ^ spelling)
     | Some (_, _, constructors) ->
         if !constructors = None then single entry;
-        constructors :=
-          Some
-            (List.rev_append members (Option.value !constructors ~default:[]))
+        let prior = Option.value !constructors ~default:[] in
+        constructors := Some (List.rev_append members prior)
   in
   let rec target (expr : Parse.expr) =
     Term.tick e.Session.core;
@@ -156,6 +155,8 @@ let interleave e (inner : Parse.declaration list) =
   List.iter
     (fun (entry : Parse.declaration) ->
       Term.tick e.core;
+      let previous = !parent in
+      parent := None;
       match entry.decl with
       | Parse.Signature { names; _ } ->
           List.iter
@@ -168,12 +169,15 @@ let interleave e (inner : Parse.declaration list) =
           single entry
       | Parse.Clause clause -> (
           let head =
-            match clause.lhs.form with
-            | Parse.Ident -> clause.lhs.first
-            | Parse.Raw_app ({ form = Parse.Ident; first; _ } :: _) -> first
+            match (clause.lhs.form, previous) with
+            | Parse.Ellipsis, Some head -> head
+            | Parse.Ident, _ -> clause.lhs.first
+            | Parse.Raw_app ({ form = Parse.Ident; first; _ } :: _), _ -> first
             | _ ->
                 Session.unsupported e entry.token "an interleaved clause head"
           in
+          if clause.withs <> [] || clause.with_patterns <> [] then
+            parent := Some head;
           match Session.Names.find_opt (Session.text e head) !functions with
           | Some group ->
               if !group = [] then emit group;
@@ -206,8 +210,7 @@ let interleave e (inner : Parse.declaration list) =
         let _, params, members =
           Session.Names.find (Session.text e name) !datatypes
         in
-        (* Agda reuses the data signature's binders even when a later
-           constructor block spells its parameters differently. *)
+        (* The signature names the binders even if a later block renames them. *)
         let params =
           if Option.is_some data.signature then params
           else
@@ -230,9 +233,7 @@ let interleave e (inner : Parse.declaration list) =
     (fun rest group -> List.rev_append (List.map complete !group) rest)
     [] !order
 
-(* Queue later syntax for direct signatures so each notation participates
-   as soon as its target is declared. Keep signatures in place and stay
-   inside this block. *)
+(* Queue this block's later syntax when the target signature appears. *)
 let later_syntax e declarations =
   let is_syntax (d : Parse.declaration) =
     match d.decl with Parse.Syntax _ -> true | _ -> false

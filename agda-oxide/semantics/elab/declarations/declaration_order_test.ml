@@ -19,6 +19,13 @@ let register_interleaved it =
          \  g n = n\n\
          \  f (suc n) = g n\n")
         "not in scope: g");
+  it "should keep ellipses with their interleaved with-clause" (fun () ->
+      let block = interleaved ^ "  f : ℕ → ℕ\n  g : ℕ → ℕ\n  f zero = 0\n" in
+      let g = "  g n = n\n" and split = "  f (suc n) with n\n" in
+      let cases = "  ... | zero = 0\n  ... | suc k = g k\n" in
+      accepts (block ^ g ^ split ^ cases ^ "test : f 3 ≡ 1\ntest = refl\n");
+      rejects (block ^ split ^ g ^ cases) "an interleaved clause head";
+      rejects (block ^ g ^ split ^ "  ... | zero = 0\n") "incomplete");
   it "should close signatures within the interleaved block" (fun () ->
       rejects (interleaved ^ "  f : ℕ → ℕ\nf x = x\n") "missing definition of f";
       rejects
