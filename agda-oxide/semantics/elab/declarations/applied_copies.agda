@@ -22,6 +22,21 @@ module Applied (T : Set) where
     Copy.Get.value b ≡ Origin.Box.value b
   projection b = refl
 
+module Parameter {A : Set} (x : A) where
+  value : A
+  value = x
+
+-- Applying a module in an abstract block still exposes the original
+-- computation rule for a transparent member.
+module Forward {A : Set} (x : A) where
+  abstract
+    module Copy = Parameter x
+    secret : A
+    secret = x
+
+  forwarded : Copy.value ≡ x
+  forwarded = refl
+
 -- A scope looks for the requested global among its own names first.
 -- If none matches, consult its submodules in order.
 module Lookup (Entity : Set) where

@@ -1,15 +1,10 @@
-(* A module application introduces forwarding definitions, not new members
-   of the surrounding opaque block. Keep the seal on the original so an
-   explicit unfolding of its copy reaches exactly that block. A projection
-   opened by [let open R r in …] in an abstract signature likewise belongs
-   to the original record. *)
-let add_applied_copy (e : Session.state) namespace site name closed =
+(* An applied member forwards to its original definition. Only the
+   original owns the seal, even for an application inside an abstract
+   or opaque block. *)
+let add_applied_copy (e : Session.state) name closed =
   let sealing = e.sealing in
   match sealing with
   | Session.Transparent -> Session.add_closed_function e name closed
-  | Session.Sealing_abstract
-    when not (e.shadowing && namespace = None && Option.is_some site) ->
-      Session.add_closed_function e name closed
   | Session.Sealing_opaque _ | Session.Sealing_abstract ->
       e.sealing <- Session.Transparent;
       Fun.protect

@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/miller/Unification/Injections.agda	bc200	1	checked .x/fixtures/git/miller/Unification/Injections.agda (159 definitions)	0.92	0.67	0.04	130629632
+.x/fixtures/git/miller/Unification/Injections.agda	bc200	2	checked .x/fixtures/git/miller/Unification/Injections.agda (159 definitions)	0.73	0.64	0.03	130924544
+.x/fixtures/git/miller/Unification/Injections.agda	tt81copy3n	1	checked .x/fixtures/git/miller/Unification/Injections.agda (159 definitions)	0.76	0.68	0.03	130777088
+.x/fixtures/git/miller/Unification/Injections.agda	tt81copy3n	2	checked .x/fixtures/git/miller/Unification/Injections.agda (159 definitions)	0.82	0.69	0.04	130826240
+.x/fixtures/git/miller/Syntax/NbE/Properties.agda	bc200	1	checked .x/fixtures/git/miller/Syntax/NbE/Properties.agda (155 definitions)	0.98	0.82	0.04	156254208
+.x/fixtures/git/miller/Syntax/NbE/Properties.agda	bc200	2	checked .x/fixtures/git/miller/Syntax/NbE/Properties.agda (155 definitions)	0.98	0.90	0.04	155697152
+.x/fixtures/git/miller/Syntax/NbE/Properties.agda	tt81copy3n	1	checked .x/fixtures/git/miller/Syntax/NbE/Properties.agda (155 definitions)	1.15	0.91	0.05	156254208
+.x/fixtures/git/miller/Syntax/NbE/Properties.agda	tt81copy3n	2	checked .x/fixtures/git/miller/Syntax/NbE/Properties.agda (155 definitions)	1.01	0.90	0.04	155762688

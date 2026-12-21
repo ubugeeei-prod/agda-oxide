@@ -285,6 +285,23 @@ example = mk zero
       Source_cases.rejects ~bare:true
         (source ^ "missing : Inner.D Nat\nmissing = mk zero\n")
         "No instance");
+  it "should preserve member seals through abstract application" (fun () ->
+      let check member =
+        "module Ops (n : ℕ) where\n\
+        \  x : ℕ\n\
+        \  x = n\n\
+        \  abstract\n\
+        \    y : ℕ\n\
+        \    y = n\n\
+         abstract\n\
+        \  open Ops zero using (x; y)\n\
+        \  secret : ℕ\n\
+        \  secret = zero\n\
+         check : " ^ member ^ " ≡ zero\ncheck = refl\n"
+      in
+      Source_cases.accepts (check "x");
+      Source_cases.rejects (check "y") "!=<";
+      Source_cases.rejects (check "secret") "!=<");
   it "should compute let-open fields in a public abstract signature" (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
       let source carrier =

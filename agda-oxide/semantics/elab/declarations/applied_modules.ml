@@ -476,7 +476,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 | _ -> as_bound
               in
               let name = copy_name e namespace depth name member in
-              let copy = add_applied_copy e namespace site name closed in
+              let copy = add_applied_copy e name closed in
               (match (contents.telescope, site) with
               | Some parent, Some (_, position)
                 when remaining > 0 && (not reexported)

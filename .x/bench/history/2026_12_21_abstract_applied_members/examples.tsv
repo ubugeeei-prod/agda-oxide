@@ -1,0 +1,11 @@
+source	upstream	baseline	reference	cached	projection	native
+exposed	0	1	0	0	0	0
+origin	42	1	1	1	1	1
+wrapper	42	1	1	1	1	1
+badop	42	1	1	1	1	1
+alias	0	1	0	0	0	0
+forward	0	1	0	0	0	0
+opaqueorigin	42	1	1	1	1	1
+hiddenalias	42	1	1	1	1	1
+wrapperalias	42	1	1	1	1	1
+wrongalias	42	1	1	1	1	1
