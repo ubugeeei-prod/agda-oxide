@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain both indices of inferred local relations](history/2026_12_21_inferred_relation_indices/README.md) checks both indices of inferred local relations.
+
 [Verify graded reduction and the zero-one instance](history/2026_12_21_graded_reduction_zero_one/README.md) checks graded reduction and its zero-one instance.
 
 [Verify functoriality and quotients of abelian groups](history/2026_12_21_functoriality_and_abelian_quotients/README.md) checks functoriality and quotients of abelian groups.

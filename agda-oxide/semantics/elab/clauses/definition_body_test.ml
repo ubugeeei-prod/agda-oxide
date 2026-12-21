@@ -1,6 +1,55 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain both indices of a nested inferred relation" (fun () ->
+      let source depth arg =
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Same {a : Level} {A : Set a} : A → A → Set a where
+  refl : {x : A} → Same x x
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+build : Nat → Nat → Tree
+build n = λ z → fork (leaf n) (grow %d z)
+make : (n : Nat) → Same (build n) (build n)
+make n = refl
+test : (n : Nat) → Same (build n) (build n)
+test n = aux n
+  where
+    aux : (k : Nat) → Same (build n) (build n)
+    aux k = step
+      where
+        step = make %s
+|}
+             depth arg)
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth arg =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda" (source depth arg)
+          in
+          Test.require
+            (Result.is_ok (check 5_000 7 "n"))
+            "expanded the indices of the inferred relation";
+          List.iter
+            (fun arg ->
+              Test.assert_eq ~expected:Check.Typing
+                (Result.get_error (check 5_000 3 arg)).kind)
+            [ "k"; "(suc n)"; "z" ];
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 5_000 12 "n")).kind;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 7 "n")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should compare the sides and bases of nested natural number compositions"
     (fun () ->
       let source value =

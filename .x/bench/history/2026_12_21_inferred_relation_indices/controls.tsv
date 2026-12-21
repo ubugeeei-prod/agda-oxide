@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log
+.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda	tt232l	1	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda (418 definitions)	2.77	2.51	0.05	196935680	tt232l_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda	tt232l	2	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda (418 definitions)	3.20	2.48	0.04	196542464	tt232l_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda	is67p2	1	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda (418 definitions)	2.76	2.49	0.05	194150400	is67p2_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda	is67p2	2	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens.lagda (418 definitions)	3.00	2.44	0.04	195739648	is67p2_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Groups/Type.lagda	tt232l	1	checked .x/fixtures/git/type_topology/source/Groups/Type.lagda (96 definitions)	1.18	0.76	0.02	99385344	tt232l_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/Groups/Type.lagda	tt232l	2	checked .x/fixtures/git/type_topology/source/Groups/Type.lagda (96 definitions)	0.94	0.72	0.02	98910208	tt232l_tt_ctrl1_2_reference
+.x/fixtures/git/type_topology/source/Groups/Type.lagda	is67p2	1	checked .x/fixtures/git/type_topology/source/Groups/Type.lagda (96 definitions)	0.99	0.77	0.02	99024896	is67p2_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/Groups/Type.lagda	is67p2	2	checked .x/fixtures/git/type_topology/source/Groups/Type.lagda (96 definitions)	1.07	0.73	0.02	99581952	is67p2_tt_ctrl1_2_reference

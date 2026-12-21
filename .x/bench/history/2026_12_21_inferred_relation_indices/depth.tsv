@@ -1,0 +1,10 @@
+variant	checker	steps	exit	result
+depth12	agda	0	0	double-check
+depth12	tt232l_reference	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	tt232l_cached	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	tt232l_projection	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	tt232l_native	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	is67p2_reference	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	is67p2_cached	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	is67p2_projection	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted
+depth12	is67p2_native	5000	3	Demo.agda:1:1: resource: checking resource budget exhausted

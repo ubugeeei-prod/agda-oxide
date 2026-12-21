@@ -158,16 +158,43 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
   | Session.P_dot expr ->
       Session.fail e expr.first "this is not a pattern for a binder"
 
-(* Keep calls to completed definitions in generated let signatures and
-   inferred where types lifted over clause variables. Unfolding the proof
-   fields here also makes the enclosing clause compare their normal forms
-   to the original call, even when the arguments are identical. *)
+(* Nested proofs can have large calls in both indices of their inferred
+   type. Recognize the shape of the completed relation, without assuming
+   any equality between those indices or dropping either of them. *)
+let indexed_relation e = function
+  | Term.VDef (id, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
+    when id >= 0 && id < e.Session.core.scope.completed_globals -> (
+      let data = Term.global e.core id in
+      (not data.sealed)
+      &&
+      match data.definition with
+      | Term.Datatype
+          {
+            record = false;
+            defined = true;
+            indices = 2;
+            constructors = [| _ |];
+            _;
+          } ->
+          true
+      | _ -> false)
+  | _ -> false
+
+(* Keep checked calls in generated let signatures and inferred where
+   types lifted over clause variables. Unfolding the proof fields here
+   makes the enclosing clause compare their normal forms to the original
+   call, even when the arguments are identical. *)
 let local_type e (ctx : Session.ctx) type_ =
   let core = e.Session.core in
   if
     (e.shadowing || (e.defer_local_types && e.where_prefix > 0))
     && core.faces.path < 0
     && (core.call_inference = Term.Unique
+       || core.call_inference = Term.Lossy
+          && (not e.shadowing) && e.nesting > 1 && core.solution_trail = None
+          && e.unfolding.block < 0
+          && (not core.scope.reading_endpoint)
+          && indexed_relation e type_
        || e.shadowing
           && core.call_inference = Term.Lossy
           &&
