@@ -356,11 +356,31 @@ let indexed_lambda (e : Session.state) (closure : Term.closure)
       ],
       Term.Pi
         ( { visibility = Term.Explicit; erased = false; irrelevant = false; _ },
-          Term.Pi ({ visibility = Term.Explicit; _ }, domain, _),
+          Term.Pi ({ visibility = Term.Explicit; _ }, domain, second),
           result ) ) -> (
       Operands.written_function atom
       &&
       match (argument.arg_tree, result) with
+      | ( _,
+          Term.Pi
+            ( { visibility = Term.Explicit; _ },
+              Term.App (Term.App (pair, Term.Var first), Term.Var family),
+              _ ) )
+        when e.core.call_inference = Term.Unique && e.core.faces.path < 0 -> (
+          (* A dependent map returns [Σ A C → ...]. Consume the
+             producer before checking the function over [x : A] and
+             [y : C x] so the result can supply [C]. *)
+          match (domain, second, pair) with
+          | ( Term.Var a,
+              Term.Pi
+                ( { visibility = Term.Explicit; _ },
+                  Term.App (Term.Var c, Term.Var 0),
+                  _ ),
+              Term.App (Term.App (Term.Def id, _), _) )
+            when a > 0 && c > 1 && first = a + 1 && family = c && id >= 0 ->
+              Term.eta_record e.core id
+              && Array.length (Term.datatype_info e.core id).projections = 2
+          | _ -> false)
       | ( Mixfix.Leaf { form = Parse.Underscore; _ },
           Term.App (Term.Var family, Term.Var 1) )
         when family > 1 ->

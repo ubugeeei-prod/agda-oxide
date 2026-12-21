@@ -131,6 +131,45 @@ example = (_ ,_) ∘ map id proj₁
       in
       accepts ~bare:true (source "⊤");
       rejects ~bare:true (source "Nat") "unsolved metavariable");
+  it "should recover the source family before checking a dependent map"
+    (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Sigma
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+
+map : {A B : Set} {C : A → Set} (D : B → Set) →
+      (f : A → B) → ((x : A) → C x → D (f x)) → Σ A C → Σ B D
+map D f g (x , y) = f x , g x y
+
+Fn = Nat → Nat
+Good : Fn → Set
+Good f = {x y : Nat} → f x ≡ f y
+
+Input = Σ Fn Good
+Target = Σ Fn (λ _ → Nat)
+
+pre : Fn → Target
+fst (pre f) = f
+snd (pre f) = zero
+
+pres : (h : Input) → Good (fst h)
+pres h = snd h
+
+mapped : Input → Σ Target (λ h → Good (fst h))
+mapped = map (λ h → Good (fst h)) pre (%s)
+|}
+          proof
+      in
+      let check f = accepts ~bare:true (source f) in
+      check "λ f μ → pres (f , μ)";
+      check "λ f → λ μ → pres (f , μ)";
+      check "λ f μ → pres (f , λ {x} {y} → μ {x} {y})";
+      rejects ~bare:true (source "λ f μ → pres (f , zero)") "Nat !=<";
+      rejects ~bare:true (source "λ f μ → pres (f , _)") "unsolved metavariable");
   it "should infer the source endpoints before checking uncurried clauses"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
