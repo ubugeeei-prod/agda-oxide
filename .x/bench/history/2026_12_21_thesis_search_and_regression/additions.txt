@@ -1,0 +1,9 @@
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/PredicateEquality.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter4/ParametricRegression.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter6/SignedDigitContinuity.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter3/SearchableTypes-Examples.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter6/SignedDigitSearch.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter6/Main.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/Chapter6/SignedDigitExamples.lagda
+.x/fixtures/git/type_topology/source/TWA/Thesis/index.lagda
+.x/fixtures/git/type_topology/source/TWA/index.lagda

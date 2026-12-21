@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check searchable types, regression and signed digit examples](history/2026_12_21_thesis_search_and_regression/README.md) covers the remaining TWA thesis examples and indexes.
+
 [Verify substitution introductions and neutral type equality](history/2026_12_21_substitution_and_neutral_equality/README.md) verifies introductions under substitution and neutral type equality.
 
 [Nonnegative series and alternating signs](history/2026_12_21_unimath_series_signs/README.md) brings the additional projects to 6,157 of 9,424.
