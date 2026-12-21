@@ -153,9 +153,9 @@ let pattern_binding e (ctx : Session.ctx) token (clause : Parse.clause) =
 
 (* Define a function from its clauses. Clauses that project the result
    define it field by field, each field as a function of its own. *)
-let rec define_group ?(allow_named = true) ?(defer_metas = false)
-    ?(path_field = false) ?field_modules (e : Session.state) ctx id name head
-    mine =
+let rec define_group ?(let_clause = false) ?(allow_named = true)
+    ?(defer_metas = false) ?(path_field = false) ?field_modules
+    (e : Session.state) ctx id name head mine =
   let projected = List.exists Copatterns.projected mine in
   (* A result family stuck on a neutral argument can expose its record
      only after a constructor split. Require a written split so checking
@@ -225,11 +225,23 @@ let rec define_group ?(allow_named = true) ?(defer_metas = false)
       if projected then Copatterns.mixed_branches e ctx mine else mine
     in
     if not e.shadowing then remember_captures e id ctx;
+    let nodes = Patterns.build_nodes ~allow_named e ctx name mine None in
+    let nodes =
+      if let_clause then
+        List.map
+          (fun (node : Session.node) ->
+            {
+              node with
+              patterns =
+                List.map (Patterns.let_argument ~signed:true e) node.patterns;
+            })
+          nodes
+      else nodes
+    in
     define_function ?field_modules ~defer_metas
       ~trailing:
         (if e.shadowing then Session.Let_binding else Session.As_written)
-      e ctx id head
-      (Patterns.build_nodes ~allow_named e ctx name mine None))
+      e ctx id head nodes)
   else
     let mark = Term.meta_count e.core in
     let missing, boundaries, parts =
@@ -351,47 +363,21 @@ let after_let_group e ctx before =
    become lambda binders: absurd, dot, and literal patterns are not valid
    let bindings, and a constructor pattern must be a record pattern
    (ShouldBeRecordPattern). *)
-let let_function e ctx head (clauses : (int * Parse.clause * Patterns.lhs) list)
-    =
-  let record_constructor id =
-    match (Term.global e.Session.core id).Term.definition with
-    | Term.Constructor { Term.datatype; _ } -> (
-        match Session.datatype_of e datatype with
-        | Some info -> info.Term.record
-        | None -> false)
-    | _ -> false
-  in
-  let rec binder = function
-    | Session.P_var _ | Session.P_wild -> ()
-    | Session.P_as (_, _, inner) -> binder inner
-    | Session.P_con (ids, arguments, token)
-    | Session.P_forced (ids, arguments, token) ->
-        if not (List.for_all record_constructor ids) then
-          Session.fail e token
-            "a let-bound function can match only on a record constructor";
-        List.iter
-          (fun (argument : Session.arg_pattern) -> binder argument.pattern)
-          arguments
-    | Session.P_literal (_, token) | Session.P_absurd token ->
-        Session.fail e token "not a valid let binding"
-    | Session.P_dot (expr : Parse.expr) ->
-        Session.fail e expr.first "not a valid let binding"
-  in
+let let_function ?(inferred = false) e ctx head
+    (clauses : (int * Parse.clause * Patterns.lhs) list) =
   match clauses with
   | [ (_, clause, Patterns.Lhs_name (_, _, arguments)) ]
     when clause.withs = [] && clause.rewrites = [] && clause.using_ = []
          && clause.with_patterns = [] && clause.where_ = None
          && clause.rhs <> None ->
-      List.iter
-        (fun tree ->
-          match (Patterns.argument_pattern e ctx tree).Session.pattern with
-          | Session.P_as (_, token, _) ->
-              (* Agda names the binder after the as-pattern and binds the
-                 pattern inside it again, and the two disagree. *)
-              Session.fail e token
-                "an as-pattern cannot name an argument of a let-bound function"
-          | pattern -> binder pattern)
-        arguments
+      if inferred then
+        List.iter
+          (fun tree ->
+            ignore
+              (Patterns.let_argument ~signed:false e
+                 (Patterns.argument_pattern e ctx tree)
+                : Session.arg_pattern))
+          arguments
   | _ -> Session.fail e head "not a valid let binding"
 
 (* A completed let can be shadowed by a later binding in the same
@@ -489,7 +475,8 @@ let rec define_clauses e ctx clauses (on_binding @ local) =
                   Session.erased_position e
                     (Session.Ids.mem e.session.erased id) (fun () ->
                       checking_body e id (fun () ->
-                          define_group e body_ctx id name head mine)));
+                          define_group ~let_clause:e.shadowing e body_ctx id
+                            name head mine)));
               (if e.shadowing then
                  match Scope.find own name with
                  | Some entry ->
@@ -519,7 +506,7 @@ let rec define_clauses e ctx clauses (on_binding @ local) =
                 match first with
                 | Patterns.Lhs_name (_, _, (_ :: _ as arguments))
                   when e.shadowing && name <> "_" && List.length mine = 1 ->
-                    let_function e ctx head mine;
+                    let_function ~inferred:true e ctx head mine;
                     Session.fresh e head name Session.Definition;
                     ignore
                       (infer_definition ~arguments e ctx name head clause : int)

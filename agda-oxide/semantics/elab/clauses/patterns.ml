@@ -6,6 +6,53 @@ let matches_argument, pattern_operator, notation_patterns =
 
 let[@inline] argument_form atom = Patterns_arguments.argument_form atom
 
+(* Only record constructors can bind let arguments. For a signed
+   function, pass the record candidates to the ordinary clause checker
+   to resolve against each domain. An inferred lambda has no such
+   domain yet, so every candidate must already be a record. *)
+let let_argument ~signed e (arg : Session.arg_pattern) =
+  let record_constructor id =
+    Term.tick e.Session.core;
+    match (Term.global e.core id).Term.definition with
+    | Term.Constructor { Term.datatype; _ } -> (
+        match Session.datatype_of e datatype with
+        | Some info -> info.Term.record
+        | None -> false)
+    | _ -> false
+  in
+  let constructors token ids =
+    (* A record literal has no named constructor candidates. *)
+    if List.for_all record_constructor ids then ids
+    else
+      match if signed then List.filter record_constructor ids else [] with
+      | [] ->
+          Session.fail e token
+            "a let-bound function can match only on a record constructor"
+      | records -> records
+  in
+  let rec binder = function
+    | (Session.P_var _ | Session.P_wild) as pattern -> pattern
+    | Session.P_as (name, token, inner) ->
+        Session.P_as (name, token, binder inner)
+    | Session.P_con (ids, args, token) ->
+        let ids = constructors token ids in
+        Session.P_con (ids, List.map field args, token)
+    | Session.P_forced (ids, args, token) ->
+        let ids = constructors token ids in
+        Session.P_forced (ids, List.map field args, token)
+    | Session.P_literal (_, token) | Session.P_absurd token ->
+        Session.fail e token "not a valid let binding"
+    | Session.P_dot (expr : Parse.expr) ->
+        Session.fail e expr.first "not a valid let binding"
+  and field (argument : Session.arg_pattern) =
+    { argument with pattern = binder argument.pattern }
+  in
+  match arg.pattern with
+  | Session.P_as (_, token, _) ->
+      Session.fail e token
+        "an as-pattern cannot name an argument of a let-bound function"
+  | _ -> field arg
+
 (* The head of a clause: a function applied to patterns, an ellipsis, or the
    projection of such a head by a record field, applied to further patterns.
    [fst (pair n)] and [pair n .fst] are the same head. *)

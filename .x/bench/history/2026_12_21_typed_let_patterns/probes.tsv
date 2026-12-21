@@ -1,0 +1,32 @@
+probe	Agda_2.8.0	reference	cached	native	projection	reference_result
+qlet0	accept	0	0	0	0	checked qlet0.agda (5 definitions)
+qlet1	reject	1	1	1	1	qlet1.agda:15:7: typing: incomplete pattern matching: no clause covers (_ , _)
+qlet2	accept	0	0	0	0	checked qlet2.agda (5 definitions)
+qlet3	reject	1	1	1	1	qlet3.agda:15:7: typing: incomplete pattern matching: no clause covers (fst , (_ , _))
+qlet4	reject	1	1	1	1	qlet4.agda:14:12: typing: a let-bound function can match only on a record constructor
+qlet5	reject	1	1	1	1	qlet5.agda:17:12: typing: a let-bound function can match only on a record constructor
+qlet6	reject	1	1	1	1	qlet6.agda:16:16: typing: no constructor of this name builds Bool
+qlet7	accept	0	0	0	0	checked qlet7.agda (9 definitions)
+qlet8	reject	1	1	1	1	qlet8.agda:15:12: typing: cannot match on a value of type _5: it is not a defined datatype
+qlet9	reject	1	1	1	1	qlet9.agda:18:12: typing: cannot match on a value of type _5: it is not a defined datatype
+qlet10	reject	1	1	1	1	qlet10.agda:18:10: typing: a let-bound function can match only on a record constructor
+qlet11	accept	0	0	0	0	checked qlet11.agda (9 definitions)
+qlet12	accept	0	0	0	0	checked qlet12.agda (9 definitions)
+qlet13	reject	1	1	1	1	qlet13.agda:20:12: typing: cannot match on the record Alt: it has no eta-equality and no pattern dir
+qlet14	reject	1	1	1	1	qlet14.agda:18:7: typing: incomplete pattern matching: no clause covers (fst , snd) (_ , _)
+qlet15	accept	0	0	0	0	checked qlet15.agda (9 definitions)
+qlet16	reject	1	1	1	1	qlet16.agda:15:9: typing: an as-pattern cannot name an argument of a let-bound function
+qlet17	reject	1	1	1	1	qlet17.agda:15:10: typing: a let-bound function can match only on a record constructor
+qlet18	reject	1	1	1	1	qlet18.agda:19:8: typing: Other !=< Σ lzero lzero Bool (λ _ → Bool)
+qlet19	accept	0	0	0	0	checked qlet19.agda (7 definitions)
+qlet20	accept	0	0	0	0	checked qlet20.agda (9 definitions)
+qlet21	reject	1	1	1	1	qlet21.agda:15:7: typing: this clause is unreachable and was not checked
+qlet22	reject	1	1	1	1	qlet22.agda:15:7: typing: incomplete pattern matching: no clause covers (_ , _)
+qletu0	accept	0	0	0	0	checked qletu0.agda (5 definitions)
+qletu1	accept	0	0	0	0	checked qletu1.agda (9 definitions)
+qletu2	accept	0	0	0	0	checked qletu2.agda (9 definitions)
+qletu3	reject	1	1	1	1	qletu3.agda:13:7: typing: incomplete pattern matching: no clause covers (_ , _)
+qletu4	reject	1	1	1	1	qletu4.agda:15:7: typing: incomplete pattern matching: no clause covers (fst , (_ , _))
+qletu5	reject	1	1	1	1	qletu5.agda:13:12: typing: cannot match on a value of type _5: it is not a defined datatype
+qletu6	reject	1	1	1	1	qletu6.agda:13:10: typing: a let-bound function can match only on a record constructor
+qletu7	accept	0	0	0	0	checked qletu7.agda (6 definitions)

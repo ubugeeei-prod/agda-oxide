@@ -407,6 +407,49 @@ one = refl
 |});
   it "should reject a definition resumed after another declaration" (fun () ->
       rejects "f : ℕ\nf = 0\ng : ℕ\ng = 0\nf = 1\n" "duplicate definition of f");
+  it "should resolve record constructors in a signed let by their domains"
+    (fun () ->
+      let source ?(other = "") signature pattern argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+data Other : Set where
+  _,_ : Bool → Bool → Other
+Pair : Set → Set
+Pair A = Σ Bool (λ _ → A)
+%s
+test : Bool
+test =
+  let f : %s → Bool
+      f %s = x
+  in f %s
+|}
+          other signature pattern argument
+      in
+      let alt =
+        {|record Alt : Set where
+  constructor _,_
+  field l r : Bool|}
+      in
+      let pair ?other domain =
+        source ?other domain "(x , y)" "(true , false)"
+      in
+      let nested domain =
+        source ~other:alt domain "(x , y , z)" "(false , true , false)"
+      in
+      accepts ~bare:true (pair "Pair Bool");
+      accepts ~bare:true (pair ~other:alt "Alt");
+      accepts ~bare:true (nested "Pair Alt");
+      rejects ~bare:true (pair "Other") "incomplete pattern matching";
+      rejects ~bare:true (nested "Pair Other") "incomplete pattern matching";
+      rejects ~bare:true (pair "_") "not a defined datatype";
+      rejects ~bare:true
+        (source "Pair Bool" "(true , x)" "(true , false)")
+        "a let-bound function can match only on a record constructor";
+      accepts ~bare:true
+        (pair ~other:"ordinary : Other → Bool\nordinary (x , y) = x" "Pair Bool"));
   it "should read an unsigned let function as a lambda" (fun () ->
       accepts
         {|

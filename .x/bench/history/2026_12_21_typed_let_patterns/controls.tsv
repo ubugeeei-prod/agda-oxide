@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gq9let512abbaa1_qlet512ok	0	0.04	0.02	0.01	28983296	324062160	checked qlet512ok.agda (1025 definitions)
+gq9let512abbab1_qlet512ok	0	0.03	0.02	0.00	28721152	309600273	checked qlet512ok.agda (1025 definitions)
+gq9let512abbab2_qlet512ok	0	0.04	0.02	0.01	28688384	309662486	checked qlet512ok.agda (1025 definitions)
+gq9let512abbaa2_qlet512ok	0	0.03	0.02	0.01	28950528	322101200	checked qlet512ok.agda (1025 definitions)
+gq9let512abbaa1_qlet512bad	1	0.03	0.02	0.01	29032448	323456569	qlet512bad.agda:3080:23: typing: Nat !=< Bool
+gq9let512abbab1_qlet512bad	1	0.03	0.02	0.01	28737536	310856266	qlet512bad.agda:3080:23: typing: Nat !=< Bool
+gq9let512abbab2_qlet512bad	1	0.03	0.02	0.01	28737536	310537055	qlet512bad.agda:3080:23: typing: Nat !=< Bool
+gq9let512abbaa2_qlet512bad	1	0.04	0.02	0.01	29032448	323521811	qlet512bad.agda:3080:23: typing: Nat !=< Bool
