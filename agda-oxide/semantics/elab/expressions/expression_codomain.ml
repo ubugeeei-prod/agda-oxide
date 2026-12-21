@@ -9,6 +9,16 @@ let hidden core slot = function
       m < core.Term.scope.completed_metas && Term.meta_solved core m
   | _ -> false
 
+(* Inferring a family from a record can expose nested dependent pairs.
+   Bound this scan independently of the size of their normal form and
+   charge it to the caller even when the answer is inconclusive. *)
+let ignores_projection core body =
+  let limit = 4096 in
+  let left = ref limit in
+  let reads = Term.term_reads left 0 body in
+  Term.charge core (limit - !left);
+  reads land 1 = 0
+
 let instantiate e ctx uses (closure : Term.closure) value =
   let core = e.Session.core in
   let ordinary () =
@@ -20,6 +30,21 @@ let instantiate e ctx uses (closure : Term.closure) value =
     Eval.instantiate core closure argument
   in
   match (closure.body, closure.env) with
+  | ( Term.App (Term.Var 1, Term.Proj (Term.Var 0, _, _)),
+      { Term.operand_raw = Term.VFlex (m, []) } :: _ )
+    when e.point_split = None
+         && core.operand_capture = None
+         && core.call_inference = Term.Unique
+         && core.faces.path < 0
+         && not (Eval.rewriting_active core) -> (
+      (* Checking a record can solve the family of its second field.
+         For a constant family even computing the first field is unnecessary.
+         Keep the checked argument in the application so an eventual
+         demand for the second field still computes the record. *)
+      match core.metas.(m).solution with
+      | Some (Term.VLam (_, family)) when ignores_projection core family.body ->
+          Eval.instantiate core family (Term.VDef (Term.erased, []))
+      | _ -> ordinary ())
   | ( Term.App
         ( Term.Var 1,
           Term.App (Term.App (Term.App (Term.Def first, x), y), Term.Var 0) ),

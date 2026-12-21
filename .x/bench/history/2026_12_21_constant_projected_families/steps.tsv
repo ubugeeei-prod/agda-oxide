@@ -1,0 +1,5 @@
+binary	file	real_s	user_s	rss_bytes	instructions	exit	result
+tt21app	ttrec	0.02	0.00	33341440	156744481	3	ttrec.agda:1:1: resource: checking resource budget exhausted
+tt21	ttrec	0.02	0.01	17334272	134225423	0	checked ttrec.agda (8 definitions)
+tt21	ttrec	0.03	0.01	17334272	134032606	0	checked ttrec.agda (8 definitions)
+tt21app	ttrec	0.03	0.01	33259520	155113735	3	ttrec.agda:1:1: resource: checking resource budget exhausted

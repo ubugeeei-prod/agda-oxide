@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Avoid evaluating projections unused by a solved family](history/2026_12_21_constant_projected_families/README.md) checks constant and dependent families applied to projections.
+
 [Retain named functions when specializing a module](history/2026_12_21_named_module_functions/README.md) checks member specialization with completed function arguments.
 
 [Preserve original seals when applying a module](history/2026_12_21_abstract_applied_members/README.md) checks transparent and sealed members through module applications.

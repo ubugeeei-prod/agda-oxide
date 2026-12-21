@@ -1,4 +1,64 @@
 let register it =
+  it
+    "should skip the index of a constant record family until conversion needs \
+     the field" (fun () ->
+      let check ?(dependent = false) mode n output =
+        let family, proof, goal =
+          if dependent then ("λ x → x ≡ 7", "refl", "7 ≡ 7")
+          else ("λ _ → Nat", "1", "Nat")
+        in
+        let code =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair (F : Nat → Set) : Set where
+  constructor pair
+  field
+    fst : Nat
+    snd : F fst
+open Pair
+Goal : Set
+Goal = Pair (%s)
+spin : Nat → Goal
+spin zero = pair 7 %s
+spin (suc n) = spin n
+proof : Goal
+proof = spin %d
+result : %s
+result = snd proof
+%s
+|}
+            family proof n goal output
+        in
+        Check.run ~eval_mode:mode ~max_steps:100_000 ~path:"Demo.agda"
+          (Source.of_string code)
+      in
+      List.iter
+        (fun mode ->
+          let force k =
+            Printf.sprintf "forced : result ≡ %d\nforced = refl" k
+          in
+          let succeeds n output =
+            Test.require
+              (Result.is_ok (check mode n output))
+              "failed to retain the checked projection"
+          in
+          let fails expected n output =
+            Test.assert_eq ~expected
+              (Result.get_error (check mode n output)).kind
+          in
+          Test.require
+            (Result.is_ok (check ~dependent:true mode 4 ""))
+            "did not use the index of a dependent family";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check ~dependent:true mode 30000 "")).kind;
+          succeeds 30000 "";
+          succeeds 4 (force 1);
+          fails Check.Typing 4 (force 0);
+          fails Check.Resource 30000 (force 1))
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should infer a dependent projection without computing its proof"
     (fun () ->
       let source =
