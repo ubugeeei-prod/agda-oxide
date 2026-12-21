@@ -557,7 +557,9 @@ let check_record ?inherit_field ~check ~check_member (e : Session.state) ctx
     in
     find None modules
   in
-  let check_field domain = function
+  let check_field erased domain value =
+    Session.erased_position e erased @@ fun () ->
+    match value with
     | Written_field value -> check e ctx value domain
     | Module_field (token, member) -> check_member e ctx token member domain
   in
@@ -628,7 +630,7 @@ let check_record ?inherit_field ~check ~check_member (e : Session.state) ctx
                   (match value with
                   | Some value ->
                       e.erasing <- e.erasing + 1;
-                      ignore (check_field domain value);
+                      ignore (check_field binder.erased domain value);
                       e.erasing <- e.erasing - 1
                   | None when Option.is_some inherit_field ->
                       ignore (missing_field binder closure projection domain)
@@ -644,7 +646,7 @@ let check_record ?inherit_field ~check ~check_member (e : Session.state) ctx
               | Term.VPi (binder, domain, closure), value ->
                   let checked =
                     match value with
-                    | Some value -> check_field domain value
+                    | Some value -> check_field binder.erased domain value
                     | None -> missing_field binder closure projection domain
                   in
                   term := Term.App (!term, checked);

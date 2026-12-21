@@ -3,6 +3,29 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head records" @@ fun it ->
+  it "should check each written record field at its own quantity" (fun () ->
+      let source proof live =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Bool using (Bool; true)
+record Source : Set where
+  field p : Bool
+record Target : Set where
+  field
+    @0 proof : Bool
+    live : Bool
+test : @0 Source → Target
+test src = record { proof = %s ; live = %s }
+|}
+          proof live
+      in
+      accepts ~bare:true (source "src .Source.p" "true");
+      rejects ~bare:true
+        (source "src .Source.p" "src .Source.p")
+        "VariableIsErased";
+      rejects ~bare:true (source "_" "true") "unsolved metavariable";
+      rejects ~bare:true (source "src" "true") "!=<");
   it "should check the input witness before projecting a nested application"
     (fun () ->
       let source index value =
