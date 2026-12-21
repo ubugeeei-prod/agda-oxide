@@ -1,0 +1,4 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-real-numbers.lagda.md (38 definitions)
+checked .x/fixtures/git/agda_unimath/src/complex-numbers/multiplication-complex-numbers.lagda.md (18 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-indexing.lagda.md (42 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinitely-enumerable-types.lagda.md (15 definitions)

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-real-numbers.lagda.md	38	62.87	59.23	2922266624	546445169879
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-real-numbers.lagda.md	38	67.73	61.48	2920693760	546723938235
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-real-numbers.lagda.md	38	71.90	63.26	2919038976	546835807692
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-positive-real-numbers.lagda.md	38	68.87	63.96	2925674496	561076444939
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplication-complex-numbers.lagda.md	18	68.26	61.74	2934816768	549640756213
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplication-complex-numbers.lagda.md	18	72.15	63.75	2933342208	549904504082
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplication-complex-numbers.lagda.md	18	63.30	59.29	2933506048	549759932263
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/multiplication-complex-numbers.lagda.md	18	68.55	63.18	2930982912	563955449510
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-indexing.lagda.md	42	20.67	19.71	1719517184	174910774405
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-indexing.lagda.md	42	24.38	21.36	1719074816	175199051537
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-indexing.lagda.md	42	23.19	20.70	1719992320	175058830455
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-indexing.lagda.md	42	23.82	21.65	1726627840	183784404008
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinitely-enumerable-types.lagda.md	15	18.82	18.37	1768046592	175103985675
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinitely-enumerable-types.lagda.md	15	19.44	18.92	1768243200	175217637434
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinitely-enumerable-types.lagda.md	15	23.71	21.11	1767325696	175454302603
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinitely-enumerable-types.lagda.md	15	27.60	22.52	1761378304	184296933111
