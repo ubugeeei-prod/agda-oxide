@@ -543,6 +543,54 @@ let rec projected_result st = function
       projected_result st args
   | _ -> false
 
+let pair_projection st field projection domain =
+  Term.tick st;
+  match Eval.force st domain with
+  | Term.VDef (data, _)
+    when data >= 0 && data < Term.global_count st && Term.eta_record st data ->
+      let info = Term.datatype_info st data in
+      info.defined
+      && Array.length info.projections = 2
+      && info.projections.(field) = projection
+      && not (Term.irrelevant_field info field)
+  | _ -> false
+
+(* A bound can be the projection of a closed operation on a pair.
+   Use only the public result type and the active family budget. *)
+let family_projection st (inverse @ local) result =
+  match (inverse, result) with
+  | ( Sparse (_, Limited _),
+      Term.VBlocked
+        ( head,
+          Term.EProj (field, projection) :: (Term.EApp _ :: _ as args),
+          blocker ) )
+    when st.Term.faces.path < 0 && binary field && head >= 0
+         && head < Term.global_count st
+         && blocker = Term.undefined head -> (
+      match Term.global st head with
+      | {
+       sealed = true;
+       definition = Term.Function { tree = None; _ };
+       type_value;
+       _;
+      } -> (
+          let rec apply left = function
+            | [] -> This type_value
+            | Term.EApp x :: xs when left > 0 -> (
+                Term.tick st;
+                match apply (left - 1) xs with
+                | This (Term.VPi (b, _, body))
+                  when not (b.erased || b.irrelevant) ->
+                    This (Eval.instantiate st body (Eval.force_operand st x))
+                | _ -> Null)
+            | _ -> Null
+          in
+          match apply 8 args with
+          | This v -> pair_projection st field projection v
+          | Null -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A section can hide a binary relation or its successor universe
    inside the type of a dependent pair. Recheck the entire family
    under the original inverse with a single bounded traversal. *)
@@ -572,19 +620,39 @@ let pruned_family st = function
         when input = output
              && binder.visibility = Term.Explicit
              && (not (binder.erased || binder.irrelevant))
-             && binder.tactic = None -> (
-          Term.tick st;
-          match Eval.force st domain with
-          | Term.VDef (data, _)
-            when data >= 0
-                 && data < Term.global_count st
-                 && Term.eta_record st data ->
-              let info = Term.datatype_info st data in
-              info.defined
-              && Array.length info.projections = 2
-              && info.projections.(field) = projection
-              && not (Term.irrelevant_field info field)
-          | _ -> false)
+             && binder.tactic = None ->
+          pair_projection st field projection domain
+      | _ -> false)
+  (* The image of a subtype predicate can be a fully applied
+     postulate [{l : Level} → I → Set l → Set l]. The enclosing
+     section's parameters need not occur in the image. *)
+  | Term.VDef (id, [ Term.EApp _; Term.EApp _; Term.EApp _ ])
+    when id >= 0 && id < Term.global_count st -> (
+      let plain visibility (b : Term.binder) =
+        b.visibility = visibility
+        && (not (b.erased || b.irrelevant))
+        && b.tactic = None
+      in
+      match Term.global st id with
+      | {
+       definition = Term.Axiom;
+       sealed = false;
+       type_ =
+         Term.Pi
+           ( level,
+             Term.Def level_type,
+             Term.Pi
+               ( index,
+                 Term.Def _,
+                 Term.Pi
+                   ( carrier,
+                     Term.Sort (Term.Universe (Term.Var 1)),
+                     Term.Sort (Term.Universe (Term.Var 2)) ) ) );
+       _;
+      } ->
+          level_type = Term.level_type
+          && plain Term.Implicit level && plain Term.Explicit index
+          && plain Term.Explicit carrier
       | _ -> false)
   | Term.VDef (id, [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp _ ])
     when id >= 0 && id < Term.global_count st -> (

@@ -239,6 +239,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
               when st.call_inference <> Term.Lossy
                    || st.operand_capture <> None || Eval.rewriting_active st ->
                 raise Exit
+            | v when family_projection st inverse v -> true
             | Term.VRigid (_, [ Term.EApp _ ]) -> true
             | Term.VLam _ when composition result ->
                 Term.tick st;

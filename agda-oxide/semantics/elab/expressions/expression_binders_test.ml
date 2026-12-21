@@ -241,6 +241,45 @@ open import Agda.Builtin.Nat using (Nat; zero)
       rejects ~bare:true ~options
         (source "f : (i : _) → Nat\nf i = zero")
         "unsolved metavariable");
+  it "should recover a type operator when its section was pruned" (fun () ->
+      let source proof =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K --lossy-unification #-}
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Sigma
+open import Agda.Primitive using (Level; lsuc)
+
+next : Set → Level → Level
+next P u = lsuc u
+
+postulate Op : {l : Level} → Nat → Set l → Set l
+opaque
+  bound : Nat → Nat → Σ Nat (λ _ → Nat)
+  bound x y = x , y
+select : Set → Nat → Nat
+select P n = fst (bound n n)
+F : Set → (Nat → Set) → Nat → Set
+F P Q n = Op (select P n) (Q n)
+
+data Wrap (l : Level) (A : Set) : Set where
+  hold : A → Wrap l A
+
+box : {A : Set} → A → A
+box x = x
+
+goal : (P : Set) (u : Level) (Q : Nat → Set) (f : ∀ x → Wrap (next P u) (F P Q x))
+       (x : Nat) → Σ Nat (λ i → Wrap (next P u) (F P Q i))
+goal P u Q f = aux
+  where
+    aux : Nat → _
+    aux x = box (x , %s)
+|}
+          proof
+      in
+      accepts ~bare:true (source "f x");
+      rejects ~bare:true (source "f (suc x)") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should infer an existential pair through a projected opaque operation"
     (fun () ->
       let source proof =
