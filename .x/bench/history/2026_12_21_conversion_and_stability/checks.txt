@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Conversion.agda (1356 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Conversion/Stability.agda (1181 definitions)
