@@ -245,6 +245,34 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
       && match read with Inspect { replay = false; _ } -> true | _ -> false)
   | _ -> false
 
+(* Both images have already exposed the same stuck function. A completed
+   map may duplicate an argument throughout the two stuck spines. Compare
+   its original arguments first, sharing the enclosing replay request. *)
+let blocked_call (engine : Unify_spines.engine) st (mode @ local) level id left
+    right =
+  match (mode, left, right) with
+  | ( (Unify_spines.Solve | Inspect _),
+      Term.VCall (i, (_ :: _ as xs), Term.VPending a),
+      Term.VCall (j, (_ :: _ as ys), Term.VPending b) )
+    when i = j && a.callee = i && b.callee = j && i >= 0
+         && i < st.Term.scope.completed_globals
+         && id >= 0
+         && id < st.scope.completed_globals
+         && st.faces.path < 0 && st.retain_calls
+         && Unify_bodies.can_project st
+         && (not st.scope.reading_endpoint)
+         && Eval.can_reuse_opening st -> (
+      Term.tick st;
+      let read =
+        match mode with Inspect _ -> mode | _ -> Unify_spines.inspect st
+      in
+      engine.compare_partial_spine st read level xs ys
+      &&
+      match (mode, read) with
+      | Inspect _, _ | _, Inspect { replay = false; _ } -> true
+      | _ -> false)
+  | _ -> false
+
 (* A checked nullary call can be the entire solution of a fresh
    pattern. It cannot refer to the newer meta or to a local variable.
    Keep the name of a wide record as instance search does, so a second

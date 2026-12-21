@@ -96,6 +96,79 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should inspect a completed map only after both calls are rigidly stuck"
+    (fun () ->
+      let check eval_mode =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let arrow a b = Term.Pi (x, a, b) in
+        let fn = arrow F.set F.set in
+        let select, _ = F.selection ~result_type:(fun _ -> fn) st in
+        let id =
+          match Eval.force st (select (F.variable 0) (F.variable 2)) with
+          | Term.VBlocked (id, _, _) -> id
+          | _ -> fail "expected a stuck selection"
+        in
+        let choice =
+          match (Term.global st id).type_ with
+          | Term.Pi (_, c, _) -> c
+          | _ -> fail "expected a choice domain"
+        in
+        let rec duplicate = function
+          | 0 -> Term.App (Term.Var 1, Term.Var 0)
+          | n ->
+              let arg = duplicate (n - 1) in
+              Term.App (Term.App (Term.Var 2, arg), arg)
+        in
+        let make name =
+          let image =
+            Term.App
+              (Term.App (Term.Def id, Term.Var 2), Term.Lam (x, duplicate 8))
+          in
+          F.function_of st name
+            (arrow choice (arrow (arrow F.set fn) (arrow fn fn)))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Body image))))
+        in
+        let early = make "early" in
+        st.scope.completed_globals <- Term.global_count st;
+        let late = make "late" in
+        let eta i =
+          F.eval st
+            [ F.variable i ]
+            (Term.Lam (x, Term.App (Term.Var 1, Term.Var 0)))
+        in
+        let apply id arg =
+          let v = Eval.apply_global st id [ F.variable 0; F.variable 1; arg ] in
+          ignore (Eval.force st v);
+          Term.spine_of [ v ]
+        in
+        let compare (mode @ local) expected l r =
+          let start = st.fuel in
+          assert_eq ~expected (Unify.check_spine st mode 4 l r);
+          start - st.fuel
+        in
+        let l = apply early (F.variable 2) and r = apply early (eta 2) in
+        let late_l = apply late (F.variable 2)
+        and late_r = apply late (eta 2) in
+        let m = Term.fresh_meta st in
+        Eval.with_record_lines st (fun () ->
+            assert_eq ~expected:true (compare Unify.Solve true l r < 64);
+            assert_eq ~expected:true (compare (Unify.inspect st) true r l < 64);
+            assert_eq ~expected:true
+              (compare Unify.Solve true late_l late_r > 64);
+            ignore (compare Unify.Solve false l (apply early (eta 3)));
+            ignore
+              (compare (Unify.inspect st) false l
+                 (apply early (Term.VFlex (m, []))));
+            assert_eq ~expected:false (Term.meta_solved st m);
+            assert_eq ~expected:[] st.postponed;
+            assert_eq ~expected:0 st.depth)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should inspect eta-equal arguments of completed calls before duplication"
     (fun () ->
       let check eval_mode =

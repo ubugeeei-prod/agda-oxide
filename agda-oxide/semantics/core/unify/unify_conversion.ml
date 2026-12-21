@@ -388,21 +388,20 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
     | ( Term.VBlocked (left_id, left_spine, left_blocker),
         Term.VBlocked (right_id, right_spine, right_blocker) )
       when left_id = right_id ->
-        (* A function declared ahead of its clauses is neutral until they
-           arrive. Upstream does not block on missing clauses, so it
-           compares two calls stuck on them by their arguments, also when
-           the clauses are another function's, as [fresh ?x (fromList rs)]
-           while [fromList] is being defined. *)
+        (* Missing clauses are neutral, even in a nested argument such
+           as [fresh ?x (fromList rs)] while defining [fromList]. *)
         let left_fixed = Variance.fixed_for_spine st left_blocker
         and right_fixed = Variance.fixed_for_spine st right_blocker in
         if (left_fixed && right_fixed) || Variance.empty_eliminator st left_id
         then (
           if
             not
-              (st.faces.hcomp >= 0 && left_blocker = Term.rigid
-             && right_blocker = Term.rigid
-              && ProjectedSystems.same_split_images engine st mode level left_id
-                   left_spine right_spine)
+              (left_blocker = Term.rigid && right_blocker = Term.rigid
+              && (st.faces.hcomp >= 0
+                  && ProjectedSystems.same_split_images engine st mode level
+                       left_id left_spine right_spine
+                 || Unify_calls.blocked_call engine st mode level left_id left
+                      right))
           then
             engine.unify_stuck_spines st mode level left_id left_spine
               right_spine)

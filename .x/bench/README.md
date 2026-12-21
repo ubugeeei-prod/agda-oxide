@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare retained calls before duplicated stuck arguments](history/2026_12_21_retained_blocked_calls/README.md) checks Dedekind real properties in TypeTopology.
+
 [Preserve layout after explicit import separators](history/2026_12_21_leading_declaration_separators/README.md) checks three Club exercises and their importer.
 
 [Check the dependencies of closed record solutions](history/2026_12_21_closed_record_dependencies/README.md) checks both Kan extensions from limits and colimits.

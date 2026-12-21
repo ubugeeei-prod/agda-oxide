@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)
