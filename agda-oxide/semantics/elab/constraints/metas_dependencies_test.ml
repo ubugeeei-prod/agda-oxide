@@ -1,4 +1,47 @@
 let register it =
+  it "should require stable captures and arguments for solved nested pairs"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let id = Term.fresh_meta st and hole = Term.fresh_meta st in
+        let cell operand_raw = { Term.operand_raw } in
+        let pair a b = Term.VCon (0, [ cell a; cell b ]) in
+        let x = Term.VRigid (0, []) and arg = Term.VFlex (hole, []) in
+        let nested = pair (pair x x) x in
+        let applied v = Term.VFlex (id, Term.spine_of [ v ]) in
+        let closed ?(block = -1) v =
+          Metas.Dependencies.closed_pair st ~block (( = ) hole) (applied v)
+            nested
+        in
+        let capture v =
+          st.metas.(id).solution <-
+            Some
+              (Term.VLam
+                 ( Term.explicit "x",
+                   { Term.env = [ cell v ]; body = Term.Var 1 } ))
+        in
+        Test.assert_eq ~expected:false (closed x);
+        capture (pair (pair x arg) x);
+        Test.assert_eq ~expected:false (closed x);
+        capture (applied x);
+        Test.assert_eq ~expected:false (closed x);
+        capture nested;
+        Test.assert_eq ~expected:true (closed x);
+        Test.assert_eq ~expected:false (closed arg);
+        st.metas.(hole).solution <- Some x;
+        Test.assert_eq ~expected:true (closed arg);
+        Term.retract st [ (hole, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:false (closed arg);
+        Test.assert_eq ~expected:false (closed ~block:0 x);
+        st.solution_trail <- Some [];
+        Test.assert_eq ~expected:false (closed x);
+        st.solution_trail <- None;
+        st.faces <- { Term.no_faces with path = 0 };
+        Test.assert_eq ~expected:false (closed x)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should carry completed sibling fields across ordinary retries" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode ~max_steps:4000000 () in

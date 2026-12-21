@@ -510,6 +510,8 @@ let settle_obligations (e : Session.state) =
                     && Metas_checks.may_refine_solution e solution
                     && Metas_checks.retry_solution e
                          obligation.obligation_ctx.level solution
+                    && not
+                         (Metas_dependencies.settled_pair e obligation solution)
                    ||
                    match Eval.force e.core solution with
                    | Term.VPi _ -> true

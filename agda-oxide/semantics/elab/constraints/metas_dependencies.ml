@@ -226,6 +226,30 @@ let ordinary_retries (e : Session.state) =
   && e.core.call_inference = Term.Lossy
   && not (Options.sized_types e.options || Options.cumulativity e.options)
 
+(* A nested pair can still look open at the readback cutoff. Inspect
+   the original solved application, including its captures and arguments,
+   before expanding the same dependent fields at every settlement. *)
+let closed_pair (core : Term.t) ~block pending original solution =
+  match (original, solution) with
+  | ( Term.VFlex (id, _),
+      Term.VCon (_, [ { Term.operand_raw = Term.VCon (_, [ _; _ ]) }; _ ]) )
+    when core.call_inference = Term.Lossy
+         && core.faces.path < 0 && block < 0
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && core.solution_trail = None
+         && (not (core.scope.reading_line || core.scope.reading_endpoint))
+         && Term.meta_solved core id ->
+      closed core pending original
+  | _ -> false
+
+let settled_pair (e : Session.state) (obligation : Session.obligation) solution
+    =
+  ordinary_retries e
+  && closed_pair e.core ~block:e.unfolding.block
+       (fun i -> not (Session.Ids.mem e.session.kept_types i))
+       obligation.obligation_meta solution
+
 (* A pair of proofs can outlive a single settlement. When the field's
    type is a call returning a function, opening a lambda to compare it
    again can repeat the whole proof. Further assignments preserve a
