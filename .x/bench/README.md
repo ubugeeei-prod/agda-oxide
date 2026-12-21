@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep completed builders in record module applications](history/2026_12_21_applied_record_builder/README.md) keeps completed builders in applied record modules.
+
 [Check independence under extra interval binders](history/2026_12_21_bound_interval_argument/README.md) checks an interval under extra function binders.
 
 [Verify eta-long normal forms](history/2026_12_21_eta_long_normal_form/README.md) checks eta-long normal forms with projected pair indices.

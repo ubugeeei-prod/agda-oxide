@@ -4,6 +4,50 @@ let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
   Applied_copies_test.register it;
+  it "should retain a checked local builder when opening a record module"
+    (fun () ->
+      let check mode steps n body =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Tree : Set where
+  tip : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero x = tip x
+grow (suc n) x = fork (grow n x) (grow n (suc x))
+data Witness (t : Tree) : Set where proof : Witness t
+record Container : Set where
+  field render : Nat → Tree
+        count : Nat
+  check : (n : Nat) → Witness (render n) → Nat
+  check _ _ = count
+builder : Nat → Container
+builder k = record { render = grow %d ; count = k }
+module Outer (x : Nat) where
+  module Local (k : Nat) = Container (builder k)
+  module Applied = Local x
+  answer : Nat
+  answer = %s
+|}
+            n body
+        in
+        Check.run ~eval_mode:mode ~max_steps:steps ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let verify = check mode 6500 in
+          Test.assert_eq ~expected:19
+            (Check.declarations (Result.get_ok (verify 12 "Applied.count")));
+          ignore (Result.get_ok (verify 3 "Applied.check 0 proof"));
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (verify 3 "Applied.check 0 1")).kind;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check mode 100 12 "Applied.count")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should unfold a copied name only in the block that requests it" (fun () ->
       let source grant body =
         Printf.sprintf

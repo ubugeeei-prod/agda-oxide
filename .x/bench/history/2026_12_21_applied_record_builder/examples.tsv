@@ -1,0 +1,37 @@
+binary	file	real_s	user_s	rss_bytes	instructions	exit	result
+cc212n	enrec5	0.03	0.01	19087360	145312622	3	enrec5.agda:1:1: resource: checking resource budget exhausted
+en28	enrec5	0.02	0.00	17399808	136226988	0	checked enrec5.agda (19 definitions)
+en28	enrec5	0.04	0.01	17432576	136412580	0	checked enrec5.agda (19 definitions)
+cc212n	enrec5	0.02	0.01	19103744	145361764	3	enrec5.agda:1:1: resource: checking resource budget exhausted
+cc212n	enrec5ok	0.02	0.00	17399808	135762597	0	checked enrec5ok.agda (19 definitions)
+en28	enrec5ok	0.04	0.01	17383424	137943004	0	checked enrec5ok.agda (19 definitions)
+en28	enrec5ok	0.05	0.01	17416192	137828790	0	checked enrec5ok.agda (19 definitions)
+cc212n	enrec5ok	0.07	0.01	17432576	137941920	0	checked enrec5ok.agda (19 definitions)
+cc212n	enrec5bad	0.02	0.01	17465344	136400277	1	enrec5bad.agda:23:28: typing: Nat !=< Witness (fork (fork (fork (tip 0) (tip 1)) (fork (tip 1) (tip 2))) (fork (fork (tip 1) (tip 2)) (fork (tip 2) (tip 3))))
+en28	enrec5bad	0.15	0.00	17416192	135915122	1	enrec5bad.agda:23:28: typing: Nat !=< Witness (fork (fork (fork (tip 0) (tip 1)) (fork (tip 1) (tip 2))) (fork (fork (tip 1) (tip 2)) (fork (tip 2) (tip 3))))
+en28	enrec5bad	0.12	0.01	17448960	135946613	1	enrec5bad.agda:23:28: typing: Nat !=< Witness (fork (fork (fork (tip 0) (tip 1)) (fork (tip 1) (tip 2))) (fork (fork (tip 1) (tip 2)) (fork (tip 2) (tip 3))))
+cc212n	enrec5bad	0.04	0.01	17465344	136309378	1	enrec5bad.agda:23:28: typing: Nat !=< Witness (fork (fork (fork (tip 0) (tip 1)) (fork (tip 1) (tip 2))) (fork (fork (tip 1) (tip 2)) (fork (tip 2) (tip 3))))
+cc212n	enrec5ctrl	0.04	0.01	17809408	138393383	0	checked enrec5ctrl.agda (19 definitions)
+en28	enrec5ctrl	0.06	0.00	17383424	136162539	0	checked enrec5ctrl.agda (19 definitions)
+en28	enrec5ctrl	0.02	0.00	17399808	136588965	0	checked enrec5ctrl.agda (19 definitions)
+cc212n	enrec5ctrl	0.04	0.01	17809408	138453950	0	checked enrec5ctrl.agda (19 definitions)
+cc212n	enrec6	0.03	0.01	19103744	144914393	3	enrec6.agda:1:1: resource: checking resource budget exhausted
+en28	enrec6	0.44	0.01	19054592	146759230	3	enrec6.agda:1:1: resource: checking resource budget exhausted
+en28	enrec6	0.02	0.00	19038208	146567787	3	enrec6.agda:1:1: resource: checking resource budget exhausted
+cc212n	enrec6	0.04	0.01	19103744	144889690	3	enrec6.agda:1:1: resource: checking resource budget exhausted
+cc212n	enrec6ok	0.03	0.01	17481728	136592209	0	checked enrec6ok.agda (19 definitions)
+en28	enrec6ok	0.03	0.01	17448960	137052630	0	checked enrec6ok.agda (19 definitions)
+en28	enrec6ok	0.03	0.01	17432576	137491675	0	checked enrec6ok.agda (19 definitions)
+cc212n	enrec6ok	0.02	0.00	17448960	136653801	0	checked enrec6ok.agda (19 definitions)
+cc212n	enrec6bad	0.04	0.00	17514496	136339017	1	enrec6bad.agda:21:61: typing: Witness (fork (fork (fork (tip x) (tip (suc x))) (fork (tip (suc x)) (tip (suc (suc x))))) (fork (fork (tip (suc x)) (tip (suc (suc x)))) (fork (tip (suc (suc x))) (tip (suc (suc (suc x))))))) !=< Witness (fork (fork (fork (tip y) (tip (suc y))) (fork (tip (suc y)) (tip (suc (suc y))))) (fork (fork (tip (suc y)) (tip (suc (suc y)))) (fork (tip (suc (suc y))) (tip (suc (suc (suc y)))))))
+en28	enrec6bad	0.05	0.01	17481728	136383829	1	enrec6bad.agda:21:61: typing: Witness (fork (fork (fork (tip x) (tip (suc x))) (fork (tip (suc x)) (tip (suc (suc x))))) (fork (fork (tip (suc x)) (tip (suc (suc x)))) (fork (tip (suc (suc x))) (tip (suc (suc (suc x))))))) !=< Witness (fork (fork (fork (tip y) (tip (suc y))) (fork (tip (suc y)) (tip (suc (suc y))))) (fork (fork (tip (suc y)) (tip (suc (suc y)))) (fork (tip (suc (suc y))) (tip (suc (suc (suc y)))))))
+en28	enrec6bad	0.06	0.01	17498112	136778171	1	enrec6bad.agda:21:61: typing: Witness (fork (fork (fork (tip x) (tip (suc x))) (fork (tip (suc x)) (tip (suc (suc x))))) (fork (fork (tip (suc x)) (tip (suc (suc x)))) (fork (tip (suc (suc x))) (tip (suc (suc (suc x))))))) !=< Witness (fork (fork (fork (tip y) (tip (suc y))) (fork (tip (suc y)) (tip (suc (suc y))))) (fork (fork (tip (suc y)) (tip (suc (suc y)))) (fork (tip (suc (suc y))) (tip (suc (suc (suc y)))))))
+cc212n	enrec6bad	0.02	0.00	17514496	138209494	1	enrec6bad.agda:21:61: typing: Witness (fork (fork (fork (tip x) (tip (suc x))) (fork (tip (suc x)) (tip (suc (suc x))))) (fork (fork (tip (suc x)) (tip (suc (suc x)))) (fork (tip (suc (suc x))) (tip (suc (suc (suc x))))))) !=< Witness (fork (fork (fork (tip y) (tip (suc y))) (fork (tip (suc y)) (tip (suc (suc y))))) (fork (fork (tip (suc y)) (tip (suc (suc y)))) (fork (tip (suc (suc y))) (tip (suc (suc (suc y)))))))
+cc212n	enrec6hole	0.03	0.00	17399808	136321708	1	enrec6hole.agda:21:60: typing: unsolved metavariable: this implicit argument cannot be inferred
+en28	enrec6hole	0.07	0.01	17448960	137179019	1	enrec6hole.agda:21:60: typing: unsolved metavariable: this implicit argument cannot be inferred
+en28	enrec6hole	0.04	0.01	17465344	137141575	1	enrec6hole.agda:21:60: typing: unsolved metavariable: this implicit argument cannot be inferred
+cc212n	enrec6hole	0.03	0.01	17432576	137380676	1	enrec6hole.agda:21:60: typing: unsolved metavariable: this implicit argument cannot be inferred
+cc212n	enrec6ctrl	0.03	0.00	17465344	137654783	0	checked enrec6ctrl.agda (19 definitions)
+en28	enrec6ctrl	0.23	0.01	17432576	136293677	0	checked enrec6ctrl.agda (19 definitions)
+en28	enrec6ctrl	0.03	0.00	17416192	136345712	0	checked enrec6ctrl.agda (19 definitions)
+cc212n	enrec6ctrl	0.03	0.01	17448960	137160881	0	checked enrec6ctrl.agda (19 definitions)

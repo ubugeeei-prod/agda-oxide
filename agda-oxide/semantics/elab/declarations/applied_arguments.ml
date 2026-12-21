@@ -56,6 +56,13 @@ let specialized_member_type core ~shift arguments count type_ =
   in
   drop count type_
 
+let rec solved_parameter core level = function
+  | Term.Meta id -> Term.meta_solved core id
+  | Term.App (fn, Term.Var i) when i >= 0 && i < level ->
+      Term.tick core;
+      solved_parameter core level fn
+  | _ -> false
+
 (* Keep names in local signatures of a fully applied module. An
    implicit argument can be the solved application of a metavariable to
    the surrounding clause variables. Reclosing the signature shifts
@@ -63,13 +70,6 @@ let specialized_member_type core ~shift arguments count type_ =
 let named_application (e : Session.state) (ctx : Session.ctx) prefix count given
     =
   let core = e.core in
-  let rec solved = function
-    | Term.Meta m -> Term.meta_solved core m
-    | Term.App (fn, Term.Var i) when i >= 0 && i < ctx.level ->
-        Term.tick core;
-        solved fn
-    | _ -> false
-  in
   let rec check named n = function
     | [] -> named && n = 0
     | arg :: rest -> (
@@ -78,7 +78,7 @@ let named_application (e : Session.state) (ctx : Session.ctx) prefix count given
         | Term.Def id when id >= 0 && id < core.scope.completed_globals ->
             check true (n - 1) rest
         | Term.Lit _ -> check named (n - 1) rest
-        | _ -> solved arg && check named (n - 1) rest)
+        | _ -> solved_parameter core ctx.level arg && check named (n - 1) rest)
   in
   (* Exported signatures must reify solved levels in the enclosing scope. *)
   e.defer_local_types && prefix = 0
@@ -88,6 +88,76 @@ let named_application (e : Session.state) (ctx : Session.ctx) prefix count given
   && (not (Eval.rewriting_active core))
   && List.for_all Fun.id ctx.bound
   && check false count given
+
+(* The receiver of a record module can be a completed builder applied
+   to the section variables. Keep the builder in each signature, but
+   reify solved levels before copying them into an exported signature. *)
+let retained_arguments (e : Session.state) (ctx : Session.ctx) prefix count
+    given =
+  if named_application e ctx prefix count given then Some (Array.of_list given)
+  else
+    let core = e.core in
+    if
+      prefix < 0 || prefix > ctx.level || ctx.level = 0 || count = 0
+      || count > 32
+      || ctx.first_partial <> max_int
+      || Option.is_some e.generalizing
+      || core.call_inference <> Term.Unique
+      || core.faces.path >= 0
+      || core.operand_capture <> None
+      || Eval.rewriting_active core
+      || List.compare_length_with given count <> 0
+      || not (List.for_all Fun.id ctx.bound)
+    then None
+    else
+      let exception Other in
+      let slot i = i >= 0 && i < ctx.level in
+      let parameter term =
+        Term.tick core;
+        match term with
+        | Term.Var i when slot i -> term
+        | _ when solved_parameter core ctx.level term -> (
+            match Eval.force core (Session.eval e ctx term) with
+            | Term.VRigid (i, []) when slot i -> Term.Var (ctx.level - i - 1)
+            | Term.VLevel (_, atoms) as level
+              when List.compare_length_with atoms 32 <= 0
+                   && List.for_all
+                        (function
+                          | Term.VRigid (i, []), _ -> slot i | _ -> false)
+                        atoms ->
+                Session.quote e ctx level
+            | _ -> raise_notrace Other)
+        | _ -> raise_notrace Other
+      in
+      let rec builder fuel term =
+        match term with
+        | Term.Def id
+          when fuel < 32 && id >= 0 && id < core.scope.completed_globals ->
+            term
+        | Term.App (fn, arg) when fuel > 0 ->
+            Term.tick core;
+            let fn = builder (fuel - 1) fn in
+            Term.App (fn, parameter arg)
+        | _ -> raise_notrace Other
+      in
+      try
+        let args = Array.of_list given in
+        if prefix = 0 then (
+          args.(count - 1) <- builder 32 args.(count - 1);
+          for i = 0 to count - 2 do
+            args.(i) <- parameter args.(i)
+          done;
+          Some args)
+        else
+          (* Match the enclosing variables added by reference_with_type,
+             followed by the actual slots inferred for this opening. *)
+          Some
+            (Array.init (prefix + count) (fun i ->
+                 if i < prefix then (
+                   Term.tick core;
+                   Term.Var (ctx.level - 1 - i))
+                 else parameter args.(i - prefix)))
+      with Other -> None
 
 (* A complete application inside a section can put the same proof in
    many members. Keep calls to completed definitions in those signatures.

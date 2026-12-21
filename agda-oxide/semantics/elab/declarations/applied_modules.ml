@@ -303,7 +303,7 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         let supplied = List.length given in
         check_arity supplied;
         let values = List.map (Session.eval e ctx) given in
-        let named = Arguments.named_application e ctx prefix count given in
+        let named = Arguments.retained_arguments e ctx prefix count given in
         let written_arguments =
           let record = function
             | Term.VCon (id, _ :: _) -> (
@@ -333,13 +333,13 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
             && record_receiver values
             && List.for_all Fun.id ctx.bound
           in
-          if
-            named
-            || (not e.defer_local_types)
-               &&
-               if ctx.Context.level = 0 || Option.is_some compact then
-                 List.exists (fun v -> record (Eval.observed e.core v)) values
-               else local_receiver ()
+          if Option.is_some named then named
+          else if
+            (not e.defer_local_types)
+            &&
+            if ctx.Context.level = 0 || Option.is_some compact then
+              List.exists (fun v -> record (Eval.observed e.core v)) values
+            else local_receiver ()
           then Some (Array.of_list given)
           else None
         in
@@ -439,8 +439,8 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 (* Keep a local builder only for a projected index that
                    readback would expand. Named arguments are compact. *)
                 | Some _, _
-                  when (not named) && ctx.level > 0 && Option.is_none compact
-                  -> (
+                  when Option.is_none named && ctx.level > 0
+                       && Option.is_none compact -> (
                     match (site, Eval.observed e.core type_) with
                     | Some _, Term.VDef (_, spine)
                       when List.exists
@@ -459,7 +459,8 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
                 match
                   Option.bind substitutions (fun arguments ->
                       Arguments.specialized_member_type e.core
-                        ~shift:(ctx.level > 0) arguments count
+                        ~shift:(ctx.level > 0) arguments
+                        (if Option.is_some named then consumed else count)
                         (Term.global e.core member).Term.type_)
                 with
                 | Some type_ -> type_

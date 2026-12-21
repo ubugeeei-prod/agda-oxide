@@ -1,0 +1,6 @@
+run	result	real_s	user_s	rss_bytes	instructions
+cc212n_ecctrl1_reference	checked .x/fixtures/git/agda_categories/src/Categories/Enriched/Category/Underlying.agda (354 definitions)	-	48.44	1008287744	-
+en28_ecctrl2_reference	checked .x/fixtures/git/agda_categories/src/Categories/Enriched/Category/Underlying.agda (354 definitions)	9.87	8.93	250118144	69623626429
+en28_ecctrl3_reference	checked .x/fixtures/git/agda_categories/src/Categories/Enriched/Category/Underlying.agda (354 definitions)	9.73	8.77	250101760	69669946874
+cc212n_ecctrl4_reference	checked .x/fixtures/git/agda_categories/src/Categories/Enriched/Category/Underlying.agda (354 definitions)	64.78	48.02	1008926720	359150172937
+cc212n_ecctrl1b_reference	checked .x/fixtures/git/agda_categories/src/Categories/Enriched/Category/Underlying.agda (354 definitions)	48.78	46.43	1007828992	358898662558
