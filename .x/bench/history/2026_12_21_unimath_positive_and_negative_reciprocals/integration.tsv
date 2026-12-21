@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-positive-real-numbers.lagda.md	37	73.50	69.88	3135848448	680412385549
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-negative-real-numbers.lagda.md	4	75.61	69.00	3089874944	675511414047
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-positive-real-numbers.lagda.md	37	83.37	72.49	3137126400	681218565918
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-negative-real-numbers.lagda.md	4	62.30	61.30	3078832128	675352491801
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-positive-real-numbers.lagda.md	37	73.39	68.92	3143139328	680748042904
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-negative-real-numbers.lagda.md	4	63.28	61.90	3075735552	675574944340
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-positive-real-numbers.lagda.md	37	63.82	62.86	2971516928	701705050566
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-negative-real-numbers.lagda.md	4	60.74	59.73	3056304128	696724850217

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-positive-real-numbers.lagda.md (37 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/multiplicative-inverses-negative-real-numbers.lagda.md (4 definitions)
