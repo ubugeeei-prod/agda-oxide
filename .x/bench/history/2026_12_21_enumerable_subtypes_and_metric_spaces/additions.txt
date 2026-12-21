@@ -1,0 +1,7 @@
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/finitely-enumerable-subtypes.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/inhabited-finitely-enumerable-subtypes.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/kuratowski-finite-sets.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/finitely-enumerable-subsets-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/pointwise-continuous-endomaps-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/modulated-cauchy-sequences-real-numbers.lagda.md

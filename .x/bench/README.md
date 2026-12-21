@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify enumerable subtypes and metric spaces](history/2026_12_21_enumerable_subtypes_and_metric_spaces/README.md) records seven subtype, metric space and real analysis results.
+
 [Verify finite enumeration, disjunction and real bounds](history/2026_12_21_finite_enumeration_and_real_bounds/README.md) adds six finite enumeration and real number files.
 
 [Exponential series in rational ring extensions](history/2026_12_21_exponential_series_extensions/README.md) brings the additional projects to 6,059 of 9,424.

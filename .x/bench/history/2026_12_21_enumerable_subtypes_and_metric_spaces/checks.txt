@@ -1,0 +1,7 @@
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/finitely-enumerable-subtypes.lagda.md (28 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/inhabited-finitely-enumerable-subtypes.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/univalent-combinatorics/kuratowski-finite-sets.lagda.md (19 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/finitely-enumerable-subsets-real-numbers.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/metrics-of-metric-spaces.lagda.md (24 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/pointwise-continuous-endomaps-real-numbers.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/modulated-cauchy-sequences-real-numbers.lagda.md (2 definitions)
