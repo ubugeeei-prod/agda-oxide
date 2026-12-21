@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/PatchIsStone.lagda	595	10.67	9.69	260276224	100310576860
+cached	.x/fixtures/git/type_topology/source/Locales/PatchIsStone.lagda	595	9.74	9.61	260079616	100372348946
+native	.x/fixtures/git/type_topology/source/Locales/PatchIsStone.lagda	595	9.75	9.61	260079616	100378877952
+projection	.x/fixtures/git/type_topology/source/Locales/PatchIsStone.lagda	595	9.90	9.77	262012928	102345833758
