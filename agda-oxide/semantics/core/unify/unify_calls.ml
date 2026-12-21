@@ -82,29 +82,7 @@ let same_call st left right =
       same_arguments st s t
   | _ -> false
 
-(* Read one checked non-pattern clause with the original operands.
-   Keep this speculative work bounded independently of the telescope. *)
-let call_body st id args =
-  let rec collect left tree env = function
-    | Term.EApp x :: xs when left > 0 -> (
-        Term.tick st;
-        match tree with
-        | Term.Bind more -> collect (left - 1) more (x :: env) xs
-        | _ -> Null)
-    | [] -> (
-        match tree with Term.Body t -> This (List.rev env, t) | _ -> Null)
-    | _ -> Null
-  in
-  if id < 0 || id >= Term.global_count st then Null
-  else
-    match Term.global st id with
-    | {
-     sealed = false;
-     definition = Term.Function { tree = Some tree; builtin = None; _ };
-     _;
-    } ->
-        collect 32 tree [] args
-    | _ -> Null
+let call_body = Unify_projected_calls.call_body
 
 (* A named function [below j x = carrier (relation j x)] can be
    compared to the projected relation itself or its composition. *)
@@ -343,6 +321,49 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
     #(bool * Term.value * Term.value) =
   let expand v w =
     match (v, w) with
+    | ( Term.VCall
+          ( f,
+            Term.EApp b :: Term.EApp a :: (_ :: _ as prefix),
+            Term.VCon (p, [ _; _ ]) ),
+        Term.VCall
+          ( g,
+            Term.EApp { operand_raw = Term.VFlex (n, _) }
+            :: Term.EApp { operand_raw = Term.VFlex (m, _) }
+            :: _,
+            Term.VCon (q, [ _; _ ]) ) )
+      when f <> g && f >= 0 && g >= 0 && p = q && p >= 0
+           && f < st.Term.scope.completed_globals
+           && g < st.scope.completed_globals
+           && st.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.operand_capture = None
+           && (not
+                 (Term.meta_solved st n || Term.meta_solved st m
+                || Eval.rewriting_active st))
+           && Term.eta_record st (Term.constructor_info st p).datatype -> (
+        match Unify_projected_calls.relation st f prefix a b g with
+        | This call -> This (call, w)
+        | Null -> Null)
+    | ( Term.VCall
+          ( f,
+            (Term.EApp { operand_raw = Term.VCall _ } :: Term.EApp _ :: _ as
+             args),
+            (Term.VCon (p, [ _; _ ]) as image) ),
+        Term.VCall (g, Term.EApp arg :: _, other) )
+      when f <> g && f >= 0 && g >= 0 && p >= 0
+           && (match (other, arg.operand_raw) with
+              | Term.VCon (q, _), Term.VFlex (m, _) ->
+                  p = q && not (Term.meta_solved st m)
+              | Term.VFlex (m, _), Term.VCon _ -> not (Term.meta_solved st m)
+              | _ -> false)
+           && f < st.Term.scope.completed_globals
+           && g < st.scope.completed_globals
+           && st.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.operand_capture = None
+           && (not (Eval.rewriting_active st))
+           && Term.eta_record st (Term.constructor_info st p).datatype -> (
+        match Unify_projected_calls.pair_alias st f args image g with
+        | This call -> This (call, w)
+        | Null -> Null)
     | Term.VCall (f, [ Term.EApp b; Term.EApp a ], _), Term.VCall (g, _, _)
       when f <> g && f >= 0
            && f < Term.global_count st
@@ -358,23 +379,27 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
     let #(ok, _, _) = compare_calls engine st level a b in
     #(ok, left, right)
   in
-  match expand left right with
-  | This (x, y) -> trial x y
-  | Null -> (
-      match expand right left with
-      | This (y, x) -> trial x y
-      | Null ->
-          if
-            projected_trial compare_calls engine st level left right
-            || paired_trial compare_calls engine st level left right
-          then #(true, left, right)
-          else
-            let #(equal, x, y) = compare_calls engine st level left right in
-            if (not equal) && (x != left || y != right) && waits_on_join st x y
-            then (
-              engine.postpone st Unify_spines.Solve level left right;
-              #(true, left, right))
-            else #(equal, x, y))
+  let notation = Unify_projected_calls.paired_notation engine st level in
+  if notation left right || notation right left then #(true, left, right)
+  else
+    match expand left right with
+    | This (x, y) -> trial x y
+    | Null -> (
+        match expand right left with
+        | This (y, x) -> trial x y
+        | Null ->
+            if
+              projected_trial compare_calls engine st level left right
+              || paired_trial compare_calls engine st level left right
+            then #(true, left, right)
+            else
+              let #(equal, x, y) = compare_calls engine st level left right in
+              if
+                (not equal) && (x != left || y != right) && waits_on_join st x y
+              then (
+                engine.postpone st Unify_spines.Solve level left right;
+                #(true, left, right))
+              else #(equal, x, y))
 
 (* Limit the extra inspection to functions that construct several fields.
    Stop on any split, unknown head, or long telescope. *)

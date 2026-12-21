@@ -37,6 +37,100 @@ let token st =
   (datatype, c)
 
 let register it =
+  it "should restore section parameters without permuting the operands"
+    (fun () ->
+      let st = Term.create () in
+      let arrow codomain = Term.Pi (Term.explicit "_", set, codomain) in
+      let ty = arrow (arrow (arrow (arrow set))) in
+      let target =
+        function_of st "operation" ty
+          (Term.Bind
+             (Term.Bind (Term.Bind (Term.Bind (Term.Body (Term.Var 0))))))
+      in
+      let alias =
+        function_of st "section" ty
+          (Term.Bind
+             (Term.Bind
+                (Term.Body
+                   (Term.App (Term.App (Term.Def target, Term.Var 0), Term.Var 1)))))
+      in
+      st.scope.completed_globals <- Term.global_count st;
+      let args = Term.spine_of (List.init 4 variable) in
+      let image = variable 3 in
+      let recover args id =
+        match Unify.ProjectedCalls.pair_alias st alias args image id with
+        | Null -> None
+        | This call -> Some call
+      in
+      assert_eq
+        ~expected:
+          (Some
+             (Term.VCall
+                ( target,
+                  Term.spine_of
+                    [ variable 1; variable 0; variable 2; variable 3 ],
+                  image )))
+        (recover args target);
+      assert_eq ~expected:None (recover args alias);
+      assert_eq ~expected:None (recover (List.tl args) target);
+      assert_eq ~expected:None
+        (recover (Term.spine_of (List.init 33 variable)) target));
+  it "should commit a packed argument only after checking the original images"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let make, _, _ = pair st ~irrelevant:false in
+        let data = Term.Def (Term.constructor_info st make).datatype in
+        let arrow a b = Term.Pi (Term.explicit "_", a, b) in
+        let bind3 t = Term.Bind (Term.Bind (Term.Bind (Term.Body t))) in
+        let packed =
+          Term.App (Term.App (Term.Con make, Term.Var 1), Term.Var 0)
+        in
+        let ty = arrow (arrow data data) (arrow set (arrow set data)) in
+        let pack =
+          function_of st "pack" ty (bind3 (Term.App (Term.Var 2, packed)))
+        in
+        let forward x y =
+          bind3
+            (Term.App
+               ( Term.App (Term.App (Term.Def pack, Term.Var 2), Term.Var x),
+                 Term.Var y ))
+        in
+        let notation = function_of st "notation" ty (forward 1 0) in
+        let swapped = function_of st "swapped" ty (forward 0 1) in
+        let apply =
+          function_of st "apply"
+            (arrow (arrow data data) (arrow data data))
+            (Term.Bind
+               (Term.Bind (Term.Body (Term.App (Term.Var 1, Term.Var 0)))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let identity = eval st [] (Term.Lam (Term.explicit "x", Term.Var 0)) in
+        let m = Term.fresh_meta st in
+        let input = Term.VFlex (m, []) in
+        let result x = Term.VCon (make, cells [ variable 0; x ]) in
+        let witness = eval st [] data in
+        let output = result witness in
+        let lhs =
+          Term.VCall (apply, Term.spine_of [ identity; output ], output)
+        in
+        let test id image =
+          let rhs =
+            Term.VCall (id, Term.spine_of [ identity; input; variable 0 ], image)
+          in
+          Unify.ProjectedCalls.paired_notation Unify.engine st 1 lhs rhs
+        in
+        assert_eq ~expected:false (test notation (result input));
+        st.call_inference <- Term.Lossy;
+        assert_eq ~expected:false (test swapped (result input));
+        assert_eq ~expected:false (test notation (result (variable 0)));
+        assert_eq ~expected:false (Term.meta_solved st m);
+        assert_eq ~expected:true (test notation (result input));
+        assert_eq ~expected:witness (Eval.force st input);
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should verify a forwarded first projection before committing an inverse"
     (fun () ->
       let check eval_mode =

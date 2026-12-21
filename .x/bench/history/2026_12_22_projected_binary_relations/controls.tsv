@@ -1,0 +1,13 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+abstract_binding_trees	tt372n	0	1.87	1.75	182272000	15500439764	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	tt398n	0	1.80	1.73	182386688	15436531944	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	tt398n	0	1.80	1.73	182321152	15433690800	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	tt372n	0	1.80	1.74	182255616	15429113127	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+equality	tt372n	0	3.35	3.27	239321088	36049096076	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	tt398n	0	3.33	3.27	239370240	36043817324	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	tt398n	0	3.32	3.25	239337472	36049494301	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	tt372n	0	3.30	3.25	239353856	36039221137	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+type_topology	tt372n	0	2.80	2.75	175472640	26396123163	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt398n	0	2.82	2.76	175472640	26386960350	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt398n	0	2.78	2.74	175456256	26382764330	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt372n	0	2.81	2.76	175472640	26383866015	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)

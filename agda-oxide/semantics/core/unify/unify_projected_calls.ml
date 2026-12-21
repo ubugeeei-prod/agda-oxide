@@ -144,3 +144,161 @@ let invert engine st level id spine blocker other clauses invert_clause =
   | [ clause ] ->
       forwarded engine st level id spine blocker other clause invert_clause
   | _ -> projected_selector engine st level id spine blocker other clauses
+
+(* A module copy can retain the name of a binary operation while
+   the expected type still mentions its original definition. Recover
+   only a direct application to parameters of the copy. The supplied
+   operands and result are unchanged. *)
+let pair_alias st wrapper args image target =
+  let rec read n = function
+    | Term.Bind t when n < 32 -> read (n + 1) t
+    | Term.Body body when n > 0 ->
+        let extra = List.length args - n in
+        if extra < 2 then Null
+        else
+          let env = List.drop extra args in
+          let rec prefix room acc = function
+            | Term.App (fn, ((Term.Var _ | Term.Lam _) as arg)) when room > 0 ->
+                prefix (room - 1) (arg :: acc) fn
+            | Term.Def head when head = target && acc <> [] ->
+                Term.tick st;
+                let rec cells values = function
+                  | [] ->
+                      let params = List.rev values in
+                      let to_arg t =
+                        Term.EApp { Term.operand_raw = Eval.eval st params t }
+                      in
+                      let spine =
+                        List.take extra args @ List.rev_map to_arg acc
+                      in
+                      This (Term.VCall (head, spine, image))
+                  | Term.EApp x :: rest -> cells (x :: values) rest
+                  | _ -> Null
+                in
+                cells [] env
+            | _ -> Null
+          in
+          prefix 32 [] body
+    | _ -> Null
+  in
+  match Term.global st wrapper with
+  | {
+   sealed = false;
+   definition = Term.Function { tree = Some t; builtin = None; _ };
+   _;
+  }
+    when List.compare_length_with args 32 <= 0
+         && List.for_all (function Term.EApp _ -> true | _ -> false) args ->
+      read 0 t
+  | _ -> Null
+
+(* Read one checked non-pattern clause with the original operands.
+   Keep this speculative work bounded independently of the telescope. *)
+let call_body st id args =
+  let rec collect left tree env = function
+    | Term.EApp x :: xs when left > 0 -> (
+        Term.tick st;
+        match tree with
+        | Term.Bind more -> collect (left - 1) more (x :: env) xs
+        | _ -> Null)
+    | [] -> (
+        match tree with Term.Body t -> This (List.rev env, t) | _ -> Null)
+    | _ -> Null
+  in
+  if id < 0 || id >= Term.global_count st then Null
+  else
+    match Term.global st id with
+    | {
+     sealed = false;
+     definition = Term.Function { tree = Some tree; builtin = None; _ };
+     _;
+    } ->
+        collect 32 tree [] args
+    | _ -> Null
+
+(* A notation can take an index and a function separately and pass
+   them as a pair to its captured operation. Match both wrappers before
+   using those two fields as a candidate for the other call's input. *)
+let packed_pair st id args constructor =
+  let rec forwarded position = function
+    | Term.App (fn, Term.Var slot) when slot = position && position < 32 ->
+        forwarded (position + 1) fn
+    | Term.Def target
+      when position = List.length args
+           && target >= 0
+           && target < st.Term.scope.completed_globals -> (
+        match call_body st target args with
+        | This
+            ( _,
+              Term.App
+                ( Term.Var 2,
+                  Term.App (Term.App (Term.Con c, Term.Var 1), Term.Var 0) ) )
+          ->
+            c = constructor
+        | _ -> false)
+    | _ -> false
+  in
+  match call_body st id args with
+  | This (_, term) -> forwarded 0 term
+  | Null -> false
+
+let selected st id prefix =
+  let partial = Eval.apply_spine st (Eval.eval st [] (Term.Def id)) prefix in
+  Eval.force st partial
+
+let paired_notation (engine : Spines.engine) st level left right =
+  match (left, right) with
+  | ( Term.VCall (f, Term.EApp field :: (_ :: _ as prefix), _),
+      Term.VCall
+        ( g,
+          (Term.EApp fn
+           :: Term.EApp ({ operand_raw = Term.VFlex (m, _) } as index)
+           :: Term.EApp { operand_raw = Term.VLam _ as operation }
+           :: _ as args),
+          _ ) )
+    when f <> g && f >= 0 && g >= 0
+         && f < st.Term.scope.completed_globals
+         && g < st.scope.completed_globals
+         && st.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && (not (Term.meta_solved st m || (Term.global st f).sealed))
+         && List.compare_length_with args 32 <= 0
+         && List.compare_length_with prefix 32 <= 0
+         && List.for_all (function Term.EApp _ -> true | _ -> false) prefix -> (
+      match Eval.force st (Eval.force_operand st field) with
+      | Term.VCon (p, [ _; _ ]) as pair
+        when p >= 0
+             && p < st.scope.completed_globals
+             && Term.eta_record st (Term.constructor_info st p).datatype
+             && packed_pair st g args p
+             && (let info =
+                   Term.datatype_info st (Term.constructor_info st p).datatype
+                 in
+                 not
+                   (Term.irrelevant_field info 0 || Term.irrelevant_field info 1))
+             && engine.same st level (selected st f prefix) operation ->
+          Trials.trial ~commit:true st (fun () ->
+              engine.unify st Spines.Solve level pair
+                (Term.VCon (p, [ fn; index ]));
+              if not (engine.same st level left right) then raise Term.Mismatch)
+          = Trials.Fits
+      | _ -> false)
+  | _ -> false
+
+(* A relation selected from a record can be the very same checked
+   function as the other head. Expose it before applying the two operands. *)
+let relation st wrapper prefix left right target =
+  if
+    List.compare_length_with prefix 32 > 0
+    || (Term.global st wrapper).sealed || (Term.global st target).sealed
+    || not (List.for_all (function Term.EApp _ -> true | _ -> false) prefix)
+  then Null
+  else
+    match selected st wrapper prefix with
+    | Term.VDef (id, _) as fn when id = target -> (
+        let fn = Eval.apply st fn (Eval.force_operand st left) in
+        match Eval.apply st fn (Eval.force_operand st right) with
+        | Term.VCall (id, _, _) as call when id = target -> This call
+        | _ -> Null)
+    | _ -> Null

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Recover the arguments of projected binary relations](history/2026_12_22_projected_binary_relations/README.md) checks the local patch proof and three performance controls.
+
 [Check the universal property of the Sierpinski locale](history/2026_12_22_type_topology_sierpinski_universal_property/README.md) brings the additional projects to 6,473 of 9,424.
 
 [Check Scott domains and Sierpinski properties](history/2026_12_22_spectral_scott_locales/README.md) checks two TypeTopology modules in all four evaluators.

@@ -1,4 +1,35 @@
 let register it =
+  it "should leave the label of an unselected predicate unresolved" (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      Source_cases.rejects ~options
+        {|open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Bundle : Set₁ where
+  field
+    Carrier : Set
+    label : Nat
+record PropBox : Set₁ where
+  constructor box
+  field
+    Carrier : Set
+    tag : Nat
+holds : Nat → PropBox → Set
+holds _ (box A _) = A
+Property : (b : Bundle) → Bundle.Carrier b → PropBox
+Property b n = box ((x : Bundle.Carrier b) → x ≡ n) (Bundle.label b)
+postulate
+  given : (b : Bundle) (n : Bundle.Carrier b) → holds (Bundle.label b) (Property b n)
+recover : (b : Bundle) → (n : Bundle.Carrier b) → holds (Bundle.label b) (Property b n) → Bundle
+recover b _ _ = b
+example : (b : Bundle) → Bundle.Carrier b → Bundle
+example b n = recover _ n witness
+  where
+  module _ where
+    witness = given b n
+check : (b : Bundle) (n : Bundle.Carrier b) → example b n ≡ b
+check b n = refl
+|}
+        "unsolved metavariable");
   it "should use named predicates in an inferred local function type" (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
       let source predicate =

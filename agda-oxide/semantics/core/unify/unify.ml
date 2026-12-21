@@ -19,6 +19,7 @@ module Interval = Unify_interval
 module LevelOrder = Unify_level_order
 module Metavariables = Unify_metavariables
 module Paths = Unify_paths
+module ProjectedCalls = Unify_projected_calls
 module ProjectedSystems = Unify_projected_systems
 module RigidPatterns = Unify_rigid_patterns
 module Sorts = Unify_sorts

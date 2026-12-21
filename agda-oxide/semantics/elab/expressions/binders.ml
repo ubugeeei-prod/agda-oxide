@@ -221,6 +221,44 @@ let indexed_relation e = function
       | _ -> false)
   | _ -> false
 
+(* A projected proposition can reduce to a function type. Keep its
+   binary relation only when the receiver selects a different completed
+   function before the two operands arrive. A plain predicate may ignore
+   a field of its input. Its type still needs ordinary readback. *)
+let projected_relation core result = function
+  | Term.VCall
+      ( f,
+        [
+          Term.EApp
+            {
+              operand_raw =
+                Term.VCall
+                  ( g,
+                    Term.EApp _ :: Term.EApp _ :: (Term.EApp _ :: _ as prefix),
+                    Term.VCon (p, [ _; first ]) );
+            };
+          Term.EApp _;
+        ],
+        _ )
+    when f >= 0
+         && f < core.Term.scope.completed_globals
+         && g >= 0
+         && g < core.scope.completed_globals
+         && p >= 0
+         && Term.eta_record core (Term.constructor_info core p).datatype
+         && (not ((Term.global core f).sealed || (Term.global core g).sealed))
+         && Eval.force core first.operand_raw == result
+         && List.compare_length_with prefix 32 <= 0
+         && List.for_all (function Term.EApp _ -> true | _ -> false) prefix -> (
+      let fn = Eval.apply_spine core (Eval.eval core [] (Term.Def g)) prefix in
+      match Eval.force core fn with
+      | Term.VDef (id, _) ->
+          id <> g && id >= 0
+          && id < core.scope.completed_globals
+          && not (Term.global core id).sealed
+      | _ -> false)
+  | _ -> false
+
 (* Keep checked calls in generated let signatures and inferred where
    types lifted over clause variables. Unfolding the proof fields here
    makes the enclosing clause compare their normal forms to the original
@@ -247,6 +285,8 @@ let local_type e (ctx : Session.ctx) type_ =
           (* Expose the record before retaining its parameter calls. Keeping
            the outer alias could infer fields that its body ignores. *)
           match Eval.force core type_ with
+          | Term.VPi _ as result when projected_relation core result type_ ->
+              Eval.quote_let core ctx.level type_
           | Term.VDef (id, _) as record
             when id >= 0
                  && id < core.scope.completed_globals

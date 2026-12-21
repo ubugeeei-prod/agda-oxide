@@ -144,7 +144,7 @@ module Quoted = struct
 end
 
 type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
-type retention = Unfold | Families | Records | Completed
+type retention = Unfold | Families | Local_families | Records | Completed
 
 type quotation = {
   calls : retention;
@@ -290,10 +290,24 @@ and read_back (engine : Operands.engine) st quotation level value =
       match value with
       | Term.VCall (id, _, _)
         when quotation.calls = Families
+             || quotation.calls = Local_families
              || quotation.calls = Completed
                 && id >= 0
                 && id < st.Term.scope.completed_globals ->
           value
+      (* An inferred local signature can mention a solved endpoint.
+         Open one solution before forcing the projected operation out
+         of it. Read back every argument, with the usual escape check. *)
+      | Term.VFlex (meta, _)
+        when quotation.calls = Local_families && Term.meta_solved st meta -> (
+          let exposed = Eval_application.expose_solution engine st value in
+          match exposed with
+          | Term.VCall (id, Term.EApp _ :: Term.EApp _ :: _, Term.VFlex _)
+            when id >= 0
+                 && id < st.scope.completed_globals
+                 && not (Term.global st id).sealed ->
+              exposed
+          | _ -> Readback.force_for_quote engine st exposed)
       | Term.VFlex (meta, spine) when quotation.calls = Completed -> (
           match completed_solution st meta spine with
           | This id -> Term.VDef (id, [])
@@ -409,7 +423,10 @@ let quote (engine : Operands.engine) st level value =
 let quote_signature ?(unique = Unfold) (engine : Operands.engine) st level value
     =
   let calls =
-    if st.Term.call_inference = Term.Lossy then Families
+    if st.Term.call_inference = Term.Lossy then
+      if unique = Completed && st.faces.path < 0 && st.solution_trail = None
+      then Local_families
+      else Families
     else if st.call_inference = Term.Unique && Operands.retains_calls st then
       unique
     else Unfold
