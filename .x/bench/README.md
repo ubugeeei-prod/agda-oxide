@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Real analysis index](history/2026_12_21_unimath_real_analysis_index/README.md) brings the additional projects to 6,307 of 9,424.
+
 [Verify algorithmic conversion and its stability](history/2026_12_21_conversion_and_stability/README.md) checks algorithmic conversion and its stability.
 
 [Product rule on proper closed intervals](history/2026_12_21_unimath_interval_product_rule/README.md) brings the additional projects to 6,304 of 9,424.
