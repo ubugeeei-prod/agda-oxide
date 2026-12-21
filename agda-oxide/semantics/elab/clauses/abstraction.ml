@@ -248,31 +248,27 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   in
   let later = List.filter (fun level -> not (List.mem level !needed)) bound in
   let second = sort later in
-  (* Apply later arguments before abstraction. In [f i x with P x]
-     the endpoint [P] must become [P x] for the split to refine it. *)
+  let path_equation =
+    p.boundaries <> []
+    &&
+    match items with
+    | [| { item_equation = Bound_equation _; _ } |] -> true
+    | _ -> false
+  in
   let faces =
-    List.map
-      (fun boundary ->
-        if
-          inline_count <> 0
-          || (not (List.mem boundary.Session.interval_slot second))
-          || Array.exists
-               (fun item ->
-                 item.item_binder.irrelevant || item.item_binder.erased
-                 || item.item_equation <> Plain)
-               items
-        then
-          Session.unsupported e token
-            "rewrite or with in a clause that binds an interval variable for a \
-             path";
-        let prepare endpoint =
-          let value = Clauses.apply_endpoint e p ctx boundary endpoint in
-          (value, ref (quote_here value))
-        in
-        ( boundary.interval_slot,
-          prepare boundary.at_zero,
-          prepare boundary.at_one ))
-      p.boundaries
+    if p.boundaries = [] then []
+    else (
+      if
+        inline_count <> 0
+        || Array.exists
+             (fun item ->
+               item.item_binder.irrelevant || item.item_binder.erased
+               || (item.item_equation <> Plain && not path_equation))
+             items
+      then Abstraction_endpoints.unsupported e token;
+      Abstraction_endpoints.faces e p ctx token second
+        (if path_equation then [||] else needles)
+        quote_here)
   in
   (* As in [foldrM piAbstract], the rightmost binder already replaces [x]
      in the goal of [with f x | x], so [f x] no longer matches there. *)
@@ -353,6 +349,10 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
       relevel ~size ~base
         ~of_level:(fun level -> of_parent.(level))
         ~of_placeholder:(fun index ->
+          (* For [with x in eq] on a path, only the type of [eq]
+             may abstract [x]. Keep domains, goal and both faces unchanged. *)
+          if path_equation && base <> equation_slots.(0) then
+            Abstraction_endpoints.unsupported e token;
           if index < count then (
             if items.(index).item_binder.irrelevant then
               Session.unsupported e token

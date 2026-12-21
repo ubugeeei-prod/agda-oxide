@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Expose a projected argument at path endpoints](history/2026_12_21_projected_path_argument/README.md) exposes projected observations at path endpoints.
+
 [Resolve a blocked index before postfix field selection](history/2026_12_21_blocked_postfix_index/README.md) retries a blocked index before selecting a postfix field.
 
 [Check qualified record constructors in let patterns](history/2026_12_21_qualified_record_let/README.md) checks qualified constructor patterns in a let.

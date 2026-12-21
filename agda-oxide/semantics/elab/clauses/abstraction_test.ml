@@ -314,6 +314,7 @@ miss = refl
            \    ...   | high = given")
         "cannot with on a variable bound outside this definition");
   Abstraction_terms_test.register it;
+  Abstraction_endpoints_test.register it;
   it "should ensure that a with-function computes like its clauses" (fun () ->
       accepts
         {|
