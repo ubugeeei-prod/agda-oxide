@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-real-inner-product-spaces.lagda.md	9	71.85	63.86	3266904064	704447983909
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-real-inner-product-spaces.lagda.md	9	77.34	72.53	3269541888	705250694762
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-real-inner-product-spaces.lagda.md	9	94.72	75.32	3258810368	705590363305
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/orthogonality-real-inner-product-spaces.lagda.md	9	187.67	78.68	3105062912	731875868598

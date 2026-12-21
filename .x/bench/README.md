@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Orthogonality in real inner product spaces](history/2026_12_21_unimath_real_orthogonality/README.md) brings the additional projects to 6,254 of 9,424.
+
 [Banach spaces and metric abelian groups](history/2026_12_21_unimath_banach_metric_abelian/README.md) brings the additional projects to 6,253 of 9,424.
 
 [Verify counterexamples for injective types](history/2026_12_21_injective_type_counterexamples/README.md) checks the counterexamples after the aligned level retry.
