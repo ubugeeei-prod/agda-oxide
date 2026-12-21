@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check ordinal operations by cases in TypeTopology](history/2026_12_21_type_topology_ordinal_operations_by_cases/README.md) brings the additional projects to 6,430 of 9,424.
+
 [Check finite ordinals in TypeTopology](history/2026_12_21_type_topology_finite_ordinals/README.md) brings the additional projects to 6,429 of 9,424.
 
 [Check ordinal exponentiation by suprema in TypeTopology](history/2026_12_21_type_topology_ordinal_supremum/README.md) brings the additional projects to 6,428 of 9,424.

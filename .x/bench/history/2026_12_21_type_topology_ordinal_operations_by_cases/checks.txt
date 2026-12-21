@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/OperationsByCases.lagda (450 definitions)
