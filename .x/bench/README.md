@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify typed heap properties and negative or erased axioms](history/2026_12_21_typed_heaps_and_erased_axioms/README.md) checks typed heap properties and the negative or erased type application.
+
 [Verify inversion and equality after inequality](history/2026_12_21_inversion_and_equality/README.md) checks inversion, equality and the simplified logical relation.
 
 [Reciprocals of nonzero real numbers](history/2026_12_21_unimath_nonzero_real_reciprocals/README.md) brings the additional projects to 6,203 of 9,424.

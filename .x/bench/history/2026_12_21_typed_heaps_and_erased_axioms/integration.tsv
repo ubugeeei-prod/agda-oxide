@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Properties.agda	1877	33.07	31.35	2397487104	250995342233
+cached	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Properties.agda	1877	35.45	32.34	2405007360	251321979303
+native	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Properties.agda	1877	30.35	29.24	2401239040	251057771504
+projection	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Properties.agda	1877	29.30	28.75	2417360896	254517032301
+reference	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedType.agda	479	30.44	29.27	2356051968	243864884993
+cached	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedType.agda	479	28.42	27.85	2365898752	244382364452
+native	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedType.agda	479	26.79	26.36	2365341696	244382866162
+projection	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedType.agda	479	34.40	31.30	2356346880	247144775458
