@@ -2,6 +2,28 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let pair = Copatterns_sources_test.pair
 
 let register it =
+  it "should align positional implicit variables in mixed field clauses"
+    (fun () ->
+      let options = Copatterns_sources_test.safe in
+      let source value =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+Pair = Σ Nat (λ _ → Nat)
+f : {x y : Nat} → Nat → Pair
+fst (f zero) = zero
+snd (f {x} {y} zero) = %s
+f (suc n) = n , n
+
+law : (x y : Nat) → snd (f {x} {y} zero) ≡ x
+law x y = refl
+|}
+          value
+      in
+      accepts ~bare:true ~options (source "x");
+      rejects ~bare:true ~options (source "y") "!=<");
   it "should ignore only captures unused by all fields of a lazy record"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in

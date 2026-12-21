@@ -355,7 +355,19 @@ let mixed_branches e ctx clauses =
         | _ -> false)
     | _ -> false
   in
-  let explicit_name = explicit_name e ctx in
+  (* A positional implicit variable can also be omitted in sibling
+     projections. Keep its original pattern and apply the same capture
+     checks as for named implicits before joining the branches. *)
+  let explicit_name = function
+    | Mixfix.Leaf
+        { Parse.form = Parse.Braces ({ form = Parse.Ident; _ } as atom); _ }
+      :: rest
+      when atom.first = atom.last -> (
+        match Patterns.pattern_of e ctx atom with
+        | Session.P_var (name, _) -> Some (name, rest)
+        | _ -> None)
+    | args -> explicit_name e ctx args
+  in
   let absent name (clause : Parse.clause) =
     let unused (expr : Parse.expr) =
       let rec check i =
