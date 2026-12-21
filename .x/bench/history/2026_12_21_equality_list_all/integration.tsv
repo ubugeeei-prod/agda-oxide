@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/List/All.agda	895	87.36	48.39	1251262464	456202607187
+cached	.x/fixtures/git/equality/src/List/All.agda	895	66.82	45.79	1245347840	456107228751
+native	.x/fixtures/git/equality/src/List/All.agda	895	48.39	43.67	1251246080	455858783927
+projection	.x/fixtures/git/equality/src/List/All.agda	895	86.65	47.96	1321926656	478209043639

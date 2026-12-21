@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/List/All.agda (895 definitions)
