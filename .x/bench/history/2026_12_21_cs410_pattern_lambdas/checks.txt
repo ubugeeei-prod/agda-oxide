@@ -1,0 +1,4 @@
+.x/fixtures/git/cs410_14/Ex4Sol.agda:14:1: warning: [OldBuiltin] Builtin NIL no longer exists. It is now bound by BUILTIN LIST
+.x/fixtures/git/cs410_14/Ex4Sol.agda:15:1: warning: [OldBuiltin] Builtin CONS no longer exists. It is now bound by BUILTIN LIST
+.x/fixtures/git/cs410_14/Ex4Sol.agda:267:1: warning: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+checked .x/fixtures/git/cs410_14/Ex4Sol.agda (93 definitions)

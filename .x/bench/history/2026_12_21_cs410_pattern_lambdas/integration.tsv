@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cs410_14/Ex4Sol.agda	93	0.04	0.01	26230784	233611963
+cached	.x/fixtures/git/cs410_14/Ex4Sol.agda	93	0.04	0.02	26279936	233590828
+native	.x/fixtures/git/cs410_14/Ex4Sol.agda	93	0.04	0.02	26279936	234767778
+projection	.x/fixtures/git/cs410_14/Ex4Sol.agda	93	0.03	0.02	26804224	248671527

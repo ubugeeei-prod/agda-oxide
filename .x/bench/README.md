@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the CS410 2014 fourth exercise solution](history/2026_12_21_cs410_pattern_lambdas/README.md) checks the fourth CS410 2014 solution with all warnings present.
+
 [Wait for the hidden input of a local callback](history/2026_12_21_hidden_callback_input/README.md) lets pair inputs determine a local map callback.
 
 [Warn on the legacy termination pragma](history/2026_12_21_legacy_termination_warning/README.md) checks the obsolete termination pragma and its warning.
