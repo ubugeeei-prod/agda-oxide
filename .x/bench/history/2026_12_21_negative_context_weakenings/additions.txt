@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Application/NegativeAxioms/NegativeContext.agda
+.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedContext.agda

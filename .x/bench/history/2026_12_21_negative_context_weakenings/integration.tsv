@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Application/NegativeAxioms/NegativeContext.agda	849	34.22	30.71	2460745728	245073241091
+cached	.x/fixtures/git/graded_type_theory/Application/NegativeAxioms/NegativeContext.agda	849	30.69	29.29	2458992640	245003082591
+native	.x/fixtures/git/graded_type_theory/Application/NegativeAxioms/NegativeContext.agda	849	29.16	28.28	2459844608	244948938368
+projection	.x/fixtures/git/graded_type_theory/Application/NegativeAxioms/NegativeContext.agda	849	29.43	28.65	2447867904	248262682811
+reference	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedContext.agda	1224	34.70	31.12	2470412288	245138062963
+cached	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedContext.agda	1224	27.67	27.14	2462662656	245181683309
+native	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedContext.agda	1224	31.73	30.20	2467758080	245221877388
+projection	.x/fixtures/git/graded_type_theory/Application/NegativeOrErasedAxioms/NegativeOrErasedContext.agda	1224	32.37	30.72	2449522688	248618760390

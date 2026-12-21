@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify both negative context weakenings](history/2026_12_21_negative_context_weakenings/README.md) checks negative contexts with and without the erasure alternative.
+
 [Check for required parts before reporting a mixfix conflict](history/2026_12_21_mixfix_required_parts/README.md) checks competing operator spellings in the erasure logical relation.
 
 [Complete metric groups from real Banach spaces](history/2026_12_21_unimath_banach_additive_complete/README.md) brings the additional projects to 6,262 of 9,424.
