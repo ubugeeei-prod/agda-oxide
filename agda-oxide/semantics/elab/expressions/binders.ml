@@ -334,6 +334,27 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
 let waits_for_record_input (e : Session.state) (ctx : Context.t)
     (expr : Parse.expr) expected =
   match expr.form with
+  (* A pair reconstructed under a pattern may take erased type
+     parameters from the expected result. Inferring its constructor
+     parameters before that result is known creates runtime holes. *)
+  | Parse.Lambda
+      ( [ { visibility = Explicit; pattern = Some _; type_ = None; _ } ],
+        { form = Raw_app _; _ } )
+    when e.compile_time = 0 && Options.erasure e.options -> (
+      match Eval.force e.core expected with
+      | Term.VPi ({ visibility = Explicit; _ }, _, body) -> (
+          match
+            Eval.force e.core
+              (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
+          with
+          | Term.VFlex _ ->
+              List.exists
+                (fun (b : Term.binder) ->
+                  Term.tick e.core;
+                  b.erased)
+                ctx.binders
+          | _ -> false)
+      | _ -> false)
   (* In [λ f (@0 y p) → f [ y ] [ p ]], inferring f from its
      constructed arguments loses the dependency of p's type on y.
      Let the enclosing result supply the function's telescope. *)

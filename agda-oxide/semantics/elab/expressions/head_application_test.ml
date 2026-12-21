@@ -3,6 +3,25 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head application" @@ fun it ->
+  it "should obtain omitted pair parameters from a hidden map's result"
+    (fun () ->
+      let source body =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+use : {@0 A : Set} {f : A → A} → A → A
+use {f = f} = f
+
+test : {@0 A : Set} {@0 P : A → Set} → Σ A P → Σ A P
+test {A} = use {f = λ (x , y) → %s}
+|}
+          body
+      in
+      accepts ~bare:true (source "x , y");
+      rejects ~bare:true (source "_,_ {A = A} x y") "VariableIsErased";
+      rejects ~bare:true (source "x , _") "unsolved metavariable");
   it
     "should infer a dependent function before applying it to wrapped erased \
      arguments" (fun () ->
