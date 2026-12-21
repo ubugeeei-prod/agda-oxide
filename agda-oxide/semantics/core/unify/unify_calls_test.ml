@@ -29,6 +29,35 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it "should recheck both retained call arguments and images after a solve"
+    (fun () ->
+      let module Transport = Unify.Transport in
+      let st = Term.create () in
+      st.call_inference <- Term.Unique;
+      let m = Term.fresh_meta st and n = Term.fresh_meta st in
+      let visits = ref 0 in
+      let value i j = call 0 [ Term.VRigid (i, []) ] (Term.VRigid (j, [])) in
+      let check i j =
+        Transport.compare_calls st Unify.Solve 3 (value 0 0) (value i j)
+          (fun () ->
+            incr visits;
+            Term.charge st Transport.copy_admission)
+      in
+      Eval.with_record_lines st (fun () ->
+          Transport.with_call_checks st (fun () ->
+              check 1 1;
+              check 1 1;
+              assert_eq ~expected:2 !visits;
+              Unify.set_solution st m Unify_fixture_test.set_value;
+              check 1 1;
+              check 1 1;
+              assert_eq ~expected:3 !visits;
+              check 2 1;
+              check 1 2;
+              assert_eq ~expected:5 !visits;
+              Unify.set_solution st n Unify_fixture_test.set_value;
+              check 1 1;
+              assert_eq ~expected:6 !visits)));
   it "should limit optional inspection of a discarded neutral argument"
     (fun () ->
       let st = Term.create ~max_steps:32768 () in

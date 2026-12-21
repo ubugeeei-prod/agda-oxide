@@ -166,12 +166,12 @@ let copy_admission = 2 * probe_budget
 
 let solving_pair st left right =
   match (left, right) with
-  | Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _) ->
-      i = j
-      && st.Term.call_inference = Term.Lossy
-      && Eval.can_reuse_opening st
+  | Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
+    when st.Term.call_inference = Term.Lossy ->
+      i = j && Eval.can_reuse_opening st
       && (not st.scope.reading_endpoint)
       && st.scope.flexible_scrutinee = Null
+  | Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
   | Term.VBlocked (i, _, _), Term.VBlocked (j, _, _)
   | Term.VCon (i, [ _; _ ]), Term.VCon (j, [ _; _ ]) ->
       i = j && left != right && st.faces.path < 0
