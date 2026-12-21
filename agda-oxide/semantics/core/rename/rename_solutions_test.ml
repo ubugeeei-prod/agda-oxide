@@ -263,6 +263,23 @@ let register it =
       let nested = call (variable 1) (call (variable 0) large) in
       assert_eq ~expected:(Term.App (Term.Def 17, Term.Var 0)) (full nested);
       assert_eq ~expected:(Term.App (Term.Def 17, Term.Var 0)) (sparse nested);
+      let pending =
+        let type_ = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+        Term.add_global st ~name:"pending" ~type_ ~type_value:set_value
+          (Term.Function { tree = None; builtin = None; constant = None })
+      in
+      let image =
+        Term.VBlocked (pending, spine [ large ], Term.undefined pending)
+      in
+      let blocked x = sparse (call x image) in
+      assert_eq
+        ~expected:(Term.App (Term.Def 17, Term.Var 0))
+        (blocked (variable 1));
+      escapes (fun () -> blocked (variable 0));
+      Term.restore_depth st 0;
+      escapes (fun () -> blocked (Term.VFlex (meta, [])));
+      Term.restore_depth st 0;
+      assert_eq ~expected:false (Term.meta_solved st meta);
       let captured =
         Eval.with_operand_capture st ~quotation:Term.erased ~return:None
           (fun () -> full nested)

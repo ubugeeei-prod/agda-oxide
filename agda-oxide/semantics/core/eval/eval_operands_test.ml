@@ -7,6 +7,81 @@ let cells, set, add, datatype, naturals =
 let normal = Eval_fixture_test.normal
 
 let register it =
+  it "should retain a completed map and retry its blocked image on demand"
+    (fun () ->
+      let check eval_mode =
+        let module F = Eval_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let n, zero, _, plus = naturals st in
+        let unary = Term.Pi (Term.explicit "x", Term.Def n, Term.Def n) in
+        let pending = add st "pending" unary (F.function_ ()) in
+        let map = add st "map" unary (F.function_ ()) in
+        let arg = Term.Var 0 in
+        let wait = Term.App (Term.Def pending, arg) in
+        let body = Term.App (Term.App (Term.Def plus, wait), arg) in
+        F.install st map (Term.Bind (Term.Body body));
+        let x = Term.VRigid (0, []) in
+        let run () =
+          st.scope.undeferred <- map;
+          Eval.apply_global st map [ x ]
+        in
+        let blocked = run () in
+        (match blocked with
+        | Term.VBlocked (id, _, b) ->
+            equal_int ~expected:plus id;
+            equal_int ~expected:(Term.undefined pending) b
+        | _ -> fail "expected a blocked sum");
+        st.scope.completed_globals <- Term.global_count st;
+        let retained = run () in
+        (match retained with
+        | Term.VCall (id, args, image) ->
+            equal_int ~expected:map id;
+            assert_eq ~expected:(Term.spine_of [ x ]) args;
+            assert_eq ~expected:blocked image
+        | _ -> fail "lost the completed map");
+        assert_eq ~expected:blocked (Eval.force st retained);
+        let check_blocker b =
+          let v = Term.VBlocked (plus, Term.spine_of [ x; x ], b) in
+          assert_eq ~expected:false (Eval.unique_retains st map v)
+        in
+        check_blocker Term.rigid;
+        check_blocker (Term.fresh_meta st);
+        check_blocker (Term.undefined (add st "later" unary (F.function_ ())));
+        let decline () =
+          assert_eq ~expected:false (Eval.unique_retains st map blocked)
+        in
+        Eval.with_operand_capture st ~quotation:map ~return:None decline;
+        st.scope.reading_endpoint <- true;
+        decline ();
+        st.scope.reading_endpoint <- false;
+        st.scope.reading_line <- true;
+        decline ();
+        st.scope.reading_line <- false;
+        st.faces <- { st.faces with path = map };
+        decline ();
+        st.faces <- Term.no_faces;
+        (Term.global st map).sealed <- true;
+        decline ();
+        (Term.global st map).sealed <- false;
+        st.rewriting <- { Term.no_rewriting with heads = [: map :] };
+        decline ();
+        st.rewriting <- Term.no_rewriting;
+        F.install st pending (Term.Bind (Term.Body (Term.Con zero)));
+        let limited = Term.fork st ~fuel:0 in
+        F.exhausts_steps (fun () -> ignore (Eval.force limited retained));
+        let shallow = Term.fork st ~fuel:100 in
+        shallow.depth <- shallow.max_depth;
+        raises ~expected:"depth limit"
+          ~matches:(function
+            | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+          (fun () -> ignore (Eval.force shallow retained));
+        assert_eq ~expected:x (Eval.force st retained);
+        equal_int ~expected:0 st.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should share descending identity substitutions through size 64" (fun () ->
       let make = Eval.Identity_environment.make in
       let shared = Eval.Identity_environment.is_shared in

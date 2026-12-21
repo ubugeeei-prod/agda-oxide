@@ -511,15 +511,11 @@ let[@zero_alloc] rec drop_variables env n =
     | _ :: _ :: _ :: tail when n = 3 -> tail
     | _ -> raise (Term.Internal "unbound variable")
 
-(* Inference from calls needs every call. Without it, a session can still
-   retain calls for conversion by arguments, outside Cubical paths, whose
-   specialized comparisons read unfolded lines. *)
+(* Inference needs every call. Cubical conversion reads unfolded lines. *)
 let[@inline] retains_calls st =
   st.Term.call_inference <> Term.Unique || (st.retain_calls && st.faces.path < 0)
 
-(* A definition whose clauses only bind their arguments, as a proof term
-   usually does, unfolds by plain substitution. Its call is worth keeping:
-   the unfolded value has no data to inspect and can be large. *)
+(* Plain substitution can duplicate a large proof without inspecting it. *)
 let unfolds_without_matching st id =
   let rec plain = function
     | Term.Bind tree | Term.Bound (_, tree) -> plain tree
@@ -530,8 +526,7 @@ let unfolds_without_matching st id =
   | Term.Function { Term.tree = Some tree; _ } -> plain tree
   | _ -> false
 
-(* A constant defined as a constructor of itself cannot project an
-   argument. Keep the recursive tail available as a deferred call. *)
+(* Keep a recursive constructor tail as a deferred call. *)
 let returns_recursive_field core id =
   match (Term.global core id).Term.definition with
   | Term.Function
@@ -543,8 +538,8 @@ let returns_recursive_field core id =
       tail = id
   | _ -> false
 
-(* Retain nonempty record builders for split telescopes, and plain
-   functions, Pi types and applied neutrals for conversion. *)
+(* Keep a plain map around a blocked application for bounded readback.
+   All three names must come from the completed prefix. *)
 let unique_retains st id result =
   retains_calls st
   && st.Term.operand_capture = None
@@ -555,6 +550,15 @@ let unique_retains st id result =
       (not (rewriting_active st))
       && Term.eta_record st (Term.constructor_info st c).datatype
   | Term.VLam _ | Term.VPi _ -> unfolds_without_matching st id
+  | Term.VBlocked (head, Term.EApp _ :: _, blocker) ->
+      let prior i = i >= 0 && i < st.scope.completed_globals in
+      Term.is_undefined blocker
+      && prior (Term.undefined_function blocker)
+      && prior id && prior head && head <> id
+      && (not
+            (st.scope.reading_endpoint || rewriting_active st
+           || (Term.global st id).sealed))
+      && unfolds_without_matching st id
   | Term.VRigid (_, elims) | Term.VDef (_, elims) ->
       List.exists (function Term.EApp _ -> true | _ -> false) elims
       && unfolds_without_matching st id
@@ -570,9 +574,7 @@ let returns_level st id =
   in
   codomain st.Term.globals.(id).Term.type_
 
-(* Defer the unfolding of a call that a session retains, as Agda leaves a
-   definition unreduced until something needs its value. Comparison can
-   then decide equal calls by their arguments. *)
+(* Delay unfolding so comparison can decide equal calls by their arguments. *)
 let defers_call st id =
   st.Term.call_inference = Term.Unique
   && retains_calls st && st.operand_capture = None

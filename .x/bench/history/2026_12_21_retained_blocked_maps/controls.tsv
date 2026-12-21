@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log	instructions
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	fe127l	1	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	26.73	25.90	0.17	905461760	fe127l_tt_ctrl0_1_reference	210911277030
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	fe127l	2	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	25.07	24.57	0.14	905117696	fe127l_tt_ctrl0_2_reference	210878725966
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	fa34b2	1	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	26.89	26.33	0.15	904183808	fa34b2_tt_ctrl0_1_reference	210925807843
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	fa34b2	2	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	26.24	25.85	0.13	906805248	fa34b2_tt_ctrl0_2_reference	210906044467
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	fe127l	1	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	5.18	5.07	0.04	280068096	fe127l_tt_ctrl1_1_reference	46225198237
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	fe127l	2	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	5.79	5.57	0.05	278200320	fe127l_tt_ctrl1_2_reference	46203195902
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	fa34b2	1	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	6.43	5.77	0.06	277905408	fa34b2_tt_ctrl1_1_reference	46234470622
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	fa34b2	2	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	6.09	5.66	0.06	278855680	fa34b2_tt_ctrl1_2_reference	46238842374
