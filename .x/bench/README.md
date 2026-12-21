@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Intermediate values with interleaved mutual definitions](history/2026_12_21_unimath_interleaved_intermediate_value/README.md) brings the additional projects to 6,240 of 9,424.
+
 [Bilinear forms on real vector spaces](history/2026_12_21_unimath_real_bilinear_forms/README.md) brings the additional projects to 6,239 of 9,424.
 
 [Verify assumptions for the erasure logical relation](history/2026_12_21_erasure_logical_assumptions/README.md) covers assumptions shared by the erasure proofs.

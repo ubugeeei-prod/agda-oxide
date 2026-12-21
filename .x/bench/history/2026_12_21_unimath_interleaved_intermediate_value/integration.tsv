@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/intermediate-value-theorem.lagda.md	67	144.77	75.06	3207856128	702941587607
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/intermediate-value-theorem.lagda.md	67	77.96	71.26	3219505152	702508361983
+native	.x/fixtures/git/agda_unimath/src/real-analysis/intermediate-value-theorem.lagda.md	67	151.78	74.76	3210428416	702986378001
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/intermediate-value-theorem.lagda.md	67	96.19	74.86	3172155392	725123853940

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-analysis/intermediate-value-theorem.lagda.md (67 definitions)
