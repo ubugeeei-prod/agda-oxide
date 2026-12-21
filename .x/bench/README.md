@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Carry specialized fields into a with-function](history/2026_12_21_refined_pair_abstraction/README.md) checks paired with-clauses after a nested carrier refinement.
+
 [Refine the carrier of a nested record in an index](history/2026_12_21_nested_carrier_indices/README.md) compares nested carrier refinement with Agda and records its cost.
 
 [Check substitution for natural numbers](history/2026_12_21_natural_substitution/README.md) records 2,860 definitions in each evaluator for substitution on naturals.

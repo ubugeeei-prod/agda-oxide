@@ -512,6 +512,85 @@ let expose e ctx of_parent token through (entry : Session.exposed) =
   in
   { entry with exposed_slot = of_parent.(level); retained_at }
 
+(* Matching a nested carrier fixes the domain of a sibling function.
+   Passing the old pair into a with-function would lose the equation.
+   Abstract the two surviving fields instead and rebuild the pattern
+   variable as a definition in the specialized telescope. *)
+let specialized_pair (e : Session.state) (ctx : Context.t) ~flexible =
+  let ( let* ) = Option.bind in
+  let core = e.core and slot = ctx.first_partial in
+  let live id =
+    not
+      (Session.Ids.mem e.session.irrelevant id
+      || Session.Ids.mem e.session.erased id)
+  in
+  let pair = function
+    | Term.VCon (ctor, [ snd; fst ]) -> (
+        let data = (Term.constructor_info core ctor).Term.datatype in
+        match Session.datatype_of e data with
+        | Some
+            {
+              Term.defined = true;
+              record = true;
+              eta = true;
+              projections = [| p; q |];
+              irrelevant = [| false; false |];
+              constructors = [| c |];
+              _;
+            }
+          when c = ctor && live ctor && live p && live q ->
+            Some
+              ( ctor,
+                p,
+                q,
+                Eval.force core (Eval.force_operand core fst),
+                Eval.force core (Eval.force_operand core snd) )
+        | _ -> None)
+    | _ -> None
+  in
+  if slot < flexible || slot >= ctx.level || not (Context.slot_bound ctx slot)
+  then None
+  else
+    let binder = Context.slot_binder ctx slot in
+    let* outer, base, apply, first, fn =
+      pair (Eval.force core (Context.slot_value core ctx slot))
+    in
+    let* inner, _, point, carrier, witness = pair first in
+    match (carrier, witness, fn) with
+    | ( Term.VDef (data, _),
+        Term.VRigid (a, [ Term.EProj (1, p); Term.EProj (0, b) ]),
+        Term.VRigid (x, [ Term.EProj (1, f) ]) )
+      when a = slot && x = slot && p = point && b = base && f = apply
+           && data >= 0
+           && (not (binder.erased || binder.irrelevant))
+           && Option.is_some (Session.datatype_of e data) -> (
+        let closed = Eval.quote core ctx.level carrier in
+        let* evidence = Session.type_of e ctx witness in
+        let* domain = Session.type_of e ctx fn in
+        match Eval.force core domain with
+        | Term.VPi (_, arg, _)
+          when Term.term_reads (ref 256) 0 closed = 0
+               && (not (Session.term_has_meta e closed))
+               && Unify.convertible core ctx.level carrier arg ->
+            let level = ctx.level in
+            let args =
+              [| Eval.quote core level witness; Eval.quote core level fn |]
+            in
+            let bind ctx ty = Session.bind e ctx "" (Term.explicit "") ty in
+            let ctx = bind (bind ctx evidence) domain in
+            let pack id first slot =
+              Term.VCon
+                ( id,
+                  [
+                    { Term.operand_raw = Term.VRigid (slot, []) };
+                    { Term.operand_raw = first };
+                  ] )
+            in
+            let rebuilt = pack outer (pack inner carrier level) (level + 1) in
+            Some (Session.refine e ctx ~flexible slot rebuilt, args)
+        | _ -> None)
+    | _ -> None
+
 let nested_record e (ctx : Context.t) level =
   anonymous_constructor e ctx level
   &&

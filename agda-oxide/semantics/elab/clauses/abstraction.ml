@@ -24,7 +24,18 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
     ?capture ?(arguments = []) (e : Session.state) (p : Session.problem) ctx
     token (items : item list) rows =
   let core = e.core in
-  let size = ctx.Context.level in
+  let parent_size = ctx.Context.level in
+  let ctx, extra =
+    if
+      ctx.first_partial >= parent_size
+      || p.boundaries <> [] || inline_count <> 0 || retain_records <> `None
+      || not (List.for_all (fun item -> item.item_equation = Plain) items)
+    then (ctx, [||])
+    else
+      Option.value ~default:(ctx, [||])
+        (Abstraction_terms.specialized_pair e ctx ~flexible:p.flexible)
+  in
+  let size = ctx.level in
   let replace = replace e and same_shifted = same_shifted e in
   (* Keep inherited evidence, but bind new patterns at their own relevance. *)
   let under_field =
@@ -44,7 +55,10 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   let prefix = p.flexible in
   let count = List.length items in
   let items = Array.of_list items in
-  let quote_here value = Eval.quote core size value in
+  let quote_here value =
+    Eval.quote core size
+      (if size = parent_size then value else Session.refresh e ctx value)
+  in
   let own = List.init (size - prefix) (fun offset -> prefix + offset) in
   let through = retain_records = `Through in
   let retain_records =
@@ -64,16 +78,17 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   in
   let own_bound = List.filter is_bound own in
   let types = Array.make size (Term.Var 0) in
-  (* A neutral scrutinee can occur in the implementation of a record
-     builder without occurring in the call. Structural patterns and
-     functions still need matching against the fully reduced domain. *)
+  (* Structural patterns and functions need a fully reduced domain. *)
   let exposes_fields item =
     match Eval.force core item.item_value with
     | Term.VCon _ | Term.VLam _ -> true
     | _ -> false
   in
   let quote_domain =
-    if core.call_inference <> Term.Unique || Array.exists exposes_fields items
+    if
+      size <> parent_size
+      || core.call_inference <> Term.Unique
+      || Array.exists exposes_fields items
     then quote_here
     else Eval.quote_for_split core size
   in
@@ -110,14 +125,12 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
     | _ -> target
   in
   let target = ref target in
-  (* Without transport, equations, boundaries or later items, a plain
-     scrutinee only partitions the telescope and replaces itself in the
-     target. Keep passing the checked argument to the helper in both cases. *)
+  (* A lone plain scrutinee can just partition the telescope. *)
   let independent =
     match items with
     | [| { item_equation = Plain; item_value; _ } |]
       when capture = None && arguments = [] && p.boundaries = []
-           && inline_count = 0 ->
+           && inline_count = 0 && size = parent_size ->
         Abstraction_terms.independent_split core size own_bound item_value
           !target
     | _ -> false
@@ -261,10 +274,8 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
           prepare boundary.at_one ))
       p.boundaries
   in
-  (* Build the telescope from the result out, as in Agda's
-     [foldrM piAbstract]. In [with f x | x], the rightmost binder has
-     already replaced [x] in the goal, so [f x] no longer matches there.
-     Earlier binders also abstract the types of later equation proofs. *)
+  (* As in [foldrM piAbstract], the rightmost binder already replaces [x]
+     in the goal of [with f x | x], so [f x] no longer matches there. *)
   let equation_types = Array.make count None in
   let record_equation index ~left ~right =
     let universe = equation_terms.(index).(0) in
@@ -399,21 +410,21 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
   in
   let auxiliary = Session.add_function e outer name auxiliary_type in
   Session.Ids.replace e.with_parents auxiliary p.owner;
-  (* A with-function implements its parent's clauses. Seal it before
-     compiling those clauses so nested with-functions inherit the same
-     restriction and no branch can expose a NON_TERMINATING body. *)
+  (* Seal before compilation so nested helpers inherit NON_TERMINATING. *)
   (match Session.Ids.find_opt e.session.seals p.owner with
   | Some ({ Session.owner = Session.Non_terminating; _ } as seal) ->
       Session.withhold e auxiliary seal
   | _ -> ());
-  (* The clause body: the auxiliary function applied to the abstracted values. *)
-  let variable level = Term.Var (size - 1 - level) in
   let call = ref (Term.Def auxiliary) in
   let apply argument = call := Term.App (!call, argument) in
+  let pass level =
+    if level < parent_size then apply (Term.Var (parent_size - 1 - level))
+    else apply extra.(level - parent_size)
+  in
   for level = 0 to prefix - 1 do
-    apply (variable level)
+    pass level
   done;
-  List.iter (fun level -> apply (variable level)) first;
+  List.iter pass first;
   Array.iter
     (fun item ->
       apply
@@ -428,7 +439,7 @@ let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
           | None -> raise (Term.Internal "REFL builtin"))
       | Rewrite_equation (proof, _, _) -> apply proof)
     items;
-  List.iter (fun level -> apply (variable level)) second;
+  List.iter pass second;
   (* Bind the auxiliary parameters before the remaining definitions. *)
   let inner = ref outer in
   let type_ = ref (Term.global core auxiliary).Term.type_value in
