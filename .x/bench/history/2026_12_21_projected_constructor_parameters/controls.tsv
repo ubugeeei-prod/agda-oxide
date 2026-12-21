@@ -1,0 +1,9 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+be194	er512	0	0.07	0.02	27885568	296688230	checked er512.agda (1030 definitions)
+er195n	er512	0	0.05	0.03	27885568	297913489	checked er512.agda (1030 definitions)
+er195n	er512	0	0.04	0.03	27918336	296945874	checked er512.agda (1030 definitions)
+be194	er512	0	0.05	0.02	27918336	297365996	checked er512.agda (1030 definitions)
+be194	er512n	1	0.05	0.03	27885568	298233850	er512n.agda:2068:7: typing: cannot decide whether the constructor refl applies: box (_537 p) ≟ p .fst
+er195n	er512n	1	0.05	0.03	27951104	298711408	er512n.agda:2068:7: typing: cannot decide whether the constructor refl applies: box (_537 p) ≟ p .fst
+er195n	er512n	1	0.04	0.02	27934720	298710026	er512n.agda:2068:7: typing: cannot decide whether the constructor refl applies: box (_537 p) ≟ p .fst
+be194	er512n	1	0.06	0.03	27934720	298548715	er512n.agda:2068:7: typing: cannot decide whether the constructor refl applies: box (_537 p) ≟ p .fst

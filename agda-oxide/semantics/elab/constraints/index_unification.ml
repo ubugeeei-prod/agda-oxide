@@ -206,7 +206,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             &&
             let term = Eval.quote e.core ctx.level replacement in
             (not
-               (Session.term_has_meta e term
+               (Index_parameters.blocked e ctx.level slot field term
                || depends_through_types ~before_field:field e ctx slot term))
             && Metas.usable_index_solution ~expected e ctx slot replacement
       in

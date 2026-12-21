@@ -1,6 +1,7 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  Index_parameters_test.register it;
   it "should recover the next projected endpoint after a dependent split"
     (fun () ->
       let source goal =

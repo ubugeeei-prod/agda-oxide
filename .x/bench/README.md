@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer earlier constructor parameters under a first projection](history/2026_12_21_projected_constructor_parameters/README.md) checks pending constructor parameters at a first projection.
+
 [Functional analysis index](history/2026_12_21_unimath_functional_analysis_index/README.md) brings the additional projects to 6,308 of 9,424.
 
 [Real analysis index](history/2026_12_21_unimath_real_analysis_index/README.md) brings the additional projects to 6,307 of 9,424.
