@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the full inequality development](history/2026_12_21_inequality/README.md) checks both the opaque counterexample and the following literal split.
+
 [Positive and negative real reciprocals](history/2026_12_21_unimath_positive_and_negative_reciprocals/README.md) brings the additional projects to 6,199 of 9,424.
 
 [Cofinal and coinitial real automorphisms](history/2026_12_21_unimath_cofinal_increasing_automorphisms/README.md) brings the additional projects to 6,197 of 9,424.

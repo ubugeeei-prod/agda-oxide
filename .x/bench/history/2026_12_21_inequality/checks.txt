@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inequality.agda (2078 definitions)

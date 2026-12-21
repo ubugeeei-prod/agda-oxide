@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inequality.agda	2078	29.70	27.92	2443591680	244212168142
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inequality.agda	2078	32.11	29.65	2445393920	244371252643
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inequality.agda	2078	33.77	31.13	2443149312	244306951904
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inequality.agda	2078	33.59	31.12	2433990656	247802139966
