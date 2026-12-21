@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased.agda	1278	33.16	29.54	2468511744	244706823149
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased.agda	1278	27.15	26.35	2456027136	244572558483
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased.agda	1278	32.62	30.50	2466217984	244830772533
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased.agda	1278	33.63	31.41	2449063936	248136023624
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Reduction.agda	2915	73.94	70.07	3312205824	539785905087
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Reduction.agda	2915	76.79	71.45	3318726656	539884629776
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Reduction.agda	2915	74.02	70.37	3314810880	539784215529
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Reduction.agda	2915	78.16	71.72	3353264128	548411371164

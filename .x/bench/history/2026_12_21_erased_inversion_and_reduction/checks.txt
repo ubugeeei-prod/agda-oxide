@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased.agda (1278 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Reduction.agda (2915 definitions)
