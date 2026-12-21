@@ -308,7 +308,38 @@ let paired_trial compare (engine : Unify_spines.engine) st level left right =
       attempt (Some i) a b || attempt (Some i) b a
   | _ -> attempt None left right || attempt None right left
 
-let compare compare_calls engine st level left right :
+(* A binary operation can copy a universe through an entire record.
+   When a solved alias exposes the same application except for i vs
+   i ⊔ ?m, wait for the level. Retry the original equation, since the
+   operation need not be injective in that argument. *)
+let waits_on_join st x y =
+  let bound a b =
+    match (a, b) with
+    | ( Term.VRigid (i, []),
+        Term.VLevel (0, [ (Term.VRigid (j, []), 0); (Term.VFlex (m, _), 0) ]) )
+    | ( Term.VRigid (i, []),
+        Term.VLevel (0, [ (Term.VFlex (m, _), 0); (Term.VRigid (j, []), 0) ]) )
+      ->
+        i = j && not (Term.meta_solved st m)
+    | _ -> false
+  in
+  match (x, y) with
+  | ( Term.VCall (i, a :: b :: Term.EApp c :: xs, Term.VCon (p, _)),
+      Term.VCall (j, u :: v :: Term.EApp w :: ys, Term.VCon (q, _)) )
+    when i = j && p = q && p >= 0
+         && p < st.Term.scope.completed_globals
+         && i >= 0
+         && i < st.Term.scope.completed_globals
+         && st.call_inference = Term.Lossy
+         && st.solution_trail = None && st.faces.path < 0
+         && st.operand_capture = None && st.retain_calls
+         && (not (Eval.rewriting_active st))
+         && Term.eta_record st (Term.constructor_info st p).datatype ->
+      let l = c.operand_raw and r = w.operand_raw in
+      (bound l r || bound r l) && same_arguments st (a :: b :: xs) (u :: v :: ys)
+  | _ -> false
+
+let compare compare_calls (engine : Unify_spines.engine) st level left right :
     #(bool * Term.value * Term.value) =
   let expand v w =
     match (v, w) with
@@ -337,7 +368,13 @@ let compare compare_calls engine st level left right :
             projected_trial compare_calls engine st level left right
             || paired_trial compare_calls engine st level left right
           then #(true, left, right)
-          else compare_calls engine st level left right)
+          else
+            let #(equal, x, y) = compare_calls engine st level left right in
+            if (not equal) && (x != left || y != right) && waits_on_join st x y
+            then (
+              engine.postpone st Unify_spines.Solve level left right;
+              #(true, left, right))
+            else #(equal, x, y))
 
 (* Limit the extra inspection to functions that construct several fields.
    Stop on any split, unknown head, or long telescope. *)

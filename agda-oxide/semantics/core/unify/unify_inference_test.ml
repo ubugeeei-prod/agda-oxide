@@ -8,6 +8,70 @@ let selection, naturals, addition, literal_cases, pair =
   Unify_fixture_test.(selection, naturals, addition, literal_cases, pair)
 
 let register it =
+  it "should retry the entire record comparison when its level join settles"
+    (fun () ->
+      let check eval_mode reverse conflict =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let level = Term.Def Term.level_type in
+        let pi t = Term.Pi (Term.explicit "l", level, t) in
+        let field name = (name, false, fun _ -> level) in
+        let pair, constructor =
+          F.record_fixture st ~name:"Pair" ~parameters:0 F.set
+            (fun data -> pi (pi (Term.Def data)))
+            [ field "fst"; field "snd" ]
+        in
+        let join =
+          Term.App (Term.App (Term.Def Term.level_max, Term.Var 1), Term.Var 0)
+        in
+        let body =
+          Term.App (Term.App (Term.Con constructor, Term.Var 2), join)
+        in
+        let build =
+          F.function_of st "build"
+            (pi (pi (pi (Term.Def pair))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Body body))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let i = variable 0 and j = variable 1 in
+        let call value =
+          let args = [ value; i; j ] in
+          Term.VCall
+            ( build,
+              Term.spine_of args,
+              Eval.force st (Eval.apply_global st build args) )
+        in
+        let hole = Term.fresh_meta st and alias = Term.fresh_meta st in
+        let unknown = Term.VFlex (hole, Term.spine_of [ i; j ]) in
+        let joined = Eval.level_maximum st i unknown in
+        let direct = call i
+        and indirect = Term.VFlex (alias, Term.spine_of [ i; j ]) in
+        Unify.equate st 2 indirect (call joined);
+        let left, right =
+          if reverse then (indirect, direct) else (direct, indirect)
+        in
+        Unify.equate st 2 left right;
+        (match st.postponed with
+        | [ q ] ->
+            require
+              (q.left == left && q.right == right)
+              "lost the original operands"
+        | _ -> fail "expected one delayed call");
+        assert_eq ~expected:false (Term.meta_solved st hole);
+        Unify.equate st 2 unknown (if conflict then j else i);
+        assert_eq ~expected:conflict (Option.is_some (Unify.retry st));
+        assert_eq ~expected:[] st.postponed;
+        equal_int ~expected:0 st.depth
+      in
+      List.iter
+        (fun mode ->
+          check mode false false;
+          check mode true false;
+          check mode false true;
+          check mode true true)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should reconstruct an eta pair after extending the second field"
     (fun () ->
       let check ?(eta = true) ?(irrelevant = false) ?(erased = false)
