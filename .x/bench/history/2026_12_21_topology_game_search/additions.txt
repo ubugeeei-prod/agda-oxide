@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/deprecated/alpha-beta.lagda
+.x/fixtures/git/type_topology/source/Games/Main.lagda

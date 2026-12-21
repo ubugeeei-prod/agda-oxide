@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the alpha beta search module and the games index](history/2026_12_21_topology_game_search/README.md) checks the alpha beta search example and the games index.
+
 [Avoid evaluating projections unused by a solved family](history/2026_12_21_constant_projected_families/README.md) checks constant and dependent families applied to projections.
 
 [Retain named functions when specializing a module](history/2026_12_21_named_module_functions/README.md) checks member specialization with completed function arguments.

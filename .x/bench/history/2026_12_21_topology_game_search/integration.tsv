@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/deprecated/alpha-beta.lagda	511	3.73	1.89	125304832	13421976688
+cached	.x/fixtures/git/type_topology/source/deprecated/alpha-beta.lagda	511	2.03	1.84	125190144	13388564793
+native	.x/fixtures/git/type_topology/source/deprecated/alpha-beta.lagda	511	2.05	1.89	124518400	13404413644
+projection	.x/fixtures/git/type_topology/source/deprecated/alpha-beta.lagda	511	2.15	1.88	124272640	13500396212
+reference	.x/fixtures/git/type_topology/source/Games/Main.lagda	6	2.06	1.90	126140416	13421999293
+cached	.x/fixtures/git/type_topology/source/Games/Main.lagda	6	2.24	1.87	125960192	13434839386
+native	.x/fixtures/git/type_topology/source/Games/Main.lagda	6	1.87	1.80	127746048	13435548411
+projection	.x/fixtures/git/type_topology/source/Games/Main.lagda	6	1.90	1.84	126795776	13598222831
