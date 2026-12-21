@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToLeft.agda	32	6.48	5.16	543899648	47373132404
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToLeft.agda	32	5.46	5.30	544374784	47329961556
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToLeft.agda	32	5.81	5.40	543768576	47360973265
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToLeft.agda	32	5.90	5.61	528564224	47459425706
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc.agda	2	5.92	5.68	568655872	49609594259
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc.agda	2	6.14	5.86	567279616	49693871539
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc.agda	2	6.02	5.78	568688640	49679914854
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc.agda	2	6.06	5.69	568786944	50033262780
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/2Var.agda	4	6.32	6.12	608894976	55079640225
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/2Var.agda	4	7.28	6.68	608436224	55093981625
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/2Var.agda	4	7.24	6.37	610189312	55106820934
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/2Var.agda	4	9.47	6.54	607666176	55435532690
+reference	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant.agda	0	7.06	5.89	553975808	49820303143
+cached	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant.agda	0	7.39	6.05	557793280	49859277967
+native	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant.agda	0	6.09	5.77	557629440	49831319617
+projection	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant.agda	0	6.68	6.05	549044224	50172872164

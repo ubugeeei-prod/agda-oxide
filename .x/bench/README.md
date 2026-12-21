@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check product associativity and the two-variable adjunction](history/2026_12_21_product_associativity/README.md) checks product associativity and the two-variable adjunction.
+
 [Verify values in the logical relation for erasure](history/2026_12_21_erasure_value/README.md) checks values in the logical relation for erasure.
 
 [Keep earlier projections visible in interleaved copatterns](history/2026_12_21_interleaved_projections/README.md) checks interleaved projections in declaration order.

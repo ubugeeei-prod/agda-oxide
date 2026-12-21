@@ -1,0 +1,4 @@
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc/ToLeft.agda (32 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant/Assoc.agda (2 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Adjoint/2Var.agda (4 definitions)
+checked .x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Instances/BinProduct/Redundant.agda (0 definitions)
