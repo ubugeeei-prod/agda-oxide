@@ -1,0 +1,5 @@
+a24d95505f1209783339420a65edd4099ad0c328f59370967ecd2a6115608d66  .x/fixtures/git/agda_unimath/src/group-theory/cyclic-groups.lagda.md
+4cca3df0a2968c6a32562b1fba5aa078e729212754f4c0854eeccd151dd384d9  .x/fixtures/git/agda_unimath/src/ring-theory/generating-elements-rings.lagda.md
+f0cf6154b339e4f8a29183a3ee407f2457eb829bf0c267ffc4a0d9c3dfe61148  .x/fixtures/git/agda_unimath/src/ring-theory/cyclic-rings.lagda.md
+51ce9ea4b9a7b911bd52d439a1a8f7b84fc7a065f714196db76d98a34c6c7833  .x/fixtures/git/agda_unimath/src/elementary-number-theory/standard-cyclic-rings.lagda.md
+fd470e701f6742cf1393ce2d72b91017a2008da7f02f8f7751e9551be03ef4e7  .x/fixtures/git/agda_unimath/src/ring-theory/category-of-cyclic-rings.lagda.md

@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/group-theory/cyclic-groups.lagda.md (23 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/generating-elements-rings.lagda.md (1 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/cyclic-rings.lagda.md (60 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/standard-cyclic-rings.lagda.md (27 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/category-of-cyclic-rings.lagda.md (8 definitions)
