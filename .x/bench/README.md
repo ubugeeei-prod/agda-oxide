@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the mediating map into an egroup](history/2026_12_21_egroup_mediating_map/README.md) checks the mediating map after importing the free group.
+
 [Keep a completed field comparison within its declaration group](history/2026_12_21_group_field_retries/README.md) measures the free group construction alone and through an import.
 
 [Check the free group construction in TypeTopology](history/2026_12_21_type_topology_free_group/README.md) checks both inverse laws in the free group construction.

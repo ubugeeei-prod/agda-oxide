@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/deprecated/EGroups/MediatingMap.lagda (146 definitions)

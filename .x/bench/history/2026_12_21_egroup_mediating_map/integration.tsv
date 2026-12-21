@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/deprecated/EGroups/MediatingMap.lagda	146	24.30	23.11	444170240	211964735115
+cached	.x/fixtures/git/type_topology/source/deprecated/EGroups/MediatingMap.lagda	146	23.28	23.08	444678144	212062638504
+native	.x/fixtures/git/type_topology/source/deprecated/EGroups/MediatingMap.lagda	146	23.36	23.09	443842560	212097010205
+projection	.x/fixtures/git/type_topology/source/deprecated/EGroups/MediatingMap.lagda	146	23.47	23.26	437354496	213658266935
