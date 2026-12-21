@@ -223,6 +223,21 @@ let mapped_pair spine fields =
    Retain its completed arguments under the same opaque blocker. *)
 let rigid_quote st spine value =
   match value with
+  (* A retained call can expose the same rigid head as another
+     argument. Keep completed names in the support of the rigid
+     result before deciding which of those inputs to drop. *)
+  | Term.VRigid (_, _ :: _)
+    when st.Term.call_inference = Term.Unique
+         && st.faces.path < 0 && st.retain_calls
+         && (not (st.scope.reading_line || st.scope.reading_endpoint))
+         &&
+         match spine with
+         | Term.EApp
+             { Term.operand_raw = Term.VCall (id, _ :: _, Term.VRigid _) }
+           :: _ ->
+             id >= 0 && id < st.scope.completed_globals
+         | _ -> false ->
+      Eval.quote_let
   | Term.VPi _
     when st.Term.call_inference = Term.Lossy
          && st.faces.path < 0 && st.operand_capture = None

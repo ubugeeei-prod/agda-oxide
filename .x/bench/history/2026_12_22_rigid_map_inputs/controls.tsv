@@ -1,0 +1,17 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+known_transport	tt335n	0	0.02	0.00	16777216	139665958	checked known_transport.agda (11 definitions)
+known_transport	tt340n	0	0.01	0.00	16777216	138867404	checked known_transport.agda (11 definitions)
+known_transport	tt340n	0	0.01	0.00	16777216	138933882	checked known_transport.agda (11 definitions)
+known_transport	tt335n	0	0.01	0.00	16777216	138825907	checked known_transport.agda (11 definitions)
+wrong_first	tt335n	1	0.01	0.00	16826368	139336555	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt340n	1	0.01	0.00	16826368	139599058	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt340n	1	0.01	0.00	16826368	139150542	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt335n	1	0.01	0.00	16826368	139210693	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt335n	1	0.01	0.00	16744448	139214823	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt340n	1	0.01	0.00	16744448	138725895	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt340n	1	0.01	0.00	16744448	139006436	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt335n	1	0.01	0.00	16744448	138889837	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt335n	0	2.87	2.81	184238080	26511278506	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt340n	0	2.84	2.79	182648832	26507928592	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt340n	0	2.82	2.78	182648832	26502982501	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt335n	0	2.85	2.79	182697984	26496979552	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)

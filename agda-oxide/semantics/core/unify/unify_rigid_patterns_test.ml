@@ -66,6 +66,44 @@ let register it =
           check mode true;
           check mode false)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should collect a rigid map's dependencies after a repeated call"
+    (fun () ->
+      let check completed eval_mode =
+        let st = Term.create ~max_depth:16 ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let _, heavy = tower st in
+        let id =
+          function_of st "identity"
+            (Term.Pi (x, set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        st.scope.completed_globals <-
+          (if completed then Term.global_count st else id);
+        let a, b, c = (variable 0, variable 1, variable 2) in
+        let image = Term.VCall (id, Term.spine_of [ b ], b) in
+        let spine = Term.spine_of [ a; b; c; image ] in
+        let value = Term.VRigid (0, Term.spine_of [ heavy b ]) in
+        let m = Term.fresh_meta st in
+        let prune () = Unify.Metavariables.prune st 3 m spine value in
+        if completed then (
+          prune ();
+          match Eval.force st (Term.VFlex (m, spine)) with
+          | Term.VFlex (restricted, args) when restricted <> m ->
+              assert_eq ~expected:(Term.spine_of [ a; b; image ]) args;
+              assert_eq ~expected:false (Term.meta_solved st restricted);
+              assert_eq ~expected:0 (Term.depth st)
+          | _ -> Test.fail "lost the repeated input or kept the unused argument")
+        else (
+          depth_limit prune;
+          assert_eq ~expected:false (Term.meta_solved st m))
+      in
+      List.iter
+        (fun mode ->
+          check true mode;
+          check false mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep the input of a solved argument to a neutral map" (fun () ->
       let check completed eval_mode =
         let st = Term.create ~max_depth:16 ~eval_mode () in

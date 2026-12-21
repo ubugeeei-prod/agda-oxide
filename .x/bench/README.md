@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain checked calls when pruning rigid map inputs](history/2026_12_22_rigid_map_inputs/README.md) measures the compact basis check and its imports.
+
 [Preserve family arguments when pruning a function type](history/2026_12_22_pruned_function_inputs/README.md) measures the retained predicate inputs and the patch locale controls.
 
 [Check the erased instance for combined erasure](history/2026_12_22_graded_combined_erasure/README.md) checks the erased instance of the combined erasure modality.
