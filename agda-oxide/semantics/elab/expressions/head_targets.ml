@@ -1,3 +1,61 @@
+(* For [join A B refl], compare the two hidden endpoints with the
+   target before reflexivity compares their images. The explicit
+   parameters determine the domain of each endpoint. *)
+let endpoint_proof (e : Session.state) expected (closure : Term.closure)
+    (rest : Operators.argument list) =
+  let proof = function
+    | Term.Pi
+        ( { visibility = Term.Implicit; _ },
+          _,
+          Term.Pi
+            ( { visibility = Term.Implicit; _ },
+              _,
+              Term.Pi
+                ( { visibility = Term.Explicit; _ },
+                  _,
+                  Term.App (Term.App (head, Term.Var 2), Term.Var 1) ) ) ) -> (
+        match (Term.spine_view [] head, Eval.force e.core expected) with
+        | (Term.Def id, _), Term.VDef (target, _) when id = target && id >= 0
+          -> (
+            match Session.datatype_of e id with
+            | Some
+                {
+                  record = false;
+                  defined = true;
+                  indices = 2;
+                  constructors = [| _ |];
+                  _;
+                } ->
+                true
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  e.core.call_inference = Term.Lossy
+  && e.core.faces.path < 0
+  &&
+  match (rest, closure.body) with
+  | ( [
+        {
+          arg_visibility = Term.Explicit;
+          arg_tree = Mixfix.Leaf { form = Parse.Ident; _ };
+          _;
+        };
+      ],
+      body ) ->
+      proof body
+  | ( [
+        { arg_visibility = Term.Explicit; _ };
+        {
+          arg_visibility = Term.Explicit;
+          arg_tree = Mixfix.Leaf { form = Parse.Ident; _ };
+          _;
+        };
+      ],
+      Term.Pi ({ visibility = Term.Explicit; _ }, _, body) ) ->
+      proof body
+  | _ -> false
+
 (* For [forward e (refl _)] the target can determine both endpoints
    before reflexivity identifies their images. Require the record to
    carry the input and result as its last two parameters. *)

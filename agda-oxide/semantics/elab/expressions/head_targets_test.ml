@@ -3,6 +3,32 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head targets" @@ fun it ->
+  it "should recover distinct pair endpoints before checking their images"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source first =
+        Printf.sprintf
+          {|open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.Nat using (Nat; zero)
+
+data _≡_ {A : Set} : A → A → Set where
+  refl : {x : A} → x ≡ x
+
+module _ (A B : Set) where
+  Pair = Σ A (λ _ → B)
+  get : Pair → A
+  get = fst
+
+  postulate
+    join : {x y : Pair} → get x ≡ get y → x ≡ y
+
+example : (n : Nat) → (zero , zero) ≡ (%s , n)
+example n = join Nat Nat refl
+|}
+          first
+      in
+      accepts ~bare:true ~options (source "zero");
+      rejects ~bare:true ~options (source "n") "!=<");
   it "should check a section before the pointwise proof of its argument"
     (fun () ->
       let source ?(reverse = false) ?(body = "inv (q _) (g _)") ?(proof = "law")
