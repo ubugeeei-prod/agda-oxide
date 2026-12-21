@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/alternation-sequences-real-numbers.lagda.md	7	57.78	52.81	2433155072	528618087937
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/series-real-numbers.lagda.md	7	43.63	42.70	2418950144	529588510771
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/alternation-sequences-real-numbers.lagda.md	7	55.29	50.39	2448310272	528608592777
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/series-real-numbers.lagda.md	7	50.14	49.07	2410266624	529997569102
+native	.x/fixtures/git/agda_unimath/src/real-numbers/alternation-sequences-real-numbers.lagda.md	7	44.20	42.82	2446901248	528444742725
+native	.x/fixtures/git/agda_unimath/src/real-analysis/series-real-numbers.lagda.md	7	55.72	51.63	2414034944	530358391163
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/alternation-sequences-real-numbers.lagda.md	7	47.43	45.81	2533146624	542717985772
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/series-real-numbers.lagda.md	7	57.59	52.05	2451030016	544989920239

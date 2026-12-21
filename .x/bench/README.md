@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Alternating sequences and real series](history/2026_12_21_unimath_alternation_and_series/README.md) brings the additional projects to 6,151 of 9,424.
+
 [Inhabited totally bounded subsets of the reals](history/2026_12_21_unimath_bounded_real_subsets/README.md) brings the additional projects to 6,149 of 9,424.
 
 [Rational approximations of zero](history/2026_12_21_unimath_rational_approximations_zero/README.md) brings the additional projects to 6,148 of 9,424.

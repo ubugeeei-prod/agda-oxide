@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/alternation-sequences-real-numbers.lagda.md (7 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-analysis/series-real-numbers.lagda.md (7 definitions)
