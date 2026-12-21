@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify erased eta and reasoning about erasure assumptions](history/2026_12_21_erased_eta_and_assumption_reasoning/README.md) checks two consumers of inversion and erasure assumptions.
+
 [Share a projected head across refined pairs](history/2026_12_21_shared_pair_heads/README.md) checks weakening with two refined pairs sharing a projection.
 
 [Function spaces over the reals](history/2026_12_21_unimath_function_real_vector_spaces/README.md) brings the additional projects to 6,245 of 9,424.

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased/Eta.agda (1169 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Assumptions/Reasoning.agda (280 definitions)

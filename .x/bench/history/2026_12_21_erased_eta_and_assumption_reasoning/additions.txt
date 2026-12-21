@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Inversion/Erased/Eta.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Assumptions/Reasoning.agda
