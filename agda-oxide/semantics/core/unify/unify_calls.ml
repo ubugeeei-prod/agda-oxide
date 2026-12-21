@@ -252,7 +252,7 @@ let projected_trial compare (engine : Unify_spines.engine) st level left right =
    in its body. Recover one such call before projecting the pair would
    discard the evidence for its other field. *)
 let paired_trial compare (engine : Unify_spines.engine) st level left right =
-  let attempt a b =
+  let attempt field a b =
     match (a, b) with
     | ( Term.VCall
           ( op,
@@ -268,7 +268,18 @@ let paired_trial compare (engine : Unify_spines.engine) st level left right =
            && st.faces.path < 0 && st.operand_capture = None
            && (not (Eval.rewriting_active st))
            && (not (Term.meta_solved st m || Term.meta_solved st n))
-           && Term.eta_record st (Term.constructor_info st c).datatype -> (
+           &&
+           let data = (Term.constructor_info st c).datatype in
+           Term.eta_record st data
+           &&
+           match field with
+           | None -> true
+           | Some id ->
+               let info = Term.datatype_info st data in
+               info.defined
+               && Array.length info.projections = 2
+               && info.projections.(0) = id
+               && not (Term.irrelevant_field info 0) -> (
         match call_body st alias args with
         | This
             (env, Term.Lam (_, (Term.App (Term.App (Term.Def f, _), _) as body)))
@@ -277,14 +288,25 @@ let paired_trial compare (engine : Unify_spines.engine) st level left right =
                 match Eval.eval st (arg :: env) body with
                 | Term.VCall (id, _, _) as recovered when id = op ->
                     let #(ok, _, _) = compare engine st level a recovered in
-                    if not (ok && engine.same st level left right) then
-                      raise Term.Mismatch
+                    if
+                      not
+                        (ok
+                        && (field = None || engine.same st level a b)
+                        && engine.same st level left right)
+                    then raise Term.Mismatch
                 | _ -> raise Term.Mismatch)
             = Unify_trials.Fits
         | _ -> false)
     | _ -> false
   in
-  attempt left right || attempt right left
+  (* Different relation heads may already have exposed the first
+     projections. Check both receivers as well as the original equation. *)
+  match (left, right) with
+  | Term.VCall (i, Term.EApp x :: _, _), Term.VCall (j, Term.EApp y :: _, _)
+    when i = j && i >= 0 && st.Term.call_inference = Term.Lossy ->
+      let a = x.operand_raw and b = y.operand_raw in
+      attempt (Some i) a b || attempt (Some i) b a
+  | _ -> attempt None left right || attempt None right left
 
 let compare compare_calls engine st level left right :
     #(bool * Term.value * Term.value) =

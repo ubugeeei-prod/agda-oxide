@@ -4,7 +4,7 @@ let register it =
   it "should infer both relation arguments through a local pair operation"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
-      let source operation =
+      let source ?(relation = "Rel") operation =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; suc; zero)
@@ -17,18 +17,25 @@ choose : Pair → Pair → Pair
 choose (pair x y) (pair u v) = pair x v
 Rel : Pair → Pair → Set
 Rel x y = Pair.fst x ≡ Pair.fst y
+Other : Pair → Pair → Set
+Other x y = Pair.fst x ≡ Pair.fst y
 postulate
   bound : (x y : Pair) → Rel (choose x y) y
-  use : (x y : Pair) → Rel x y → Nat
+  use : (x y : Pair) → %s x y → Nat
 test : Pair → Nat → Nat
 test q n =
   let small m = %s
   in use (small n) q (bound _ _)
 |}
-          operation
+          relation operation
       in
       let joined = source "choose (pair m (suc m)) q" in
       accepts ~bare:true ~options joined;
+      accepts ~bare:true ~options
+        (source ~relation:"Other" "choose (pair m (suc m)) q");
+      rejects ~bare:true ~options
+        (source ~relation:"Other" "pair m (suc m)")
+        "unsolved metavariable";
       rejects ~bare:true joined "unsolved metavariable";
       rejects ~bare:true ~options (source "pair m (suc m)")
         "unsolved metavariable");
