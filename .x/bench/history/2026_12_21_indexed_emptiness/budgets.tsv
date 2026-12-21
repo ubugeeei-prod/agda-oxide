@@ -1,0 +1,13 @@
+binary	mode	steps	exit	result
+gicbase	reference	900	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gicbase	cached	900	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gicbase	projection	900	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gicbase	native	900	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gic1	reference	900	0	checked ixtc.agda (30 definitions)
+gic1	cached	900	0	checked ixtc.agda (30 definitions)
+gic1	projection	900	0	checked ixtc.agda (30 definitions)
+gic1	native	900	0	checked ixtc.agda (30 definitions)
+gic1	reference	100	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gic1	cached	100	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gic1	projection	100	3	ixtc.agda:1:1: resource: checking resource budget exhausted
+gic1	native	100	3	ixtc.agda:1:1: resource: checking resource budget exhausted

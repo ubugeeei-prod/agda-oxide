@@ -360,6 +360,15 @@ let rec excluded ?(depth = 0) e (p : Session.problem) data (_, fields, outcome)
       | _ -> false)
 
 and uninhabited ?(depth = 0) e (p : Session.problem) variable =
-  match constructor_cases e p variable with
-  | None -> is_one_empty e (Context.slot_type p.ctx variable)
-  | Some (data, cases) -> Array.for_all (excluded ~depth e p data) cases
+  let type_ = Context.slot_type p.ctx variable in
+  (* A single possible or undecided constructor rules out emptiness.
+     A proof of emptiness still examines every constructor. Splits use
+     [cases_of_type] and retain all outcomes for the case tree. *)
+  match
+    with_cases e p.ctx ~flexible:0 type_ @@ fun data case constructors ->
+    Array.for_all
+      (fun constructor -> excluded ~depth e p data (case constructor))
+      constructors
+  with
+  | None -> is_one_empty e type_
+  | Some result -> result

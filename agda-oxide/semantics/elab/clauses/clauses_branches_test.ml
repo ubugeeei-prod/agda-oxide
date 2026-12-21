@@ -401,6 +401,66 @@ f yes = true
         ~options:
           "{-# OPTIONS --no-infer-absurd-clauses --infer-absurd-clauses #-}\n"
         missing);
+  it "should test every candidate before declaring a missing case empty"
+    (fun () ->
+      let family index =
+        Printf.sprintf
+          {|
+copy : Bool → Bool
+copy true = true
+copy false = false
+data Flag (b : Bool) : Bool → Set where
+  first : Flag b true
+  last : Flag b %s
+
+test : (b x : Bool) → Flag b x → Bool
+test b true _ = true
+|}
+          index
+      in
+      accepts (family "true");
+      rejects (family "false") "incomplete pattern matching";
+      rejects (family "(copy b)") "incomplete pattern matching");
+  it "should stop testing emptiness after the first possible constructor"
+    (fun () ->
+      let source =
+        let constructors =
+          String.concat ""
+            (List.init 24 (fun i ->
+                 Printf.sprintf
+                   "  d%d : {b : Bool} → A → A → A → D A (copy b)\n" i))
+        in
+        let repeat s = String.concat "" (List.init 12 (fun _ -> s)) in
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+copy : Bool → Bool
+copy true = true
+copy false = false
+data D (A : Set) : Bool → Set where
+  first : A → D A true
+%sdata X : Bool → Set where
+  x : X true
+f : %s(b : Bool) → X b → Bool
+f %strue _ = true
+|}
+             constructors
+             (repeat "D Bool true → ")
+             (repeat "_ "))
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda" source
+          in
+          Test.require
+            (Result.is_ok (check 900))
+            "traversed the remaining constructor fields";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100)).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should report a missing case unless its telescope has an empty type"
     (fun () ->
       (* The case [false], [true] has an empty proof only once the

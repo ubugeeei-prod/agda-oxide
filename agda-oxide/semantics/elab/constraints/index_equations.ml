@@ -293,7 +293,8 @@ let datatype_sort_is e data matches =
 (* What a split of [variable] would give for each constructor of its
    datatype: [None] when its type is not a defined datatype. This only
    unifies indices; it has no effect on the state. *)
-let cases_of_type (e : Session.state) (outer : Session.ctx) ~flexible type_ =
+let with_cases (e : Session.state) (outer : Session.ctx) ~flexible type_
+    (visit @ local) =
   match Eval.force e.core type_ with
   | Term.VDef (data, _) when Session.Ids.mem e.session.higher_inductive data ->
       None
@@ -369,9 +370,13 @@ let cases_of_type (e : Session.state) (outer : Session.ctx) ~flexible type_ =
             in
             (constructor, fields, outcome)
           in
-          Some (data, Array.map case info.constructors)
+          Some (visit data case info.constructors)
       | _ -> None)
   | _ -> None
+
+let cases_of_type e outer ~flexible type_ =
+  with_cases e outer ~flexible type_ @@ fun data case constructors ->
+  (data, Array.map case constructors)
 
 (* [IsOne i0] is empty: [i0] is never [i1]. Only that literal endpoint
    counts, since the algebra of the interval is not Boolean. *)

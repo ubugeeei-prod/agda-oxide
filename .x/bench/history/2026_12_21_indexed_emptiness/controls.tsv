@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gic1abbaa1_ixtbig	0	0.03	0.02	0.01	25788416	328423353	checked ixtbig.agda (67 definitions)
+gic1abbab1_ixtbig	0	0.02	0.01	0.01	23642112	158293454	checked ixtbig.agda (67 definitions)
+gic1abbab2_ixtbig	0	0.02	0.00	0.01	23592960	157972325	checked ixtbig.agda (67 definitions)
+gic1abbaa2_ixtbig	0	0.03	0.02	0.01	25772032	327168777	checked ixtbig.agda (67 definitions)
+gic1abbaa1_ixtbad	1	0.04	0.02	0.01	25837568	328678659	ixtbad.agda:102:1: typing: incomplete pattern matching: no clause covers (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (false) (_)
+gic1abbab1_ixtbad	1	0.02	0.01	0.01	23642112	158419471	ixtbad.agda:102:1: typing: incomplete pattern matching: no clause covers (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (false) (_)
+gic1abbab2_ixtbad	1	0.02	0.00	0.00	23658496	158286678	ixtbad.agda:102:1: typing: incomplete pattern matching: no clause covers (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (false) (_)
+gic1abbaa2_ixtbad	1	0.03	0.02	0.01	25788416	327507612	ixtbad.agda:102:1: typing: incomplete pattern matching: no clause covers (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (_) (false) (_)
