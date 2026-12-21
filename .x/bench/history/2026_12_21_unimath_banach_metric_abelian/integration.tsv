@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/real-banach-spaces.lagda.md	21	119.75	73.57	3034071040	689226267504
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/metric-abelian-groups-normed-real-vector-spaces.lagda.md	6	71.03	66.27	3160096768	685284348379
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/real-banach-spaces.lagda.md	21	126.87	70.28	3035037696	689491227684
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/metric-abelian-groups-normed-real-vector-spaces.lagda.md	6	63.40	60.77	3149381632	685458817613
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/real-banach-spaces.lagda.md	21	64.49	62.07	3048488960	688931517597
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/metric-abelian-groups-normed-real-vector-spaces.lagda.md	6	63.94	56.73	3155214336	685376638514
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/real-banach-spaces.lagda.md	21	61.63	60.42	3119808512	713665307558
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/metric-abelian-groups-normed-real-vector-spaces.lagda.md	6	76.73	72.07	3189964800	708840989573
