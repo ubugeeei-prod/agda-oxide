@@ -210,11 +210,7 @@ let refined_eta_source st constructor fields =
         | _ -> Null)
     | _ -> Null
 
-(* Fresh metavariables usually receive the entire context, newest first. That
-   substitution is the identity: neither a position list nor a search is needed.
-   Recognize only raw variables; every other spine keeps the general path.
-   Callers decide by the answer, so they pass an observed spine, as
-   [Eval.observed_spine] returns. Observing here would allocate. *)
+(* Recognize the identity on an already observed spine without allocating. *)
 let[@zero_alloc strict] rec full_context size = function
   | [] -> size = 0
   | Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: rest
@@ -222,10 +218,8 @@ let[@zero_alloc strict] rec full_context size = function
       full_context (size - 1) rest
   | _ -> false
 
-(* A function field may appear as [fun x -> r.f x]. Its receiver comes
-   from the closure, outside [x]. Contract only the literal application
-   to the bound variable and feed the resulting projection through the
-   usual distinctness and receiver checks. *)
+(* Only contract a literal application of an outer variable or its
+   projection to the fresh binder. Inversion still checks for overlap. *)
 let pattern_argument st argument =
   match Eval.force st argument with
   | Term.VLam
@@ -237,14 +231,20 @@ let pattern_argument st argument =
           transport_levels = Term.Unknown_levels | Term.Closed_levels _;
           _;
         },
-        { env; body = Term.App (Term.Proj (Term.Var n, field, id), Term.Var 0) }
-      ) as value
-    when n > 0 && field >= 0 && st.operand_capture = None
-         && not (Eval.rewriting_active st) -> (
-      Term.charge st n;
-      match Eval.read_cell st env (n - 1) with
-      | Term.VRigid (receiver, []) ->
-          Term.VRigid (receiver, [ Term.EProj (field, id) ])
+        { env; body = Term.App (fn, Term.Var 0) } ) as value
+    when st.operand_capture = None && not (Eval.rewriting_active st) -> (
+      match fn with
+      | Term.Var n when n > 0 -> (
+          Term.charge st n;
+          match Eval.read_cell st env (n - 1) with
+          | Term.VRigid (_, []) as x -> x
+          | _ -> value)
+      | Term.Proj (Term.Var n, field, id) when n > 0 && field >= 0 -> (
+          Term.charge st n;
+          match Eval.read_cell st env (n - 1) with
+          | Term.VRigid (receiver, []) ->
+              Term.VRigid (receiver, [ Term.EProj (field, id) ])
+          | _ -> value)
       | _ -> value)
   | value -> value
 
@@ -308,8 +308,7 @@ let independent_projection st source spine =
   in
   find 0 (-1) spine
 
-(* The positions of the arguments of a metavariable, when they make a
-   pattern: how many there are, and the key of each with its position. *)
+(* Map each pattern key to its argument position. *)
 let rec invert_spine st target spine = exclave_
   match spine with
   | [] -> Some (0, [])

@@ -494,7 +494,7 @@ let register it =
       record.irrelevant.(1) <- false;
       record.eta <- false;
       assert_eq ~expected:None (solve (call other)));
-  it "should invert only exact eta projections on independent receivers"
+  it "should invert exact eta expansions of variables and projections"
     (fun () ->
       let st = Term.create () in
       let meta = Term.fresh_meta st in
@@ -515,6 +515,18 @@ let register it =
         ~expected:(Some (2, Term.Var 0))
         (solve [ other; eta ] projected);
       let reject args = assert_eq ~expected:None (solve args other) in
+      let direct ?(binder = explicit) n i =
+        let body = Term.App (Term.Var n, Term.Var i) in
+        Term.VLam (binder, { Term.env = cells [ other; receiver ]; body })
+      in
+      assert_eq
+        ~expected:(Some (2, Term.Var 0))
+        (solve [ other; direct 2 0 ] receiver);
+      reject [ other; direct 0 0 ];
+      reject [ other; direct 2 1 ];
+      reject [ other; direct ~binder:{ explicit with erased = true } 2 0 ];
+      reject [ other; direct ~binder:{ explicit with irrelevant = true } 2 0 ];
+      reject [ other; projected; direct 2 0 ];
       reject [ other; expand 0 0 ];
       reject [ other; expand 2 1 ];
       reject [ other; expand ~binder:{ explicit with erased = true } 2 0 ];
