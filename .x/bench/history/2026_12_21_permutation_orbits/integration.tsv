@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/orbits-permutations.lagda.md	151	66.86	65.57	1078607872	685001623964
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/orbits-permutations.lagda.md	151	66.42	65.29	1077968896	685117950465
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/orbits-permutations.lagda.md	151	65.95	65.51	1078689792	684856738096
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/orbits-permutations.lagda.md	151	66.99	65.86	1096859648	691589286878
