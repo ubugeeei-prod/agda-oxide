@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Match rebuilt small naturals in retained calls](history/2026_12_21_retained_natural_arguments/README.md) checks arithmetic reuse and invalidation after retraction.
+
 [The order theory index in Agda Unimath](history/2026_12_21_order_theory_index/README.md) brings the additional projects to 6,050 of 9,424.
 
 [Preserve equality domains for operator macros](history/2026_12_21_operator_equality_domains/README.md) checks direct operator goals and the order of equality endpoints.

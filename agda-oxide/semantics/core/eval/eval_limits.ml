@@ -490,6 +490,9 @@ module Calls = struct
       || step ()
          &&
          match (a, b) with
+         (* Natural arithmetic can rebuild the same small literal in a
+            fresh cell. Compare only fixed-size inputs here. *)
+         | Term.VLit (Term.Nat x), Term.VLit (Term.Nat y) -> x = y
          | Term.VRigid (x, m), Term.VRigid (y, n)
          | Term.VDef (x, m), Term.VDef (y, n)
          | Term.VFlex (x, m), Term.VFlex (y, n) ->
