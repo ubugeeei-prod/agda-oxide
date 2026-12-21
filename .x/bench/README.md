@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the fundamental lemma for Level](history/2026_12_21_fundamental_level/README.md) checks the fundamental lemma for Level.
+
 [Check three free category quivers](history/2026_12_21_free_category_quivers/README.md) checks three free category quivers with the recorded Cubical dependency.
 
 [Apply constructor modules with their enclosing section](history/2026_12_21_constructor_module_sections/README.md) checks constructor modules under partial and instance applications.
