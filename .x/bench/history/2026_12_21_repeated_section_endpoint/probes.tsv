@@ -1,0 +1,14 @@
+probe	Agda_2.8.0	reference	cached	native	projection	reference_result
+u152a	accept	0	0	0	0	checked u152a.agda (9 definitions)
+u152b	accept	0	0	0	0	checked u152b.agda (10 definitions)
+u152c	accept	0	0	0	0	checked u152c.agda (10 definitions)
+u152d	accept	0	0	0	0	checked u152d.agda (10 definitions)
+u152e	reject	1	1	1	1	u152e.agda:30:39: typing: x2 !=< lsuc x2
+u152f	accept	0	0	0	0	checked u152f.agda (10 definitions)
+u152g	accept	0	0	0	0	checked u152g.agda (10 definitions)
+u152h	reject	1	1	1	1	u152h.agda:30:41: typing: y .T → y .T !=< U (_21 a x y e y) → y .T
+u152i	reject	1	1	1	1	u152i.agda:29:47: typing: unsolved metavariable: this implicit argument cannot be inferred
+u153pos	accept	0	0	0	0	checked u153pos.agda (9 definitions)
+u153bad	reject	1	1	1	1	u153bad.agda:27:39: typing: x2 !=< lsuc x2
+u153hole	reject	1	1	1	1	u153hole.agda:26:47: typing: unsolved metavariable: this implicit argument cannot be inferred
+u153unique	accept	0	0	0	0	checked u153unique.agda (9 definitions)

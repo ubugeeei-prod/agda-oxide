@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer the level of a section at a repeated endpoint](history/2026_12_21_repeated_section_endpoint/README.md) checks universe inference across transport at an existing variable.
+
 [Closed intervals of real numbers](history/2026_12_21_unimath_closed_intervals/README.md) brings the additional projects to 6,131 of 9,424.
 
 [Verify quotient substitution in Graded Type Theory](history/2026_12_21_quotient_substitution/README.md) records the quotient introduction and its upstream comparison.

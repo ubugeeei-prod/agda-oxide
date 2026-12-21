@@ -146,6 +146,46 @@ module _ {a : Level} (X : Set a) where
           Test.assert_eq ~expected:Check.Resource
             (Result.get_error (check mode 100 ~paired:true "one")).kind)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should infer a section level at a repeated variable endpoint" (fun () ->
+      let source options result proof =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K %s #-}
+module Demo where
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record O (a : Level) : Set (lsuc a) where
+  constructor box
+  field T : Set a
+
+data U (a : Level) : Set a where
+
+unit : {a : Level} → O a
+unit {a} = box (U a)
+
+_⊑_ : {a b : Level} → O a → O b → Set (a ⊔ b)
+A ⊑ B = O.T A → O.T B
+
+transport : {a b : Level} {X : Set a} (A : X → Set b) {x y : X}
+          → x ≡ y → A x → A y
+transport A refl z = z
+
+id : {l : Level} (x : O l) → x ⊑ x
+id x t = t
+
+test : {a : Level} (x : O a) → unit {a} ≡ x → %s
+test {a} x e = transport (unit ⊑_) e %s
+|}
+          options result proof
+      in
+      let run options =
+        let input = source options in
+        let proof = "(id (unit {a}))" in
+        accepts ~bare:true (input "unit ⊑ x" proof);
+        rejects ~bare:true (input "unit {lsuc a} ⊑ x" proof) "!=<";
+        rejects ~bare:true (input "unit ⊑ x" "_") "unsolved"
+      in
+      List.iter run [ ""; "--lossy-unification" ]);
   it "should infer a nested section only with evidence for both levels"
     (fun () ->
       let core = Term.create () in

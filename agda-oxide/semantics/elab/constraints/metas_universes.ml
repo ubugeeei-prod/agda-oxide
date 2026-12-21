@@ -259,7 +259,7 @@ let try_section core first (eq : Term.postponed) =
               if not (Unify.convertible core q.level q.left q.right) then
                 raise Term.Mismatch)
         in
-        let check prior q extra =
+        let check ?copied prior (q : Term.postponed) extra =
           Unify.trial ~commit:true core (fun () ->
               Unify.resume core eq (fun () ->
                   Unify.equate core eq.level hole level;
@@ -267,6 +267,12 @@ let try_section core first (eq : Term.postponed) =
               if not (Term.meta_solved core m && Term.meta_solved core n) then
                 raise Term.Mismatch;
               verify prior;
+              Option.iter
+                (fun k ->
+                  Unify.resume core q (fun () ->
+                      Unify.equate core q.level q.left q.right);
+                  if not (Term.meta_solved core k) then raise Term.Mismatch)
+                copied;
               verify q;
               Option.iter verify extra;
               verify eq)
@@ -315,11 +321,65 @@ let try_section core first (eq : Term.postponed) =
               | None -> false
               | Some p -> check prior q (Some p))
         in
+        (* A transport can also compare the section at a variable
+           already in its context to a hole from the result signature.
+           The record endpoint fixes the level. Require the signature
+           to have both the variable and the level in scope, then
+           solve and recheck the comparison in the same trial. *)
+        let copied (prior : Term.postponed) =
+          let side left right =
+            match (left, right) with
+            | Term.VFlex (id, Term.EApp arg :: rest), Term.VFlex (k, args)
+              when id = m && k < n
+                   && k >= core.scope.completed_metas
+                   && (not
+                         (Term.meta_solved core k || Term.meta_frozen core k
+                        || core.metas.(k).kept))
+                   && context (eq.level - 1) rest -> (
+                match Eval.force core (Eval.force_operand core arg) with
+                | Term.VRigid (x, []) when x >= 0 && x < eq.level - 1 && x <> a
+                  ->
+                    let rec slots seen = function
+                      | [] -> List.mem x seen && List.mem a seen
+                      | Term.EApp { Term.operand_raw = Term.VRigid (i, []) }
+                        :: xs
+                        when i >= 0 && i < eq.level - 1 && not (List.mem i seen)
+                        ->
+                          Term.tick core;
+                          slots (i :: seen) xs
+                      | _ -> false
+                    in
+                    if slots [] args then Some k else None
+                | _ -> None)
+            | _ -> None
+          in
+          let rec find fuel = function
+            | [] -> false
+            | _ when fuel = 0 -> false
+            | (q : Term.postponed) :: qs -> (
+                Term.tick core;
+                if
+                  q.guarded
+                  || q.level + 1 <> eq.level
+                  || q.origin = prior.Term.origin
+                then find (fuel - 1) qs
+                else
+                  match
+                    match side q.left q.right with
+                    | None -> side q.right q.left
+                    | found -> found
+                  with
+                  | Some k -> check ~copied:k prior q None
+                  | None -> find (fuel - 1) qs)
+          in
+          find 128 core.postponed
+        in
         let rec search budget found = function
           | [] -> (
               match found with
-              | Some prior when core.call_inference = Term.Unique ->
-                  indirect prior
+              | Some prior ->
+                  (core.call_inference = Term.Unique && indirect prior)
+                  || copied prior
               | _ -> false)
           | _ when budget = 0 -> false
           | (q : Term.postponed) :: rest ->

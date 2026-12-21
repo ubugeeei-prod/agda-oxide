@@ -1,0 +1,17 @@
+case	run	build	exit	real_s	user_s	rss_bytes	instructions	result
+u153bench	1	i150n	0	0.05	0.02	26935296	271256151	checked u153bench.agda (200 definitions)
+u153bench	2	ul152n	0	0.04	0.02	26951680	269116689	checked u153bench.agda (200 definitions)
+u153bench	3	ul152n	0	0.04	0.02	26918912	269959837	checked u153bench.agda (200 definitions)
+u153bench	4	i150n	0	0.04	0.02	26918912	270211128	checked u153bench.agda (200 definitions)
+u153bench	5	i150n	0	0.04	0.02	26951680	269703054	checked u153bench.agda (200 definitions)
+u153bench	6	ul152n	0	0.05	0.02	26935296	269721111	checked u153bench.agda (200 definitions)
+u153bench	7	ul152n	0	0.07	0.02	26951680	269162794	checked u153bench.agda (200 definitions)
+u153bench	8	i150n	0	0.05	0.02	26951680	271226721	checked u153bench.agda (200 definitions)
+u153neg	1	i150n	1	0.04	0.02	26935296	268969174	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	2	ul152n	1	0.05	0.02	26951680	271508806	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	3	ul152n	1	0.04	0.02	26968064	269345108	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	4	i150n	1	0.04	0.03	26951680	270988811	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	5	i150n	1	0.05	0.02	27000832	270036555	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	6	ul152n	1	0.04	0.02	26918912	268875301	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	7	ul152n	1	0.04	0.02	26984448	271248936	u153neg.agda:409:42: typing: x2 !=< lsuc x2
+u153neg	8	i150n	1	0.04	0.02	26951680	269373100	u153neg.agda:409:42: typing: x2 !=< lsuc x2
