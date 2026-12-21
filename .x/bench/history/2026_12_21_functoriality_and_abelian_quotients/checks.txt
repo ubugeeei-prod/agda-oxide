@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/group-theory/functoriality-quotient-groups.lagda.md (8 definitions)
+checked .x/fixtures/git/agda_unimath/src/group-theory/quotients-abelian-groups.lagda.md (36 definitions)

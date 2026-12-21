@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify functoriality and quotients of abelian groups](history/2026_12_21_functoriality_and_abelian_quotients/README.md) checks functoriality and quotients of abelian groups.
+
 [Check quotient groups and generating elements](history/2026_12_21_quotient_groups_and_generators/README.md) checks quotient groups and generating elements.
 
 [Check the store before retrying a large map solution](history/2026_12_21_closed_map_solutions/README.md) checks the entire store for costly applied map solutions.

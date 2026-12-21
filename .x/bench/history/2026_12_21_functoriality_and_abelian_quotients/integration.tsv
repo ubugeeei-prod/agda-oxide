@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/group-theory/functoriality-quotient-groups.lagda.md	8	54.12	41.37	948862976	369127576962
+cached	.x/fixtures/git/agda_unimath/src/group-theory/functoriality-quotient-groups.lagda.md	8	52.97	43.93	946962432	369214134523
+native	.x/fixtures/git/agda_unimath/src/group-theory/functoriality-quotient-groups.lagda.md	8	70.00	44.45	947306496	369433488301
+projection	.x/fixtures/git/agda_unimath/src/group-theory/functoriality-quotient-groups.lagda.md	8	57.42	44.97	945995776	380880912884
+reference	.x/fixtures/git/agda_unimath/src/group-theory/quotients-abelian-groups.lagda.md	36	51.08	42.10	1100726272	365230685920
+cached	.x/fixtures/git/agda_unimath/src/group-theory/quotients-abelian-groups.lagda.md	36	69.19	43.90	1179353088	366013855170
+native	.x/fixtures/git/agda_unimath/src/group-theory/quotients-abelian-groups.lagda.md	36	55.89	43.39	1178419200	365823531291
+projection	.x/fixtures/git/agda_unimath/src/group-theory/quotients-abelian-groups.lagda.md	36	59.38	44.81	1246642176	378720324665
