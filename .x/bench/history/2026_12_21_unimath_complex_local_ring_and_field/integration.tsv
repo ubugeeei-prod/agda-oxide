@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/local-ring-of-complex-numbers.lagda.md	2	71.98	68.83	3153018880	710758093791
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/field-of-complex-numbers.lagda.md	4	75.42	72.25	3212623872	714262410246
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/local-ring-of-complex-numbers.lagda.md	2	73.58	70.90	3243474944	712052747285
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/field-of-complex-numbers.lagda.md	4	86.63	74.95	3208953856	715128969726
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/local-ring-of-complex-numbers.lagda.md	2	84.46	74.52	3238821888	712340836333
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/field-of-complex-numbers.lagda.md	4	88.17	74.27	3216261120	714981864706
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/local-ring-of-complex-numbers.lagda.md	2	92.90	76.51	3145318400	734541429374
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/field-of-complex-numbers.lagda.md	4	69.63	68.31	3226451968	739539663413

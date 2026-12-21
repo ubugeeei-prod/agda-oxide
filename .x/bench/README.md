@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[The complex local ring and field](history/2026_12_21_unimath_complex_local_ring_and_field/README.md) brings the additional projects to 6,231 of 9,424.
+
 [Images of strictly increasing interval maps](history/2026_12_21_unimath_strict_interval_images/README.md) brings the additional projects to 6,229 of 9,424.
 
 [Verify admissible functions, pairs and typed eta](history/2026_12_21_admissible_sigma_and_eta/README.md) covers dependent functions, pairs and eta for unrestricted terms.
