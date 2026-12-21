@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/exponential-series-ring-extensions-rational-numbers.lagda.md (23 definitions)
