@@ -1,8 +1,9 @@
 module Metavariables = Unify_metavariables
 
-(* In [?f Γ r = ?f Γ (record fields)], the newest variable r is
-   arbitrary. When the record and the shared prefix are independent
-   of r, the equation requires a constant function in that slot. *)
+(* In [?f Γ r = ?f Γ (record fields)] or [?f Γ i = ?f Γ i0], the
+   newest variable is arbitrary. When the other argument and shared
+   prefix cannot depend on it, the solution must ignore that slot.
+   Equal values at i0 and i1 alone give no such constraint. *)
 let independent st level meta left right =
   let rec shared (xs @ local) (ys @ local) =
     match (xs, ys) with
@@ -12,18 +13,26 @@ let independent st level meta left right =
         x = y && shared xs ys
     | _ -> false
   in
+  let independent_input = function
+    | Term.VCon (id, fields) ->
+        let info = Term.constructor_info st id in
+        Term.eta_record st info.datatype
+        && List.compare_length_with fields info.fields = 0
+    | Term.VDef (id, []) when id >= 0 ->
+        let ends = st.faces.endpoints in
+        (id = ends.zero || id = ends.one)
+        && st.operand_capture = None
+        && not (Eval.rewriting_active st)
+    | _ -> false
+  in
   match (left, right) with
   | Term.EApp x :: xs, Term.EApp y :: ys -> (
       match
         ( Eval.force st (Eval.force_operand st x),
           Eval.force st (Eval.force_operand st y) )
       with
-      | Term.VRigid (slot, []), (Term.VCon (id, fields) as value)
-        when slot >= 0 && slot = level - 1 -> (
-          let info = Term.constructor_info st id in
-          Term.eta_record st info.datatype
-          && List.compare_length_with fields info.fields = 0
-          &&
+      | Term.VRigid (slot, []), value
+        when slot >= 0 && slot = level - 1 && independent_input value -> (
           match
             ( Metavariables.argument_heads st [] 0 true xs,
               Metavariables.argument_heads st [] 0 true ys )

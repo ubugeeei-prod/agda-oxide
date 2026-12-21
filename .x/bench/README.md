@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Prune an interval input forced to be constant](history/2026_12_21_fresh_interval_argument/README.md) checks dependence on a fresh interval in a projected family.
+
 [Check the basics of modalities in Equality](history/2026_12_21_equality_modality_basics/README.md) brings the additional projects to 6,347 of 9,424.
 
 [Check the characterization of compact locales](history/2026_12_21_compact_locales/README.md) checks the characterization of compact locales in four modes.

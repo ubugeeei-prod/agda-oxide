@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should require more than endpoint equations to resolve a path hole"
+    (fun () ->
+      let source example =
+        {|{-# OPTIONS --cubical #-}
+module PathHole where
+
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+private
+  variable
+    A : Set
+
+|}
+        ^ example
+      in
+      accepts ~bare:true
+        (source
+           {|
+test : (B : A → Set) (f : (x : A) → B x) (x : A) → f x ≡ f x
+test B f x = λ i → f _
+|});
+      let unresolved example =
+        rejects ~bare:true (source example) "unsolved metavariable"
+      in
+      unresolved {|
+test : (x : A) → x ≡ x
+test x = λ i → _
+|};
+      unresolved
+        {|
+test : (f : A → A) (x : A) → f x ≡ f x
+test f x = λ i → f _
+|};
+      unresolved
+        {|
+test : (f g : A → A) (p : f ≡ g) (x : A) → f x ≡ g x
+test f g p x = λ i → p i _
+|});
   it
     "should infer a projected image without computing the handler on fresh \
      points" (fun () ->

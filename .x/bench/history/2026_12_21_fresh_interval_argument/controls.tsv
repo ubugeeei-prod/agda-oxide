@@ -1,0 +1,5 @@
+name	build	path	exit	definitions	wall_s	user_s	max_rss_B
+ccui1_bench0	cc212	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	0	25	11.01	8.92	423968768
+ccui1_bench1	ccui1	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	0	25	11.17	8.87	423362560
+ccui1_bench2	ccui1	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	0	25	10.28	8.82	423428096
+ccui1_bench3	cc212	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Monad/Kleisli.agda	0	25	10.31	8.80	424198144
