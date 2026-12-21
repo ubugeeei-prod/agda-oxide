@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Scott domains and Sierpinski properties](history/2026_12_22_spectral_scott_locales/README.md) checks two TypeTopology modules in all four evaluators.
+
 [Wait for the enclosing use before a nested local split](history/2026_12_22_nested_local_splits/README.md) checks nested patterns against Agda and measures three controls.
 
 [Preserve scoped calls in rigid solutions](history/2026_12_22_rigid_solution_calls/README.md) restores the quotient check and retains the Church proof.

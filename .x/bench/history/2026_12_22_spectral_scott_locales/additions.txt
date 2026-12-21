@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/Locales/ScottLocale/ScottLocalesOfScottDomains.lagda
+.x/fixtures/git/type_topology/source/Locales/Sierpinski/Properties.lagda

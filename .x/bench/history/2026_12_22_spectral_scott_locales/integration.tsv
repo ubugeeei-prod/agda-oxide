@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/ScottLocale/ScottLocalesOfScottDomains.lagda	942	5.00	4.91	275070976	47322824422
+cached	.x/fixtures/git/type_topology/source/Locales/ScottLocale/ScottLocalesOfScottDomains.lagda	942	5.03	4.94	275054592	47336913765
+native	.x/fixtures/git/type_topology/source/Locales/ScottLocale/ScottLocalesOfScottDomains.lagda	942	5.02	4.94	275513344	47334142598
+projection	.x/fixtures/git/type_topology/source/Locales/ScottLocale/ScottLocalesOfScottDomains.lagda	942	5.07	5.00	274759680	48090587862
+reference	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Properties.lagda	723	5.82	5.71	316227584	54449315183
+cached	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Properties.lagda	723	5.81	5.74	317095936	54490516480
+native	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Properties.lagda	723	5.78	5.70	315670528	54472439710
+projection	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Properties.lagda	723	5.89	5.81	317456384	55630574357
