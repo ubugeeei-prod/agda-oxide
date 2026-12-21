@@ -41,29 +41,74 @@ let constant_codomain (e : Session.state) (ctx : Session.ctx)
     Term.meta_solved st m)
   else false
 
+(* An equality parameter may inherit its type from a relation projected
+   through a second record. The receiver stays rigid. Only its two
+   endpoints can lose local binders, never arguments of the receiver. *)
+let projected_endpoints (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) level id x y =
+  let st = e.core in
+  let rec family skip = function
+    | Term.Pi (_, _, body) when skip > 0 ->
+        Term.tick st;
+        family (skip - 1) body
+    | Term.Pi (a, _, Term.Pi (b, _, Term.Sort (Term.Universe _))) ->
+        not (a.irrelevant || a.erased || b.irrelevant || b.erased)
+    | _ -> false
+  in
+  let endpoint operand =
+    match Eval.force st (Eval.force_operand st operand) with
+    | Term.VFlex (m, args)
+      when Term.meta_birth st m >= g.mark
+           && (not (st.metas.(m).kept || Term.meta_frozen st m))
+           && Rename.full_context level (Eval.observed_spine st args) ->
+        let rec keep i @ local =
+          Term.tick st;
+          if i = level then [] else exclave_ (i < ctx.level) :: keep (i + 1)
+        in
+        Unify.narrow st m level (keep 0) (fun x -> x);
+        Term.meta_solved st m
+    | _ -> false
+  in
+  match Session.Ids.find_opt e.session.fields id with
+  | Some (data, i) -> (
+      match Session.datatype_of e data with
+      | Some info
+        when info.record && info.defined
+             && (not (Term.irrelevant_field info i))
+             && (not
+                   ((Term.global st data).sealed || (Term.global st id).sealed))
+             && family (info.parameters + 2) (Term.global st id).type_ ->
+          let first = endpoint x in
+          endpoint y || first
+      | _ -> false)
+  | _ -> false
+
 (* In [op x y] with [x] generalized outside [y], the inferred carrier
    of [x] can be [M.F (?A M y)]. Restrict the fresh argument of the
    projected family before collecting the carrier's dependencies. *)
 let projected_carrier (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) =
   let st = e.core in
+  let inherited m args =
+    m >= g.mark
+    && (not (Term.meta_frozen st m))
+    && Rename.full_context ctx.level (Eval.observed_spine st args)
+    && List.exists
+         (fun (id, name, _) ->
+           Term.tick st;
+           m = id && String.contains name '.')
+         g.created
+  in
   let retry (q : Term.postponed) =
     Term.tick st;
-    q.level = ctx.level + 1
-    && (not q.guarded)
+    q.level > ctx.level && (not q.guarded)
     &&
     match (Eval.force st q.left, Eval.force st q.right) with
     | ( Term.VFlex (m, args),
         (Term.VRigid (_, [ Term.EApp a; Term.EProj _ ]) as rhs) )
     | ( (Term.VRigid (_, [ Term.EApp a; Term.EProj _ ]) as rhs),
         Term.VFlex (m, args) )
-      when m >= g.mark
-           && Rename.full_context ctx.level (Eval.observed_spine st args)
-           && List.exists
-                (fun (id, name, _) ->
-                  Term.tick st;
-                  m = id && String.contains name '.')
-                g.created -> (
+      when q.level = ctx.level + 1 && inherited m args -> (
         match Eval.force st (Eval.force_operand st a) with
         | Term.VFlex (h, spine)
           when Term.meta_birth st h >= g.mark
@@ -73,6 +118,24 @@ let projected_carrier (e : Session.state) (ctx : Session.ctx)
               ~projection:(Session.Ids.find_opt e.session.fields)
               st q.level m args rhs
         | _ -> false)
+    | ( Term.VFlex (m, args),
+        Term.VRigid
+          ( head,
+            Term.EApp y
+            :: Term.EApp x
+            :: Term.EApp _
+            :: Term.EProj (_, id)
+            :: Term.EProj _ :: _ ) )
+    | ( Term.VRigid
+          ( head,
+            Term.EApp y
+            :: Term.EApp x
+            :: Term.EApp _
+            :: Term.EProj (_, id)
+            :: Term.EProj _ :: _ ),
+        Term.VFlex (m, args) )
+      when head < ctx.level && inherited m args ->
+        projected_endpoints e ctx g q.level id x y
     | _ -> false
   in
   if

@@ -207,6 +207,37 @@ module D (a b : Level) (F : Set a → Set a) where
       rejects ~bare:true ~options
         (source "{Q : A → Set b} " "{Q} ")
         "Set b !=< Set a");
+  it "should inherit endpoints of a relation projected through a record"
+    (fun () ->
+      let source proof =
+        {|{-# OPTIONS --hidden-argument-puns #-}
+module Test where
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Equality
+open import Agda.Primitive using (Level)
+record Relation : Set₁ where
+  no-eta-equality
+  field R : {A : Set} → A → A → Set
+record Theory : Set₁ where
+  no-eta-equality
+  field rel : Relation
+private
+  variable
+    a : Level
+    A : Set a
+    eq : A
+module M (t : Theory) where
+  open Relation (Theory.rel t)
+  postulate
+    use : {x y : Bool} → R x y → Bool
+    lemma : {x y : Bool} (e : R x y) → use e ≡ use e
+  test : (a b : Bool) → use eq ≡ use eq
+  test {eq} a b = |}
+        ^ proof
+      in
+      accepts ~bare:true (source "lemma eq");
+      rejects ~bare:true (source "lemma {x = true} eq") "!=<";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should inherit a projected carrier outside the law's local binder"
     (fun () ->
       let source arguments =
