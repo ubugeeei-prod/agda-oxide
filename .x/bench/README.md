@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the total separatedness counterexample](history/2026_12_22_failure_of_total_separatedness/README.md) checks the TypeTopology result about failure of total separatedness.
+
 [Check the four interpretations of Brouwer codes](history/2026_12_22_brouwer_code_interpretations/README.md) checks the four ordinal interpretations in TypeTopology.
 
 [Retry a projected argument when the record becomes known](history/2026_12_22_projected_argument_retry/README.md) checks a nested projection and the TypeTopology ordinal comparison.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTotalSeparatedness.lagda	495	101.62	101.05	523010048	768591292237
+cached	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTotalSeparatedness.lagda	495	101.40	100.87	529973248	768692096975
+native	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTotalSeparatedness.lagda	495	101.51	101.06	521863168	768667098707
+projection	.x/fixtures/git/type_topology/source/Ordinals/FailureOfTotalSeparatedness.lagda	495	101.73	101.28	523255808	773010588656
