@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check consistency in Graded Type Theory](history/2026_12_21_graded_consistency/README.md) adds the consistency proof to the pinned inventory.
+
 [Recover a partial application after pruning](history/2026_12_21_pruned_partial_application/README.md) compares explicit and false equality proofs with a TypeTopology control.
 
 [Check erased equivalences and embeddings in Equality](history/2026_12_21_equality_erased_equivalence_embedding/README.md) brings the additional projects to 6,406 of 9,424.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Consistency.agda	2375	119.33	118.35	3646537728	1120070741590
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Consistency.agda	2375	119.61	118.51	3635838976	1118505738433
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Consistency.agda	2375	118.98	118.07	3642163200	1118475147341
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Consistency.agda	2375	120.30	119.14	3612770304	1127375093840
