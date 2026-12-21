@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Completeness and locatedness of the real metric space](history/2026_12_21_unimath_complete_located_reals/README.md) brings the additional projects to 6,111 of 9,424.
+
 [Commutative algebra import index](history/2026_12_21_unimath_commutative_algebra_index/README.md) brings the additional projects to 6,109 of 9,424.
 
 [Continuity and supremum moduli on the reals](history/2026_12_21_unimath_real_moduli/README.md) brings the additional projects to 6,108 of 9,424.

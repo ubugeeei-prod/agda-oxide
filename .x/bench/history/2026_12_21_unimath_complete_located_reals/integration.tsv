@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-completeness-dedekind-real-numbers.lagda.md	85	53.14	51.71	2929819648	570952037744
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/located-metric-space-of-real-numbers.lagda.md	2	45.88	43.36	2983706624	569735326961
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-completeness-dedekind-real-numbers.lagda.md	85	51.74	49.89	2911780864	570985728873
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/located-metric-space-of-real-numbers.lagda.md	2	37.79	37.43	2969272320	569709856320
+native	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-completeness-dedekind-real-numbers.lagda.md	85	48.36	47.23	2914598912	570758117978
+native	.x/fixtures/git/agda_unimath/src/real-numbers/located-metric-space-of-real-numbers.lagda.md	2	40.86	40.06	2969124864	569768514745
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-completeness-dedekind-real-numbers.lagda.md	85	53.48	49.37	2999877632	586793136381
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/located-metric-space-of-real-numbers.lagda.md	2	44.51	43.81	2960408576	584689152605
