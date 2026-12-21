@@ -1,0 +1,17 @@
+build	file	exit	real_s	user_s	rss_bytes	instructions	result
+gu172n	ix172ctrl	0	0.03	0.02	27082752	246632416	checked ix172ctrl.agda (132 definitions)
+ix173n	ix172ctrl	0	0.03	0.02	27000832	246274732	checked ix172ctrl.agda (132 definitions)
+ix173n	ix172ctrl	0	0.03	0.01	27000832	246140466	checked ix172ctrl.agda (132 definitions)
+gu172n	ix172ctrl	0	0.03	0.02	27017216	246329784	checked ix172ctrl.agda (132 definitions)
+gu172n	ix172bad	1	0.03	0.01	27049984	246964904	ix172bad.agda:270:11: typing: n ≡ n !=< n ≡ suc n
+ix173n	ix172bad	1	0.02	0.01	27017216	246800560	ix172bad.agda:270:11: typing: n ≡ n !=< n ≡ suc n
+ix173n	ix172bad	1	0.03	0.02	27017216	246697060	ix172bad.agda:270:11: typing: n ≡ n !=< n ≡ suc n
+gu172n	ix172bad	1	0.03	0.02	27033600	246450418	ix172bad.agda:270:11: typing: n ≡ n !=< n ≡ suc n
+gu172n	ix171repeated	1	0.02	0.00	18628608	142868750	ix171repeated.agda:14:11: typing: cannot decide whether the constructor refl applies: x .fst .snd ≟ y .fst .snd
+ix173n	ix171repeated	0	0.03	0.01	26984448	251570923	checked ix171repeated.agda (132 definitions)
+ix173n	ix171repeated	0	0.03	0.01	27017216	251389431	checked ix171repeated.agda (132 definitions)
+gu172n	ix171repeated	1	0.02	0.00	18628608	142526428	ix171repeated.agda:14:11: typing: cannot decide whether the constructor refl applies: x .fst .snd ≟ y .fst .snd
+gu172n	ix171ctrl	1	0.02	0.00	18677760	143105763	ix171ctrl.agda:14:11: typing: cannot decide whether the constructor refl applies: x .snd .snd ≟ y .snd .snd
+ix173n	ix171ctrl	1	0.02	0.00	18612224	142918764	ix171ctrl.agda:14:11: typing: cannot decide whether the constructor refl applies: x .snd .snd ≟ y .snd .snd
+ix173n	ix171ctrl	1	0.02	0.00	18612224	142705592	ix171ctrl.agda:14:11: typing: cannot decide whether the constructor refl applies: x .snd .snd ≟ y .snd .snd
+gu172n	ix171ctrl	1	0.02	0.00	18628608	142875660	ix171ctrl.agda:14:11: typing: cannot decide whether the constructor refl applies: x .snd .snd ≟ y .snd .snd

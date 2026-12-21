@@ -17,6 +17,36 @@ let pair_first core id second =
 
 let eta_pair core id second = Option.is_some (pair_first core id second)
 
+(* A match on the last two components of [(x , y) , z] copies
+   both from one earlier pair. That pair is already a parameter.
+   Pass only the independent first projection to a fresh typed meta. *)
+let copied_suffix core ~level ~bound ~env variable owner constructor nested
+    source second fields =
+  match fields with
+  | [
+   {
+     Term.operand_raw =
+       Term.VRigid (slot, [ Term.EProj (1, snd); Term.EProj (0, fst) ]);
+   };
+   {
+     Term.operand_raw =
+       Term.VRigid (self, [ Term.EProj (0, inner); Term.EProj (0, outer) ]);
+   };
+  ]
+    when owner = self && slot = source && source >= 0 && source < owner
+         && fst = outer
+         && core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && pair_first core constructor second = Some outer
+         && pair_first core nested snd = Some inner -> (
+      Term.charge core (level - source);
+      let i = level - 1 - source in
+      match (List.nth env i).Term.operand_raw with
+      | Term.VRigid (x, []) when x = source && List.nth bound i ->
+          Term.Proj (Term.Proj (variable, 0, outer), 0, inner)
+      | _ -> variable)
+  | _ -> variable
+
 (* A copied parameter and further constructor splits fix consecutive
    pair heads. Preserve the canonical free tail in the typed spine. *)
 let parameter_tail core ~level ~env ~bound variable owner constructor depth

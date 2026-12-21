@@ -256,6 +256,26 @@ let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
               | Term.VCon
                   ( constructor,
                     [
+                      {
+                        Term.operand_raw =
+                          Term.VRigid (source, [ Term.EProj (1, second) ]);
+                      };
+                      {
+                        Term.operand_raw =
+                          Term.VCon (nested, ([ _; _ ] as fields));
+                      };
+                    ] )
+                when split_pairs && source < ctx.level - 1 - index ->
+                  let owner = ctx.level - 1 - index in
+                  let arg =
+                    Pairs.copied_suffix core ~level:ctx.level ~bound:ctx.bound
+                      ~env:ctx.env variable owner constructor nested source
+                      second fields
+                  in
+                  Term.App (fn, arg)
+              | Term.VCon
+                  ( constructor,
+                    [
                       { Term.operand_raw = right };
                       { Term.operand_raw = Term.VRigid (source, []) };
                     ] )

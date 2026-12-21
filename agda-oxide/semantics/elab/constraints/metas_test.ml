@@ -124,6 +124,36 @@ let () =
       check later;
       Test.assert_eq ~expected:11 !calls);
   Metas_dependencies_test.register it;
+  it "should keep exactly the free field after matching a nested suffix"
+    (fun () ->
+      let source ?(other = "y") goal =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+Pair = Σ Nat λ _ → Nat
+T = Σ Pair λ _ → Nat
+
+reorder : T → Σ Nat (λ _ → Pair)
+reorder t = fst (fst t) , (snd (fst t) , snd t)
+keep : {x : Nat} → x ≡ x
+keep = refl
+
+test : (x y : T) → snd (reorder %s) ≡ snd (reorder x) → %s
+test x y refl = keep
+|}
+          other goal
+      in
+      let keep = "snd (fst x) ≡ snd (fst y)" in
+      let accepts, rejects = Source_cases.(accepts, rejects) in
+      accepts ~bare:true (source keep);
+      accepts ~bare:true (source "snd x ≡ snd y");
+      accepts ~bare:true (source "fst (fst y) ≡ fst (fst y)");
+      rejects ~bare:true (source "fst (fst x) ≡ fst (fst y)") "!=<";
+      rejects ~bare:true (source "snd (fst x) ≡ snd y") "!=<";
+      rejects ~bare:true (source ~other:"x" keep) "without K");
   it "should settle guarded applications with the enclosing eliminator"
     (fun () ->
       let source body =

@@ -564,10 +564,11 @@ let nested_eta_refinement (e : Session.state) ctx ~domain slot (later, outer_id)
              && Option.is_some (eta_record_field e parent earlier projection)
              && Option.fold ~none:false ~some:agrees
                   (Session.spine_type e parent value [ sibling ])
-         (* Preserve the tails when both captured pairs agree at the head. *)
-         | Term.VRigid (other, [ Term.EProj (0, a); Term.EProj (1, b) ])
-           when other < slot && later = 1 && field = 0 && a = inner_id
-                && b = outer_id ->
+         (* The middle field can lie on either side of a nested pair. *)
+         | Term.VRigid (other, [ Term.EProj (i, a); Term.EProj (j, b) ])
+           when other < slot && i = field && j = later && a = inner_id
+                && b = outer_id
+                && ((i = 0 && j = 1) || (i = 1 && j = 0)) ->
              let binder = Context.slot_binder ctx other in
              (not (binder.Term.erased || binder.irrelevant))
              && Unify.convertible e.core ctx.level parent

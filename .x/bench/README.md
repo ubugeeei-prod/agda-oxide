@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Refine the middle field of a left nested pair](history/2026_12_21_nested_pair_suffix/README.md) checks typed suffix equations and the independent first component.
+
 [Real powers and odd roots](history/2026_12_21_unimath_real_powers_and_odd_roots/README.md) brings the additional projects to 6,202 of 9,424.
 
 [Check the full inequality development](history/2026_12_21_inequality/README.md) checks both the opaque counterexample and the following literal split.

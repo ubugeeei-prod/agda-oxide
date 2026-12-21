@@ -12,8 +12,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
       in
       let left = read left in
       let right = read right in
-      (* Project a stuck computation or function result at the record
-         telescope. Solve for fields only, never for the function. *)
+      (* Project the result at the record telescope. Keep the head neutral. *)
       let expand id fields neutral =
         let info = Session.constructor_of e id in
         match Option.map (Eval.force e.core) domain with
@@ -368,11 +367,14 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             (slot, [ Term.EProj (field, inner); Term.EProj (later, parent) ]) )
         when slot >= flexible ->
           solve_nested slot later parent field inner value
-      | ( Term.VRigid (x, [ Term.EProj (0, a); Term.EProj (1, b) ]),
-          Term.VRigid (y, [ Term.EProj (0, c); Term.EProj (1, d) ]) )
-        when x <> y && a = c && b = d && max x y >= flexible ->
-          if x > y then solve_nested x 1 b 0 a right
-          else solve_nested y 1 d 0 c left
+      | ( Term.VRigid (x, [ Term.EProj (i, a); Term.EProj (j, b) ]),
+          Term.VRigid (y, [ Term.EProj (k, c); Term.EProj (l, d) ]) )
+        when x <> y && i = k && j = l
+             && i + j = 1
+             && a = c && b = d
+             && max x y >= flexible ->
+          if x > y then solve_nested x j b i a right
+          else solve_nested y j d i c left
       | ( Term.VRigid (x, [ Term.EProj (field, projection) ]),
           Term.VRigid (y, [ Term.EProj (other_field, other_projection) ]) )
         when x <> y && max x y >= flexible ->
@@ -387,9 +389,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
         )
         when slot >= flexible && slot <> fn ->
           solve_point slot first second fn argument value
-      (* A field of a flexible eta record may be determined by two
-         projections from a different slot. Keep the other record intact.
-         [solve_projection] checks the field type and dependencies. *)
+      (* Keep the other record intact when solving a projected field. *)
       | ( Term.VRigid (slot, [ Term.EProj (field, projection) ]),
           (Term.VRigid (other, [ Term.EProj (_, p); Term.EProj (_, q) ]) as
            value) )
