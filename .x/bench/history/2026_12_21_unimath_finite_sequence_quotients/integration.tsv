@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/foundation/finite-sequences-set-quotients.lagda.md	65	10.46	10.21	677396480	109608511086
+reference	.x/fixtures/git/agda_unimath/src/foundation/multivariable-functoriality-set-quotients.lagda.md	2	10.53	10.27	674217984	109867326955
+cached	.x/fixtures/git/agda_unimath/src/foundation/finite-sequences-set-quotients.lagda.md	65	10.38	10.21	676364288	109657099884
+cached	.x/fixtures/git/agda_unimath/src/foundation/multivariable-functoriality-set-quotients.lagda.md	2	10.48	10.32	671678464	109905917044
+native	.x/fixtures/git/agda_unimath/src/foundation/finite-sequences-set-quotients.lagda.md	65	10.94	10.65	679936000	109721255673
+native	.x/fixtures/git/agda_unimath/src/foundation/multivariable-functoriality-set-quotients.lagda.md	2	11.04	10.77	674267136	109976118022
+projection	.x/fixtures/git/agda_unimath/src/foundation/finite-sequences-set-quotients.lagda.md	65	14.04	11.81	680886272	112936716640
+projection	.x/fixtures/git/agda_unimath/src/foundation/multivariable-functoriality-set-quotients.lagda.md	2	14.10	11.93	677478400	113182035992

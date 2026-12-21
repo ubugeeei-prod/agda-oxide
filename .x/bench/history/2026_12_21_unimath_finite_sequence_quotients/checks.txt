@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/foundation/finite-sequences-set-quotients.lagda.md (65 definitions)
+checked .x/fixtures/git/agda_unimath/src/foundation/multivariable-functoriality-set-quotients.lagda.md (2 definitions)

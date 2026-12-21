@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite sequences and multivariable maps of set quotients](history/2026_12_21_unimath_finite_sequence_quotients/README.md) brings the additional projects to 6,312 of 9,424.
+
 [Check transitivity and weakening of conversion](history/2026_12_21_conversion_transitivity_and_weakening/README.md) checks transitivity and weakening of algorithmic conversion.
 
 [Infer earlier constructor parameters under a first projection](history/2026_12_21_projected_constructor_parameters/README.md) checks pending constructor parameters at a first projection.
