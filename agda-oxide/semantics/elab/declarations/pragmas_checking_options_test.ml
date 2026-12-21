@@ -410,6 +410,19 @@ identity-check = refl
       (* Pragmas for code generation do not affect checking. *)
       accepts
         "id : ℕ → ℕ\nid n = n\n{-# INLINE id #-}\n{-# COMPILE GHC id = id #-}\n");
+  it "should warn and seal the obsolete termination pragma" (fun () ->
+      let mark = "{-# NO_TERMINATION_CHECK #-}\nheld : ℕ → ℕ\n" in
+      let valid = mark ^ "held n = zero\n" in
+      let warning = "[PragmaNoTerminationCheck]" in
+      accepts (mark ^ "held n = held n\n");
+      rejects (valid ^ "bad : held 0 ≡ 0\nbad = refl\n") "!=<";
+      rejects (mark ^ "held n = true\n") "Bool !=< Nat";
+      rejects (mark ^ "held n = _\n") "unsolved";
+      rejects (mark ^ "held zero = zero\n") "incomplete pattern matching";
+      rejects ~options:"{-# OPTIONS --safe #-}\n" valid warning;
+      rejects ~options:"{-# OPTIONS -Werror #-}\n" valid warning;
+      accepts ~options:"{-# OPTIONS -Werror -WnoPragmaNoTerminationCheck #-}\n"
+        valid);
   it "should keep a NON_TERMINATING function stuck during checking" (fun () ->
       let held = "held : ℕ → ℕ\nheld n = zero\n" in
       let marked = "{-# NON_TERMINATING #-}\n" ^ held in

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Warn on the legacy termination pragma](history/2026_12_21_legacy_termination_warning/README.md) checks the obsolete termination pragma and its warning.
+
 [Seal a pattern lambda with its nonterminating owner](history/2026_12_21_sealed_pattern_lambda/README.md) checks private pattern lambdas in nonterminating definitions.
 
 [Verify iterative sets and applications](history/2026_12_21_iterative_sets_and_applications/README.md) checks eight TypeTopology roots after retaining relation indices.

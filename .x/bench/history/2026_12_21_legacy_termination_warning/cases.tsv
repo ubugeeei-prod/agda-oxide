@@ -1,0 +1,89 @@
+binary	file	real_s	user_s	rss_bytes	instructions	exit	result
+gi232n	csalias_valid	0.02	0.00	17154048	139573271	1	csalias_valid.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_valid	0.02	0.01	17268736	138602336	0	checked csalias_valid.agda (1 definitions)
+cs33	csalias_valid	0.02	0.00	17219584	138461342	0	checked csalias_valid.agda (1 definitions)
+gi232n	csalias_valid	0.02	0.01	17186816	139353302	1	csalias_valid.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_recur	0.02	0.00	17186816	140146791	1	csalias_recur.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_recur	0.03	0.00	17219584	139811777	0	checked csalias_recur.agda (1 definitions)
+cs33	csalias_recur	0.02	0.00	17235968	139098255	0	checked csalias_recur.agda (1 definitions)
+gi232n	csalias_recur	0.02	0.00	17154048	140686623	1	csalias_recur.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_invalid	0.02	0.00	17154048	138967172	1	csalias_invalid.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_invalid	0.02	0.01	17235968	138883984	1	csalias_invalid.agda:7:10: typing: Bool !=< Nat
+cs33	csalias_invalid	0.03	0.01	17252352	138868760	1	csalias_invalid.agda:7:10: typing: Bool !=< Nat
+gi232n	csalias_invalid	0.02	0.00	17186816	139220281	1	csalias_invalid.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_hole	0.02	0.01	17186816	140893019	1	csalias_hole.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_hole	0.02	0.00	17186816	138430966	1	csalias_hole.agda:7:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+cs33	csalias_hole	0.02	0.00	17235968	139490732	1	csalias_hole.agda:7:10: typing: unsolved metavariable: this implicit argument cannot be inferred
+gi232n	csalias_hole	0.02	0.01	17186816	140691407	1	csalias_hole.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_incomplete	0.02	0.00	17154048	138397006	1	csalias_incomplete.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_incomplete	0.02	0.01	17235968	138852833	1	csalias_incomplete.agda:7:1: typing: incomplete pattern matching: no clause covers (suc n)
+cs33	csalias_incomplete	0.02	0.00	17219584	138618181	1	csalias_incomplete.agda:7:1: typing: incomplete pattern matching: no clause covers (suc n)
+gi232n	csalias_incomplete	0.03	0.01	17203200	140042200	1	csalias_incomplete.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_reduction	0.02	0.00	17154048	139367559	1	csalias_reduction.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_reduction	0.02	0.00	17219584	138956800	1	csalias_reduction.agda:9:7: typing: held 0 ≡ held 0 !=< held 0 ≡ 0
+cs33	csalias_reduction	0.02	0.01	17268736	139645452	1	csalias_reduction.agda:9:7: typing: held 0 ≡ held 0 !=< held 0 ≡ 0
+gi232n	csalias_reduction	0.02	0.01	17186816	140041430	1	csalias_reduction.agda:5:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_safe	0.02	0.00	17186816	138846629	1	csalias_safe.agda:6:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias_safe	0.02	0.00	17186816	139136489	1	csalias_safe.agda:6:1: typing: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+cs33	csalias_safe	0.02	0.00	17235968	139024457	1	csalias_safe.agda:6:1: typing: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+gi232n	csalias_safe	0.02	0.00	17154048	138607500	1	csalias_safe.agda:6:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias_warn	0.02	0.00	15466496	136554976	1	csalias_warn.agda:6:1: typing: unsupported: --warning=error, as agx does not decide the warning InvalidTerminationCheckPragma
+cs33	csalias_warn	0.02	0.00	17235968	138979577	1	csalias_warn.agda:6:1: typing: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+cs33	csalias_warn	0.02	0.00	17219584	139289944	1	csalias_warn.agda:6:1: typing: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+gi232n	csalias_warn	0.02	0.00	15515648	134492443	1	csalias_warn.agda:6:1: typing: unsupported: --warning=error, as agx does not decide the warning InvalidTerminationCheckPragma
+gi232n	csalias_silent	0.02	0.00	15515648	135386256	1	csalias_silent.agda:6:1: typing: unsupported: --warning=error, as agx does not decide the warning InvalidTerminationCheckPragma
+cs33	csalias_silent	0.02	0.00	17235968	139731643	0	checked csalias_silent.agda (1 definitions)
+cs33	csalias_silent	0.02	0.00	17235968	139041006	0	checked csalias_silent.agda (1 definitions)
+gi232n	csalias_silent	0.02	0.00	15515648	134306465	1	csalias_silent.agda:6:1: typing: unsupported: --warning=error, as agx does not decide the warning InvalidTerminationCheckPragma
+gi232n	csalias2_lam	0.02	0.01	17203200	139800935	1	csalias2_lam.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias2_lam	0.02	0.00	17317888	140258912	0	checked csalias2_lam.agda (3 definitions)
+cs33	csalias2_lam	0.02	0.01	17350656	139032224	0	checked csalias2_lam.agda (3 definitions)
+gi232n	csalias2_lam	0.02	0.00	17170432	138580877	1	csalias2_lam.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias2_lamhole	0.02	0.00	17170432	138633076	1	csalias2_lamhole.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias2_lamhole	0.02	0.00	17268736	140134314	1	csalias2_lamhole.agda:9:42: typing: unsolved metavariable: this implicit argument cannot be inferred
+cs33	csalias2_lamhole	0.02	0.00	17317888	139334440	1	csalias2_lamhole.agda:9:42: typing: unsolved metavariable: this implicit argument cannot be inferred
+gi232n	csalias2_lamhole	0.02	0.00	17186816	139633868	1	csalias2_lamhole.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias2_laminvalid	0.02	0.00	17186816	141001828	1	csalias2_laminvalid.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias2_laminvalid	0.01	0.00	17285120	138874256	1	csalias2_laminvalid.agda:9:42: typing: Bool !=< Nat
+cs33	csalias2_laminvalid	0.02	0.00	17301504	139087435	1	csalias2_laminvalid.agda:9:42: typing: Bool !=< Nat
+gi232n	csalias2_laminvalid	0.02	0.00	17235968	140374078	1	csalias2_laminvalid.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias2_lamgap	0.02	0.00	17219584	140291405	1	csalias2_lamgap.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias2_lamgap	0.02	0.00	17301504	139019990	1	csalias2_lamgap.agda:9:17: typing: incomplete pattern matching: no clause covers (suc n₁)
+cs33	csalias2_lamgap	0.02	0.00	17334272	139133514	1	csalias2_lamgap.agda:9:17: typing: incomplete pattern matching: no clause covers (suc n₁)
+gi232n	csalias2_lamgap	0.03	0.01	17203200	140409142	1	csalias2_lamgap.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias2_later	0.02	0.01	17219584	138911779	1	csalias2_later.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias2_later	0.02	0.00	17235968	139583201	1	csalias2_later.agda:11:1: typing: termination checking failed for spin: a recursive call does not decrease any argument
+cs33	csalias2_later	0.02	0.00	17235968	139788680	1	csalias2_later.agda:11:1: typing: termination checking failed for spin: a recursive call does not decrease any argument
+gi232n	csalias2_later	0.02	0.00	17203200	138527699	1	csalias2_later.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias2_modern	0.02	0.00	17235968	139850393	1	csalias2_modern.agda:9:17: typing: unsupported: NON_TERMINATING in a mutual group
+cs33	csalias2_modern	0.02	0.00	17301504	138834028	0	checked csalias2_modern.agda (3 definitions)
+cs33	csalias2_modern	0.02	0.00	17301504	138656294	0	checked csalias2_modern.agda (3 definitions)
+gi232n	csalias2_modern	0.02	0.00	17268736	138563440	1	csalias2_modern.agda:9:17: typing: unsupported: NON_TERMINATING in a mutual group
+gi232n	csalias2_unmarked	0.02	0.00	17317888	138925599	1	csalias2_unmarked.agda:9:1: typing: termination checking failed for held: a recursive call does not decrease any argument
+cs33	csalias2_unmarked	0.02	0.01	17350656	140272255	1	csalias2_unmarked.agda:9:1: typing: termination checking failed for held: a recursive call does not decrease any argument
+cs33	csalias2_unmarked	0.02	0.00	17285120	139126665	1	csalias2_unmarked.agda:9:1: typing: termination checking failed for held: a recursive call does not decrease any argument
+gi232n	csalias2_unmarked	0.01	0.00	17268736	138528758	1	csalias2_unmarked.agda:9:1: typing: termination checking failed for held: a recursive call does not decrease any argument
+gi232n	csalias3_mixed	0.01	0.00	17235968	140228339	1	csalias3_mixed.agda:8:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_mixed	0.02	0.00	17235968	138436333	1	csalias3_mixed.agda:8:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_mixed	0.02	0.00	17301504	140485517	1	csalias3_mixed.agda:8:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias3_mixed	0.02	0.00	17252352	138925214	1	csalias3_mixed.agda:8:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias3_unsafe	0.02	0.00	17170432	138482792	1	csalias3_unsafe.agda:8:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_unsafe	0.01	0.00	17203200	138545478	1	csalias3_unsafe.agda:8:1: typing: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+cs33	csalias3_unsafe	0.02	0.00	17203200	138372746	1	csalias3_unsafe.agda:8:1: typing: [PragmaNoTerminationCheck] Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the termination check, label your definitions either as {-# TERMINATING #-} or {-# NON_TERMINATING #-}.
+gi232n	csalias3_unsafe	0.02	0.00	17219584	138858922	1	csalias3_unsafe.agda:8:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias3_mutual	0.01	0.00	14729216	46321553	1	csalias3_mutual.agda:1:8: lexical: invalid Agda name
+cs33	csalias3_mutual	0.01	0.00	14729216	46982456	1	csalias3_mutual.agda:1:8: lexical: invalid Agda name
+cs33	csalias3_mutual	0.01	0.00	14712832	46157770	1	csalias3_mutual.agda:1:8: lexical: invalid Agda name
+gi232n	csalias3_mutual	0.01	0.00	14729216	46321584	1	csalias3_mutual.agda:1:8: lexical: invalid Agda name
+gi232n	csalias3_reduction	0.02	0.00	17219584	139219122	1	csalias3_reduction.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_reduction	0.02	0.00	17350656	139349869	1	csalias3_reduction.agda:11:9: typing: held 0 ≡ held 0 !=< held 0 ≡ 0
+cs33	csalias3_reduction	0.03	0.01	17350656	139322141	1	csalias3_reduction.agda:11:9: typing: held 0 ≡ held 0 !=< held 0 ≡ 0
+gi232n	csalias3_reduction	0.02	0.00	17186816	138464510	1	csalias3_reduction.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias3_malformed	0.02	0.00	17170432	139082975	1	csalias3_malformed.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_malformed	0.02	0.00	17203200	139552285	1	csalias3_malformed.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_malformed	0.02	0.00	17203200	138676803	1	csalias3_malformed.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias3_malformed	0.02	0.01	17219584	139743231	1	csalias3_malformed.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+gi232n	csalias3_later	0.02	0.01	17186816	139650441	1	csalias3_later.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK
+cs33	csalias3_later	0.02	0.00	17416192	139197817	0	checked csalias3_later.agda (6 definitions)
+cs33	csalias3_later	0.03	0.00	17416192	140207492	0	checked csalias3_later.agda (6 definitions)
+gi232n	csalias3_later	0.02	0.00	17186816	138577899	1	csalias3_later.agda:7:1: typing: unsupported: pragma NO_TERMINATION_CHECK

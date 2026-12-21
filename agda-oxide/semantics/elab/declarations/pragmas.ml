@@ -85,9 +85,16 @@ let file_options e ~library file =
        ~relevance_attributes:(Parse.relevance_attributes file)
        e.options e.tokens)
 
+let removed_termination_pragma =
+  "Pragma {-# NO_TERMINATION_CHECK #-} has been removed. To skip the \
+   termination check, label your definitions either as {-# TERMINATING #-} or \
+   {-# NON_TERMINATING #-}."
+
 (* Pragmas that --safe forbids outside Agda's builtin modules, with Agda's
    errors. *)
 let unsafe_pragma = function
+  | "NO_TERMINATION_CHECK" ->
+      Some ("[PragmaNoTerminationCheck] " ^ removed_termination_pragma)
   | "COMPILE" ->
       Some "[PragmaCompiled] COMPILE pragma not allowed in safe mode."
   | ( "ETA" | "INJECTIVE" | "NON_COVERING" | "NO_POSITIVITY_CHECK"
@@ -333,11 +340,19 @@ let not_projection_like e ctx token name =
 
 let is_catchall e token = pragma_words (pragma_body e token) = [ "CATCHALL" ]
 
-let non_terminating_signature e =
+let non_terminating_signature e token words =
   (not (Options.safe e.Session.options))
   && e.pending = [] && e.nesting = 0 && e.group = []
   && e.sealing = Session.Transparent
   && (not e.shadowing) && e.instance_block = None
+  &&
+  match words with
+  | [ "NON_TERMINATING" ] -> true
+  | [ "NO_TERMINATION_CHECK" ] ->
+      (* Agda's nicePragma treats this as NON_TERMINATING, never as TERMINATING. *)
+      Session.warn e token PragmaNoTerminationCheck removed_termination_pragma;
+      true
+  | _ -> false
 
 let seal_non_terminating e token names =
   if List.map snd e.Session.pending <> names then

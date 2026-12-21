@@ -58,7 +58,10 @@ val injective_for_inference :
 
 val not_projection_like : Session.state -> Context.t -> int -> String.t -> unit
 val is_catchall : Session.state -> int -> bool
-val non_terminating_signature : Session.state -> bool
+
+val non_terminating_signature : Session.state -> int -> string list -> bool
+(** Recognize both spellings in an ordinary signature position and report the
+    obsolete pragma. *)
 
 val seal_non_terminating : Session.state -> int -> int list -> unit
 (** Seal the pending signatures after matching their name tokens in reverse

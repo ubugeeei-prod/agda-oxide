@@ -559,7 +559,9 @@ let marks tokens declarations relevance_attributes =
           |> List.filter (fun word -> word <> "")
         in
         match words with
-        | [ "NON_TERMINATING"; "#-}" ] when checked index -> ()
+        | [ ("NON_TERMINATING" | "NO_TERMINATION_CHECK"); "#-}" ]
+          when checked index ->
+            ()
         | "COMPILE" :: "GHC" :: _ :: "=" :: code :: _
           when code <> "type" && code <> "data" && code <> "#-}"
                && checked index ->

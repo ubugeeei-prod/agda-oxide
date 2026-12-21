@@ -583,8 +583,7 @@ let check ?boundary ?resume
         loop rest on_binding
     | { decl = Parse.Pragma; token }
       :: ({ decl = Parse.Signature _; _ } :: _ as signatures)
-      when prefix = [ "NON_TERMINATING" ] && Pragmas.non_terminating_signature e
-      ->
+      when Pragmas.non_terminating_signature e token prefix ->
         (* Adjacent signatures form one implicit mutual group. Match all
            pending tokens before sealing the group ahead of its first body. *)
         let rec declare names (decls : Parse.declaration list) =
