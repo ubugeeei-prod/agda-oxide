@@ -362,12 +362,11 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
         when binder.visibility <> Term.Explicit -> (
+          let implicit = as_operand && binder.visibility = Term.Implicit in
           let term =
             match tree with
             | (Mixfix.Leaf _ | Mixfix.Section_operand _)
-              when as_operand
-                   && binder.visibility = Term.Implicit
-                   && relation_on_hidden_variables e ctx expected -> (
+              when implicit && relation_on_hidden_variables e ctx expected -> (
                 let head =
                   match tree with
                   | Mixfix.Leaf atom -> Heads.head_of_atom e ctx atom
@@ -391,6 +390,8 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
                             term type_ expected
                     | _ -> None)
                 | _ -> None)
+            | Mixfix.Leaf atom when implicit ->
+                Expression_relations.hidden_pair_operand e ctx atom expected
             | _ -> None
           in
           match term with

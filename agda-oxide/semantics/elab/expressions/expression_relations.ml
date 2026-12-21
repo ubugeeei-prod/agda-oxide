@@ -604,3 +604,42 @@ let pending_relation e (ctx : Session.ctx) token type_ arguments expected =
           demand
       | None -> type_)
   | _ -> type_
+
+(* A postponed equation can already expose the hidden telescope of
+   a family applied to a pair. Check the whole local proof against
+   that telescope before inserting lambdas around its use. *)
+let hidden_pair_operand e ctx (atom : Parse.expr) expected =
+  let core = e.Session.core in
+  let rec pending id left = function
+    | [] -> false
+    | _ when left = 0 -> false
+    | (q : Term.postponed) :: rest ->
+        Term.tick core;
+        let exposes a b =
+          match a with
+          | Term.VFlex (m, _) when m = id -> (
+              match Eval.force core b with
+              | Term.VPi ({ visibility = Term.Implicit; _ }, _, _) -> true
+              | _ -> false)
+          | _ -> false
+        in
+        exposes q.left q.right || exposes q.right q.left
+        || pending id (left - 1) rest
+  in
+  if
+    core.postponed = [] || atom.first <> atom.last
+    || Context.lookup ctx (Session.text e atom.first) < 0
+  then None
+  else
+    match Heads.head_of_atom e ctx atom with
+    | Some (Heads.Head_term ((Term.Var _ as term), ty)) -> (
+        match Eval.force core ty with
+        | Term.VFlex (id, Term.EApp arg :: _)
+          when (match Eval.force core (Eval.force_operand core arg) with
+               | Term.VCon (_, [ _; _ ]) -> true
+               | _ -> false)
+               && pending id 64 core.postponed
+               && Unify.try_equate core ctx.level ty expected ->
+            Some term
+        | _ -> None)
+    | _ -> None

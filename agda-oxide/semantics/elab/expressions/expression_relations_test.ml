@@ -1,6 +1,32 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should require evidence for the hidden telescope of a dependent pair field"
+    (fun () ->
+      let source decl body =
+        {|open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.Equality using (_≡_)
+postulate
+  A : Set
+  P : A → Set
+F : A → Set
+F a = {x y : P a} → x ≡ y → x ≡ y
+Pair = Σ A P
+R = Σ A F
+postulate
+  input : Σ Pair (λ p → F (fst p))
+  use : |}
+        ^ decl ^ {|
+test : A
+test = use (λ { ((a , b) , c) → a , |} ^ body
+      in
+      let apply = source "{X : Set} → (X → R) → X → A" in
+      accepts ~bare:true (apply "c }) input");
+      rejects ~bare:true (apply "b }) input") "!=<";
+      rejects ~bare:true
+        (source "{B : Pair → Set} → (Σ Pair B → R) → A" "c })")
+        "unsolved metavariable");
   it "should recover nested pattern domains under an implicit function type"
     (fun () ->
       let source proof =
