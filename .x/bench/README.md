@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Ratio test in real Banach spaces](history/2026_12_21_unimath_banach_series_ratio_test/README.md) brings the additional projects to 6,303 of 9,424.
+
 [Euclidean Hilbert spaces and the linear algebra index](history/2026_12_21_unimath_euclidean_hilbert_index/README.md) brings the additional projects to 6,302 of 9,424.
 
 [Real Hilbert spaces](history/2026_12_21_unimath_real_hilbert_spaces/README.md) brings the additional projects to 6,300 of 9,424.

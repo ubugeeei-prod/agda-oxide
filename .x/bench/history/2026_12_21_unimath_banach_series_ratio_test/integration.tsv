@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/ratio-test-series-real-banach-spaces.lagda.md	5	131.78	66.86	2942648320	703370230285
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/ratio-test-series-real-banach-spaces.lagda.md	5	59.57	53.86	2926166016	703144538947
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/ratio-test-series-real-banach-spaces.lagda.md	5	48.38	47.58	2917597184	702817281855
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/ratio-test-series-real-banach-spaces.lagda.md	5	88.30	64.30	2931687424	728513816237
