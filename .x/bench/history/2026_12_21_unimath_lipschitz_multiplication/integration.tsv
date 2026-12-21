@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/lipschitz-continuity-multiplication-real-numbers.lagda.md	70	61.24	58.95	3073769472	665759883519
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/lipschitz-continuity-multiplication-real-numbers.lagda.md	70	48.59	47.07	3071803392	666577115752
+native	.x/fixtures/git/agda_unimath/src/real-numbers/lipschitz-continuity-multiplication-real-numbers.lagda.md	70	52.28	50.65	3085238272	666095398204
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/lipschitz-continuity-multiplication-real-numbers.lagda.md	70	67.28	59.76	3114123264	688437623033
