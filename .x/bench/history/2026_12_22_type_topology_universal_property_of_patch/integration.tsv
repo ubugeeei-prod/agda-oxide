@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/UniversalPropertyOfPatch.lagda	1403	13.93	12.91	291913728	133364672148
+cached	.x/fixtures/git/type_topology/source/Locales/UniversalPropertyOfPatch.lagda	1403	13.12	12.94	291946496	133520819149
+native	.x/fixtures/git/type_topology/source/Locales/UniversalPropertyOfPatch.lagda	1403	13.17	12.99	291667968	133521466973
+projection	.x/fixtures/git/type_topology/source/Locales/UniversalPropertyOfPatch.lagda	1403	13.34	13.18	290717696	136406091060

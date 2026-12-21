@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Locales/UniversalPropertyOfPatch.lagda (1403 definitions)
