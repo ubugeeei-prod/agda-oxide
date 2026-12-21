@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers.lagda.md	0	73.74	66.04	3047915520	720571958666
+reference	.x/fixtures/git/agda_unimath/src/literature/100-theorems.lagda.md	0	94.57	88.02	3431841792	884927941407
+cached	.x/fixtures/git/agda_unimath/src/real-numbers.lagda.md	0	69.52	62.05	3058909184	721164682948
+cached	.x/fixtures/git/agda_unimath/src/literature/100-theorems.lagda.md	0	87.42	81.95	3433988096	885497643461
+native	.x/fixtures/git/agda_unimath/src/real-numbers.lagda.md	0	126.29	73.96	3041263616	721904627637
+native	.x/fixtures/git/agda_unimath/src/literature/100-theorems.lagda.md	0	93.15	86.22	3431006208	885790557207
+projection	.x/fixtures/git/agda_unimath/src/real-numbers.lagda.md	0	109.26	69.71	3200581632	749399268188
+projection	.x/fixtures/git/agda_unimath/src/literature/100-theorems.lagda.md	0	93.08	84.69	3550724096	915254217993
