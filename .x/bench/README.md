@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check decidability of type checking and typing](history/2026_12_21_typechecking_and_typed_decidability/README.md) checks both type checking and typing decidability.
+
 [Prove strict descent before closing large call graphs](history/2026_12_21_strict_cycle_witness/README.md) checks a bounded strict descent witness for large mutual blocks.
 
 [Verify displayed magmoids and product constructions](history/2026_12_21_displayed_magmoid_and_products/README.md) checks six displayed and product constructions.

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Decidable.agda	2407	134.44	102.35	3474456576	812717537805
+cached	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Decidable.agda	2407	129.39	102.80	3489759232	812676494849
+native	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Decidable.agda	2407	128.61	103.20	3502473216	812930267313
+projection	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Decidable.agda	2407	132.81	104.93	3489628160	819622973728
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable.agda	906	126.76	103.39	3484565504	816514965144
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable.agda	906	106.63	99.19	3498180608	816024090796
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable.agda	906	136.00	104.77	3497361408	816433476499
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Decidable.agda	906	126.29	103.37	3461382144	825122270802
