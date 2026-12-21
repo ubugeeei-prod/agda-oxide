@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/standard-euclidean-hilbert-spaces.lagda.md	3	134.26	73.17	3198386176	715308972920
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra.lagda.md	0	62.46	56.95	3280011264	792587742572
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/standard-euclidean-hilbert-spaces.lagda.md	3	60.30	56.74	3203514368	716876711591
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra.lagda.md	0	54.64	53.67	3272622080	792526192081
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/standard-euclidean-hilbert-spaces.lagda.md	3	57.05	53.93	3207364608	716729322866
+native	.x/fixtures/git/agda_unimath/src/linear-algebra.lagda.md	0	87.94	67.89	3284680704	796087545364
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/standard-euclidean-hilbert-spaces.lagda.md	3	62.98	58.82	3043819520	739862318482
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra.lagda.md	0	134.43	75.86	3334291456	821328622635
