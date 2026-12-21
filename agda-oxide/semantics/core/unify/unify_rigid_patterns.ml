@@ -223,6 +223,11 @@ let mapped_pair spine fields =
    Retain its completed arguments under the same opaque blocker. *)
 let rigid_quote st spine value =
   match value with
+  | Term.VPi _
+    when st.Term.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None
+         && not (Eval.rewriting_active st) ->
+      Eval.quote_signature
   | Term.VCon (id, ([ _; _ ] as fields))
     when Term.eta_record st (Term.constructor_info st id).datatype ->
       if

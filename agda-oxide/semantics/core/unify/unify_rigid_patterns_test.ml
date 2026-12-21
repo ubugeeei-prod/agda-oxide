@@ -29,6 +29,43 @@ let depth_limit check =
     check
 
 let register it =
+  it "should keep a family argument when pruning a repeated function input"
+    (fun () ->
+      let check eval_mode lossy =
+        let st = Term.create ~eval_mode () in
+        if lossy then st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let b = Term.explicit "A" in
+        let family =
+          function_of st "first"
+            (Term.Pi (b, set, Term.Pi (b, set, set)))
+            (Term.Bind (Term.Bind (Term.Body (Term.Var 1))))
+        in
+        let x, y, z = (variable 0, variable 1, variable 2) in
+        let domain = Term.VCall (family, Term.spine_of [ x; y ], x) in
+        let value =
+          Term.VPi
+            ( b,
+              domain,
+              { Term.env = Unify_fixture_test.cells [ x ]; body = Term.Var 1 }
+            )
+        in
+        let spine = Term.spine_of [ x; x; y; z ] in
+        let m = Term.fresh_meta st in
+        Unify.Metavariables.prune st 3 m spine value;
+        match Eval.force st (Term.VFlex (m, spine)) with
+        | Term.VFlex (id, args) when id <> m ->
+            let remaining = if lossy then [ x; x; y ] else [ x; x ] in
+            assert_eq ~expected:(Term.spine_of remaining) args;
+            assert_eq ~expected:false (Term.meta_solved st id);
+            assert_eq ~expected:0 (Term.depth st)
+        | _ -> Test.fail "lost the family or kept the unused argument"
+      in
+      List.iter
+        (fun mode ->
+          check mode true;
+          check mode false)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep the input of a solved argument to a neutral map" (fun () ->
       let check completed eval_mode =
         let st = Term.create ~max_depth:16 ~eval_mode () in

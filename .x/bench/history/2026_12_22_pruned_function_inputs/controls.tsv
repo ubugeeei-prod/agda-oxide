@@ -1,0 +1,21 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+known_transport	tt332n	0	0.01	0.00	16777216	139257534	checked known_transport.agda (11 definitions)
+known_transport	tt335n	0	0.01	0.00	16777216	138863739	checked known_transport.agda (11 definitions)
+known_transport	tt335n	0	0.01	0.00	16777216	138925605	checked known_transport.agda (11 definitions)
+known_transport	tt332n	0	0.01	0.00	16777216	138824669	checked known_transport.agda (11 definitions)
+wrong_first	tt332n	1	0.01	0.00	16826368	139244755	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt335n	1	0.01	0.00	16826368	139052362	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt335n	1	0.01	0.00	16826368	138835811	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt332n	1	0.01	0.00	16826368	138740754	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt332n	1	0.01	0.00	16728064	138721429	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt335n	1	0.01	0.00	16744448	138872864	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt335n	1	0.01	0.00	16744448	138683742	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt332n	1	0.01	0.00	16744448	138784945	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt332n	0	1.47	1.44	126730240	13453172702	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt335n	0	1.46	1.43	126222336	13451154634	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt335n	0	1.46	1.42	126222336	13450632939	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt332n	0	1.47	1.42	126124032	13453458604	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt332n	0	2.70	2.65	192479232	25701453706	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)
+type_topology	tt335n	0	2.71	2.65	191348736	25701256173	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)
+type_topology	tt335n	0	2.72	2.66	191381504	25704155228	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)
+type_topology	tt332n	0	2.69	2.64	191381504	25699818301	checked .x/fixtures/git/type_topology/source/Locales/PatchLocale.lagda (810 definitions)
