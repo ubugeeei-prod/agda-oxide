@@ -114,14 +114,9 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
       introduce ~compile e p first
   | Term.VPi (binder, domain, closure) ->
       let slot = p.ctx.level in
-      (* Closing a local signature need not expand completed calls in
-         the surrounding clause's parameter types. *)
-      let quote core =
-        if core.Term.faces.path < 0 && not core.scope.reading_line then
-          Eval.quote_let core
-        else Eval.quote_signature core
+      let ctx =
+        Clauses_refinement.bind_argument e.core p first binder domain closure
       in
-      let ctx = Context.bind ~quote e.core p.ctx "" binder domain in
       let target = Eval.instantiate e.core closure (Term.VRigid (slot, [])) in
       let rows =
         List.map

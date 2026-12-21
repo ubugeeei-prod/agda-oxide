@@ -1,0 +1,175 @@
+(* A constructor carrying a whole proof can exceed the local readback
+   limit even when all of its fields are closed. Inspect the syntax and
+   captures of each lambda without substituting the same closed argument at
+   every use. Visit local definitions and solved metas once. Any uncertainty
+   retains the obligation for ordinary settlement. *)
+let closed core pending solution =
+  let first = core.Term.scope.completed_globals in
+  let past = core.scope.completed_metas in
+  let n = Term.global_count core - first and m = Term.meta_count core - past in
+  let exception Unknown in
+  let left = ref (1 lsl 21) in
+  let spend depth =
+    if depth > 256 || !left = 0 then raise_notrace Unknown;
+    decr left;
+    if !left land 63 = 0 then Term.tick core
+  in
+  (* At group completion all older metas were solved or frozen. A
+     parameter is stable only while both frozen and kept. Reject a
+     subsequent assignment to such a parameter even if it looks solved. *)
+  let rec stable i =
+    if i < 0 then true
+    else (
+      if i land 63 = 0 then Term.tick core;
+      let settled =
+        match core.metas.(i) with
+        | { solution = None; frozen = true; _ } -> not (pending i)
+        | { solution = Some _; frozen = false; _ } -> true
+        | _ -> false
+      in
+      settled && stable (i - 1))
+  in
+  let check () =
+    (* Definitions and metas have disjoint offsets. Publish only on
+       return. A cycle still in progress gives no witness. *)
+    let seen = Bytes.make (n + m) ' ' in
+    let once i run =
+      match Bytes.get seen i with
+      | 'x' -> ()
+      | '.' -> raise_notrace Unknown
+      | _ ->
+          Bytes.set seen i '.';
+          run ();
+          Bytes.set seen i 'x'
+    in
+    let rec global depth id =
+      spend depth;
+      if id >= Term.global_count core then raise_notrace Unknown;
+      if id < 0 then (if id <> Term.erased then raise_notrace Unknown)
+      else if id >= first then
+        once (id - first) (fun () ->
+            let g = Term.global core id in
+            if g.sealed then raise_notrace Unknown;
+            match g.definition with
+            | Term.Datatype _ | Term.Constructor _ -> ()
+            | Term.Function { tree = Some tree; constant; builtin = None } ->
+                Option.iter (value (depth + 1)) constant;
+                body (depth + 1) 0 tree
+            | _ -> raise_notrace Unknown)
+    and meta depth id =
+      if id < 0 || id >= Term.meta_count core then raise_notrace Unknown;
+      if id >= past then
+        once
+          (n + id - past)
+          (fun () ->
+            match core.metas.(id).solution with
+            | Some v -> value (depth + 1) v
+            | None ->
+                if pending id || not (Term.meta_frozen core id) then
+                  raise_notrace Unknown)
+    and body depth slots tree =
+      spend depth;
+      match tree with
+      | Term.Body t -> term (depth + 1) slots t
+      | Term.Bind rest -> body depth (slots + 1) rest
+      | Term.Bound (t, rest) ->
+          term (depth + 1) slots t;
+          body depth (slots + 1) rest
+      | _ -> raise_notrace Unknown
+    and term depth slots t =
+      spend depth;
+      let d = depth + 1 in
+      match t with
+      | Term.Var i -> if i < 0 || i >= slots then raise_notrace Unknown
+      | Term.Lit _ -> ()
+      | Term.Con id | Term.Def id -> global d id
+      | Term.Meta id -> meta d id
+      | Term.Proj (r, _, p) ->
+          term d slots r;
+          global d p
+      | Term.Lam (_, b) -> term depth (slots + 1) b
+      | Term.App (a, b) ->
+          term d slots b;
+          term depth slots a
+      | Term.Pi (_, a, b) ->
+          term d slots a;
+          term depth (slots + 1) b
+      | Term.Sort (Term.Universe u | Term.Proposition u | Term.Strict u) ->
+          term d slots u
+      | Term.Sort _ -> ()
+    and operand depth cell = value depth cell.Term.operand_raw
+    and closure depth (c : Term.closure) =
+      let size =
+        List.fold_left
+          (fun slots cell ->
+            operand depth cell;
+            slots + 1)
+          0 c.env
+      in
+      term depth (size + 1) c.body
+    and value depth v =
+      spend depth;
+      let d = depth + 1 in
+      match v with
+      | Term.VLam (_, c) -> closure d c
+      | Term.VCon (_, fields) -> List.iter (operand d) fields
+      | Term.VRigid (_, args) -> spine d args
+      | Term.VFlex (i, args) ->
+          meta d i;
+          spine d args
+      | Term.VDef (i, args) ->
+          global d i;
+          spine d args
+      | Term.VLit _ | Term.VLevel (_, []) -> ()
+      (* Force follows the reduct. For a suspended call, check its
+         argument spine only when the body has already been settled. *)
+      | Term.VCall (i, args, Term.VPending p)
+        when i = p.callee && p.arguments == args && i >= 0 && i < first ->
+          spine d args
+      | Term.VCall (_, _, result) -> value d result
+      | Term.VLevel (_, atoms) -> List.iter (fun (x, _) -> value d x) atoms
+      | Term.VSort (Term.VUniverse t | Term.VStrict t | Term.VProposition t) ->
+          value d t
+      | Term.VSort _ -> ()
+      | Term.VPi (_, v, c) ->
+          value d v;
+          closure d c
+      | Term.VBlocked _ | Term.VPending _ | Term.VField_transport _ ->
+          raise_notrace Unknown
+    and spine depth args =
+      List.iter
+        (function
+          | Term.EApp a -> operand depth a | Term.EProj (_, p) -> global depth p)
+        args
+    in
+    value 0 solution
+  in
+  first >= 0 && past >= 0
+  && past <= 1 lsl 20
+  && n >= 0 && n <= 16384 && m >= 0 && m <= 16384
+  && stable (past - 1)
+  && match check () with () -> true | exception Unknown -> false
+
+let closed_record core ~block pending solution =
+  match solution with
+  | Term.VCon
+      ( _,
+        ({ Term.operand_raw = Term.VLam _ }
+         :: { Term.operand_raw = Term.VLam _ }
+         :: _ as fields) )
+    when core.Term.call_inference = Term.Unique
+         && core.faces.path < 0 && block < 0
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && core.solution_trail = None
+         && (not core.scope.reading_line)
+         && (not core.scope.reading_endpoint)
+         && List.compare_length_with fields 16 <= 0
+         && List.for_all
+              (fun cell ->
+                match cell.Term.operand_raw with
+                | Term.VLam _ | Term.VCall _ -> true
+                | _ -> false)
+              fields ->
+      closed core pending solution
+  | _ -> false

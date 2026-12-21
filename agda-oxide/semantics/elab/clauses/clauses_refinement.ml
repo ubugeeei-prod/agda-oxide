@@ -4,6 +4,49 @@ module Literal_cases = Map.MakePortable (struct
   let compare = Term.compare_literals
 end)
 
+(* Closing a local signature may expand the entire proof in an argument
+   of its enclosing clause. Reuse the checked Pi domain only for a direct
+   prefix of rigid slots. Require the source closure and a bounded
+   call comparison. Other clauses keep ordinary let readback. *)
+let bind_argument core (p : Session.problem) (first : Session.row) binder domain
+    (closure : Term.closure) =
+  let quote core level value =
+    if core.Term.faces.path < 0 && not core.scope.reading_line then
+      Eval.quote_let core level value
+    else Eval.quote_signature core level value
+  in
+  let ctx = p.ctx in
+  let slot = ctx.level in
+  let rec rigid i = function
+    | [] -> i = 0
+    | { Term.operand_raw = Term.VRigid (level, []) } :: tail ->
+        i > 0 && level = i - 1 && rigid level tail
+    | _ -> false
+  in
+  let rec ordered i = function
+    | [] -> i = p.flexible
+    | (x : Session.exposed) :: tail ->
+        i > 0 && x.exposed_slot = i - 1 && ordered (i - 1) tail
+  in
+  let written =
+    match (first.rhs.node.where_, domain) with
+    | Some (Parse.Local_where _), Term.VCall _
+      when p.owner >= 0 && slot >= 2 && slot <= 64 && p.boundaries = [] -> (
+        let signature = (Term.global core p.owner).type_value in
+        match Eval.Application.telescope_body core signature slot with
+        | This (Term.Pi (original, (Term.App _ as syntax), body))
+          when original == binder && closure.body == body
+               && rigid slot closure.env && rigid slot ctx.env
+               && List.for_all Fun.id ctx.bound
+               && ordered slot p.exposed
+               && Unify.same_call core (Eval.eval core ctx.env syntax) domain ->
+            Term.charge core (slot - 1);
+            Some syntax
+        | _ -> None)
+    | _ -> None
+  in
+  Context.bind ?written ~quote core ctx "" binder domain
+
 let require_literal_type e ctx slot literal token =
   let domain = Context.slot_type ctx slot in
   match Session.type_of e ctx (Term.VLit literal) with

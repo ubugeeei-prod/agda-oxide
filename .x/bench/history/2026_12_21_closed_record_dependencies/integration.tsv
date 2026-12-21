@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Diagram/Limit/Ran.agda	422	24.27	20.09	1703231488	153479655653
+cached	.x/fixtures/git/agda_categories/src/Categories/Diagram/Limit/Ran.agda	422	22.80	20.01	1711816704	153535339608
+native	.x/fixtures/git/agda_categories/src/Categories/Diagram/Limit/Ran.agda	422	23.73	20.29	1706868736	153476957248
+projection	.x/fixtures/git/agda_categories/src/Categories/Diagram/Limit/Ran.agda	422	23.21	20.83	1725726720	159977507196
+reference	.x/fixtures/git/agda_categories/src/Categories/Diagram/Colimit/Lan.agda	17	16.81	16.51	1726169088	156539639366
+cached	.x/fixtures/git/agda_categories/src/Categories/Diagram/Colimit/Lan.agda	17	21.21	19.44	1724153856	156671540088
+native	.x/fixtures/git/agda_categories/src/Categories/Diagram/Colimit/Lan.agda	17	21.05	19.80	1724628992	156754526712
+projection	.x/fixtures/git/agda_categories/src/Categories/Diagram/Colimit/Lan.agda	17	20.63	19.51	1755807744	163491740598

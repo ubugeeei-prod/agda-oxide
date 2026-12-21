@@ -450,9 +450,10 @@ let retry_solution e level solution =
   if core.operand_capture <> None || Eval.rewriting_active core then
     solution_has_meta e level solution
   else
-    retry_readback core ~block:e.unfolding.block
-      (fun id -> not (Session.Ids.mem e.session.kept_types id))
-      level solution
+    let pending id = not (Session.Ids.mem e.session.kept_types id) in
+    let block = e.unfolding.block in
+    (not (Metas_dependencies.closed_record core ~block pending solution))
+    && retry_readback core ~block pending level solution
 
 (* A large solution can cost more to read back than the whole store.
    Once settlement has spent that much work, check the store instead.

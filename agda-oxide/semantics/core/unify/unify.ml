@@ -298,6 +298,7 @@ and absorb_level_maximum st level left right =
 and solve st level meta spine value left right =
   Metavariables.solve engine st level meta spine value left right
 
+let same_call = Unify_calls.same_call
 let convertible st level left right = same st level left right
 
 let equate st level left right =

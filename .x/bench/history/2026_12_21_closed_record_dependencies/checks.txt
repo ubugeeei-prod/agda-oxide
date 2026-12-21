@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_categories/src/Categories/Diagram/Limit/Ran.agda (422 definitions)
+checked .x/fixtures/git/agda_categories/src/Categories/Diagram/Colimit/Lan.agda (17 definitions)

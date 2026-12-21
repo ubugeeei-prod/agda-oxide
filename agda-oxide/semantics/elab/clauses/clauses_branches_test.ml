@@ -44,6 +44,69 @@ consume n v = run v
           reject "n" "_" "unsolved metavariable";
           reject "n" "missing" "not in scope: missing")
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should close a local module over the direct mutual telescope" (fun () ->
+      let source ~refined depth slot proof =
+        let clause =
+          if refined then "test zero m p = refl\n  test (suc n) m p = refl"
+          else "test n m p = refl"
+        in
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  branch : (Nat → Tree) → Tree
+
+data Input (t : Tree) : Set where
+  accept : Input t
+
+module Pick (n : Nat) where
+  value : Nat
+  value = n
+
+mutual
+  grow : Nat → Nat → Tree
+  grow zero n = leaf n
+  grow (suc k) n = branch (λ _ → fork (grow k n) (grow k (suc n)))
+  make : Nat → Set
+  make n = Input (grow %d n)
+  test : (n m : Nat) → make n → n ≡ n
+  %s
+    where
+      module X = Pick %s
+      aux : X.value ≡ n
+      aux = %s
+|}
+             depth clause slot proof)
+      in
+      List.iter
+        (fun eval_mode ->
+          let check ?(refined = false) max_steps depth slot proof =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+              (source ~refined depth slot proof)
+          in
+          Test.require
+            (Result.is_ok (check 20_000 16 "n" "refl"))
+            "expanded the checked mutual index";
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 60 16 "n" "refl")).kind;
+          Test.require
+            (Result.is_ok (check ~refined:true 20_000 3 "n" "refl"))
+            "lost a refinement of the first parameter";
+          let reject ?(refined = false) slot proof expected =
+            let error = Result.get_error (check ~refined 20_000 3 slot proof) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message expected) error.message
+          in
+          reject "m" "refl" "!=<";
+          reject ~refined:true "m" "refl" "!=<";
+          reject "n" "_" "unsolved metavariable";
+          reject "n" "outside" "not in scope: outside")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should recheck a missing case after a use determines a local index"
     (fun () ->
       let source index =
