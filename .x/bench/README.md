@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify full reduction in conversion](history/2026_12_21_conversion_full_reduction/README.md) checks full reduction in conversion.
+
 [Keep completed builders in record module applications](history/2026_12_21_applied_record_builder/README.md) keeps completed builders in applied record modules.
 
 [Check independence under extra interval binders](history/2026_12_21_bound_interval_argument/README.md) checks an interval under extra function binders.
