@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/conjugate-symmetric-sesquilinear-forms-complex-vector-spaces.lagda.md	3	78.23	73.53	3207348224	718770980135
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/normed-complex-vector-spaces.lagda.md	17	75.60	72.31	3197042688	726759521393
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-inner-product-spaces.lagda.md	50	106.91	77.16	3118022656	739140126455
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/conjugate-symmetric-sesquilinear-forms-complex-vector-spaces.lagda.md	3	99.25	76.56	3199221760	719762952000
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/normed-complex-vector-spaces.lagda.md	17	81.16	74.19	3206021120	727380855402
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-inner-product-spaces.lagda.md	50	76.69	73.59	3099754496	739732466319
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/conjugate-symmetric-sesquilinear-forms-complex-vector-spaces.lagda.md	3	188.91	77.96	3092267008	720419124637
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/normed-complex-vector-spaces.lagda.md	17	82.53	73.94	3197108224	727552935680
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-inner-product-spaces.lagda.md	50	82.63	75.25	3103604736	739808763118
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/conjugate-symmetric-sesquilinear-forms-complex-vector-spaces.lagda.md	3	102.84	78.03	3198631936	744531612897
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/normed-complex-vector-spaces.lagda.md	17	78.80	74.86	3199893504	753353264953
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/complex-inner-product-spaces.lagda.md	50	86.08	77.68	3222650880	767269817581

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Complex norms and inner products](history/2026_12_21_unimath_complex_inner_products/README.md) brings the additional projects to 6,275 of 9,424.
+
 [Verify properties of the terminal locale](history/2026_12_21_terminal_locale_properties/README.md) checks properties of the terminal locale.
 
 [Complex sesquilinear forms and seminorms](history/2026_12_21_unimath_complex_forms_seminorms/README.md) brings the additional projects to 6,271 of 9,424.
