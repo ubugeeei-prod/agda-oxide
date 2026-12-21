@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/MetricSpaces/StandardDefinition.lagda	153	18.19	18.00	847282176	183929448304
+cached	.x/fixtures/git/type_topology/source/MetricSpaces/StandardDefinition.lagda	153	18.46	18.17	847855616	184144982244
+native	.x/fixtures/git/type_topology/source/MetricSpaces/StandardDefinition.lagda	153	18.18	18.01	845922304	184110862995
+projection	.x/fixtures/git/type_topology/source/MetricSpaces/StandardDefinition.lagda	153	20.10	19.68	756318208	188411564109
+reference	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructuresMoreGeneral.lagda	684	52.25	33.41	1144012800	269698427971
+cached	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructuresMoreGeneral.lagda	684	38.56	32.59	1142964224	269752993876
+native	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructuresMoreGeneral.lagda	684	33.19	31.71	1142571008	269558573996
+projection	.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructuresMoreGeneral.lagda	684	39.80	33.71	1127514112	274828243767

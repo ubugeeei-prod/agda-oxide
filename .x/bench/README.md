@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify standard metric spaces and injective structures](history/2026_12_21_standard_metric_spaces/README.md) adds two TypeTopology consumers of Dedekind addition.
+
 [Solve a newly pruned family at a shared image](history/2026_12_21_pruned_family_images/README.md) checks finite enumeration and the boundaries of a pruned family.
 
 [Check ring convolutions, the complex ring and metrics](history/2026_12_21_ring_convolutions_and_metrics/README.md) adds ring convolutions, the complex ring and metrics.

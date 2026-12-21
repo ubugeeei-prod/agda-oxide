@@ -1,0 +1,2 @@
+.x/fixtures/git/type_topology/source/MetricSpaces/StandardDefinition.lagda
+.x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructuresMoreGeneral.lagda

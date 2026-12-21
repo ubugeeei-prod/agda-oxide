@@ -1,0 +1,2 @@
+checked .x/fixtures/git/type_topology/source/MetricSpaces/StandardDefinition.lagda (153 definitions)
+checked .x/fixtures/git/type_topology/source/InjectiveTypes/MathematicalStructuresMoreGeneral.lagda (684 definitions)

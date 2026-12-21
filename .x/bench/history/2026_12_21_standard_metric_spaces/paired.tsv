@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	d11base	1	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	39.95	28.89	0.39	903331840
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	d11base	2	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	34.88	27.94	0.33	904904704
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	d11p1	1	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	42.10	28.33	0.37	903577600
+.x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda	d11p1	2	checked .x/fixtures/git/logrel_mltt/Definition/Conversion/Symmetry.agda (141 definitions)	30.05	27.57	0.27	903823360
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	d11base	1	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	13.78	9.03	0.12	346390528
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	d11base	2	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	11.53	9.02	0.11	344670208
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	d11p1	1	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	10.59	5.98	0.09	278511616
+.x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda	d11p1	2	checked .x/fixtures/git/type_topology/source/DedekindReals/Properties.lagda (185 definitions)	8.74	5.83	0.08	278331392
