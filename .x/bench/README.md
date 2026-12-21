@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the properties of the patch locale](history/2026_12_22_type_topology_patch_properties/README.md) checks the patch locale proof in all four evaluators.
+
 [Recover the arguments of projected binary relations](history/2026_12_22_projected_binary_relations/README.md) checks the local patch proof and three performance controls.
 
 [Check the universal property of the Sierpinski locale](history/2026_12_22_type_topology_sierpinski_universal_property/README.md) brings the additional projects to 6,473 of 9,424.
