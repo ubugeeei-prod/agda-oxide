@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/real-vector-spaces.lagda.md	31	71.54	68.84	3196256256	679410409250
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-real-vector-spaces.lagda.md	57	81.75	71.99	3181002752	689653565706
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/real-vector-spaces.lagda.md	31	81.37	71.58	3147431936	679715753927
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-real-vector-spaces.lagda.md	57	86.10	72.83	3191635968	690899485264
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/real-vector-spaces.lagda.md	31	84.67	71.66	3151806464	679705022206
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-real-vector-spaces.lagda.md	57	72.02	67.35	3191963648	690390269101
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/real-vector-spaces.lagda.md	31	73.80	68.79	3182231552	702539553449
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/seminormed-real-vector-spaces.lagda.md	57	58.80	57.94	3141713920	710569025015

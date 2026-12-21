@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Real vector spaces and seminorms](history/2026_12_21_unimath_seminormed_real_spaces/README.md) brings the additional projects to 6,233 of 9,424.
+
 [The complex local ring and field](history/2026_12_21_unimath_complex_local_ring_and_field/README.md) brings the additional projects to 6,231 of 9,424.
 
 [Images of strictly increasing interval maps](history/2026_12_21_unimath_strict_interval_images/README.md) brings the additional projects to 6,229 of 9,424.
