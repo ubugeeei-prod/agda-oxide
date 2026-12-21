@@ -215,6 +215,21 @@ let indexes_instance (e : Session.state) meta =
       | _ -> false)
     e.instance_obligations
 
+(* Two anonymous binders can be endpoints of a relation whose
+   domain a later operand supplies. *)
+let waits_for_wildcards (e : Session.state) bindings expected =
+  let anonymous (binder : Parse.binding) =
+    match binder with
+    | { visibility = Explicit; names = [ x ]; type_ = None; pattern = None; _ }
+      ->
+        Lex.kind e.tokens x = Underscore
+    | _ -> false
+  in
+  match bindings with
+  | a :: b :: _ when anonymous a && anonymous b -> (
+      match Eval.force e.core expected with Term.VFlex _ -> true | _ -> false)
+  | _ -> false
+
 (* An instance may compute the very first binder of a lambda. Inside
    another lambda its search can wait for the outer domain to settle,
    since that domain might expose instance fields. Keep the goal live

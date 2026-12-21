@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check anonymous endpoints after a consumer fixes their type"
+    (fun () ->
+      let source domain =
+        {|
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Equality using (_≡_)
+U = |}
+        ^ domain
+        ^ {|
+postulate
+  r : (x : U) → x ≡ x
+  apply : {A B : Set} → A → (A → B) → B
+P = (x y : U) → U → x ≡ y
+postulate end : Σ P (λ _ → P) → U
+test : U
+test = apply ((λ _ _ _ → r _) , (λ _ _ _ → r _)) end
+|}
+      in
+      accepts ~bare:true (source "⊤");
+      rejects ~bare:true (source "Nat") "!=<");
   it "should infer a constant family only over a singleton record" (fun () ->
       let options = "{-# OPTIONS --without-K #-}\n" in
       let source directive domain point =

@@ -149,8 +149,9 @@ and check e ctx (expr : Parse.expr) expected =
       ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
     when Expression_waiting.waits_for_record_domain e expected ->
       postpone_lambda e ctx expr expected
-  | Parse.Lambda _
+  | Parse.Lambda (bindings, _)
     when waits_for_instance e expected
+         || Expression_waiting.waits_for_wildcards e bindings expected
          || Expression_context.waits_for_second_binder e ctx expr expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
