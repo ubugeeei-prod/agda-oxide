@@ -29,6 +29,30 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it "should match deferred images by completed callee and original arguments"
+    (fun () ->
+      let st = Term.create () in
+      let make name =
+        let set = Unify_fixture_test.set in
+        Unify_fixture_test.function_of st name
+          (Term.Pi (Term.explicit "x", set, set))
+          (Term.Bind (Term.Body (Term.Var 0)))
+      in
+      let f = make "f" and g = make "g" in
+      st.scope.completed_globals <- Term.global_count st;
+      let late = make "late" in
+      let image callee i =
+        let arguments = Term.spine_of [ Term.VRigid (i, []) ] in
+        Term.VPending { callee; arguments; reduct = Atomic.make None }
+      in
+      let matches id other i =
+        let left = image id 0 in
+        Unify.matching_equations st 256 left left (image id 0) (image other i)
+      in
+      assert_eq ~expected:true (matches f f 0);
+      assert_eq ~expected:false (matches f f 1);
+      assert_eq ~expected:false (matches f g 0);
+      assert_eq ~expected:false (matches late late 0));
   it "should reuse large comparisons before solving and drop them on assignment"
     (fun () ->
       let module Transport = Unify.Transport in

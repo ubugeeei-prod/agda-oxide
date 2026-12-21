@@ -162,6 +162,12 @@ let matching_graph st ~project budget (pair @ local) =
         && spine depth s t
     | Term.VCall (i, s, x), Term.VCall (j, t, y) ->
         i = j && spine depth s t && same depth x y
+    (* The reduct cache belongs to the evaluator. A deferred application
+       is determined by its completed function and original arguments. *)
+    | Term.VPending p, Term.VPending q when retain = Compared ->
+        p.callee = q.callee && p.callee >= 0
+        && p.callee < scope.completed_globals
+        && spine depth p.arguments q.arguments
     | Term.VBlocked (i, s, k), Term.VBlocked (j, t, l) ->
         k = l && i = j && spine depth s t
     | Term.VCon (i, xs), Term.VCon (j, ys) -> i = j && values depth xs ys
@@ -188,15 +194,6 @@ let matching_graph st ~project budget (pair @ local) =
         && same depth (Eval.force_operand st x) (Eval.force_operand st y)
         && values depth xs ys
     | _ -> false
-  and cells depth xs ys =
-    xs == ys
-    ||
-    match (xs, ys) with
-    | x :: xs, y :: ys ->
-        let x = Eval.force_operand st x in
-        let y = Eval.force_operand st y in
-        step () && same depth x y && cells depth xs ys
-    | _ -> false
   and spine depth xs ys =
     xs == ys
     ||
@@ -212,7 +209,7 @@ let matching_graph st ~project budget (pair @ local) =
     Unify_bodies.same_body st ~project ~depth
       ~remaining:(budget - (start - st.fuel))
       c.Term.body d.Term.body
-    && cells depth c.env d.env
+    && values depth c.env d.env
   in
 
   let depth = min 256 (st.max_depth - st.depth) in
