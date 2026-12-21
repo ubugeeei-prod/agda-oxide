@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sequences-finite-types.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subcounting.lagda.md
+.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-types.lagda.md

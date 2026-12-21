@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sequences-finite-types.lagda.md	26	20.20	16.48	1325924352	132942538414
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sequences-finite-types.lagda.md	26	17.72	16.06	1325334528	132938897985
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sequences-finite-types.lagda.md	26	16.63	15.72	1326055424	132823112753
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/sequences-finite-types.lagda.md	26	17.99	16.78	1321795584	138368744827
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subcounting.lagda.md	34	19.35	17.97	1548009472	150721367317
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subcounting.lagda.md	34	20.91	18.40	1548173312	150924343798
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subcounting.lagda.md	34	21.37	18.21	1548910592	150929573723
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subcounting.lagda.md	34	19.97	18.39	1533394944	157211651957
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-types.lagda.md	17	20.95	18.35	1555480576	151761432781
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-types.lagda.md	17	21.22	18.28	1555709952	151820934119
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-types.lagda.md	17	21.07	18.57	1555496960	151881606979
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/subfinite-types.lagda.md	17	22.43	19.19	1557692416	158337000877

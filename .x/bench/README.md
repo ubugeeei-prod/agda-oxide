@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check finite type sequences and subcounting](history/2026_12_21_finite_type_sequences/README.md) adds three roots in univalent combinatorics.
+
 [Compare retained calls before duplicated stuck arguments](history/2026_12_21_retained_blocked_calls/README.md) checks Dedekind real properties in TypeTopology.
 
 [Preserve layout after explicit import separators](history/2026_12_21_leading_declaration_separators/README.md) checks three Club exercises and their importer.
