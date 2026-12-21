@@ -150,6 +150,53 @@ let closed core pending solution =
   && stable (past - 1)
   && match check () with () -> true | exception Unknown -> false
 
+(* Pruning one input of [?m Γ y x] leaves [λ x → ?n Γ x]. Check
+   the entire prefix of variables up to the size of the environment. *)
+let pruned_map (core : Term.t) env body =
+  let rec prefix i = function
+    | Term.App (fn, Term.Var j) when i = j && i <= 64 ->
+        Term.tick core;
+        prefix (i + 1) fn
+    | Term.Meta m ->
+        i > 2 && m >= 0
+        && m >= core.scope.completed_metas
+        && m < Term.meta_count core
+        && Term.meta_solved core m
+        && List.compare_length_with env (i - 1) = 0
+    | _ -> false
+  in
+  match body with Term.App (fn, Term.Var 0) -> prefix 2 fn | _ -> false
+
+(* Applied maps can duplicate a proof in a pair or a pruned function.
+   The solved count is only a hint to try a full store scan. *)
+let costly_map (core : Term.t) ~block solution =
+  block < 0
+  && core.call_inference = Term.Unique
+  && core.retain_calls
+  && core.operand_capture = None
+  && (not (Eval.rewriting_active core))
+  && core.solution_trail = None
+  && (not (core.scope.reading_line || core.scope.reading_endpoint))
+  && Term.solved_count core = Term.meta_count core
+  &&
+  match solution with
+  | Term.VCon
+      ( _,
+        [
+          { Term.operand_raw = Term.VCall (_, _ :: _, Term.VDef _) };
+          {
+            Term.operand_raw =
+              Term.VCall
+                (_, _ :: _, (Term.VCon (_, _ :: _) | Term.VDef (_, _ :: _)));
+          };
+        ] ) ->
+      true
+  | Term.VLam
+      ( { visibility = Term.Explicit; erased = false; irrelevant = false; _ },
+        { env; body } ) ->
+      pruned_map core env body
+  | _ -> false
+
 let closed_record core ~block pending solution =
   match solution with
   | Term.VCon

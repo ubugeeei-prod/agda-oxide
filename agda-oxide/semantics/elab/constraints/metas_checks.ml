@@ -455,25 +455,25 @@ let retry_solution e level solution =
     (not (Metas_dependencies.closed_record core ~block pending solution))
     && retry_readback core ~block pending level solution
 
-(* A large solution can cost more to read back than the whole store.
-   Once settlement has spent that much work, check the store instead.
-   A positive answer certifies absence only within this settlement.
-   Appending a meta or rolling back a solution ends the certificate. *)
+(* Store witnesses expire on extension or retraction during this settlement. *)
 let[@inline always] closed_store (core : Term.t) kept =
-  let since = ref (Term.remaining_steps core) in
+  let since = ref core.fuel and ordinary = core.faces.path < 0 in
   let count = ref (-1) and epoch = ref (-1) in
-  fun () ->
+  fun ~block solution ->
     let n = Term.meta_count core in
-    if !count = n && !epoch = core.retractions then true
-    else if
-      core.faces.path < 0 || !since - Term.remaining_steps core < max 65536 n
+    if
+      ordinary <> (core.faces.path < 0)
+      || (ordinary && not (Metas_dependencies.costly_map core ~block solution))
+    then false
+    else if !count = n && !epoch = core.retractions then true
+    else if (not ordinary) && !since - Term.remaining_steps core < max 65536 n
     then false
     else
       let rec scan i =
         if i < 0 then true
         else (
           if i land 63 = 0 then Term.tick core;
-          (Term.meta_solved core i || kept i) && scan (i - 1))
+          (Term.meta_solved core i || ((not ordinary) && kept i)) && scan (i - 1))
       in
       let closed = scan (n - 1) in
       since := Term.remaining_steps core;

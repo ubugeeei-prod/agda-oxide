@@ -105,6 +105,26 @@ module PendingSolutions where
   survey (there {kept} p) = survey p
   survey (there {solved} p) = survey p
 
+  -- The ordinary applied-pair check requires a solution even for kept
+  -- variables. A rollback that exposes a pending entry defeats this check.
+  all-solved : List Entry → Bool
+  all-solved [] = true
+  all-solved (solved ∷ xs) = all-solved xs
+  all-solved (kept ∷ xs) = false
+  all-solved (pending ∷ xs) = false
+
+  settled : ∀ xs → all-solved xs ≡ true → closed xs ≡ true
+  settled [] p = refl
+  settled (solved ∷ xs) p = settled xs p
+  settled (kept ∷ xs) ()
+  settled (pending ∷ xs) ()
+
+  reopened : ∀ {xs} → ContainsPending xs → all-solved xs ≡ false
+  reopened here = refl
+  reopened (there {pending} _) = refl
+  reopened (there {kept} _) = refl
+  reopened (there {solved} p) = reopened p
+
   -- Extra assignments cannot invalidate a successful survey.
   data Assigned : List Entry → List Entry → Set where
     done : Assigned [] []

@@ -395,35 +395,35 @@ lemma = empty %s (λ{()}) .snd
       st.faces <- { Term.no_faces with path = 0 };
       let kept = Term.fresh_meta st and solved = Term.fresh_meta st in
       st.metas.(solved).solution <- Some Term.set_zero;
-      let closed = Metas.closed_store st (( = ) kept) in
-      Test.assert_eq ~expected:false (closed ());
+      let closed = Metas.closed_store st (( = ) kept) ~block:(-1) in
+      Test.assert_eq ~expected:false (closed Term.set_zero);
       Term.charge st 65536;
-      Test.assert_eq ~expected:true (closed ());
+      Test.assert_eq ~expected:true (closed Term.set_zero);
       let after = Term.remaining_steps st in
-      Test.assert_eq ~expected:true (closed ());
+      Test.assert_eq ~expected:true (closed Term.set_zero);
       Test.assert_eq ~expected:after (Term.remaining_steps st);
       let fresh = Term.fresh_meta st in
       Term.freeze_meta st fresh;
-      Test.assert_eq ~expected:false (closed ());
+      Test.assert_eq ~expected:false (closed Term.set_zero);
       Term.charge st 65536;
-      Test.assert_eq ~expected:false (closed ());
+      Test.assert_eq ~expected:false (closed Term.set_zero);
       st.metas.(fresh).solution <- Some Term.set_zero;
       Term.charge st 65536;
-      Test.assert_eq ~expected:true (closed ());
+      Test.assert_eq ~expected:true (closed Term.set_zero);
       Term.retract st [ (fresh, None) ] ~count:(Term.meta_count st);
-      Test.assert_eq ~expected:false (closed ());
+      Test.assert_eq ~expected:false (closed Term.set_zero);
       Term.charge st 65536;
-      Test.assert_eq ~expected:false (closed ()));
+      Test.assert_eq ~expected:false (closed Term.set_zero));
   it "should charge a store survey before certifying closure" (fun () ->
       let st = Term.create ~max_steps:65536 () in
       st.faces <- { Term.no_faces with path = 0 };
       let kept = Term.fresh_meta st in
-      let closed = Metas.closed_store st (( = ) kept) in
+      let closed = Metas.closed_store st (( = ) kept) ~block:(-1) in
       Term.charge st 65536;
       Test.raises ~expected:"step budget"
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
-        (fun () -> ignore (closed ())));
+        (fun () -> ignore (closed Term.set_zero)));
   it "should retain an ordinary lossy retry under a neutral field" (fun () ->
       let source index =
         Printf.sprintf

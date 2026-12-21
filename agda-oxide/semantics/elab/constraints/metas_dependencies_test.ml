@@ -78,6 +78,101 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should verify every solution before skipping an applied pair" (fun () ->
+      let check image eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let m = Term.fresh_meta st in
+        let x = { Term.operand_raw = Term.VFlex (m, []) } in
+        let map v = { Term.operand_raw = Term.VCall (0, [ Term.EApp x ], v) } in
+        let left = map (Term.VDef (Term.erased, [])) in
+        let right = map (image x) in
+        let pair = Term.VCon (1, [ left; right ]) in
+        let closed = Metas.closed_store st (( = ) m) in
+        let scan () = closed ~block:(-1) pair in
+        st.solved <- 1;
+        Test.assert_eq ~expected:false (scan ());
+        st.metas.(m).solution <- Some Term.set_zero;
+        Test.assert_eq ~expected:true (scan ());
+        let after = st.fuel in
+        Test.assert_eq ~expected:true (scan ());
+        Test.assert_eq ~expected:after st.fuel;
+        Test.assert_eq ~expected:false (closed ~block:0 pair);
+        Test.assert_eq ~expected:false (closed ~block:(-1) left.operand_raw);
+        let partial = Term.VCon (1, [ left; left ]) in
+        Test.assert_eq ~expected:false (closed ~block:(-1) partial);
+        st.call_inference <- Term.Lossy;
+        Test.assert_eq ~expected:false (scan ());
+        st.call_inference <- Term.Unique;
+        st.faces <- { Term.no_faces with path = 0 };
+        Test.assert_eq ~expected:false (scan ());
+        st.faces <- Term.no_faces;
+        Term.retract st [ (m, None) ] ~count:1;
+        Test.assert_eq ~expected:false (scan ());
+        st.metas.(m).solution <- Some Term.set_zero;
+        Test.assert_eq ~expected:true (scan ());
+        ignore (Term.fresh_meta st);
+        Test.assert_eq ~expected:false (scan ())
+      in
+      List.iter
+        (fun mode ->
+          check (fun x -> Term.VCon (1, [ x ])) mode;
+          check (fun x -> Term.VDef (Term.erased, [ Term.EApp x ])) mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should certify only a solved map with its preceding input pruned"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let m = Term.fresh_meta st and other = Term.fresh_meta st in
+        let binder = Term.explicit "x" in
+        let variable i = { Term.operand_raw = Term.VRigid (i, []) } in
+        let image size indices =
+          let env = List.init size variable in
+          let body =
+            List.fold_left
+              (fun f i -> Term.App (f, Term.Var i))
+              (Term.Meta m) indices
+          in
+          Term.VLam (binder, { env; body })
+        in
+        let closed = Metas.closed_store st (( = ) other) ~block:(-1) in
+        let valid = image 3 [ 3; 2; 0 ] in
+        Test.assert_eq ~expected:false (closed valid);
+        let lam body = Term.Lam (binder, body) in
+        Unify.set_solution st m (Eval.eval st [] (lam (lam (lam (Term.Var 0)))));
+        st.solved <- 2;
+        Test.assert_eq ~expected:false (closed valid);
+        st.metas.(other).solution <- Some Term.set_zero;
+        Test.assert_eq ~expected:true (closed valid);
+        List.iter
+          (fun args -> Test.assert_eq ~expected:false (closed (image 3 args)))
+          [
+            [ 2; 3; 0 ]; [ 3; 2; 1 ]; [ 3; 2; 1; 0 ]; [ 2; 0 ]; [ 3; 0 ]; [ 0 ];
+          ];
+        let partial = Term.App (Term.Meta m, Term.Var 3) in
+        let test slot =
+          let body = Term.App (Term.App (partial, slot), Term.Var 0) in
+          Term.VLam (binder, { env = List.init 3 variable; body })
+        in
+        Test.assert_eq ~expected:false (closed (test (Term.Lit (Term.Nat 0))));
+        Test.assert_eq ~expected:false (closed (test (Term.Meta other)));
+        let long = List.init 64 (fun i -> 65 - i) @ [ 0 ] in
+        Test.assert_eq ~expected:false (closed (image 65 long));
+        st.scope.completed_metas <- 2;
+        Test.assert_eq ~expected:false (closed valid);
+        st.scope.completed_metas <- 0;
+        Term.retract st [ (other, None) ] ~count:2;
+        Test.assert_eq ~expected:false (closed valid);
+        st.metas.(other).solution <- Some Term.set_zero;
+        Test.assert_eq ~expected:true (closed valid);
+        Term.retract st [ (m, None) ] ~count:2;
+        Test.assert_eq ~expected:false (closed valid)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should bound a deferred record index without hiding unsolved terms"
     (fun () ->
       let source rhs =

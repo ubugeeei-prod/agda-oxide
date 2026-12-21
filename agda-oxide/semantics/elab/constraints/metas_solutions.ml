@@ -508,7 +508,7 @@ let settle_obligations (e : Session.state) =
                    [∀ {A} (f : B → A) → ! ≡ f] does until [!] fixes [A] in
                    [Set]. Try again after more is known: Agda compares the
                    sort of such a solution when it solves the type. *)
-                && ((not (closed ()))
+                && ((not (closed ~block:e.unfolding.block solution))
                     && Metas_checks.may_refine_solution e solution
                     && Metas_checks.retry_solution e
                          obligation.obligation_ctx.level solution
