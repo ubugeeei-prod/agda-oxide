@@ -372,3 +372,94 @@ and uninhabited ?(depth = 0) e (p : Session.problem) variable =
   with
   | None -> is_one_empty e type_
   | Some result -> result
+
+(* A selected constructor can determine a hidden index even when a
+   sibling is stuck on that same variable. In a following absurd clause
+   the written constructor still needs a full split on the index. *)
+let forced_split (e : Session.state) (p : Session.problem) variable =
+  let exception Skip in
+  try
+    let ids, index =
+      match (e.clause_mode, p.rows) with
+      | ( Session.Complete,
+          [
+            { active = [ (Session.P_con (ids, _, _), slot) ]; rest = []; _ };
+            {
+              active = [ (Session.P_con _, index); (Session.P_absurd _, last) ];
+              rest = [];
+              _;
+            };
+          ] )
+        when slot = variable && last = slot && index >= p.flexible
+             && index < slot && direct_argument p slot ->
+          (ids, index)
+      | _ -> raise Skip
+    in
+    let binder = Context.slot_binder p.ctx index
+    and proof = Context.slot_binder p.ctx variable in
+    if
+      e.instance_obligations <> []
+      || Term.postponed e.core <> []
+      || proof.visibility <> Term.Explicit
+      || proof.erased || proof.irrelevant
+      || binder.visibility <> Term.Implicit
+      || binder.erased || binder.irrelevant
+      || not (Context.slot_bound p.ctx index)
+    then raise Skip;
+    (match Context.slot_value e.core p.ctx index with
+    | Term.VRigid (i, []) when i = index -> ()
+    | _ -> raise Skip);
+    let cases =
+      match constructor_cases e p variable with
+      | Some (_, cases) -> cases
+      | None -> raise Skip
+    in
+    let selected = ref None and stuck = ref false in
+    Array.iter
+      (fun (id, _, result) ->
+        Term.tick e.core;
+        if
+          List.exists
+            (fun candidate ->
+              Term.tick e.core;
+              candidate = id)
+            ids
+        then
+          match result with
+          | Refined (ctx, _) when Option.is_none !selected ->
+              selected := Some ctx
+          | _ -> raise Skip
+        else match result with Undecided _ -> stuck := true | _ -> ())
+      cases;
+    (* Require an actual case for the inferred head, so the first
+       clause remains present for ordinary checking in that branch. *)
+    let present head =
+      match constructor_cases e p index with
+      | None -> false
+      | Some (data, cases) -> (
+          match Session.datatype_of e data with
+          | Some { Term.record = false; _ } ->
+              Array.exists
+                (fun (id, _, result) ->
+                  Term.tick e.core;
+                  id = head
+                  && match result with Refined _ -> true | _ -> false)
+                cases
+          | _ -> false)
+    in
+    match !selected with
+    | Some ctx when !stuck && not (Context.slot_bound ctx index) -> (
+        match Eval.force e.core (Context.slot_value e.core ctx index) with
+        | Term.VCon (head, fields)
+          when List.exists
+                 (fun cell ->
+                   Term.tick e.core;
+                   match Eval.force_operand e.core cell with
+                   | Term.VRigid (i, []) -> i >= p.ctx.level
+                   | _ -> false)
+                 fields
+               && present head ->
+            Some (index, head)
+        | _ -> None)
+    | _ -> None
+  with Skip -> None

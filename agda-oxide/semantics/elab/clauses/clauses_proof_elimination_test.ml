@@ -1,6 +1,45 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should split a hidden index forced by the first constructor" (fun () ->
+      let source ?(left = "om (suc n)") ?(right = "lv (suc n)") ?(body = "b")
+          ?(tail = "check {l = om _} ()") ?(extra = "") ?(extra_case = "") () =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K --no-infer-absurd-clauses #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Nat using (Nat; suc)
+data T : Bool → Nat → Set where
+  om : ∀ {k} → Nat → T false k
+  lv : ∀ {k} → Nat → T false k
+  tm : ∀ {k} → Nat → T true k
+%s
+up : ∀ {b k} → T b k → T b k
+up {b = true} (tm n) = tm (suc n)
+up (om n) = %s
+up (lv n) = %s
+%s
+data R {k} : T false k → T false k → Set where
+  tm : ∀ {n m} → Bool → R (lv n) (lv m)
+  lit : ∀ {l} → R l l
+
+check : ∀ {k} {l : T false k} → R l (up l) → Bool
+check (tm b) = %s
+%s
+|}
+          extra left right extra_case body tail
+      in
+      let reject src = rejects ~bare:true src in
+      accepts ~bare:true (source ());
+      reject (source ~left:"om n" ()) "without K";
+      reject (source ~right:"lv n" ()) "without K";
+      reject (source ~body:"suc b" ()) "Bool !=< Nat";
+      reject (source ~tail:"check {l = lv _} ()" ()) "not absurd";
+      reject (source ~tail:"" ()) "cannot decide";
+      reject
+        (source ~extra:"  free : ∀ {k} → Nat → T false k"
+           ~extra_case:"up (free n) = free (suc n)" ())
+        "incomplete pattern matching");
   it "should retain a completed family across a nested constructor split"
     (fun () ->
       let source depth index =

@@ -1,0 +1,14 @@
+case	agda	before	after	result
+upm0	accept	reject	accept	checked upm0.agda (9 definitions)
+upm1	reject	reject	reject	upm1.agda:21:18: typing: cannot decide whether the constructor lit applies: cannot eliminate the reflexive equation _ = _ without K
+upm2	reject	reject	reject	upm2.agda:20:8: typing: cannot decide whether the constructor lit applies: cannot eliminate the reflexive equation _ = _ without K
+upm3	reject	reject	reject	upm3.agda:20:8: typing: cannot decide whether the constructor lit applies: l occurs in up false k l
+upm4	accept	accept	accept	checked upm4.agda (9 definitions)
+upm5	accept	accept	accept	checked upm5.agda (9 definitions)
+upm6	reject	reject	reject	upm6.agda:21:18: typing: this pattern is not absurd: the constructor tm applies
+upm7	reject	reject	reject	upm7.agda:20:8: typing: cannot decide whether the constructor lit applies: l occurs in up false k l
+upm8	accept	reject	accept	checked upm8.agda (9 definitions)
+upm9	reject	reject	reject	upm9.agda:20:20: typing: Bool !=< Nat
+upm10	accept	reject	accept	checked upm10.agda (9 definitions)
+upm11	reject	reject	reject	upm11.agda:20:16: typing: unsolved metavariable: this implicit argument cannot be inferred
+upm12	reject	reject	reject	upm12.agda:22:1: typing: incomplete pattern matching: no clause covers (k) (free k _) (_)

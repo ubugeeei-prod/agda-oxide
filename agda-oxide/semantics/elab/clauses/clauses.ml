@@ -236,10 +236,31 @@ and compile_normal ~before_index (e : Session.state) p row =
                         | _ -> None
                       in
                       match inferred with
-                      | None ->
-                          split ~compile ~source:slot e p row
-                            (projection_source e p variable)
-                            false token
+                      | None -> (
+                          let source = projection_source e p variable in
+                          match
+                            if variable = slot && source = slot then
+                              Indices.forced_split e p slot
+                            else None
+                          with
+                          | None ->
+                              split ~compile ~source:slot e p row source false
+                                token
+                          | Some (index, expected) ->
+                              let branch ?before_index e (p : Session.problem) =
+                                (* Only the first row forces this constructor. *)
+                                let rows =
+                                  match
+                                    (Patterns.canonical e p.ctx index, p.rows)
+                                  with
+                                  | Some (head, _), _ :: rest
+                                    when head <> expected ->
+                                      rest
+                                  | _ -> p.rows
+                                in
+                                compile ?before_index e { p with rows }
+                              in
+                              split ~compile:branch e p row index false token)
                       | Some (index, heads) ->
                           (* Splitting preserves row order. Discard exactly
                              the clauses whose inferred head conflicts. *)

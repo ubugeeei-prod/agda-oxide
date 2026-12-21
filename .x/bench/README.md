@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Split a forced hidden index before the proof argument](history/2026_12_21_forced_hidden_index/README.md) checks a forced index in an inequality proof.
+
 [Maps on proper real intervals](history/2026_12_21_unimath_proper_interval_maps/README.md) brings the additional projects to 6,196 of 9,424.
 
 [Geometric sequences and real series](history/2026_12_21_unimath_geometric_sequences_and_real_series/README.md) brings the additional projects to 6,194 of 9,424.
