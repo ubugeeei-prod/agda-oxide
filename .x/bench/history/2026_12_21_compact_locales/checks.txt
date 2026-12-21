@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Locales/Compactness/CharacterizationOfCompactLocales.lagda (464 definitions)

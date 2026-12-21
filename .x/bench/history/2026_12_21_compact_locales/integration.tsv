@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/Compactness/CharacterizationOfCompactLocales.lagda	464	12.50	9.87	231505920	91326721428
+cached	.x/fixtures/git/type_topology/source/Locales/Compactness/CharacterizationOfCompactLocales.lagda	464	11.66	9.94	232849408	91344583736
+native	.x/fixtures/git/type_topology/source/Locales/Compactness/CharacterizationOfCompactLocales.lagda	464	11.75	9.96	230719488	91366965635
+projection	.x/fixtures/git/type_topology/source/Locales/Compactness/CharacterizationOfCompactLocales.lagda	464	11.59	10.03	231948288	91858597121
