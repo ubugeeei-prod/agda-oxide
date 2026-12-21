@@ -594,6 +594,12 @@ let compare_calls (engine : Spines.engine) st level left right =
   let result =
     let #(lhs, rhs) = ClauseHeads.aligned_calls st x y in
     match (lhs, rhs) with
+    (* A solution can expose equal calls before the polarity analysis. *)
+    | Term.VCall _, Term.VCall _
+      when (x != left || y != right)
+           && st.call_inference = Term.Lossy
+           && Unify_calls.same_call st x y ->
+        true
     | Term.VCall (id, xs, a), Term.VCall (other, ys, b)
     | Term.VCall (id, xs, a), (Term.VBlocked (other, ys, _) as b)
     | (Term.VBlocked (id, xs, _) as a), Term.VCall (other, ys, b)

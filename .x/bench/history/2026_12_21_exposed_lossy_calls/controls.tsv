@@ -1,0 +1,13 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+matching	tv282b	0	0.04	0.03	29966336	436709936	checked matching.agda (504 definitions)
+matching	tv282n	0	0.04	0.03	29769728	417620569	checked matching.agda (504 definitions)
+matching	tv282n	0	0.04	0.03	29753344	417023184	checked matching.agda (504 definitions)
+matching	tv282b	0	0.04	0.03	29966336	436083923	checked matching.agda (504 definitions)
+unequal	tv282b	1	0.04	0.03	29982720	437912683	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+unequal	tv282n	1	0.04	0.03	29786112	419321569	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+unequal	tv282n	1	0.04	0.03	29802496	419308300	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+unequal	tv282b	1	0.04	0.03	29999104	438167196	unequal.agda:1033:9: typing: true ≡ true !=< true ≡ false
+type_topology	tv282b	0	1.47	1.43	126550016	13490656276	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tv282n	0	1.46	1.42	126550016	13477282421	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tv282n	0	1.47	1.43	126517248	13475945370	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tv282b	0	1.47	1.43	126615552	13476541736	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

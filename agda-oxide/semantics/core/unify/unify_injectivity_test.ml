@@ -10,6 +10,48 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should compare a call exposed by a solution before computing polarity"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let nat, _, _ = naturals st in
+        let pi t body = Term.Pi (Term.explicit "x", t, body) in
+        let type_ = pi set (pi (Term.Def nat) (pi set set)) in
+        let body = Term.Body (Term.Var 0) in
+        let cases = Iarray.init 128 (fun n -> (Term.Nat n, body)) in
+        let split = Term.Split_literal { slot = 1; cases; fallback = body } in
+        let id =
+          function_of st "pick" type_ (Term.Bind (Term.Bind (Term.Bind split)))
+        in
+        let app x =
+          Term.VCall
+            (id, Term.spine_of [ variable 0; Term.VLit (Term.Nat 2); x ], x)
+        in
+        let meta = Term.fresh_meta st in
+        let hole =
+          Term.VFlex (meta, Term.spine_of [ variable 0; variable 1 ])
+        in
+        let lam t = Term.Lam (Term.explicit "x", t) in
+        let fn = Term.App (Term.Def id, Term.Var 1) in
+        let fn = Term.App (fn, Term.Lit (Term.Nat 2)) in
+        let value = eval st [] (lam (lam (Term.App (fn, Term.Var 0)))) in
+        Unify.set_solution st meta value;
+        (match Eval.expose_solution st hole with
+        | Term.VCall (f, _, _) when f = id -> ()
+        | _ -> fail "missing retained call");
+        let start = st.fuel in
+        Unify.equate st 3 (app (variable 1)) hole;
+        Unify.equate st 3 hole (app (variable 1));
+        require (start - st.fuel < 96) "expanded a matching call";
+        Unify_fixture_test.mismatch (fun () ->
+            Unify.equate st 3 hole (app (variable 2)));
+        assert_eq ~expected:[] st.postponed;
+        assert_eq ~expected:0 st.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should check both applications before inverting a projected selector"
     (fun () ->
       let check eval_mode =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare retained calls exposed by a solution](history/2026_12_21_exposed_lossy_calls/README.md) compares repeated equality proofs and a TypeTopology control.
+
 [Check level two of Erased in Equality](history/2026_12_21_equality_erased_level_two/README.md) brings the additional projects to 6,411 of 9,424.
 
 [Verify admissibility of Booleans](history/2026_12_21_graded_admissible_booleans/README.md) checks Boolean admissibility after the decision procedure.
