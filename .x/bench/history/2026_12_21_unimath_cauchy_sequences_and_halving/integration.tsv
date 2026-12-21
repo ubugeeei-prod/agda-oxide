@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-sequences-real-numbers.lagda.md	16	55.88	54.86	3067363328	655922278973
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/iterated-halving-difference-real-numbers.lagda.md	4	56.21	55.19	2982526976	660742873015
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-sequences-real-numbers.lagda.md	16	63.39	61.93	3069001728	656589566935
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/iterated-halving-difference-real-numbers.lagda.md	4	63.59	62.18	3111124992	663726205180
+native	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-sequences-real-numbers.lagda.md	16	68.90	66.33	3061989376	656981298145
+native	.x/fixtures/git/agda_unimath/src/real-numbers/iterated-halving-difference-real-numbers.lagda.md	4	69.61	66.94	3107667968	664164906216
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/cauchy-sequences-real-numbers.lagda.md	16	75.55	71.00	3083665408	682014771488
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/iterated-halving-difference-real-numbers.lagda.md	4	76.22	71.71	3119316992	685885631603

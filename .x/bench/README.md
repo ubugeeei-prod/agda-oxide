@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cauchy sequences and iterated halving](history/2026_12_21_unimath_cauchy_sequences_and_halving/README.md) brings the additional projects to 6,189 of 9,424.
+
 [Increasing real endomaps](history/2026_12_21_unimath_increasing_real_endomaps/README.md) brings the additional projects to 6,187 of 9,424.
 
 [Check reducibility, injectivity and the fundamental theorem](history/2026_12_21_fundamental_reducibility/README.md) records restricted reducibility, injectivity and the fundamental theorem.
