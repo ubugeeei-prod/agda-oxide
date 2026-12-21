@@ -1,0 +1,3 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Pi.agda (1511 definitions)
+checked .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Sigma.agda (1310 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Typed.agda (1772 definitions)

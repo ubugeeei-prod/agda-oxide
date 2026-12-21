@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Pi.agda	1511	30.71	29.50	2362933248	244582156938
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Pi.agda	1511	38.87	31.00	2359066624	244752880020
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Pi.agda	1511	35.99	31.39	2358689792	244649235236
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Pi.agda	1511	32.86	30.68	2363457536	248016707218
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Sigma.agda	1310	28.91	28.16	2354708480	243894512547
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Sigma.agda	1310	28.67	27.93	2351431680	243909296753
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Sigma.agda	1310	30.57	29.60	2352562176	243955814196
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Sigma.agda	1310	30.92	29.69	2359164928	247571409945
+reference	.x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Typed.agda	1772	31.54	30.04	2351775744	244198331809
+cached	.x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Typed.agda	1772	30.95	29.54	2353627136	244062037653
+native	.x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Typed.agda	1772	28.66	27.90	2353987584	243831368791
+projection	.x/fixtures/git/graded_type_theory/Graded/Derived/Unrestricted/Eta/Typed.agda	1772	30.93	29.97	2355314688	247547365454
