@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Factorial/Law.lagda	93	5.52	4.29	269189120	44138518789
+cached	.x/fixtures/git/type_topology/source/Factorial/Law.lagda	93	4.57	4.36	268845056	44118918491
+native	.x/fixtures/git/type_topology/source/Factorial/Law.lagda	93	5.08	4.60	269287424	44124211671
+projection	.x/fixtures/git/type_topology/source/Factorial/Law.lagda	93	4.70	4.48	270270464	44220403235
+reference	.x/fixtures/git/type_topology/source/Factorial/index.lagda	0	4.32	4.23	276332544	44475327917
+cached	.x/fixtures/git/type_topology/source/Factorial/index.lagda	0	4.32	4.23	276348928	44478277802
+native	.x/fixtures/git/type_topology/source/Factorial/index.lagda	0	4.33	4.25	276267008	44474289100
+projection	.x/fixtures/git/type_topology/source/Factorial/index.lagda	0	4.43	4.31	278364160	44625758866
+reference	.x/fixtures/git/type_topology/source/Fin/ArithmeticViaEquivalence.lagda	192	5.31	5.20	313819136	52730873847
+cached	.x/fixtures/git/type_topology/source/Fin/ArithmeticViaEquivalence.lagda	192	5.51	5.37	317014016	52733106763
+native	.x/fixtures/git/type_topology/source/Fin/ArithmeticViaEquivalence.lagda	192	5.47	5.32	316719104	52760987553
+projection	.x/fixtures/git/type_topology/source/Fin/ArithmeticViaEquivalence.lagda	192	5.04	4.97	314048512	52778512355
+reference	.x/fixtures/git/type_topology/source/Fin/index.lagda	0	5.54	5.47	365215744	57635089953
+cached	.x/fixtures/git/type_topology/source/Fin/index.lagda	0	5.38	5.32	368377856	57641343254
+native	.x/fixtures/git/type_topology/source/Fin/index.lagda	0	5.31	5.24	369426432	57632633078
+projection	.x/fixtures/git/type_topology/source/Fin/index.lagda	0	5.27	5.18	357924864	57500594512

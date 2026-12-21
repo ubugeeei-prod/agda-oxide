@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/Factorial/Law.lagda (93 definitions)
+checked .x/fixtures/git/type_topology/source/Factorial/index.lagda (0 definitions)
+checked .x/fixtures/git/type_topology/source/Fin/ArithmeticViaEquivalence.lagda (192 definitions)
+checked .x/fixtures/git/type_topology/source/Fin/index.lagda (0 definitions)

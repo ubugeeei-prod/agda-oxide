@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/Factorial/Law.lagda
+.x/fixtures/git/type_topology/source/Factorial/index.lagda
+.x/fixtures/git/type_topology/source/Fin/ArithmeticViaEquivalence.lagda
+.x/fixtures/git/type_topology/source/Fin/index.lagda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check factorial laws and finite arithmetic](history/2026_12_21_factorial_and_finite_arithmetic/README.md) records the factorial and finite arithmetic imports in TypeTopology.
+
 [Settle guarded function components with their owner](history/2026_12_21_guarded_application_scope/README.md) compares guarded applications in helpers with their enclosing call.
 
 [Suspensions of propositions](history/2026_12_21_suspensions_of_propositions/README.md) brings the additional projects to 6,088 of 9,424.
