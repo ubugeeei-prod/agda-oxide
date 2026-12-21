@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check erased equivalences and embeddings in Equality](history/2026_12_21_equality_erased_equivalence_embedding/README.md) brings the additional projects to 6,406 of 9,424.
+
 [Check isometries out of metric quotients](history/2026_12_21_metric_quotient_isometries/README.md) checks the universal property of metric quotients for isometries.
 
 [Retain the endpoints of a local equality](history/2026_12_21_inferred_let_equality/README.md) retains application syntax in the inferred type of a local equality.

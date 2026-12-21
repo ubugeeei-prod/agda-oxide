@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Equivalence/Erased.agda
+.x/fixtures/git/equality/src/Embedding/Erased.agda
