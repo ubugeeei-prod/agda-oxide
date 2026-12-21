@@ -12,3 +12,11 @@ Tests include a frozen entry assigned to a later hole and a deferred
 field with an unresolved argument. Which other record shapes account
 for repeated settlement in Parameterized? See the
 [measurements](../bench/history/2026_12_21_closed_record_dependencies/README.md).
+
+## Test discovery
+
+Both full verification jobs on ec7830036 stopped before running the
+specifications because the two new regression cases lived in the parent
+metas test file. Register the same cases from metas_dependencies_test.ml.
+The workspace inventory now finds tests for 439 of 439 implementations.
+Lint and the unchanged 167 metas cases plus one level differential passed.
