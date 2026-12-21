@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the enriched underlying pseudofunctor](history/2026_12_21_enriched_underlying_pseudofunctor/README.md) checks the enriched underlying pseudofunctor.
+
 [Verify functoriality of isometries on metric quotients](history/2026_12_21_isometry_functoriality/README.md) checks functoriality of isometries on metric quotients.
 
 [Check the zero modality in Equality](history/2026_12_21_equality_zero_modality/README.md) brings the additional projects to 6,364 of 9,424.

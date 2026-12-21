@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Instance/EnrichedUnderlying.agda	1810	485.46	425.06	3072032768	3208475990604
+cached	.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Instance/EnrichedUnderlying.agda	1810	513.56	422.99	3072458752	3209042902289
+native	.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Instance/EnrichedUnderlying.agda	1810	518.25	422.10	3076636672	3207798951157
+projection	.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Instance/EnrichedUnderlying.agda	1810	540.48	438.36	3118284800	3290473673754
