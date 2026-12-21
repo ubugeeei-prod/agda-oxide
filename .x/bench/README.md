@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Tree in Equality](history/2026_12_21_equality_tree/README.md) brings the additional projects to 6,418 of 9,424.
+
 [Check full tree sort in Equality](history/2026_12_21_equality_tree_sort_full/README.md) brings the additional projects to 6,417 of 9,424.
 
 [Check List.All in Equality](history/2026_12_21_equality_list_all/README.md) brings the additional projects to 6,416 of 9,424.
