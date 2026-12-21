@@ -385,12 +385,7 @@ let check ?boundary ?resume
     e.defined <- [];
     Session.conceal e
   in
-  (* Record literals and as-patterns bind names directly in a let.
-     Neither has a function head for grouping clauses. *)
-  let record_binding (clause : Parse.clause) =
-    e.shadowing
-    && match clause.lhs.form with Record_expr _ | As _ -> true | _ -> false
-  in
+  let record_binding clause = Patterns.record_binding e clause in
   let rec loop (list : Parse.declaration list) (on_binding @ local) =
     (match (boundary, list, !waiting_projections) with
     | Some reach, _ :: _, [] ->

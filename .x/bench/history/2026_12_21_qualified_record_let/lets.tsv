@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gln1abbaa1_glnab0	0	0.04	0.01	0.02	26378240	235463174	checked glnab0.agda (1113 definitions)
+gln1abbab1_glnab0	0	0.07	0.01	0.01	26427392	236431584	checked glnab0.agda (1113 definitions)
+gln1abbab2_glnab0	0	0.08	0.01	0.01	26443776	234779138	checked glnab0.agda (1113 definitions)
+gln1abbaa2_glnab0	0	0.09	0.01	0.01	26411008	236014886	checked glnab0.agda (1113 definitions)
+gln1abbaa1_glnab1	1	0.13	0.01	0.01	26345472	237078528	glnab1.agda:902:7: typing: 2 ≡ 2 !=< 2 ≡ 1
+gln1abbab1_glnab1	1	0.04	0.01	0.01	26378240	236335679	glnab1.agda:902:7: typing: 2 ≡ 2 !=< 2 ≡ 1
+gln1abbab2_glnab1	1	0.06	0.01	0.01	26394624	237095743	glnab1.agda:902:7: typing: 2 ≡ 2 !=< 2 ≡ 1
+gln1abbaa2_glnab1	1	0.05	0.02	0.01	26329088	236716622	glnab1.agda:902:7: typing: 2 ≡ 2 !=< 2 ≡ 1

@@ -25,6 +25,68 @@ test P eq = subst (λ (mk b) → %s) (wrap eq)
       rejects ~bare:true (source "" "P b") "a pattern binder needs";
       rejects ~bare:true (source "pattern" "P true") "!=<";
       rejects ~bare:true (source "pattern" "_") "unsolved metavariable");
+  it "should bind the fields of a qualified record constructor in a let"
+    (fun () ->
+      let source body =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+module UI where
+  record R : Set where
+    constructor mk
+    field
+      {hidden} : Nat
+      x y : Nat
+  id : R → R
+  id x = x
+  data D : Set where
+    c : Nat → D
+    d : D
+  record S : Set where
+    constructor pair
+    field a b : Nat
+open UI using (R)
+module L = UI
+|}
+        ^ body
+      in
+      let sample pattern value n =
+        source
+          (Printf.sprintf
+             {|f : R → Nat
+f = λ r → let %s = UI.id r in %s
+check : f (UI.mk {0} 1 2) ≡ %d
+check = refl
+|}
+             pattern value n)
+      in
+      accepts ~bare:true (sample "UI.mk x y" "y" 2);
+      accepts ~bare:true (sample "L.mk {n} x y" "n" 0);
+      accepts ~bare:true
+        (source
+           {|f : R → Nat
+f r = let a = r
+          UI.mk x y = UI.id a
+          UI.mk z u = UI.mk {0} y x
+      in u
+check : f (UI.mk {0} 1 2) ≡ 1
+check = refl
+|});
+      let reject pattern = rejects ~bare:true (sample pattern "x" 1) in
+      reject "UI.id x" "expected a function clause";
+      reject "L.unknown x" "expected a function clause";
+      reject "UI.pair x y" "record with eta";
+      reject "UI.mk x x" "repeated pattern variable";
+      reject "UI.mk x" "too few arguments";
+      reject "UI.mk {bad = a} x y" "unexpected hidden pattern";
+      rejects ~bare:true (sample "UI.mk x y" "y" 1) "!=<";
+      rejects ~bare:true
+        (source "f : UI.D → Nat\nf = λ r → let UI.c x = r in x\n")
+        "record with eta";
+      rejects ~bare:true
+        (source "f : R → Nat\nf r = y where\n  UI.mk x y = UI.id r\n")
+        "expected a function clause");
   it "should resolve a bare constructor from a use of an untyped let" (fun () ->
       let source tail =
         {|module Demo where

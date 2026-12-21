@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check qualified record constructors in let patterns](history/2026_12_21_qualified_record_let/README.md) checks qualified constructor patterns in a let.
+
 [Refine a record index using an earlier second projection](history/2026_12_21_earlier_second_projection/README.md) uses a second projection from an earlier pair in an index.
 
 [Check cyclic ring maps and their order](history/2026_12_21_cyclic_ring_maps/README.md) checks homomorphisms and the poset of cyclic rings.

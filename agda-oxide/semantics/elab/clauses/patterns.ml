@@ -6,6 +6,21 @@ let matches_argument, pattern_operator, notation_patterns =
 
 let[@inline] argument_form atom = Patterns_arguments.argument_form atom
 
+(* In a let, a qualified constructor can head a record pattern but
+   cannot name a new function. The binder checks the constructor and
+   its fields against the inferred type of the right-hand side. *)
+let record_binding e (clause : Parse.clause) =
+  e.Session.shadowing
+  &&
+  match clause.lhs.form with
+  | Record_expr _ | As _ -> true
+  | Raw_app (({ form = Ident; _ } as head) :: _ :: _)
+    when head.first <> head.last -> (
+      match Session.find_entity e head with
+      | Some (Session.Constructors _) -> true
+      | _ -> false)
+  | _ -> false
+
 (* Only record constructors can bind let arguments. For a signed
    function, pass the record candidates to the ordinary clause checker
    to resolve against each domain. An inferred lambda has no such
