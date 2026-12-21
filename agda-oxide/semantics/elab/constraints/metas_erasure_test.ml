@@ -1,4 +1,38 @@
 let register it =
+  it "should recover field quantities before the record parameters are known"
+    (fun () ->
+      let source live =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Bool using (Bool; true)
+record Box (@0 A : Set) : Set where
+  no-eta-equality
+  pattern
+  constructor box
+  field
+    @0 value : A
+    live : Bool
+
+open Box using (value)
+postulate step : (X : Set) {Y : Set} → X → Y
+
+test : (@0 f : Bool → Bool) (g : Box Bool → Box Bool) →
+       Box (∀ x → value (g (box (f x) true)) ≡ x) →
+       (∀ x → g (box (f (value x)) %s) ≡ x)
+test f g = inner g
+  where
+  inner : ∀ h →
+       Box (∀ x → value (h (box (f x) true)) ≡ x) →
+       (∀ x → h (box (f (value x)) %s) ≡ x)
+  inner h = step (Box (∀ x → value (h (box (f x) true)) ≡ x))
+|}
+          live live
+      in
+      Source_cases.accepts ~bare:true (source "true");
+      Source_cases.rejects ~bare:true (source "(f true)")
+        "unsolved metavariable");
   it
     "should reduce a partial function before accepting its inferred runtime use"
     (fun () ->

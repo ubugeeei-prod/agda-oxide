@@ -140,7 +140,30 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
                    (List.fold_left (Session.instantiate_pi e) signature
                       (Context.take info.parameters
                          (Session.arguments_of_spine e spine))))
-          | _ -> check_fields None)
+          | _ ->
+              (* Under an unsolved family we may not know the field
+                 types, but the declared telescope still determines
+                 their quantities. Check all runtime fields. *)
+              let rec visit skip ty fields =
+                Term.tick core;
+                match (fields, ty) with
+                | [], _ -> ()
+                | _, Term.Pi (_, _, body) when skip > 0 ->
+                    visit (skip - 1) body fields
+                | field :: rest, Term.Pi (binder, _, body) ->
+                    if not binder.erased then
+                      check ctx ~position:Undetermined None
+                        (Eval.force_operand core field);
+                    visit 0 body rest
+                | _ ->
+                    List.iter
+                      (fun field ->
+                        check ctx ~position:Undetermined None
+                          (Eval.force_operand core field))
+                      fields
+              in
+              visit info.parameters (Term.global core id).type_
+                (List.rev fields))
     | Term.VRigid (level, spine) ->
         if level >= outer then lowest := min !lowest level;
         let type_ =
