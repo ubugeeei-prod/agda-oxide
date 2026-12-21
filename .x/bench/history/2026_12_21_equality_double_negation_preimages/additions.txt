@@ -1,0 +1,2 @@
+.x/fixtures/git/equality/src/Double-negation.agda
+.x/fixtures/git/equality/src/Equivalence/Erased/Contractible-preimages.agda

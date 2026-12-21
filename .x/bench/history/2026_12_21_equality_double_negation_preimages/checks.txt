@@ -1,0 +1,2 @@
+checked .x/fixtures/git/equality/src/Double-negation.agda (2483 definitions)
+checked .x/fixtures/git/equality/src/Equivalence/Erased/Contractible-preimages.agda (1045 definitions)
