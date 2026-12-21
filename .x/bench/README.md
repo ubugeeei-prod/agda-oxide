@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a transport witness from a forwarded pair field](history/2026_12_22_forwarded_pair_fields/README.md) checks first-field inversion and its negative controls.
+
 [Check the total separatedness counterexample](history/2026_12_22_failure_of_total_separatedness/README.md) checks the TypeTopology result about failure of total separatedness.
 
 [Check the four interpretations of Brouwer codes](history/2026_12_22_brouwer_code_interpretations/README.md) checks the four ordinal interpretations in TypeTopology.

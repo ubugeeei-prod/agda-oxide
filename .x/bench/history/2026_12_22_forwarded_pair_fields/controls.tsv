@@ -1,0 +1,21 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+fixed_point	tt327n	0	0.01	0.00	16809984	138027510	checked fixed_point.agda (11 definitions)
+fixed_point	tt328n	0	0.01	0.00	16760832	138008318	checked fixed_point.agda (11 definitions)
+fixed_point	tt328n	0	0.01	0.00	16760832	138146741	checked fixed_point.agda (11 definitions)
+fixed_point	tt327n	0	0.01	0.00	16809984	137925840	checked fixed_point.agda (11 definitions)
+known_transport	tt327n	0	0.01	0.00	16826368	138289310	checked known_transport.agda (11 definitions)
+known_transport	tt328n	0	0.01	0.00	16777216	137852202	checked known_transport.agda (11 definitions)
+known_transport	tt328n	0	0.01	0.00	16777216	137985914	checked known_transport.agda (11 definitions)
+known_transport	tt327n	0	0.01	0.00	16859136	138329094	checked known_transport.agda (11 definitions)
+wrong_first	tt327n	1	0.01	0.00	16859136	138545172	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt328n	1	0.01	0.00	16826368	138123518	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt328n	1	0.01	0.00	16826368	138322715	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+wrong_first	tt327n	1	0.01	0.00	16859136	138151806	wrong_first.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt327n	1	0.01	0.00	16793600	138203694	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt328n	1	0.01	0.00	16744448	138035891	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt328n	1	0.01	0.00	16744448	137847815	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+unsolved_transport	tt327n	1	0.01	0.00	16793600	138002130	unsolved_transport.agda:25:18: typing: unsolved metavariable: this implicit argument cannot be inferred
+type_topology	tt327n	0	1.53	1.45	127139840	13459963471	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt328n	0	1.46	1.42	125779968	13439596010	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt328n	0	1.47	1.43	125779968	13438637949	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	tt327n	0	1.47	1.43	125698048	13438482963	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
