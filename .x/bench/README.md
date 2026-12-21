@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Diaconescu's theorem](history/2026_12_21_unimath_diaconescu/README.md) brings the additional projects to 6,100 of 9,424.
+
 [Check finite choice and closeness spaces](history/2026_12_21_finite_choice_and_closeness/README.md) covers the finite choice, ordinal and thesis imports.
 
 [Complex magnitude and vanishing real squares](history/2026_12_21_complex_magnitude_and_real_squares/README.md) brings the additional projects to 6,094 of 9,424.

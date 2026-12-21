@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/foundation/diaconescus-theorem.lagda.md	2	40.43	39.49	3110633472	594470255209
+cached	.x/fixtures/git/agda_unimath/src/foundation/diaconescus-theorem.lagda.md	2	43.54	43.14	3113680896	594704106516
+native	.x/fixtures/git/agda_unimath/src/foundation/diaconescus-theorem.lagda.md	2	48.15	45.14	3116089344	594760101695
+projection	.x/fixtures/git/agda_unimath/src/foundation/diaconescus-theorem.lagda.md	2	97.06	50.15	3173498880	612957938071

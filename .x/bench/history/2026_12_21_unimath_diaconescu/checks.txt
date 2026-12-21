@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/foundation/diaconescus-theorem.lagda.md (2 definitions)
