@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers.lagda.md	0	99.40	95.99	1872117760	866293133608
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers.lagda.md	0	95.37	93.17	1868120064	866861212427
+native	.x/fixtures/git/agda_unimath/src/complex-numbers.lagda.md	0	106.01	101.46	1870905344	867152418718
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers.lagda.md	0	103.50	100.49	1857306624	895302794095
