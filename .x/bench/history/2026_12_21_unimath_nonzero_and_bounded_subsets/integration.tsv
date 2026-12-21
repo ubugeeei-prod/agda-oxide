@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonzero-real-numbers.lagda.md	1	44.31	43.05	2830860288	585416566998
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/totally-bounded-subsets-real-numbers.lagda.md	11	41.80	41.40	2935521280	627613293190
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonzero-real-numbers.lagda.md	1	38.56	38.22	2832744448	585455844889
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/totally-bounded-subsets-real-numbers.lagda.md	11	41.46	41.10	2935390208	627812489989
+native	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonzero-real-numbers.lagda.md	1	42.45	41.65	2832859136	585592831387
+native	.x/fixtures/git/agda_unimath/src/real-numbers/totally-bounded-subsets-real-numbers.lagda.md	11	47.82	46.94	2934603776	627860719923
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/addition-nonzero-real-numbers.lagda.md	1	44.73	43.96	2843754496	600795742888
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/totally-bounded-subsets-real-numbers.lagda.md	11	50.96	49.63	2808135680	649676407111
