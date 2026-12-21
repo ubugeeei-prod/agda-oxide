@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Dependent products and Euclidean real vector spaces](history/2026_12_21_unimath_real_vector_space_products/README.md) brings the additional projects to 6,237 of 9,424.
+
 [Normed real vector spaces](history/2026_12_21_unimath_normed_real_spaces/README.md) brings the additional projects to 6,235 of 9,424.
 
 [The comparison test for real series](history/2026_12_21_unimath_comparison_of_real_series/README.md) brings the additional projects to 6,234 of 9,424.

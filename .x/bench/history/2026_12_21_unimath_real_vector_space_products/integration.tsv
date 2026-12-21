@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/dependent-products-real-vector-spaces.lagda.md	1	86.05	64.16	3199451136	706547487520
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-vector-spaces.lagda.md	8	66.42	60.48	3078242304	704720136574
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/dependent-products-real-vector-spaces.lagda.md	1	80.43	66.48	3202056192	707123578870
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-vector-spaces.lagda.md	8	89.70	65.86	3077963776	705472471243
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/dependent-products-real-vector-spaces.lagda.md	1	131.56	75.01	3190194176	708149652095
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-vector-spaces.lagda.md	8	137.82	75.12	3072360448	706483084321
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/dependent-products-real-vector-spaces.lagda.md	1	100.76	73.98	3191947264	731055324607
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/standard-euclidean-vector-spaces.lagda.md	8	88.64	74.13	3185508352	729280269911
