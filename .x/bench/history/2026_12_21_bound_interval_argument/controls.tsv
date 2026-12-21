@@ -1,0 +1,5 @@
+name	build	path	exit	definitions	wall_s	user_s	max_rss_B
+ccui2_bench0	ccui1	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	0	350	8.29	7.02	426770432
+ccui2_bench1	ccui2	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	0	350	8.33	6.97	426950656
+ccui2_bench2	ccui2	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	0	350	9.27	6.92	426180608
+ccui2_bench3	ccui1	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Displayed/Bifunctor.agda	0	350	10.56	6.98	424886272

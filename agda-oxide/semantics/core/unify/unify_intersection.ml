@@ -1,20 +1,22 @@
 module Metavariables = Unify_metavariables
 
 (* In [?f Γ r = ?f Γ (record fields)] or [?f Γ i = ?f Γ i0], the
-   newest variable is arbitrary. When the other argument and shared
+   variable is arbitrary. When the other argument and shared
    prefix cannot depend on it, the solution must ignore that slot.
+   An endpoint equation may arrive under extra Pi binders. In that
+   case require every shared input to precede the interval.
    Equal values at i0 and i1 alone give no such constraint. *)
 let independent st level meta left right =
-  let rec shared (xs @ local) (ys @ local) =
+  let rec shared slot (xs @ local) (ys @ local) =
     match (xs, ys) with
     | [], [] -> true
     | x :: xs, y :: ys ->
         Term.tick st;
-        x = y && shared xs ys
+        x = y && (slot = level - 1 || (x >= 0 && x < slot)) && shared slot xs ys
     | _ -> false
   in
-  let independent_input = function
-    | Term.VCon (id, fields) ->
+  let independent_input slot = function
+    | Term.VCon (id, fields) when slot = level - 1 ->
         let info = Term.constructor_info st id in
         Term.eta_record st info.datatype
         && List.compare_length_with fields info.fields = 0
@@ -32,14 +34,14 @@ let independent st level meta left right =
           Eval.force st (Eval.force_operand st y) )
       with
       | Term.VRigid (slot, []), value
-        when slot >= 0 && slot = level - 1 && independent_input value -> (
+        when slot >= 0 && slot < level && independent_input slot value -> (
           match
             ( Metavariables.argument_heads st [] 0 true xs,
               Metavariables.argument_heads st [] 0 true ys )
           with
           | ( Metavariables.Variables (arity, a, true),
               Metavariables.Variables (_, b, true) )
-            when shared a b
+            when shared slot a b
                  && (not (Metavariables.contains st slot a))
                  && not
                       (Metavariables.contains st slot

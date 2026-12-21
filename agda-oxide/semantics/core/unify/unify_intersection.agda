@@ -28,3 +28,8 @@ module Coordinate {Γ B : Set} (line : Γ → I → B) (fixed : I)
 
   preserves : ∀ γ i → line γ i ≡ restricted γ
   preserves γ i = agree γ i
+
+  -- Later domains may mention the coordinate. The reduced family
+  -- depends only on the prefix, so it remains valid beneath them.
+  under : (X : Γ → I → Set) → ∀ γ i → X γ i → line γ i ≡ restricted γ
+  under X γ i _ = preserves γ i

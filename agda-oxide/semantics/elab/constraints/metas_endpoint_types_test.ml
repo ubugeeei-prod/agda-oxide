@@ -1,6 +1,33 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should respect a hidden index in a line of dependent functions" (fun () ->
+      let source line =
+        {|{-# OPTIONS --cubical #-}
+module HiddenIndex where
+
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Bool using (Bool; true)
+
+postulate
+  subst : {X : Set} (P : X → Set) {x y : X} → x ≡ y → P x → P y
+  refl : {X : Set} {x : X} → x ≡ x
+
+module _ (A : Set) (B : A → Bool → Set) where
+  F : Set
+  F = {a : A} → (z : Bool) → B a z → Bool
+  postulate
+    f g : F
+    p : _≡_ {A = F} f g
+
+  test : (a c : A) (b : B a true) → f true b ≡ g true b
+  test a c b = subst (λ h → f true b ≡ h true b) (λ i → |}
+        ^ line ^ ") refl\n"
+      in
+      accepts ~bare:true (source "p i");
+      accepts ~bare:true (source "p i {a}");
+      rejects ~bare:true (source "p i {c}") "!=";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should require more than endpoint equations to resolve a path hole"
     (fun () ->
       let source example =

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check independence under extra interval binders](history/2026_12_21_bound_interval_argument/README.md) checks an interval under extra function binders.
+
 [Verify eta-long normal forms](history/2026_12_21_eta_long_normal_form/README.md) checks eta-long normal forms with projected pair indices.
 
 [Check short maps out of metric quotients](history/2026_12_21_short_maps_metric_quotients/README.md) checks the universal property for short maps out of metric quotients.
