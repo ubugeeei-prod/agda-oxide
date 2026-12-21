@@ -1,6 +1,36 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for an erased input to a projection in a record field"
+    (fun () ->
+      let source field =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; fst; snd)
+data Tag (@0 x : Bool) : Set where
+  tag : Tag x
+record R : Set where
+  field val : Tag true
+record Pack (A : Set) : Set where
+  constructor pack
+  field run : A → R
+make : {A : Set} → (A → R) → Pack A
+make = pack
+T : Set
+T = (@0 b : Bool) → Σ (Tag b) (λ _ → Bool)
+test : Pack T
+id : {A : Set} → A → A
+id x = x
+test = id (make (λ f → record { val = %s }))
+|}
+          field
+      in
+      accepts ~bare:true (source "f _ .fst");
+      accepts ~bare:true (source "f true .fst");
+      rejects ~bare:true (source "f false .fst") "!=<";
+      rejects ~bare:true (source "f _ .snd") "!=<");
   it "should wait for a record pattern after erased inputs or another pattern"
     (fun () ->
       let source domain args directive result =

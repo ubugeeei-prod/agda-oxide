@@ -322,7 +322,7 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
 (* A later operand can supply the domains in [λ f (@0 x y) (mk p) → …]
    or [λ f (mk x) (mk y) → …]. Inspect only a prefix ending in a
    record pattern. Leave all pattern and quantity checks to replay. *)
-let waits_for_record_pattern (e : Session.state) (ctx : Context.t)
+let waits_for_record_input (e : Session.state) (ctx : Context.t)
     (expr : Parse.expr) expected =
   match expr.form with
   | Parse.Lambda
@@ -375,5 +375,34 @@ let waits_for_record_pattern (e : Session.state) (ctx : Context.t)
           waiting (ctx.level + 1)
             (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
             rest
+      | _ -> false)
+  (* In [λ f → record { value = f x .fst }], inferring the application
+     before the input type is known can force a runtime argument
+     even when the supplied function erases it. *)
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ name ];
+            pattern = None;
+            type_ = None;
+            _;
+          };
+        ],
+        { form = Record_expr fields; _ } ) -> (
+      let projected (_, (field : Parse.expr)) =
+        Term.tick e.core;
+        match field.form with
+        | Parse.Raw_app
+            ({ form = Ident; first; last; _ } :: _ :: { form = Dot _; _ } :: _)
+          ->
+            first = last && Lex.matches e.tokens first (Session.text e name)
+        | _ -> false
+      in
+      List.exists projected fields
+      &&
+      match Eval.force e.core expected with
+      | Term.VPi ({ visibility = Explicit; _ }, input, _) -> (
+          match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
       | _ -> false)
   | _ -> false

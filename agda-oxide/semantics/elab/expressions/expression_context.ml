@@ -492,7 +492,7 @@ let waits_for_second_binder (e : Session.state) ctx (expr : Parse.expr) expected
             || (Options.cubical e.options <> `None && projected_carrier e next)
       | _ -> false)
   | _ ->
-      Binders.waits_for_record_pattern e ctx expr expected
+      Binders.waits_for_record_input e ctx expr expected
       || e.defer_local_types && e.shadowing
          && Heads.waits_for_local_callback e ctx expr expected
 
