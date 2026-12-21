@@ -229,7 +229,7 @@ let ordinary_retries (e : Session.state) =
 (* A pair of proofs can outlive a single settlement. When the field's
    type is a call returning a function, opening a lambda to compare it
    again can repeat the whole proof. Further assignments preserve a
-   completed equality. Keep one witness on the parent, never on a
+   completed equality. Keep the witness on the parent, never on a
    newly adopted field. Adding a helper in this group preserves the
    equation. Completing the group advances the prefix, and withholding
    a definition advances the retraction count. *)
@@ -239,30 +239,37 @@ let check_field (st : Term.t) check obligation path value expected =
     when path > 0 && st.solution_trail = None && st.operand_capture = None
          && (not (Eval.rewriting_active st))
          && (not st.scope.reading_line)
-         && not st.scope.reading_endpoint -> (
+         && not st.scope.reading_endpoint ->
       let epoch = st.retractions and scope = st.scope in
-      match obligation.Session.obligation_field with
-      | This (gen, stamp, globals, depth, key)
-        when key = path && stamp = epoch && depth = st.depth
-             && gen = scope.generation
-             && globals = scope.completed_globals ->
-          Term.tick st
-      | _ ->
-          let before = st.fuel
-          and reads = scope.argument_reads
-          and depth = st.depth in
-          let solved = st.solved
-          and metas = st.meta_count
-          and pending = st.postponed in
-          if
-            check obligation value expected
-            && before - st.fuel >= 65536
-            && depth = st.depth && epoch = st.retractions
-            && pending == st.postponed
-            && reads = scope.argument_reads
-            && solved = st.solved && metas = st.meta_count
-          then
-            obligation.obligation_field <-
-              This
-                (scope.generation, epoch, scope.completed_globals, depth, path))
+      let prior =
+        match obligation.Session.obligation_field with
+        | This (gen, stamp, globals, depth, key)
+          when stamp = epoch && depth = st.depth && gen = scope.generation
+               && globals = scope.completed_globals ->
+            key
+        | _ -> 0
+      in
+      (* Field paths are positive and use six bits per child. A negative
+         parent denotes completed checks of exactly its first two children.
+         Neither child can evict the other on the next traversal. *)
+      let pair = match path land 63 with 1 | 2 -> -(path lsr 6) | _ -> 0 in
+      if prior = path || (pair < 0 && prior = pair) then Term.tick st
+      else
+        let before = st.fuel
+        and reads = scope.argument_reads
+        and depth = st.depth in
+        let solved = st.solved
+        and metas = st.meta_count
+        and pending = st.postponed in
+        if
+          check obligation value expected
+          && before - st.fuel >= 65536
+          && depth = st.depth && epoch = st.retractions
+          && pending == st.postponed
+          && reads = scope.argument_reads
+          && solved = st.solved && metas = st.meta_count
+        then
+          let key = if pair < 0 && prior = path lxor 3 then pair else path in
+          obligation.obligation_field <-
+            This (scope.generation, epoch, scope.completed_globals, depth, key)
   | _ -> ignore (check obligation value expected)

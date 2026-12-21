@@ -1,6 +1,5 @@
 let register it =
-  it "should carry one completed function field across ordinary retries"
-    (fun () ->
+  it "should carry completed sibling fields across ordinary retries" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode ~max_steps:4000000 () in
         st.call_inference <- Term.Lossy;
@@ -45,6 +44,9 @@ let register it =
         run 0;
         run b;
         run a;
+        run b;
+        Test.assert_eq ~expected:6 !calls;
+        run (Metas.field_path 1 2);
         Test.assert_eq ~expected:7 !calls;
         let fork = Term.fork st ~fuel:1000000 in
         run ~core:fork a;
@@ -92,6 +94,19 @@ let register it =
         run a;
         run a;
         Test.assert_eq ~expected:25 !calls;
+        run b;
+        Term.withhold_definitions st;
+        run b;
+        run a;
+        run b;
+        run a;
+        Test.assert_eq ~expected:28 !calls;
+        let other = Metas.field_path b 0 in
+        run other;
+        run ~action:(fun () -> false) (Metas.field_path b 1);
+        run (Metas.field_path b 1);
+        run other;
+        Test.assert_eq ~expected:31 !calls;
         retry (fun () ->
             st.postponed <-
               {
