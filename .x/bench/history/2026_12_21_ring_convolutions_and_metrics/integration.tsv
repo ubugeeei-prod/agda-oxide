@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/convolution-sequences-rings.lagda.md	4	80.64	65.67	3070115840	559770697522
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/convolution-sequences-rings.lagda.md	4	84.28	64.92	3070918656	560065564692
+native	.x/fixtures/git/agda_unimath/src/ring-theory/convolution-sequences-rings.lagda.md	4	82.65	65.75	3068526592	560384138715
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/convolution-sequences-rings.lagda.md	4	92.61	67.07	3027927040	572144023751
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/large-ring-of-complex-numbers.lagda.md	4	55.49	53.84	2634858496	552594840743
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/large-ring-of-complex-numbers.lagda.md	4	65.71	61.64	2634596352	553140202100
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/large-ring-of-complex-numbers.lagda.md	4	65.99	61.24	2633547776	553254281304
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/large-ring-of-complex-numbers.lagda.md	4	82.02	66.28	2862415872	566712010881
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics.lagda.md	30	57.99	55.44	2831859712	525319513505
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics.lagda.md	30	58.25	55.53	2829697024	525517380745
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics.lagda.md	30	77.28	61.97	2831695872	526110970330
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/metrics.lagda.md	30	79.19	61.70	2828353536	539500208481
