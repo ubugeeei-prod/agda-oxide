@@ -31,8 +31,19 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
   (* A solution is a graph. Reuse completed visits only within this
      check, where the store is fixed and the status only becomes more
      restrictive. Constructors and lambdas also inspect the expected
-     type. A hash collision simply evicts the old entry. *)
+     type. A full bucket evicts its oldest entry. *)
   let visits = ref 0 and seen = ref [||] in
+  let rec lookup ctx position value target key limit =
+    match !seen.(key) with
+    | Some (scope, mode, prior, saved, slot)
+      when saved == value && mode = position
+           && (scope == ctx
+              || (slot = max_int && scope.Context.level = ctx.Context.level))
+           && Option.equal ( == ) prior target ->
+        slot
+    | _ when key + 1 < limit -> lookup ctx position value target (key + 1) limit
+    | _ -> -1
+  in
   let rec check ctx ~position expected value =
     Term.tick core;
     Term.enter core;
@@ -42,25 +53,32 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
       descend ctx ~position expected value
     else (
       if Array.length !seen = 0 then seen := Array.make 8192 None;
-      let key = Hashtbl.hash value land (Array.length !seen - 1) in
+      (* Deeply nested uses of the same constructor collide on short
+         prefixes. Once a walk is large, probe up to eight adjacent
+         slots in the same table. Every hit still checks the full key. *)
+      let width = if !visits < 262144 then 1 else 8 in
+      let key =
+        if width = 1 then Hashtbl.hash value land (Array.length !seen - 1)
+        else
+          (Hashtbl.hash_param 32 32 value land ((Array.length !seen lsr 3) - 1))
+          lsl 3
+      in
       let target =
         match value with Term.VCon _ | Term.VLam _ -> expected | _ -> None
       in
-      match !seen.(key) with
-      | Some (scope, mode, prior, saved, slot)
-        when saved == value && mode = position
-             && (scope == ctx
-                || (slot = max_int && scope.Context.level = ctx.Context.level))
-             && Option.equal ( == ) prior target ->
-          lowest := min !lowest slot
-      | _ ->
-          let saved = !lowest in
-          lowest := max_int;
-          descend ctx ~position expected value;
-          (* A binder opened by this visit belongs to its own subterm. *)
-          let slot = if !lowest < ctx.level then !lowest else max_int in
-          lowest := min saved slot;
-          !seen.(key) <- Some (ctx, position, target, value, slot));
+      let prior = lookup ctx position value target key (key + width) in
+      if prior >= 0 then lowest := min !lowest prior
+      else
+        let saved = !lowest in
+        lowest := max_int;
+        descend ctx ~position expected value;
+        (* A binder opened by this visit belongs to its own subterm. *)
+        let slot = if !lowest < ctx.level then !lowest else max_int in
+        lowest := min saved slot;
+        for i = width - 1 downto 1 do
+          !seen.(key + i) <- !seen.(key + i - 1)
+        done;
+        !seen.(key) <- Some (ctx, position, target, value, slot));
     Term.restore_depth core (Term.depth core - 1)
   and descend ctx ~position expected value =
     match value with
