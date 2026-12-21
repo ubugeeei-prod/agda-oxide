@@ -452,16 +452,12 @@ let waits_for_section ~leading (e : Session.state) expected =
       match Eval.force e.core domain with Term.VFlex _ -> true | _ -> false)
   | _ -> false
 
-(* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
-   determines whether [p i] computes at the endpoints. A later path
-   argument can supply it. Do not delay ordinary record families whose
-   result is needed to split the following arguments. *)
-let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
-    =
+(* In [use (λ x (mk y) → y) r], r can supply the second domain.
+   A record with a pattern directive need not have eta, so its
+   constructor alone cannot determine the scrutinee. *)
+let waits_for_second_pattern (e : Session.state) ctx (expr : Parse.expr)
+    expected =
   match expr.form with
-  | Parse.Lambda
-      ([ { visibility = Explicit; type_ = None; pattern = Some _; _ } ], _) ->
-      projected_carrier e expected
   | Parse.Lambda
       ( [
           {
@@ -475,11 +471,25 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
         ],
         _ ) -> (
       match Eval.force e.core expected with
-      | Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, codomain) ->
-          projected_carrier e
-            (Eval.instantiate e.core codomain
-               (Term.VRigid (ctx.Context.level, [])))
+      | Term.VPi ({ visibility = Term.Explicit; _ }, _, body) ->
+          let next =
+            Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))
+          in
+          waits_for_section ~leading:true e next
+          || (Options.cubical e.options <> `None && projected_carrier e next)
       | _ -> false)
+  | _ -> false
+
+(* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
+   determines whether [p i] computes at the endpoints. A later path
+   argument can supply it. Do not delay ordinary record families whose
+   result is needed to split the following arguments. *)
+let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
+    =
+  match expr.form with
+  | Parse.Lambda
+      ([ { visibility = Explicit; type_ = None; pattern = Some _; _ } ], _) ->
+      projected_carrier e expected
   | Parse.Lambda
       ( [
           {

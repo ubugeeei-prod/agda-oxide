@@ -1,6 +1,26 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for the second pattern's record before projecting fields"
+    (fun () ->
+      let source argument =
+        {|
+open import Agda.Builtin.Bool using (Bool; true)
+record R : Set where
+  no-eta-equality
+  pattern
+  constructor mk
+  field b : Bool
+postulate
+  use : {A : Set} → (Bool → A → Bool) → A → Bool
+  r : R
+test : Bool
+test = use (λ a (mk x) → x) |}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true (source "r");
+      rejects ~bare:true (source "true") "a pattern binder needs";
+      rejects ~bare:true (source "_") "a pattern binder needs");
   it "should check a record once a later argument selects the family branch"
     (fun () ->
       let source field index =

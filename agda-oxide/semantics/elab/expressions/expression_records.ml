@@ -320,6 +320,10 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                   || Options.cubical e.options <> `None
                      && waits_for_lambda_domain e ctx lambda
                           obligation.constructor_type
+              | Parse.Lambda _
+                when Expression_context.waits_for_second_pattern e ctx lambda
+                       obligation.constructor_type ->
+                  true
               | Parse.Lambda _ when Options.cubical e.options <> `None ->
                   open_pair_domains e ctx lambda obligation.constructor_type
                   || waits_for_lambda_domain e ctx lambda

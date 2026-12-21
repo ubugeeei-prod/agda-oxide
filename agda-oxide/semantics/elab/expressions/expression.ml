@@ -136,23 +136,22 @@ and check e ctx (expr : Parse.expr) expected =
                 && Expression_records.open_pair_domains e ctx expr reduced
              || Expression_waiting.waits_for_endpoint e ctx expr reduced
              || waits_for_lambda_domain e ctx expr expected ->
-      (* A later operand can determine whether the binder belongs to
-         a path or an ordinary function. *)
+      (* A later operand can determine the binder's domain. *)
       postpone_lambda e ctx expr expected
   | Parse.Lambda
       ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
     when e.defer_local_types && e.compile_time > 0
          && Options.cubical e.options <> `None
          && waits_for_telescope e ctx expected ->
-      (* An erased local operand can be quoted by a declaration whose
-         signature is determined by its use. Splitting on a pair too
-         early can tie the result family to the input projections. *)
+      (* An early pair split can tie a local result to the projections. *)
       postpone_lambda e ctx expr expected
   | Parse.Lambda
       ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
     when Expression_waiting.waits_for_record_domain e expected ->
       postpone_lambda e ctx expr expected
-  | Parse.Lambda _ when waits_for_instance e expected ->
+  | Parse.Lambda _
+    when waits_for_instance e expected
+         || Expression_context.waits_for_second_pattern e ctx expr expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
       Binders.check_lambda rules e ctx expr.first
