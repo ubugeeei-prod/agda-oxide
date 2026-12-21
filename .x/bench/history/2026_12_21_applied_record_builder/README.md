@@ -11,9 +11,10 @@ chronological BBAA means are 47.225 to 8.850 seconds user and
 56.78 to 9.80 seconds elapsed. Peak RSS changed from
 1,008,926,720 to 250,118,144 bytes.
 
-In [small ABBA cases](examples.tsv), a five-level builder
-(enrec5) now fits 6,500 steps and checks 19 definitions.
-The six-level stress case still exhausts that budget. Both
+In [small ABBA cases](examples.tsv), the section alias (enrec5)
+now fits 6,500 steps and checks 19 definitions. The dependent
+let-module case (enrec6) still exhausts that budget. Both use
+`grow 12`. The smaller controls use `grow 3`. Both
 builds reject the incorrect witnesses and the unresolved hole.
 The independent applied-module suite passed 59 cases and one
 module-system differential. Agda 2.8.0 and the checker also
