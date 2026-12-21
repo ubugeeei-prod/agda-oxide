@@ -17,6 +17,10 @@ and the semiring series used default runtime settings. Ordinary
 Agda 2.8.0 checked 1-acyclic-types, the index and the series in
 14.96, 147.50 and 34.37 s respectively.
 
+The instruction counts for the eight synthetic homotopy rows belong
+to the memory monitor. Only use the checked paths, definition counts,
+process times and peak RSS from those rows.
+
 ## Pinned inventory
 
 The [52 pinned projects](projects.tsv) have **8,135 / 12,343** cumulative

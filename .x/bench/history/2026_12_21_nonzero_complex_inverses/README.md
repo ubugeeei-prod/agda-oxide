@@ -17,6 +17,10 @@ while building imports. A retry with the same flags and completed
 import interfaces checked the matching source in 32.33 s elapsed
 and 27.46 s user, with a 2,600 MB heap cap and one capability.
 
+The instruction counts for all four rows belong
+to the memory monitor. Only use the checked paths, definition counts,
+process times and peak RSS from those rows.
+
 ## Pinned inventory
 
 The [52 pinned projects](projects.tsv) have **8,181 / 12,343** cumulative
