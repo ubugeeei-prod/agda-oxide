@@ -1,0 +1,15 @@
+source	oracle	before	after	agda_check	before_note	after_note
+gd7.agda	0	1	0	accepted	gd7.agda:40:23: typing: unsolved metavariable: this implicit argument cannot be inferred	checked gd7.agda (19 definitions)
+gd8.agda	0	0	0	accepted	checked gd8.agda (19 definitions)	checked gd8.agda (19 definitions)
+gd14.agda	0	1	0	accepted	gd14.agda:31:23: typing: unsolved metavariable: this implicit argument cannot be inferred	checked gd14.agda (17 definitions)
+gd16.agda	0	0	0	accepted	checked gd16.agda (19 definitions)	checked gd16.agda (19 definitions)
+gd26.agda	0	1	0	accepted	gd26.agda:22:7: typing: unsolved metavariable: this implicit argument cannot be inferred	checked gd26.agda (12 definitions)
+gd34.agda	42	1	1	UnequalTerms	gd34.agda:22:11: typing: Rel t u z !=< Rel t u f	gd34.agda:22:11: typing: Rel t u z !=< Rel t u f
+gd35.agda	42	1	1	UnsolvedMetaVariables	gd35.agda:22:7: typing: unsolved metavariable: this implicit argument cannot be inferred	gd35.agda:22:7: typing: unsolved metavariable: this implicit argument cannot be inferred
+gd36.agda	42	1	1	UnequalTerms	gd36.agda:22:11: typing: Rel t u z !=< Rel t b (_21 b t u ξ (b , (u , _ .snd .snd)) snd)	gd36.agda:22:11: typing: Rel t u z !=< Rel t b (_21 b t u ξ (_ .snd .snd) snd)
+gd43.agda	0	1	0	accepted	gd43.agda:20:3: typing: unsolved metavariable: this implicit argument cannot be inferred	checked gd43.agda (10 definitions)
+gd48.agda	0	1	0	accepted	gd48.agda:21:11: typing: unsolved metavariable: this implicit argument cannot be inferred	checked gd48.agda (12 definitions)
+gd49.agda	42	1	1	UnequalTerms	gd49.agda:21:15: typing: Rel t u z !=< Rel t u f	gd49.agda:21:15: typing: Rel t u z !=< Rel t u f
+gd50.agda	42	1	1	UnsolvedMetaVariables	gd50.agda:21:11: typing: unsolved metavariable: this implicit argument cannot be inferred	gd50.agda:21:11: typing: unsolved metavariable: this implicit argument cannot be inferred
+gd51.agda	0	0	0	accepted	checked gd51.agda (12 definitions)	checked gd51.agda (12 definitions)
+gd52.agda	42	1	1	UnequalTerms	gd52.agda:21:15: typing: Rel t u z !=< Rel t b (_21 b t u ξ (b , (u , _ .snd .snd)) p q snd)	gd52.agda:21:15: typing: Rel t u z !=< Rel t b (_21 b t u ξ (_ .snd .snd) p q snd)

@@ -58,6 +58,64 @@ let copied_suffix core ~level ~bound ~env variable owner constructor nested
       | _ -> variable)
   | _ -> variable
 
+(* A later split of [(p , q , refl , refl , rest)] may leave a
+   prefix of arguments and the final field bound. Every newer argument
+   must be an unchanged variable in that very tuple, in order. An
+   additional binder or a repeated field keeps the original spine. *)
+let split_fields core ~level ~env ~bound owner constructor =
+  let width = level - 1 - owner in
+  if
+    width < 2 || width > 24
+    || core.Term.operand_capture <> None
+    || Eval.rewriting_active core
+  then false
+  else
+    let bit x = 1 lsl (level - 1 - x) in
+    let rec fields depth previous slots value =
+      Term.tick core;
+      match value with
+      | Term.VCon (pair, [ tail; { Term.operand_raw = Term.VRigid (x, []) } ])
+        when depth < 4 && pair = constructor && previous < x && x < level
+             && slots land bit x <> 0 ->
+          fields (depth + 1) x (slots lxor bit x) tail.Term.operand_raw
+      | Term.VCon
+          ( pair,
+            [
+              {
+                Term.operand_raw =
+                  Term.VCon
+                    ( nested,
+                      [
+                        { Term.operand_raw = Term.VRigid (x, []) };
+                        { Term.operand_raw = Term.VCon (p, []) };
+                      ] );
+              };
+              { Term.operand_raw = Term.VCon (q, []) };
+            ] ) -> (
+          pair = constructor && nested = constructor && p = q && previous < x
+          && x < level
+          && slots = bit x
+          && p >= 0 && p < core.global_count
+          &&
+          match (Term.global core p).Term.definition with
+          | Term.Constructor { fields = 0; _ } -> true
+          | _ -> false)
+      | _ -> false
+    in
+    let rec collect slot slots bound env =
+      Term.tick core;
+      match (bound, env) with
+      | false :: _, cell :: _ when slot = owner + 1 ->
+          fields 0 slot slots cell.Term.operand_raw
+      | false :: rest, _ :: tail when slot > owner + 1 ->
+          collect (slot - 1) slots rest tail
+      | true :: rest, { Term.operand_raw = Term.VRigid (x, []) } :: tail
+        when slot > owner + 1 && x = slot ->
+          collect (slot - 1) (slots lor bit x) rest tail
+      | _ -> false
+    in
+    collect (level - 1) 0 bound env
+
 (* A copied parameter and further constructor splits fix consecutive
    pair heads. Preserve the canonical free tail in the typed spine. *)
 let parameter_tail core ~level ~env ~bound variable owner constructor depth
@@ -92,7 +150,8 @@ let parameter_tail core ~level ~env ~bound variable owner constructor depth
             { Term.operand_raw = Term.VRigid (x, []) };
           ] )
       when depth = 1 && nested = constructor && x <> source
-           && last_bound (level - 1 - owner) bound
+           && (last_bound (level - 1 - owner) bound
+              || split_fields core ~level ~env ~bound owner constructor)
            && copied x ->
         follow 2 tail
     | Term.VCon (nested, [ tail; { Term.operand_raw = Term.VCon _ } ])

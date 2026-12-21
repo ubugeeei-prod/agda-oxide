@@ -279,6 +279,37 @@ law a b = λ (_ , _ , v , w , e , e′) → case e of λ {
       accepts ~bare:true (source "red w");
       rejects ~bare:true (source "red v") "!=";
       rejects ~bare:true (source "red _") "unsolved");
+  it "should infer a witness after a later split keeps three fields" (fun () ->
+      let source result =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module test where
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Sigma
+infixr 2 _×_
+_×_ : Set → Set → Set
+A × B = Σ A λ _ → B
+∃ : {A : Set} → (A → Set) → Set
+∃ = Σ _
+case_of_ : ∀ {A B : Set} → A → (A → B) → B
+case x of f = f x
+data N : Set where z f : N
+data Rel (x y B : N) : Set where rel : Rel x y B
+
+check : ∀ {b t u : N} →
+  (∃ λ c → ∃ λ d → (N × N × c ≡ b × d ≡ u × N) × Rel t d z) → N × N × (∃ λ B → Rel t u B)
+check ξ =
+  case ξ of λ (_ , _ , eq , t~) →
+  case eq of λ {
+    (p , q , refl , refl , _) →
+  p , q , %s }
+|}
+          result
+      in
+      accepts ~bare:true (source "_ , t~");
+      accepts ~bare:true (source "z , t~");
+      rejects ~bare:true (source "f , t~") "!=<";
+      rejects ~bare:true (source "_ , _") "unsolved");
   it "should ensure that diagnostics point at the offending token" (fun () ->
       let found = diagnostic "x : ℕ\nx = missing\n" in
       equal_int ~expected:8 found.line;

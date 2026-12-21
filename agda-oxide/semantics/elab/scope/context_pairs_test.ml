@@ -393,6 +393,77 @@ let register ~three ~set it =
              })
       in
       (Term.datatype_info core unit).constructors <- [| literal |];
+      let proof_split ?(first_slot = 4) ?(next_slot = 5) ?(last_slot = 6)
+          ?(fixed = literal) ?(second_fixed = literal) ?(extra = false)
+          ?(alias = false) ?(padding = 0) split =
+        let ctx : Context.t = three core in
+        let rigid i = Term.VRigid (i, []) in
+        let tail =
+          Term.VRigid (2, [ Term.EProj (1, second); Term.EProj (1, second) ])
+        in
+        let value = pack (rigid 0) (pack (rigid 1) tail) in
+        let ctx =
+          { ctx with env = { Term.operand_raw = value } :: List.tl ctx.env }
+        in
+        let rest =
+          pack
+            (Term.VCon (fixed, []))
+            (pack (Term.VCon (second_fixed, [])) (rigid last_slot))
+        in
+        let proof = pack (rigid first_slot) (pack (rigid next_slot) rest) in
+        let ctx = Context.define core ctx "" (Term.explicit "") set proof in
+        let ctx =
+          List.fold_left
+            (fun ctx name ->
+              Context.bind core ctx name (Term.explicit name) set)
+            ctx [ "p"; "q"; "r" ]
+        in
+        let ctx =
+          if alias then
+            { ctx with env = { Term.operand_raw = rigid 4 } :: List.tl ctx.env }
+          else ctx
+        in
+        let ctx =
+          if extra then
+            Context.bind core ctx "j"
+              { (Term.explicit "j") with visibility = Term.Implicit }
+              set
+          else ctx
+        in
+        let rec pad count ctx =
+          if count = 0 then ctx
+          else
+            pad (count - 1)
+              (Context.define core ctx "" (Term.explicit "") set (rigid 6))
+        in
+        let ctx = pad padding ctx in
+        let id = Term.meta_count core in
+        let rec expected = function
+          | Term.App (fn, Term.Var x) when split && x = ctx.level - 3 ->
+              Term.App
+                (fn, Term.Proj (Term.Proj (Term.Var x, 1, second), 1, second))
+          | Term.App (fn, arg) -> Term.App (expected fn, arg)
+          | term -> term
+        in
+        let ordinary = Context.meta_term ctx id in
+        Test.assert_eq ~expected:ordinary (Context.fresh_meta core ctx);
+        let original = Context.meta_term ctx (id + 1) in
+        Test.assert_eq ~expected:(expected original)
+          (Context.fresh_typed_meta core ctx);
+        Test.assert_eq ~expected:original (Context.meta_term ctx (id + 1))
+      in
+      proof_split true;
+      proof_split ~padding:20 true;
+      proof_split ~padding:21 false;
+      proof_split ~first_slot:1 false;
+      proof_split ~last_slot:4 false;
+      proof_split ~last_slot:7 false;
+      proof_split ~first_slot:5 ~next_slot:4 false;
+      proof_split ~fixed:pair ~second_fixed:pair false;
+      proof_split ~fixed:first ~second_fixed:first false;
+      proof_split ~fixed:pair false;
+      proof_split ~extra:true false;
+      proof_split ~alias:true false;
       let constant ?(owner = 2) ?(projection = second)
           ?(body = Term.Con literal) ?(binder = Term.explicit "x") split =
         let lambda = Term.VLam (binder, { Term.env = ctx.env; body }) in

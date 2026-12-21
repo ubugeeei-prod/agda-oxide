@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gd1abbaa1_gdpos200	0	0.09	0.06	0.01	32604160	629002933	checked gdpos200.agda (808 definitions)
+gd1abbab1_gdpos200	0	0.07	0.06	0.01	32555008	627282820	checked gdpos200.agda (808 definitions)
+gd1abbab2_gdpos200	0	0.09	0.07	0.01	32587776	629136285	checked gdpos200.agda (808 definitions)
+gd1abbaa2_gdpos200	0	0.08	0.06	0.01	32604160	628158779	checked gdpos200.agda (808 definitions)
+gd1abbaa1_gdneg200	1	0.08	0.06	0.01	32571392	630326691	gdneg200.agda:1414:15: typing: Rel t u z !=< Rel t u f
+gd1abbab1_gdneg200	1	0.07	0.06	0.01	32555008	628426706	gdneg200.agda:1414:15: typing: Rel t u z !=< Rel t u f
+gd1abbab2_gdneg200	1	0.10	0.08	0.01	32653312	631504939	gdneg200.agda:1414:15: typing: Rel t u z !=< Rel t u f
+gd1abbaa2_gdneg200	1	0.09	0.07	0.01	32702464	630159502	gdneg200.agda:1414:15: typing: Rel t u z !=< Rel t u f

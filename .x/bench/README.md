@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Infer a copied pair tail under a later proof split](history/2026_12_21_split_proof_suffix/README.md) checks copied indices followed by a split proof tuple.
+
 [Verify variable conversion as a standalone root](history/2026_12_21_variable_conversion_consequence/README.md) checks the variable conversion lemma.
 
 [Infer projections preceding a fixed constructor](history/2026_12_21_refined_constructor_fields/README.md) checks projected arguments and local signatures after a split.
