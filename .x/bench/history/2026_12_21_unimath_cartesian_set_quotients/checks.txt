@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/foundation/cartesian-products-set-quotients.lagda.md (25 definitions)

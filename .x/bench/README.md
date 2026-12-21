@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cartesian products of set quotients](history/2026_12_21_unimath_cartesian_set_quotients/README.md) brings the additional projects to 6,285 of 9,424.
+
 [Identity and composition of differentiable maps](history/2026_12_21_unimath_identity_chain_rule/README.md) brings the additional projects to 6,284 of 9,424.
 
 [Check deterministic type checking and the erasure logical relation](history/2026_12_21_deterministic_typechecking_and_erasure/README.md) covers determinism and the logical relation used by erasure.
