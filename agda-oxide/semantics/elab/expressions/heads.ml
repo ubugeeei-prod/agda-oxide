@@ -5,6 +5,46 @@ include Head_records
 
 let check_operand, macro_head = Head_operands.(check_operand, macro_head)
 
+(* A later pair can fix [P] in [{y : A} → P y → Q y] before a
+   local [map id (λ f → f x)] commits [f] to an explicit input. *)
+let waits_for_local_callback (e : Session.state) ctx (expr : Parse.expr)
+    expected =
+  let ordinary (b : Term.binder) v =
+    b.visibility = v && not (b.erased || b.irrelevant)
+  in
+  match expr.form with
+  | Parse.Lambda
+      ( [
+          {
+            visibility = Explicit;
+            names = [ name ];
+            type_ = None;
+            pattern = None;
+            _;
+          };
+        ],
+        { form = Raw_app [ { form = Ident; first; last }; _ ]; _ } )
+    when first = last
+         && String.equal (Session.text e name) (Session.text e first)
+         && e.core.call_inference = Term.Unique
+         && e.core.faces.path < 0
+         && e.core.operand_capture = None
+         && not (Eval.rewriting_active e.core) -> (
+      match Eval.force e.core expected with
+      | Term.VPi (b, _, body) when ordinary b Term.Implicit -> (
+          let x = Term.VRigid (ctx.Context.level, []) in
+          match Eval.force e.core (Eval.instantiate e.core body x) with
+          | Term.VPi (b, domain, _) when ordinary b Term.Explicit -> (
+              match Eval.force e.core domain with
+              | Term.VFlex (_, Term.EApp arg :: _) -> (
+                  match Eval.force e.core (Eval.force_operand e.core arg) with
+                  | Term.VRigid (slot, []) -> slot = ctx.level
+                  | _ -> false)
+              | _ -> false)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* The other operands of a substitution can still determine the path
    inspected by an applied proof macro. Keep the application intact, so
    replay quotes the written arguments in their original scope. *)

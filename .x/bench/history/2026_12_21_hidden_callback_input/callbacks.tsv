@@ -1,0 +1,9 @@
+label	exit	real_s	user_s	sys_s	rss_bytes	instructions	result
+gic2abbaa1_gicab0	0	1.14	0.01	0.02	25772032	247520800	checked gicab0.agda (608 definitions)
+gic2abbab1_gicab0	0	0.03	0.01	0.01	25821184	223698367	checked gicab0.agda (608 definitions)
+gic2abbab2_gicab0	0	0.03	0.01	0.01	25821184	223725453	checked gicab0.agda (608 definitions)
+gic2abbaa2_gicab0	0	0.03	0.01	0.01	25788416	222814692	checked gicab0.agda (608 definitions)
+gic2abbaa1_gicab1	1	0.03	0.01	0.01	25755648	223403890	gicab1.agda:501:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+gic2abbab1_gicab1	1	0.03	0.01	0.01	25837568	224834019	gicab1.agda:501:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+gic2abbab2_gicab1	1	0.03	0.01	0.01	25853952	224976202	gicab1.agda:501:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+gic2abbaa2_gicab1	1	0.04	0.01	0.01	25788416	223821702	gicab1.agda:501:7: typing: 0 ≡ 0 !=< 0 ≡ 1

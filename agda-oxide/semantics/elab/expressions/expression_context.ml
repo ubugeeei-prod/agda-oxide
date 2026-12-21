@@ -491,7 +491,9 @@ let waits_for_second_binder (e : Session.state) ctx (expr : Parse.expr) expected
             waits_for_section ~leading:true e next
             || (Options.cubical e.options <> `None && projected_carrier e next)
       | _ -> false)
-  | _ -> false
+  | _ ->
+      e.defer_local_types && e.shadowing
+      && Heads.waits_for_local_callback e ctx expr expected
 
 (* In a family [λ p → PathP (λ i → P (p i)) x y], the type of p
    determines whether [p i] computes at the endpoints. A later path

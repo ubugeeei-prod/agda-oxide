@@ -3,6 +3,49 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should infer the hidden input of a callback in a local pair map"
+    (fun () ->
+      let source mapper operand pair value =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+infixr 0 _$_
+_$_ : {A B : Set} → (A → B) → A → B
+f $ x = f x
+id : {A : Set} → A → A
+id x = x
+map : {A B : Set} {C : A → Set} {D : B → Set} → (f : A → B) → (∀ {x} → C x → D (f x)) → Σ A C → Σ B D
+map f g (x , y) = f x , g y
+data P : Nat → Set where
+  p : (n : Nat) → P n
+F = {n : Nat} → P n → Nat
+h : F
+h {n} _ = n
+pair : Σ Nat (λ _ → F)
+pair = zero , h
+sample : Nat
+sample = let b , c = map %s (λ hyp → hyp %s) $ %s in c
+proof : sample ≡ %s
+proof = refl|}
+          mapper operand pair value
+      in
+      let check operand value =
+        accepts ~bare:true (source "id" operand "pair" value)
+      in
+      check "(p zero)" "zero";
+      check "(p (suc zero))" "suc zero";
+      let reject arg value msg =
+        rejects ~bare:true (source "id" arg value "zero") msg
+      in
+      reject "zero" "pair" "Nat !=< P";
+      reject "_" "pair" "unsolved metavariable";
+      reject "(p zero)" "_" "unsolved metavariable";
+      rejects ~bare:true
+        (source "(λ _ → _)" "(p zero)" "pair" "zero")
+        "unsolved metavariable");
   it "should let the target determine a projection before a local split"
     (fun () ->
       let source fields target projection =
