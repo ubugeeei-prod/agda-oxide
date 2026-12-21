@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations.lagda.md	13	70.79	70.28	1098874880	739313349695
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations.lagda.md	13	72.30	71.14	1101316096	739752345593
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations.lagda.md	13	72.91	71.47	1100316672	739841517002
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/permutations.lagda.md	13	73.02	71.92	1074954240	747391181091

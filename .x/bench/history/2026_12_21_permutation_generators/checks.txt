@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/finite-group-theory/permutations.lagda.md (13 definitions)

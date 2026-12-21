@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check generation of permutations by transpositions](history/2026_12_21_permutation_generators/README.md) checks generation of permutations by transpositions.
+
 [Check the orbits of permutations in agda-unimath](history/2026_12_21_permutation_orbits/README.md) checks the orbits of permutations under the current limits.
 
 [Check well ordering and the statement of Zorn’s lemma in TypeTopology](history/2026_12_21_well_ordering_and_zorn/README.md) checks the two developments and the OrderedTypes index.
