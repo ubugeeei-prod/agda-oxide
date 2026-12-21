@@ -318,3 +318,62 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
   e.declared <- declared;
   e.private_ <- private_;
   result
+
+(* A later operand can supply the domains in [λ f (@0 x y) (mk p) → …]
+   or [λ f (mk x) (mk y) → …]. Inspect only a prefix ending in a
+   record pattern. Leave all pattern and quantity checks to replay. *)
+let waits_for_record_pattern (e : Session.state) (ctx : Context.t)
+    (expr : Parse.expr) expected =
+  match expr.form with
+  | Parse.Lambda
+      ( { visibility = Explicit; names = [ _ ]; pattern = None; type_ = None; _ }
+        :: (_ :: _ :: _ as rest),
+        _ ) -> (
+      let rec patterns = function
+        | [ { Parse.visibility = Explicit; pattern = Some _; type_ = None; _ } ]
+          ->
+            true
+        | {
+            Parse.visibility = Explicit;
+            type_ = None;
+            pattern;
+            names;
+            erasure;
+            _;
+          }
+          :: tail
+          when Option.is_some pattern
+               || (match names with [ _ ] -> true | _ -> false)
+                  && Parse.is_erased erasure ->
+            Term.tick e.core;
+            patterns tail
+        | _ -> false
+      in
+      let rec waiting level result = function
+        | [] -> false
+        | (b : Parse.binding) :: tail -> (
+            Term.tick e.core;
+            match Eval.force e.core result with
+            | Term.VFlex _ -> true
+            | Term.VPi ({ visibility = Explicit; erased; _ }, domain, body)
+              when erased || not (Parse.is_erased b.erasure) ->
+                (Option.is_some b.pattern
+                &&
+                match Eval.force e.core domain with
+                | Term.VFlex _ -> true
+                | _ -> false)
+                || tail <> []
+                   && waiting (level + 1)
+                        (Eval.instantiate e.core body (Term.VRigid (level, [])))
+                        tail
+            | _ -> false)
+      in
+      patterns rest
+      &&
+      match Eval.force e.core expected with
+      | Term.VPi ({ visibility = Explicit; _ }, _, body) ->
+          waiting (ctx.level + 1)
+            (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
+            rest
+      | _ -> false)
+  | _ -> false

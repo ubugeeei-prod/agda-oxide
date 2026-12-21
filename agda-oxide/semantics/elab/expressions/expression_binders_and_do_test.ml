@@ -1,6 +1,31 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a record pattern after erased inputs or another pattern"
+    (fun () ->
+      let source domain args directive result =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+open import Agda.Builtin.Bool using (Bool; true)
+record Box (A : Set) : Set where
+  no-eta-equality
+  %s
+  constructor box
+  field value : A
+use : {A : Set} → (Bool → A) → A
+use f = f true
+test : %s → Box Bool → Bool
+test = use (λ f %s (box x) → %s)
+|}
+          directive domain args result
+      in
+      List.iter
+        (fun example ->
+          accepts ~bare:true (example "pattern" "x");
+          rejects ~bare:true (example "" "x") "a pattern binder needs";
+          rejects ~bare:true (example "pattern" "_") "unsolved metavariable")
+        [ source "(@0 x y : Bool)" "(@0 _ _)"; source "Box Bool" "(box _)" ]);
   it "should retain erased types in an inferred lambda domain" (fun () ->
       let source body =
         {|{-# OPTIONS --erasure --hidden-argument-puns #-}
