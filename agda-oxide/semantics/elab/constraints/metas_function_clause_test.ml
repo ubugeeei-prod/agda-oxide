@@ -1,4 +1,29 @@
 let register it =
+  it "should recheck a function clause when its second index becomes known"
+    (fun () ->
+      let source quantity argument =
+        Printf.sprintf
+          {|{-# OPTIONS --erasure #-}
+module Test where
+data Kind : Set where
+  fn other : Kind
+record Box (%sA : Set) : Set where
+  constructor box
+  field @0 val : A
+F : Set → Kind → Set → Set
+F A fn B = A → B
+F A other B = Box A
+record One : Set where
+postulate use : {@0 A B : Set} {k j : Kind} → One → F (Box (F A k B)) j (F (Box A) k (Box B))
+test : {k : Kind} {@0 A B : Set} → @0 F A k B → F (Box A) k (Box B)
+test x = use _ %s
+|}
+          quantity argument
+      in
+      Source_cases.accepts ~bare:true (source "@0 " "(box x)");
+      Source_cases.rejects ~bare:true (source "" "(box x)")
+        "unsolved metavariable";
+      Source_cases.rejects ~bare:true (source "@0 " "_") "unsolved metavariable");
   it "should check erased captures when replaying a function clause" (fun () ->
       let source quantity choice =
         Printf.sprintf

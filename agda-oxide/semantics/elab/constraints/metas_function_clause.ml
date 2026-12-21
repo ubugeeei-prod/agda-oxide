@@ -38,17 +38,28 @@ let infer ~expect (e : Session.state) ctx blocker family =
         | _ -> index rest)
     | _ -> None
   in
-  let permitted expected pi =
+  let permitted expected pi defer =
     let module Erasure = Metas_erasure in
     match expected with
     | None -> true
     | Some sort -> (
-        try Erasure.solution_erasure ~index:false e ctx Strong sort pi = Usable
+        try
+          match Erasure.solution_erasure ~index:false e ctx Strong sort pi with
+          | Usable -> true
+          | Waiting -> defer pi sort
+          | Erasure_constraint -> false
         with Erasure.Erased_variable | Erasure.Erased_head -> false)
   in
   let install expected arg constructor =
     let first = Term.meta_count st in
     let obligation = ref None in
+    (* A second index can still block the quantity check. Only publish
+       the pending Pi outside trials, where rollback cannot strand it. *)
+    let can_defer = st.solution_trail = None in
+    let defer pi sort =
+      if can_defer then obligation := Some (pi, sort);
+      can_defer
+    in
     let result =
       Unify.trial ~commit:true st (fun () ->
           let value =
@@ -61,16 +72,18 @@ let infer ~expect (e : Session.state) ctx blocker family =
           in
           Unify.equate st ctx.level arg value;
           match Eval.force st family with
-          | Term.VPi _ as pi when permitted expected pi -> ()
+          | Term.VPi _ as pi when permitted expected pi defer -> ()
           | _ -> raise Term.Mismatch)
     in
     match result with
     | Unify.Fits ->
         Option.iter
           (fun (meta, type_) ->
-            (* The declaration owning the index also owns its field.
-               Publish its type only after replay has exposed a Pi. *)
-            Term.adopt_metas st ~first blocker;
+            (* Only a successor choice created a new field. The other
+               obligation checks the replayed Pi at its original sort. *)
+            (match constructor with
+            | Successor _ -> Term.adopt_metas st ~first blocker
+            | Constant _ -> ());
             expect (Term.meta_origin st blocker) meta type_)
           !obligation;
         true
