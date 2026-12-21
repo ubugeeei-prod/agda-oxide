@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-rational-numbers.lagda.md (10 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-analysis/convergent-series-real-numbers.lagda.md (11 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Geometric sequences and real series](history/2026_12_21_unimath_geometric_sequences_and_real_series/README.md) brings the additional projects to 6,194 of 9,424.
+
 [Strict monotonicity on dense sets](history/2026_12_21_unimath_strict_monotonicity_on_dense_sets/README.md) brings the additional projects to 6,192 of 9,424.
 
 [Check absoluteness of compactness and its example](history/2026_12_21_absoluteness_of_compactness/README.md) checks compactness and its direct example.

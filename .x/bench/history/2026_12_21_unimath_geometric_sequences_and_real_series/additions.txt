@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-rational-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-analysis/convergent-series-real-numbers.lagda.md

@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-rational-numbers.lagda.md	10	63.34	55.00	2429681664	528459685673
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/convergent-series-real-numbers.lagda.md	11	76.47	69.11	2876276736	660837546812
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-rational-numbers.lagda.md	10	56.51	53.98	2420867072	528472381673
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/convergent-series-real-numbers.lagda.md	11	73.36	68.04	2879455232	661159680685
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-rational-numbers.lagda.md	10	62.54	56.08	2429911040	528744555127
+native	.x/fixtures/git/agda_unimath/src/real-analysis/convergent-series-real-numbers.lagda.md	11	76.64	69.53	2877784064	661316787418
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/geometric-sequences-rational-numbers.lagda.md	10	65.69	57.46	2446819328	542592219428
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/convergent-series-real-numbers.lagda.md	11	80.62	71.46	2830008320	684059922870
