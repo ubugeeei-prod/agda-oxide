@@ -29,6 +29,90 @@ let pair_of st field =
   (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
 
 let register it =
+  it
+    "should inspect all inputs to a completed lossy call before opening its \
+     image" (fun () ->
+      let check eval_mode =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let arrow a b = Term.Pi (x, a, b) in
+        let fn = arrow F.set F.set in
+        let select, _ = F.selection ~result_type:(fun _ -> fn) st in
+        let head =
+          match Eval.force st (select (F.variable 0) (F.variable 3)) with
+          | Term.VBlocked (id, _, _) -> id
+          | _ -> fail "expected a blocked selection"
+        in
+        let choice =
+          match (Term.global st head).type_ with
+          | Term.Pi (_, c, _) -> c
+          | _ -> fail "expected a choice parameter"
+        in
+        let pair, both = pair_of st fn in
+        let wrap =
+          Term.add_global st ~name:"wrap" ~type_:(arrow fn fn)
+            ~type_value:(F.eval st [] (arrow fn fn))
+            Term.Axiom
+        in
+        let rec duplicate = function
+          | 0 -> Term.App (Term.Var 1, Term.Var 0)
+          | n ->
+              let arg = duplicate (n - 1) in
+              Term.App (Term.App (Term.Var 2, arg), arg)
+        in
+        let body = Term.Lam (x, duplicate 7) in
+        let make name result image =
+          F.function_of st name
+            (arrow choice
+               (arrow F.set (arrow (arrow F.set fn) (arrow fn result))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body image)))))
+        in
+        let blocked = Term.App (Term.App (Term.Def head, Term.Var 3), body) in
+        let early = make "early" fn blocked in
+        let record = make "record" pair (both body) in
+        let wrapped = make "wrapped" fn (Term.App (Term.Def wrap, body)) in
+        st.scope.completed_globals <- Term.global_count st;
+        let late = make "late" fn blocked in
+        let eta i =
+          F.eval st
+            [ F.variable i ]
+            (Term.Lam (x, Term.App (Term.Var 1, Term.Var 0)))
+        in
+        let apply ?(unused = F.variable 1) id arg =
+          let args = [ F.variable 0; unused; F.variable 2; arg ] in
+          let image = Eval.force st (Eval.apply_global st id args) in
+          Term.spine_of [ Term.VCall (id, Term.spine_of args, image) ]
+        in
+        let compare expected l r =
+          let start = st.fuel in
+          assert_eq ~expected (Unify.check_spine st Unify.Solve 5 l r);
+          start - st.fuel
+        in
+        let m = Term.fresh_meta st in
+        Eval.with_record_lines st (fun () ->
+            List.iter
+              (fun id ->
+                let l = apply id (F.variable 3) and r = apply id (eta 3) in
+                Test.require (compare true l r < 96) "expanded a completed call";
+                Test.require
+                  (compare true r l < 96)
+                  "expanded the opposite call";
+                ignore (compare false l (apply id (eta 4)));
+                ignore
+                  (compare true l
+                     (apply ~unused:(Term.VFlex (m, [])) id (eta 3))))
+              [ early; record; wrapped ];
+            let l = apply late (F.variable 3) and r = apply late (eta 3) in
+            Test.require (compare true l r > 96) "used an unfinished call";
+            assert_eq ~expected:false (Term.meta_solved st m);
+            assert_eq ~expected:[] st.postponed;
+            assert_eq ~expected:0 st.depth)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should reuse completed constructor and blocked comparisons after a solve"
     (fun () ->
       let module Transport = Unify.Transport in

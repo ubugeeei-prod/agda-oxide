@@ -377,6 +377,28 @@ let inspect_images st id left right =
       && Eval.can_reuse_opening st
   | _ -> false
 
+(* A module parameter may be repeated across several fields of a record
+   or along a stuck elimination. For long applications in lossy mode,
+   inspect every original argument before trying the inferred inputs.
+   A mismatch or a request to solve leaves the normal trial in charge. *)
+let inspect_lossy st id xs left right =
+  st.Term.call_inference = Term.Lossy
+  && (not st.scope.reading_endpoint)
+  && st.scope.flexible_scrutinee = Null
+  && Eval.can_reuse_opening st
+  && List.compare_length_with xs 3 > 0
+  && (not (Term.global st id).sealed)
+  &&
+  match (left, right) with
+  | Term.VCon (i, _), Term.VCon (j, _)
+  | Term.VDef (i, _ :: _), Term.VDef (j, _ :: _) ->
+      i = j && i >= 0 && i < st.scope.completed_globals
+  | Term.VBlocked (i, _ :: _, x), Term.VBlocked (j, _ :: _, y) ->
+      i = j && i >= 0
+      && i < st.scope.completed_globals
+      && x = Term.rigid && y = x
+  | _ -> false
+
 (* A record builder may duplicate its parameters in every field. Inspect
    the arguments of a completed call once before forcing either image.
    A mismatch says nothing about a non-injective function. A request to
@@ -387,11 +409,10 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
   | Unify_spines.Solve, Term.VCall (i, xs, x), Term.VCall (j, ys, y)
     when i = j && i >= 0
          && i < st.Term.scope.completed_globals
-         && st.faces.path < 0 && st.retain_calls
-         && Unify_bodies.can_project st
-         && st.operand_capture = None
+         && st.faces.path < 0 && st.retain_calls && st.operand_capture = None
          && (not (Eval.rewriting_active st))
-         && inspect_images st i x y -> (
+         && ((Unify_bodies.can_project st && inspect_images st i x y)
+            || inspect_lossy st i xs x y) -> (
       Term.tick st;
       Term.enter st;
       let read = Unify_spines.inspect st in

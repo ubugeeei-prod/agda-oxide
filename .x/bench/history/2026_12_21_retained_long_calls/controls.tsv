@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log
+.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	uq219l	1	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)	2.58	1.53	0.04	151470080	uq219l_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	uq219l	2	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)	1.77	1.55	0.03	151339008	uq219l_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	l69p1	1	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)	1.84	1.47	0.03	149602304	l69p1_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda	l69p1	2	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)	1.63	1.48	0.03	150994944	l69p1_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda	uq219l	1	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda (398 definitions)	3.27	2.65	0.04	195870720	uq219l_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda	uq219l	2	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda (398 definitions)	2.16	2.10	0.03	197263360	uq219l_tt_ctrl1_2_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda	l69p1	1	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda (398 definitions)	3.06	2.41	0.05	194904064	l69p1_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda	l69p1	2	checked .x/fixtures/git/type_topology/source/Locales/Spectrality/SpectralityOfOmega.lagda (398 definitions)	2.97	2.37	0.05	195362816	l69p1_tt_ctrl1_2_reference
