@@ -1,6 +1,28 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check a family at every leaf of a reused clause" (fun () ->
+      let source rhs =
+        {|{-# OPTIONS --safe --lossy-unification #-}
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+choose : Bool → Bool → Bool
+choose true y = y
+choose false _ = false
+
+law : (x y : Bool) → choose x y ≡ |}
+        ^ rhs
+        ^ {|
+law true true = refl
+law x y = refl
+
+test : law false true ≡ refl
+test = refl
+|}
+      in
+      accepts ~bare:true (source "choose x y");
+      rejects ~bare:true (source "y") "!=<");
   it "should infer the path body before specializing its integer index"
     (fun () ->
       let source left right =

@@ -245,9 +245,9 @@ let instantiate_checked (e : Session.state) (p : Session.problem)
           images.(slot) <- This term;
           term
   in
-  let instantiate value =
+  let instantiate quote value =
     Eval.eval core leaf.Context.env
-      (substitute_slots own_level image (Eval.quote core own_level value))
+      (substitute_slots own_level image (quote core own_level value))
   in
   (* A defined slot's value never mentions the slot itself. *)
   List.iter
@@ -255,16 +255,16 @@ let instantiate_checked (e : Session.state) (p : Session.problem)
       if
         not
           (Unify.convertible core level
-             (instantiate own_values.(own_slot))
+             (instantiate Eval.quote own_values.(own_slot))
              values.(slot))
       then raise Unmatched)
     (pairs @ named);
-  if
-    not
-      (Unify.convertible core level
-         (instantiate checked.checked_target)
-         expected)
-  then raise Unmatched;
+  (* Preserve family applications while substituting into the target. *)
+  let target =
+    if core.faces.path < 0 then Eval.quote_signature else Eval.quote
+  in
+  let actual = instantiate target checked.checked_target in
+  if not (Unify.convertible core level actual expected) then raise Unmatched;
   let rec tree depth = function
     | Term.Body term -> Term.Body (substitute_slots ~depth own_level image term)
     | Term.Bound (term, rest) ->
