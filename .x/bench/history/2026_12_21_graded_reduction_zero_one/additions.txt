@@ -1,0 +1,2 @@
+.x/fixtures/git/graded_type_theory/Graded/Reduction.agda
+.x/fixtures/git/graded_type_theory/Graded/Reduction/Zero-one.agda

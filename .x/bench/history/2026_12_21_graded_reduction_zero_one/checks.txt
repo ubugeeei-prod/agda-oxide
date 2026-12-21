@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Reduction.agda (2737 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Reduction/Zero-one.agda (2141 definitions)

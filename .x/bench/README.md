@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify graded reduction and the zero-one instance](history/2026_12_21_graded_reduction_zero_one/README.md) checks graded reduction and its zero-one instance.
+
 [Verify functoriality and quotients of abelian groups](history/2026_12_21_functoriality_and_abelian_quotients/README.md) checks functoriality and quotients of abelian groups.
 
 [Check quotient groups and generating elements](history/2026_12_21_quotient_groups_and_generators/README.md) checks quotient groups and generating elements.
