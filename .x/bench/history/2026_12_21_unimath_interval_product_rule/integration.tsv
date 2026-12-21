@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-analysis/multiplication-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	50	57.99	52.56	3400941568	725028363418
+cached	.x/fixtures/git/agda_unimath/src/real-analysis/multiplication-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	50	50.13	49.42	3390259200	725200079007
+native	.x/fixtures/git/agda_unimath/src/real-analysis/multiplication-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	50	93.15	67.52	3404300288	726114433451
+projection	.x/fixtures/git/agda_unimath/src/real-analysis/multiplication-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md	50	114.52	67.15	3189882880	749059016112
