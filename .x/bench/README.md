@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare the selected record types before their discarded proofs](history/2026_12_22_projected_record_products/README.md) checks two patch modules and measures four controls.
+
 [Verify the properties of the patch locale](history/2026_12_22_type_topology_patch_properties/README.md) checks the patch locale proof in all four evaluators.
 
 [Recover the arguments of projected binary relations](history/2026_12_22_projected_binary_relations/README.md) checks the local patch proof and three performance controls.

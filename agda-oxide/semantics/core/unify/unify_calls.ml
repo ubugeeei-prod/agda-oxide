@@ -317,6 +317,47 @@ let waits_on_join st x y =
       (bound l r || bound r l) && same_arguments st (a :: b :: xs) (u :: v :: ys)
   | _ -> false
 
+(* The first field is already available on both sides. Comparing
+   the pairs first can force an unrelated proof that the selector
+   discards. Continue with ordinary conversion of the images. *)
+let projects_product st left right =
+  let exposed cell image =
+    match cell.Term.operand_raw with
+    | Term.VCall (_, _, field) -> field == image
+    | field -> field == image
+  in
+  match (left, right) with
+  | ( Term.VCall
+        ( i,
+          [
+            Term.EApp
+              { operand_raw = Term.VCall (m, _, Term.VCon (p, [ _; x ])) };
+            Term.EApp _;
+          ],
+          (Term.VDef (a, _ :: _) as l) ),
+      Term.VCall
+        ( j,
+          [
+            Term.EApp
+              { operand_raw = Term.VCall (n, _, Term.VCon (q, [ _; y ])) };
+            Term.EApp _;
+          ],
+          (Term.VDef (b, _ :: _) as r) ) )
+    when i = j && i >= 0 && m <> n && p = q && p >= 0 && a = b && a >= 0
+         && st.Term.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && i < st.scope.completed_globals
+         && m >= 0
+         && m < st.scope.completed_globals
+         && n >= 0
+         && n < st.scope.completed_globals
+         && p < st.scope.completed_globals
+         && a < st.scope.completed_globals
+         && Eval.can_reuse_opening st && Term.eta_record st a ->
+      exposed x l && exposed y r
+  | _ -> false
+
 let compare compare_calls (engine : Unify_spines.engine) st level left right :
     #(bool * Term.value * Term.value) =
   let expand v w =
@@ -380,7 +421,8 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
     #(ok, left, right)
   in
   let notation = Unify_projected_calls.paired_notation engine st level in
-  if notation left right || notation right left then #(true, left, right)
+  if projects_product st left right then #(false, left, right)
+  else if notation left right || notation right left then #(true, left, right)
   else
     match expand left right with
     | This (x, y) -> trial x y
