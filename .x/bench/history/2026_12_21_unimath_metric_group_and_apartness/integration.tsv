@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/metric-additive-group-of-real-numbers.lagda.md	2	66.17	42.57	2092335104	442744947466
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/apartness-real-numbers.lagda.md	40	59.01	41.47	2057469952	440716426066
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/metric-additive-group-of-real-numbers.lagda.md	2	69.13	44.56	2081259520	442832248721
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/apartness-real-numbers.lagda.md	40	74.51	44.71	2049556480	440997290270
+native	.x/fixtures/git/agda_unimath/src/real-numbers/metric-additive-group-of-real-numbers.lagda.md	2	96.00	45.34	2088337408	443148165597
+native	.x/fixtures/git/agda_unimath/src/real-numbers/apartness-real-numbers.lagda.md	40	81.22	45.14	2052997120	441085390833
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/metric-additive-group-of-real-numbers.lagda.md	2	52.74	41.69	2051522560	455017241663
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/apartness-real-numbers.lagda.md	40	67.55	41.87	2035793920	453423921441
