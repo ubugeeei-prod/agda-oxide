@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Increasing real endomaps](history/2026_12_21_unimath_increasing_real_endomaps/README.md) brings the additional projects to 6,187 of 9,424.
+
 [Check reducibility, injectivity and the fundamental theorem](history/2026_12_21_fundamental_reducibility/README.md) records restricted reducibility, injectivity and the fundamental theorem.
 
 [Rational density on proper real intervals](history/2026_12_21_unimath_rational_interval_density/README.md) brings the additional projects to 6,180 of 9,424.

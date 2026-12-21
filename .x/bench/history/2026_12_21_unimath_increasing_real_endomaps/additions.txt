@@ -1,0 +1,3 @@
+.x/fixtures/git/agda_unimath/src/real-numbers/increasing-endomaps-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md
+.x/fixtures/git/agda_unimath/src/real-numbers/strictly-increasing-endomaps-real-numbers.lagda.md
