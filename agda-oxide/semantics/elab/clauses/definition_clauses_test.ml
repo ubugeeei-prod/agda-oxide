@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep the endpoints of an inferred equality in a let" (fun () ->
+      let source depth arg =
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc k) x = later (λ y → fork (grow k x) (grow k y))
+build : Nat → Nat → Tree
+build n = λ z → fork (leaf n) (grow %d z)
+make : (n : Nat) → build n ≡ build n
+make n = refl
+test : (n : Nat) → build n ≡ build n
+test n = let step = make %s in step
+|}
+             depth arg)
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps depth arg =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda" (source depth arg)
+          in
+          Test.require
+            (Result.is_ok (check 5_000 7 "n"))
+            "expanded the endpoints of a local equality";
+          List.iter
+            (fun arg ->
+              Test.assert_eq ~expected:Check.Typing
+                (Result.get_error (check 5_000 3 arg)).kind)
+            [ "zero"; "(suc n)" ];
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 7 "n")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should infer a pair's second component before specializing a catch-all"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in

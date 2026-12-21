@@ -1,0 +1,13 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+eq_good	mq252base	0	0.03	0.02	26902528	312071996	checked eq_good.agda (167 definitions)
+eq_good	mq252a	0	0.01	0.00	21315584	153622437	checked eq_good.agda (167 definitions)
+eq_good	mq252a	0	0.01	0.00	21331968	153467245	checked eq_good.agda (167 definitions)
+eq_good	mq252base	0	0.03	0.02	26902528	311920726	checked eq_good.agda (167 definitions)
+eq_bad	mq252base	1	0.03	0.02	26968064	313398301	eq_bad.agda:177:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+eq_bad	mq252a	1	0.01	0.00	21413888	153858132	eq_bad.agda:177:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+eq_bad	mq252a	1	0.01	0.00	21430272	153777615	eq_bad.agda:177:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+eq_bad	mq252base	1	0.03	0.02	26951680	313704505	eq_bad.agda:177:7: typing: 0 ≡ 0 !=< 0 ≡ 1
+type_topology	mq252base	0	1.45	1.42	126746624	13485439494	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	mq252a	0	1.44	1.42	126713856	13467665398	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	mq252a	0	1.45	1.42	127287296	13469114675	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)
+type_topology	mq252base	0	1.46	1.43	126763008	13469936480	checked .x/fixtures/git/type_topology/source/Locales/PerfectMaps.lagda (399 definitions)

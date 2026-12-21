@@ -230,6 +230,15 @@ let local_type e (ctx : Session.ctx) type_ =
               (_, [ Term.EApp _; Term.EApp _ ], (Term.VDef _ | Term.VBlocked _))
             ->
               true
+          (* Quoting a local equality by its expanded endpoints can
+             duplicate the complete proof of each argument. *)
+          | Term.VCall (_, _, Term.VDef (id, _ :: _)) | Term.VDef (id, _ :: _)
+            ->
+              id >= 0
+              && id < core.scope.completed_globals
+              && core.solution_trail = None
+              && (not core.scope.reading_endpoint)
+              && Session.builtin e "EQUALITY" = Some id
           | _ -> false)
     && not core.scope.reading_line
   then Eval.quote_let core ctx.level type_
