@@ -248,6 +248,44 @@ let projected_trial compare (engine : Unify_spines.engine) st level left right =
   in
   attempt left right || attempt right left
 
+(* The image of a local lambda no longer names the binary operation
+   in its body. Recover one such call before projecting the pair would
+   discard the evidence for its other field. *)
+let paired_trial compare (engine : Unify_spines.engine) st level left right =
+  let attempt a b =
+    match (a, b) with
+    | ( Term.VCall
+          ( op,
+            [
+              Term.EApp { operand_raw = Term.VFlex (m, _) };
+              Term.EApp { operand_raw = Term.VFlex (n, _) };
+            ],
+            Term.VCon (c, [ _; _ ]) ),
+        Term.VCall (alias, Term.EApp arg :: args, Term.VCon (d, [ _; _ ])) )
+      when op <> alias && op >= 0 && c = d && c >= 0
+           && c < Term.global_count st
+           && st.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.operand_capture = None
+           && (not (Eval.rewriting_active st))
+           && (not (Term.meta_solved st m || Term.meta_solved st n))
+           && Term.eta_record st (Term.constructor_info st c).datatype -> (
+        match call_body st alias args with
+        | This
+            (env, Term.Lam (_, (Term.App (Term.App (Term.Def f, _), _) as body)))
+          when f = op ->
+            Unify_trials.trial ~commit:true st (fun () ->
+                match Eval.eval st (arg :: env) body with
+                | Term.VCall (id, _, _) as recovered when id = op ->
+                    let #(ok, _, _) = compare engine st level a recovered in
+                    if not (ok && engine.same st level left right) then
+                      raise Term.Mismatch
+                | _ -> raise Term.Mismatch)
+            = Unify_trials.Fits
+        | _ -> false)
+    | _ -> false
+  in
+  attempt left right || attempt right left
+
 let compare compare_calls engine st level left right :
     #(bool * Term.value * Term.value) =
   let expand v w =
@@ -273,8 +311,10 @@ let compare compare_calls engine st level left right :
       match expand right left with
       | This (y, x) -> trial x y
       | Null ->
-          if projected_trial compare_calls engine st level left right then
-            #(true, left, right)
+          if
+            projected_trial compare_calls engine st level left right
+            || paired_trial compare_calls engine st level left right
+          then #(true, left, right)
           else compare_calls engine st level left right)
 
 (* Limit the extra inspection to functions that construct several fields.

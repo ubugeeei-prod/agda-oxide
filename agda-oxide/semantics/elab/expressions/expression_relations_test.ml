@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer both relation arguments through a local pair operation"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source operation =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; suc; zero)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Pair : Set where
+  constructor pair
+  field
+    fst snd : Nat
+choose : Pair → Pair → Pair
+choose (pair x y) (pair u v) = pair x v
+Rel : Pair → Pair → Set
+Rel x y = Pair.fst x ≡ Pair.fst y
+postulate
+  bound : (x y : Pair) → Rel (choose x y) y
+  use : (x y : Pair) → Rel x y → Nat
+test : Pair → Nat → Nat
+test q n =
+  let small m = %s
+  in use (small n) q (bound _ _)
+|}
+          operation
+      in
+      let joined = source "choose (pair m (suc m)) q" in
+      accepts ~bare:true ~options joined;
+      rejects ~bare:true joined "unsolved metavariable";
+      rejects ~bare:true ~options (source "pair m (suc m)")
+        "unsolved metavariable");
   it "should check either section of an opened binary method under congruence"
     (fun () ->
       let options = "{-# OPTIONS --cubical --lossy-unification #-}\n" in
