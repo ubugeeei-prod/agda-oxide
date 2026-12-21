@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-sequences-real-numbers.lagda.md	14	50.21	39.80	2194997248	399461976255
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-cauchy-approximations.lagda.md	5	55.43	44.66	2060550144	443218369056
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-sequences-real-numbers.lagda.md	14	43.33	39.72	2194243584	399486039781
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-cauchy-approximations.lagda.md	5	46.34	42.82	2063695872	443238568999
+native	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-sequences-real-numbers.lagda.md	14	37.39	36.75	2194210816	399124721938
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-cauchy-approximations.lagda.md	5	37.44	36.92	2067628032	442917354716
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/limits-of-sequences-real-numbers.lagda.md	14	28.58	28.28	1944551424	411509891697
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/rational-cauchy-approximations.lagda.md	5	31.78	31.43	2041577472	455511891656

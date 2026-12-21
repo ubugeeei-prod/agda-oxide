@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Real sequence limits and rational Cauchy approximations](history/2026_12_21_unimath_real_limits/README.md) brings the additional projects to 6,125 of 9,424.
+
 [Check the finite powerset and four consumers](history/2026_12_21_finite_powerset_consumers/README.md) verifies five resolutions of the same pair pattern failure.
 
 [Finite minima of real numbers](history/2026_12_21_unimath_finite_minima/README.md) brings the additional projects to 6,118 of 9,424.
