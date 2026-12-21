@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify real distance, total boundedness and organic chemistry](history/2026_12_21_real_distance_and_total_boundedness/README.md) records five more checks across real numbers, metric spaces and chemistry.
+
 [Formal power series over rings and polynomials over semirings](history/2026_12_21_unimath_series_and_polynomials/README.md) brings the additional projects to 6,082 of 9,424.
 
 [Keep the tail of a pair after splitting a view](history/2026_12_21_view_pair_tails/README.md) checks fresh meta arguments after a view fixes two indices.

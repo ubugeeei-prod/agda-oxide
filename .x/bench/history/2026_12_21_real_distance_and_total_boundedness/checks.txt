@@ -1,0 +1,5 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/minimum-inhabited-finitely-enumerable-subsets-real-numbers.lagda.md (6 definitions)
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/totally-bounded-metric-spaces.lagda.md (27 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/infima-families-real-numbers.lagda.md (44 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-numbers/distance-real-numbers.lagda.md (35 definitions)
+checked .x/fixtures/git/agda_unimath/src/organic-chemistry.lagda.md (0 definitions)
