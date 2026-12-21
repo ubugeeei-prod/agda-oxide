@@ -289,18 +289,17 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             | _ -> undecided ())
         | _ -> undecided ()
       in
-      let solve_nested slot later parent field inner value =
-        match
-          nested_eta_refinement e ctx ~domain slot (later, parent)
-            (field, inner) value
-        with
+      let solve_record slot = function
         | Some refined -> refine_record slot refined
         | None -> undecided ()
       in
+      let solve_nested slot later parent field inner value =
+        solve_record slot
+          (nested_eta_refinement e ctx ~domain slot (later, parent)
+             (field, inner) value)
+      in
       let solve_tail slot spine value =
-        match tail_field e ctx ~domain slot spine value with
-        | Some refined -> refine_record slot refined
-        | None -> undecided ()
+        solve_record slot (tail_field e ctx ~domain slot spine value)
       in
       let reflexive () =
         if (not strict) && Options.without_k e.options then
@@ -339,12 +338,12 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
       | Term.VRigid (x, xs), Term.VRigid (y, ys)
         when Index_parameters.paired_tails e ~flexible x xs y ys ->
           if x > y then solve_tail x xs right else solve_tail y ys left
-      | ( Term.VRigid
-            (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)),
-          ((Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ]))) as value) )
-      | ( ((Term.VCon _ | Term.VRigid (_, ([] | [ Term.EProj _ ]))) as value),
-          Term.VRigid
-            (slot, (Term.EProj (0, _) :: Term.EProj (1, _) :: _ as spine)) )
+      | ( Term.VRigid (slot, (_ :: _ :: _ as spine)),
+          (( Term.VCon _ | Term.VBlocked _
+           | Term.VRigid (_, ([] | [ Term.EProj _ ])) ) as value) )
+      | ( (( Term.VCon _ | Term.VBlocked _
+           | Term.VRigid (_, ([] | [ Term.EProj _ ])) ) as value),
+          Term.VRigid (slot, (_ :: _ :: _ as spine)) )
         when slot >= flexible && prefer_tail e ctx ~flexible slot spine value ->
           solve_tail slot spine value
       | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve x right

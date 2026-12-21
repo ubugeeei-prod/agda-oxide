@@ -1,0 +1,32 @@
+file	agda	gp3	gp5	result
+gp0	0	0	0	checked gp0.agda (17 definitions)
+gp1	0	1	1	gp1.agda:22:26: typing: cannot decide whether the constructor refl applies: inv w .snd .snd .fst ≟ _ .snd .snd .fst
+gp2	0	0	0	checked gp2.agda (23 definitions)
+gp3	0	0	0	checked gp3.agda (17 definitions)
+gp4	1	1	1	gp4.agda:20:24: typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation _ .snd .snd .fst = _ .snd .snd .fst without K
+gp5	0	0	0	checked gp5.agda (18 definitions)
+gp6	1	1	1	gp6.agda:23:43: typing: _ .snd .snd .snd .fst ≡ _ .snd .snd .snd .fst !=< _ .snd .snd .snd .fst ≡ _ .snd .snd .snd .fst
+gp7	1	1	1	gp7.agda:23:43: typing: _ .snd .snd .fst ≡ _ .snd .snd .fst !=< _ .snd .snd .fst ≡ _ .snd .snd .snd .fst
+gp8	1	1	1	gp8.agda:23:43: typing: _ .fst ≡ _ .fst !=< _ .fst ≡ _ .fst
+gp9	0	0	0	checked gp9.agda (18 definitions)
+gp10	0	1	0	checked gp10.agda (19 definitions)
+gp11	0	1	0	checked gp11.agda (19 definitions)
+gp12	1	1	1	gp12.agda:22:26: typing: cannot decide whether the constructor refl applies: inv (_ .snd .snd .fst) .snd .snd .fst ≟ _ .snd .snd .fst
+gp13	1	1	1	gp13.agda:26:26: typing: cannot decide whether the constructor refl applies: inv (_ .snd .snd .fst) .snd .snd .fst ≟ _ .snd .snd .fst
+gp14	0	0	0	checked gp14.agda (17 definitions)
+gp15	0	0	0	checked gp15.agda (17 definitions)
+gp16	1	1	1	gp16.agda:37:23: typing: cannot decide whether the constructor refl applies: cannot eliminate the reflexive equation _ .fst = _ .fst without K
+gp17	0	1	0	checked gp17.agda (20 definitions)
+gp18	0	1	0	checked gp18.agda (20 definitions)
+gp19	1	1	1	gp19.agda:28:45: typing: _ .snd .snd .snd .fst ≡ _ .snd .snd .snd .fst !=< _ .snd .snd .snd .fst ≡ inv w .snd .snd .snd .fst
+gp20	1	1	1	gp20.agda:28:26: typing: cannot decide whether the constructor refl applies: inv (_ .snd .snd .fst) .snd .snd .fst ≟ _ .snd .snd .fst
+gp21	0	1	0	checked gp21.agda (20 definitions)
+gp22	0	1	0	checked gp22.agda (20 definitions)
+gp23	1	1	1	gp23.agda:29:45: typing: _ .snd .snd .snd .fst ≡ _ .snd .snd .snd .fst !=< _ .snd .snd .snd .fst ≡ inv w .snd .snd .snd .fst
+gp24	1	1	1	gp24.agda:29:26: typing: cannot decide whether the constructor refl applies: inv (_ .snd .snd .fst) .snd .snd .fst ≟ _ .snd .snd .fst
+gp25	1	1	1	gp25.agda:29:48: typing: inv 0 .snd .snd .fst ≡ inv 0 .snd .snd .fst !=< inv 0 .snd .snd .fst ≡ 0
+gp26	0	1	0	checked gp26.agda (21 definitions)
+gp27	0	1	0	checked gp27.agda (21 definitions)
+gp28	1	1	1	gp28.agda:31:45: typing: _ .snd .snd .snd .fst ≡ _ .snd .snd .snd .fst !=< _ .snd .snd .snd .fst ≡ hidden w .snd .snd .snd .fst
+gp29	1	1	1	gp29.agda:31:26: typing: cannot decide whether the constructor refl applies: hidden (_ .snd .snd .fst) .snd .snd .fst ≟ _ .snd .snd .fst
+gp30	1	1	1	gp30.agda:31:48: typing: hidden 0 .snd .snd .fst ≡ hidden 0 .snd .snd .fst !=< hidden 0 .snd .snd .fst ≡ 0

@@ -51,22 +51,65 @@ let relevant_field (e : Session.state) p =
     (Session.Ids.mem e.session.erased p
     || Session.Ids.mem e.session.irrelevant p)
 
-let projected_type e ctx field slot spine =
+let tail_shape spine value =
+  (* Two-step constructor matches use solve_nested below. *)
+  match (value, spine) with
+  | Term.VRigid _, [ Term.EProj (0, _); Term.EProj (1, _) ]
+  | _, Term.EProj (0, _) :: Term.EProj (1, _) :: Term.EProj (1, _) :: _ ->
+      true
+  | _ -> false
+
+(* Accept a neutral call only under exactly the same projection path.
+   Strip no application and do not look through a blocked metavariable. *)
+let projected_call e target = function
+  | Term.VBlocked (id, spine, blocker)
+    when id >= 0 && relevant_field e id
+         && (blocker = Term.rigid
+            || blocker = Term.undefined id
+               && (Term.global e.core id).Term.sealed) ->
+      let rec path suffix steps rest =
+        Term.tick e.Session.core;
+        match (steps, rest) with
+        | Term.EProj (i, p) :: steps, (Term.EProj (j, q) as step) :: rest
+          when i = j && p = q ->
+            path (step :: suffix) steps rest
+        | [], (Term.EApp _ :: _ as args)
+          when List.for_all
+                 (fun arg ->
+                   Term.tick e.core;
+                   match arg with Term.EApp _ -> true | _ -> false)
+                 args ->
+            Some (Term.VBlocked (id, args, blocker), suffix)
+        | _ -> None
+      in
+      path [] target spine
+  | _ -> None
+
+let projected_type e ctx field target replacement =
   let rec follow t head = function
     | [] -> Some t
     | (Term.EProj (i, p) as step) :: rest -> (
         Term.tick e.Session.core;
-        if Option.is_none (field (Eval.force e.core t) i p) then None
+        if
+          (not (relevant_field e p))
+          || Option.is_none (field (Eval.force e.core t) i p)
+        then None
         else
           match Session.spine_type e t head [ step ] with
           | None -> None
           | Some t -> follow t (Eval.project e.core head i p) rest)
     | _ -> None
   in
-  let b = Context.slot_binder ctx slot in
-  if b.erased || b.irrelevant then None
-  else
-    follow
-      (Context.slot_type ctx slot)
-      (Context.slot_value e.core ctx slot)
-      (List.rev spine)
+  match replacement with
+  | Term.VRigid (slot, spine) ->
+      let b = Context.slot_binder ctx slot in
+      if b.erased || b.irrelevant then None
+      else
+        follow
+          (Context.slot_type ctx slot)
+          (Context.slot_value e.core ctx slot)
+          (List.rev spine)
+  | _ ->
+      Option.bind (projected_call e target replacement) (fun (head, suffix) ->
+          Option.bind (Session.type_of e ctx head) (fun t ->
+              follow t head suffix))

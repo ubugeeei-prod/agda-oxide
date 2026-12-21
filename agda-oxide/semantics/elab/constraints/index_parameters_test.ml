@@ -1,6 +1,55 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should match a nested projected index from a rigid neutral call"
+    (fun () ->
+      let source arg lhs rhs result =
+        {|{-# OPTIONS --safe --without-K #-}
+module test where
+
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+case_of_ : {A B : Set} → A → (A → B) → B
+case v of f = f v
+
+data E : Nat → Set where
+  ez : E zero
+
+same : {m n : Nat} → E m → E n → m ≡ n
+same ez ez = refl
+
+T = Σ Nat λ _ → Σ Nat λ _ → Σ Nat λ n → Σ Nat λ _ → E n
+
+module _ where
+  inv : Nat → T
+  inv zero = zero , zero , zero , zero , ez
+  inv (suc n) = inv n
+  opaque
+    hidden : Nat → T
+    hidden n = inv n
+
+  use : {m n : Nat} → m ≡ n → Nat
+  use _ = zero
+  test : Nat → T → Nat
+  test w = λ (l , m , a , b , e) →
+|}
+        ^ Printf.sprintf
+            "    let r , s , c , d , f = %s in\n\
+            \    case same %s %s of λ { refl → %s }\n"
+            arg lhs rhs result
+      in
+      List.iter
+        (fun head ->
+          let check arg = source (head ^ " " ^ arg) in
+          accepts ~bare:true (check "w" "e" "f" "use {a} {c} refl");
+          accepts ~bare:true (check "w" "f" "e" "use {c} {a} refl");
+          rejects ~bare:true (check "w" "e" "f" "use {b} {d} refl") "!=<";
+          rejects ~bare:true (check "a" "e" "f" "zero") "cannot decide whether")
+        [ "inv"; "hidden" ];
+      rejects ~bare:true
+        (source "hidden zero" "e" "f" "use {a} {zero} refl")
+        "!=<");
   it "should infer identity on the five copied indices of a pair" (fun () ->
       let source arg =
         {|{-# OPTIONS --safe --without-K #-}

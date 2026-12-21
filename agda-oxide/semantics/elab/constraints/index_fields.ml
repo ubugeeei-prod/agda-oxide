@@ -368,13 +368,12 @@ let constant_field e ctx expected binder body =
 
 (* Prefer a flexible bare variable unless its solution would be cyclic. *)
 let prefer_tail e (ctx : Session.ctx) ~flexible slot spine value =
-  (* Two-step constructor matches use solve_nested below. *)
-  (match (value, spine) with
-  | Term.VRigid _, [ _; _ ] | _, _ :: _ :: Term.EProj (1, _) :: _ -> true
-  | _ -> false)
+  Index_parameters.tail_shape spine value
   &&
   match value with
   | Term.VCon _ -> true
+  | Term.VBlocked _ ->
+      Option.is_some (Index_parameters.projected_call e spine value)
   | Term.VRigid (x, [ Term.EProj _ ]) -> x >= 0 && x < slot
   | Term.VRigid (x, []) ->
       x <> slot
@@ -422,13 +421,12 @@ let tail_field (e : Session.state) ctx ~domain slot spine replacement =
           | Term.VRigid (x, []) ->
               Unify.convertible e.core ctx.Context.level expected
                 (Context.slot_type ctx x)
-          | Term.VRigid (x, (Term.EProj (_, p) :: _ as fields)) ->
-              live p
-              && Option.fold ~none:false
-                   ~some:(Unify.convertible e.core ctx.level expected)
-                   (Index_parameters.projected_type e ctx
-                      (record_field ~refine:false e)
-                      x fields)
+          | Term.VRigid (_, Term.EProj _ :: _) | Term.VBlocked _ ->
+              Option.fold ~none:false
+                ~some:(Unify.convertible e.core ctx.level expected)
+                (Index_parameters.projected_type e ctx
+                   (record_field ~refine:false e)
+                   spine replacement)
           | _ -> false
         in
         if
