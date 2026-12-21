@@ -12,6 +12,50 @@ let weaken = function Strong -> Weak | position -> position
 exception Erased_head
 exception Erased_variable
 
+(* A lambda may be checked at several expected types. Only opening
+   the body at the same rigid level is independent of those types.
+   This table belongs to one read of the fixed solution store. *)
+let open_erasure_body core table level closure =
+  let compute () = Eval.instantiate core closure (Term.VRigid (level, [])) in
+  if core.operand_capture <> None || Eval.rewriting_active core then compute ()
+  else
+    let bucket () =
+      (Hashtbl.hash_param 32 32 closure lxor level land 255) lsl 3
+    in
+    let rec find i limit =
+      if i = limit then Null
+      else
+        match !table.(i) with
+        | Null -> Null
+        | This (saved, at, bound, body) ->
+            if
+              saved == closure && at = level
+              && bound <= core.max_depth - core.depth - 256
+            then (
+              Term.tick core;
+              core.scope.depth_bound <-
+                max core.scope.depth_bound (core.depth + bound);
+              This body)
+            else find (i + 1) limit
+    in
+    let first = if Array.length !table = 0 then -1 else bucket () in
+    match if first < 0 then Null else find first (first + 8) with
+    | This body -> body
+    | Null ->
+        let before = core.fuel in
+        let body = compute () in
+        if before - core.fuel >= 256 then (
+          let first =
+            if first >= 0 then first
+            else (
+              table := Array.make 2048 Null;
+              bucket ())
+          in
+          let bound = max 255 (core.scope.depth_bound - core.depth) in
+          Array.blit !table first !table (first + 1) 7;
+          !table.(first) <- This (closure, level, bound, body));
+        body
+
 let solution_erasure ~index (e : Session.state) ctx position expected solution =
   let core = e.core in
   (* Record the lowest local slot read by a completed visit. At equal
@@ -32,6 +76,7 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
      check, where the store is fixed and the status only becomes more
      restrictive. Constructors and lambdas also inspect the expected
      type. A full bucket evicts its oldest entry. *)
+  let openings = ref [||] in
   let visits = ref 0 and seen = ref [||] in
   let rec lookup ctx position value target key limit =
     match !seen.(key) with
@@ -185,9 +230,7 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
               )
           | _ -> (Term.VDef (Term.erased, []), None)
         in
-        let body =
-          Eval.instantiate core closure (Term.VRigid (ctx.level, []))
-        in
+        let body = open_erasure_body core openings ctx.level closure in
         check
           (Session.bind e ctx binder.Term.name binder domain)
           ~position body_type body

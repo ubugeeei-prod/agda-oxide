@@ -1,4 +1,41 @@
 let register it =
+  it "should share costly erasure openings only for the same closure and level"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode ~max_steps:65536 () in
+        let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+        let type_ = Term.Pi (Term.explicit "x", set, set) in
+        let identity =
+          Term.add_global core ~name:"id" ~type_
+            ~type_value:(Eval.eval core [] type_)
+            (Term.Function
+               {
+                 tree = Some (Term.Bind (Term.Body (Term.Var 0)));
+                 constant = None;
+                 builtin = None;
+               })
+        in
+        let rec deep = function
+          | 0 -> Term.Var 0
+          | n -> Term.App (Term.Def identity, deep (n - 1))
+        in
+        let table = ref [||] in
+        let open_at level closure =
+          let before = Term.remaining_steps core in
+          let value = Metas.open_erasure_body core table level closure in
+          Test.assert_eq ~expected:(Term.VRigid (level, [])) value;
+          before - Term.remaining_steps core
+        in
+        let closure () : Term.closure = { env = []; body = deep 300 } in
+        let first = closure () in
+        Test.assert_eq ~expected:true (open_at 1 first >= 256);
+        Test.assert_eq ~expected:1 (open_at 1 first);
+        Test.assert_eq ~expected:true (open_at 257 first >= 256);
+        Test.assert_eq ~expected:true (open_at 1 (closure ()) >= 256);
+        Test.assert_eq ~expected:1 (open_at 1 first)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should recover field quantities before the record parameters are known"
     (fun () ->
       let source live =
