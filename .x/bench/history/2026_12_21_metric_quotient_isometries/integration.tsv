@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	23	32.76	32.33	1362608128	348576948181
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	23	32.68	32.35	1367277568	348888855325
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	23	32.85	32.47	1367588864	348900478183
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-isometries-metric-quotients-of-pseudometric-spaces.lagda.md	23	34.48	33.89	1283031040	359691988289

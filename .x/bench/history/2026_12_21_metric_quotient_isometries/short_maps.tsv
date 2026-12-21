@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	29	32.76	32.41	1375453184	348226859638
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	29	32.97	32.51	1377124352	348378231101
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	29	32.65	32.29	1379368960	348335869625
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	29	33.55	33.12	1279885312	358897177457

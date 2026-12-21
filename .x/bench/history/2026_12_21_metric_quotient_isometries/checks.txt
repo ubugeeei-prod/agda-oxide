@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/metric-spaces/universal-property-isometries-metric-quotients-of-pseudometric-spaces.lagda.md (23 definitions)
