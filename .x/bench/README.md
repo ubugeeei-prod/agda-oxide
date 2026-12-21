@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the fundamental lemma for Lift](history/2026_12_21_fundamental_lift/README.md) checks all four evaluators on the fundamental lemma for Lift.
+
 [Verify extension systems, algebras and weighted limits](history/2026_12_21_extensions_and_algebras/README.md) checks two extension systems, a distributive law, algebras and weighted limits.
 
 [Check four monad and comonad modules](history/2026_12_21_monad_and_comonad_roots/README.md) checks the monad, comonad, functor and Kleisli modules.
