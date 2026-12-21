@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Groups/Free.lagda	1796	27.26	25.95	442695680	234006283097
+cached	.x/fixtures/git/type_topology/source/Groups/Free.lagda	1796	27.32	26.84	443269120	234420770390
+native	.x/fixtures/git/type_topology/source/Groups/Free.lagda	1796	28.23	27.45	441827328	234406069920
+projection	.x/fixtures/git/type_topology/source/Groups/Free.lagda	1796	28.10	27.35	444760064	235862034236
