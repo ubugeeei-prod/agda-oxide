@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/nonzero-complex-numbers.lagda.md	9	50.24	48.30	2009300992	459764153469
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/nonzero-complex-numbers.lagda.md	9	47.70	46.84	2008236032	459854708952
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/nonzero-complex-numbers.lagda.md	9	50.54	49.55	2008629248	459883561909
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/nonzero-complex-numbers.lagda.md	9	53.05	51.30	2185445376	472991073113
+reference	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-nonzero-complex-numbers.lagda.md	1	56.59	52.66	2008236032	460199437454
+cached	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-nonzero-complex-numbers.lagda.md	1	55.45	51.92	2010005504	460683251029
+native	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-nonzero-complex-numbers.lagda.md	1	51.97	49.04	2009513984	461292664115
+projection	.x/fixtures/git/agda_unimath/src/complex-numbers/addition-nonzero-complex-numbers.lagda.md	1	65.42	55.17	2192392192	474179891369
