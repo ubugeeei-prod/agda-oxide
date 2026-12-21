@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/InverseUniv.agda	984	111.51	101.52	3662757888	795359780774
+cached	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/InverseUniv.agda	984	117.92	103.12	3685302272	797106161685
+native	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/InverseUniv.agda	984	113.26	102.40	3686957056	796225457396
+projection	.x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/InverseUniv.agda	984	118.66	103.54	3670065152	804964302714

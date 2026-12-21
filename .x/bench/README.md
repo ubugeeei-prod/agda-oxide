@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the inverse universe lemma for conversion](history/2026_12_21_inverse_universe_conversion/README.md) checks the inverse universe lemma for conversion.
+
 [Check completeness and lifting of algorithmic conversion](history/2026_12_21_completeness_and_lift_conversion/README.md) checks conversion completeness and its lifting rules.
 
 [Products of uniformly continuous maps on proper closed intervals](history/2026_12_21_unimath_interval_map_products/README.md) brings the additional projects to 6,320 of 9,424.
