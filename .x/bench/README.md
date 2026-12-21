@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Closed intervals of real numbers](history/2026_12_21_unimath_closed_intervals/README.md) brings the additional projects to 6,131 of 9,424.
+
 [Verify quotient substitution in Graded Type Theory](history/2026_12_21_quotient_substitution/README.md) records the quotient introduction and its upstream comparison.
 
 [Verify sequence limits and monotone convergence](history/2026_12_21_sequence_limits_and_monotone_convergence/README.md) records monotone convergence and three metric or complex number results.
