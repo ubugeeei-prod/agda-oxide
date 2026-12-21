@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Locales/Sierpinski/Patch.lagda (588 definitions)

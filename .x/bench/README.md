@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the patch of the Sierpinski locale](history/2026_12_22_type_topology_sierpinski_patch/README.md) checks the Sierpinski patch with four evaluators.
+
 [Bind an as-pattern in a syntax declaration](history/2026_12_22_notation_as_patterns/README.md) checks as-pattern scope and three performance controls.
 
 [Verify the universal property of patch locales](history/2026_12_22_type_topology_universal_property_of_patch/README.md) checks the universal property with four evaluators.

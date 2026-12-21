@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Patch.lagda	588	16.85	16.60	457211904	167077142390
+cached	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Patch.lagda	588	16.83	16.57	457031680	167313658764
+native	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Patch.lagda	588	16.79	16.52	456458240	167319559333
+projection	.x/fixtures/git/type_topology/source/Locales/Sierpinski/Patch.lagda	588	17.16	16.95	459456512	170802920104
