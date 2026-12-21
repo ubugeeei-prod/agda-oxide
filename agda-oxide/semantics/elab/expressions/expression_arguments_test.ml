@@ -1,6 +1,24 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should wait for a function applied to an erased implicit binder"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --erasure #-}\n" in
+      let source quantity =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Bool using (Bool)
+open import Agda.Builtin.Equality using (_≡_; refl)
+postulate
+  cong : {A B : Set} {x y : A} → (h : A → B) → x ≡ y → h x ≡ h y
+  g : %sBool → Bool
+test : _≡_ {A = {@0 x : Bool} → Bool} (λ {x = x} → g x) (λ {x = x} → g x)
+test = cong {B = {@0 x : Bool} → Bool} (λ f {x = x} → f x) (refl {x = g})
+|}
+          quantity
+      in
+      accepts ~bare:true ~options (source "@0 ");
+      rejects ~bare:true ~options (source "") "VariableIsErased");
   it "should infer a transported function before introducing its hidden inputs"
     (fun () ->
       let source body =

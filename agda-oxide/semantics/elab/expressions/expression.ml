@@ -151,7 +151,7 @@ and check e ctx (expr : Parse.expr) expected =
       postpone_lambda e ctx expr expected
   | Parse.Lambda _
     when waits_for_instance e expected
-         || Expression_context.waits_for_second_pattern e ctx expr expected ->
+         || Expression_context.waits_for_second_binder e ctx expr expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
       Binders.check_lambda rules e ctx expr.first

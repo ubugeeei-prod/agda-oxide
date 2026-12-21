@@ -455,8 +455,8 @@ let waits_for_section ~leading (e : Session.state) expected =
 (* In [use (λ x (mk y) → y) r], r can supply the second domain.
    A record with a pattern directive need not have eta, so its
    constructor alone cannot determine the scrutinee. *)
-let waits_for_second_pattern (e : Session.state) ctx (expr : Parse.expr)
-    expected =
+let waits_for_second_binder (e : Session.state) ctx (expr : Parse.expr) expected
+    =
   match expr.form with
   | Parse.Lambda
       ( [
@@ -467,16 +467,29 @@ let waits_for_second_pattern (e : Session.state) ctx (expr : Parse.expr)
             pattern = None;
             _;
           };
-          { visibility = Explicit; type_ = None; pattern = Some _; _ };
+          ({ type_ = None; _ } as second);
         ],
-        _ ) -> (
+        _ )
+    when second.visibility = Implicit
+         || (second.visibility = Explicit && Option.is_some second.pattern) -> (
       match Eval.force e.core expected with
-      | Term.VPi ({ visibility = Term.Explicit; _ }, _, body) ->
+      | Term.VPi ({ visibility = Term.Explicit; _ }, first, body) ->
           let next =
             Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))
           in
-          waits_for_section ~leading:true e next
-          || (Options.cubical e.options <> `None && projected_carrier e next)
+          if second.visibility = Implicit then
+            (* In [cong (λ f {x} → f x) p], p can determine whether
+               f accepts its argument at quantity zero. *)
+            match Eval.force e.core next with
+            | Term.VPi ({ visibility = Term.Implicit; erased = true; _ }, _, _)
+              -> (
+                match Eval.force e.core first with
+                | Term.VFlex _ -> true
+                | _ -> false)
+            | _ -> false
+          else
+            waits_for_section ~leading:true e next
+            || (Options.cubical e.options <> `None && projected_carrier e next)
       | _ -> false)
   | _ -> false
 

@@ -321,7 +321,7 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                      && waits_for_lambda_domain e ctx lambda
                           obligation.constructor_type
               | Parse.Lambda _
-                when Expression_context.waits_for_second_pattern e ctx lambda
+                when Expression_context.waits_for_second_binder e ctx lambda
                        obligation.constructor_type ->
                   true
               | Parse.Lambda _ when Options.cubical e.options <> `None ->
