@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check properties of ordinal exponentiation via transport](history/2026_12_22_type_topology_properties_via_transport/README.md) brings the additional projects to 6,466 of 9,424.
+
 [Check the relation between ordinal exponentiation constructions](history/2026_12_22_type_topology_relating_constructions/README.md) brings the additional projects to 6,465 of 9,424.
 
 [Check the TypeTopology decidability index](history/2026_12_22_type_topology_decidability_index/README.md) brings the additional projects to 6,464 of 9,424.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PropertiesViaTransport.lagda	318	21.87	15.53	807026688	191973436519
+cached	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PropertiesViaTransport.lagda	318	42.18	19.89	800342016	192014116698
+native	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PropertiesViaTransport.lagda	318	15.97	15.57	804880384	191870740797
+projection	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PropertiesViaTransport.lagda	318	13.47	13.32	791183360	194975582668
