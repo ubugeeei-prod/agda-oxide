@@ -83,7 +83,8 @@ let retained_scan () = Retained (ref scan_limit)
    reads each solved metavariable once. Shape probes stop at the small
    limit. During component discovery, charge the rest of a large clause
    to the checker rather than immediately reading back every solution. *)
-let raw_references mode (core : Term.t) first_member (scan @ local) =
+let raw_references ?(projection = fun _ -> false) mode (core : Term.t)
+    first_member (scan @ local) =
   let remaining =
     match mode with
     | Retained left | Instances left -> left
@@ -176,7 +177,8 @@ let raw_references mode (core : Term.t) first_member (scan @ local) =
   and syntax term =
     step ();
     match term with
-    | Term.Def id -> if id >= first_member then raise Possible
+    | Term.Def id ->
+        if id >= first_member && not (projection id) then raise Possible
     | Term.Meta meta -> (
         match core.Term.metas.(meta).Term.solution with
         | None -> raise Possible
@@ -228,9 +230,9 @@ let raw_references mode (core : Term.t) first_member (scan @ local) =
   | () -> Earlier
   | exception Possible -> Inspect !read
 
-let may_reach_member ?(mode = Shape) core first_member env term =
+let may_reach_member ?(mode = Shape) ?projection core first_member env term =
   needs_inspection
-    (raw_references mode core first_member (fun value syntax ->
+    (raw_references ?projection mode core first_member (fun value syntax ->
          List.iter (fun cell -> value (Eval.force_operand core cell)) env;
          syntax term))
 

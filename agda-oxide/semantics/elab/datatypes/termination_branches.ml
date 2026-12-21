@@ -273,17 +273,73 @@ let create (e : Session.state) captures (group : Termination_group.t)
   let boundary =
     min core.scope.completed_globals (Termination_terms.first_member functions)
   in
-  let earlier env lets term =
-    match Unify.application_head term with
-    | Term.Def id
-      when id >= 0 && id < boundary && Session.Ids.mem e.session.inline id ->
-        core.faces.path < 0
-        && core.operand_capture = None
-        && (not (Eval.rewriting_active core))
-        && (not (Termination_terms.may_reach_member core boundary env term))
-        && (not (reduction.has_found term))
-        && List.for_all (fun (bound, _) -> not (may_call functions bound)) lets
+  (* A pattern binder may introduce a field function after the group
+     starts. It cannot call the group if its entire body only projects
+     the last slot through checked, earlier fields. The reference scan
+     still visits every argument of the application. *)
+  let projection id =
+    Term.tick core;
+    let entry = Term.global core id in
+    let rec fields n = function
+      | Term.Proj (record, slot, field)
+        when n < 32 && field >= 0 && field < boundary
+             && not (Term.global core field).Term.sealed -> (
+          Term.tick core;
+          match shapes.canonical_projection field with
+          | Some (_, index) when index = slot -> fields (n + 1) record
+          | _ -> false)
+      | Term.Var 0 -> true
+      | _ -> false
+    in
+    let rec tree n node =
+      Term.tick core;
+      match node with
+      | Term.Bind rest when n < 128 -> tree (n + 1) rest
+      | Term.Body (Term.Proj _ as term) when n > 0 -> fields 0 term
+      | _ -> false
+    in
+    match entry.Term.definition with
+    | Term.Function { tree = Some body; builtin = None; _ }
+      when (not entry.sealed) && not (Hashtbl.mem group.component id) ->
+        tree 0 body
     | _ -> false
+  in
+  let independent ?projection env lets term =
+    core.faces.path < 0
+    && core.operand_capture = None
+    && (not (Eval.rewriting_active core))
+    && (not
+          (Termination_terms.may_reach_member ?projection core boundary env term))
+    && (not (reduction.has_found term))
+    && List.for_all (fun (bound, _) -> not (may_call functions bound)) lets
+  in
+  let earlier term =
+    match Unify.application_head term with
+    | Term.Def id ->
+        id >= 0 && id < boundary && Session.Ids.mem e.session.inline id
+    | _ -> false
+  in
+  (* Stop on the exact beta redex exposed by the inliner, after it has
+     checked any arguments dropped by wrappers. When the body itself
+     passes a continuation, substituting x can duplicate it throughout
+     the rest of the chain. Instead bind this checked input as for [Bound]. *)
+  let rec inline env size lets fuel term =
+    if fuel = 0 then `Result term
+    else
+      match term with
+      | Term.App (Term.Lam (binder, (Term.App (_, Term.Lam _) as body)), input)
+        when binder.visibility = Term.Explicit
+             && (not
+                   (sized || group.guarded_group || binder.erased
+                  || binder.irrelevant))
+             && earlier body
+             && independent ~projection env lets input ->
+          Term.tick core;
+          `Bind (input, body)
+      | _ ->
+          let next = inlined ~fuel:1 env size term in
+          if next == term then `Result term
+          else inline env size lets (fuel - 1) next
   in
   (* Outside size and path checking, the initial domains are used only to
      recover fields of indexed constructors. Reopen the original telescope
@@ -314,17 +370,22 @@ let create (e : Session.state) captures (group : Termination_group.t)
           ({ Term.operand_raw = shape env term } :: env)
           (size + 1) parameters ((term, size) :: lets)
     | Term.Unreachable | Term.Copattern _ -> ()
-    | Term.Body (Term.App (_, Term.Lam _) as term) when earlier env lets term ->
+    | Term.Body (Term.App (_, Term.Lam _) as term)
+      when earlier term && independent env lets term ->
         ()
     | Term.Body term -> (
-        match inlined env size term with
-        | Term.Lam (_, body) ->
+        match inline env size lets 16 term with
+        | `Bind (input, body) ->
+            walk ~prefix ~remaining ~types caller (Term.Body body)
+              ({ Term.operand_raw = shape env input } :: env)
+              (size + 1) parameters lets
+        | `Result (Term.Lam (_, body)) ->
             (* A lambda at the start of the body is one more parameter. *)
             let remaining, types = argument remaining types size in
             walk ~prefix ~remaining ~types caller (Term.Body body)
               ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
               (size + 1) (size :: parameters) lets
-        | term ->
+        | `Result term ->
             let term, types, env, size, parameters =
               expand remaining types env size parameters term
             in

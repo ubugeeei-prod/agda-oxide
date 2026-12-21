@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep nested inline continuation inputs scoped](history/2026_12_21_nested_inline_continuations/README.md) compares checked beta inputs and rejected nondecreasing calls.
+
 [Irrationality of the square root of two](history/2026_12_21_irrational_sqrt_two/README.md) brings the additional projects to 6,074 of 9,424.
 
 [Sequence convolution in commutative rings](history/2026_12_21_commutative_ring_convolution/README.md) brings the additional projects to 6,073 of 9,424.

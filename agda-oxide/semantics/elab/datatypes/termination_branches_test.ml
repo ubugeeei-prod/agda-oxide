@@ -26,6 +26,95 @@ f (suc n) |}
           "= pass (suc n) λ x → f x";
           "using p ← f (suc n) = pass n λ x → pass p λ y → y";
         ]);
+  it "should keep the original input and scope in nested inline continuations"
+    (fun () ->
+      let source ?(input = "x") definition =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+run : (x : Nat) → (P : Nat → Set) → ((y : Nat) → P y) → P x
+run x P k = k x
+{-# INLINE run #-}
+pass : Nat → (Nat → Nat) → Nat
+pass x k = run |}
+        ^ input ^ {| (λ _ → Nat) k
+{-# INLINE pass #-}
+|} ^ definition
+      in
+      let clause body =
+        "f : Nat → Nat\nf zero = zero\nf (suc n) = " ^ body ^ "\n"
+      in
+      let nested = clause "pass n λ x → pass (suc x) λ n → f x" in
+      accepts ~bare:true (source nested);
+      rejects ~bare:true
+        (source ~input:"(suc x)" nested)
+        "termination checking failed";
+      List.iter
+        (fun body ->
+          rejects ~bare:true
+            (source (clause body))
+            "termination checking failed")
+        [
+          "pass n λ x → pass (suc x) λ n → f n";
+          "pass (suc n) λ x → pass x λ y → f y";
+          "pass (f (suc n)) λ x → pass x λ y → y";
+        ];
+      let step =
+        {|record Step : Set where
+  field next : Nat → Nat
+open Step ⦃ ... ⦄ using (next)
+|}
+      in
+      rejects ~bare:true
+        (source (step ^ clause "pass (next n) λ x → pass x λ y → f n"))
+        "No instance";
+      rejects ~bare:true
+        (source
+           (step
+          ^ {|mutual
+  instance
+    step : Step
+    step .Step.next n = f n
+  f : Nat → Nat
+  f zero = zero
+  f (suc n) = pass (next (suc n)) λ x → pass x λ y → y
+|}
+           ))
+        "termination checking failed");
+  it "should inspect every input of a projected inline continuation" (fun () ->
+      let source pair field call =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+run : {A : Set} → (x : A) → (P : A → Set) → ((y : A) → P y) → P x
+run x P k = k x
+{-# INLINE run #-}
+pass : {A : Set} → A → (A → Nat) → Nat
+pass x k = run x (λ _ → Nat) k
+{-# INLINE pass #-}
+dup : Nat → Σ Nat (λ _ → Nat)
+dup n = n , n
+f : Nat → Nat
+f zero = zero
+f (suc n) = pass (dup %s) λ (p , q) →
+              pass (suc %s) λ x0 →
+              pass (x0 + x0 + x0) λ x1 →
+              pass (x1 + x1 + x1) λ x2 →
+              x2 + f %s
+|}
+          pair field call
+      in
+      accepts ~bare:true (source "n" "p" "n");
+      List.iter
+        (fun body ->
+          rejects ~bare:true body "termination checking failed for f")
+        [
+          source "n" "p" "(suc n)";
+          source "n" "(f (suc n))" "n";
+          source "(f (suc n))" "p" "n";
+        ]);
   it "should compare captured parameters through an indirect recursive call"
     (fun () ->
       let source arg =

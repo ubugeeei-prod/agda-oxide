@@ -8,6 +8,7 @@ type t = {
   shape : Term.operand list -> Term.term -> Term.value;
   forced_shape : Term.operand list -> Term.term -> Term.value;
   inlined :
+    ?fuel:int ->
     ?visit_unused:(int -> Term.term -> unit) ->
     ?visit_result:(Term.term -> unit) ->
     Term.operand list ->
@@ -583,7 +584,7 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
     | Term.Sort (Term.Strict level') ->
         Term.Sort (Term.Strict (solved level env level'))
   in
-  let inlined ?visit_unused ?visit_result env size term =
+  let inlined ?(fuel = 16) ?visit_unused ?visit_result env size term =
     let inspected depth argument actual =
       match visit_result with
       | Some visit when depth = 0 -> (
@@ -623,7 +624,7 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
         in
         let actual = solved (size + depth) (rigid 0 env) argument in
         may_call functions actual && not (inspected depth argument actual))
-      16 term
+      fuel term
   in
   {
     identity;
