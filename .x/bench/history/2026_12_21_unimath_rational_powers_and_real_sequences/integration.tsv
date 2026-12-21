@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/real-sequences-approximating-zero.lagda.md	9	46.16	45.68	3063496704	659106142132
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-rational-numbers.lagda.md	44	36.73	36.23	2103738368	438992932239
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/real-sequences-approximating-zero.lagda.md	9	80.68	58.27	3075293184	660345487783
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-rational-numbers.lagda.md	44	33.54	33.02	2102689792	439280659292
+native	.x/fixtures/git/agda_unimath/src/real-numbers/real-sequences-approximating-zero.lagda.md	9	98.49	64.66	3075162112	660590064102
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-rational-numbers.lagda.md	44	42.48	41.45	2103296000	439588076384
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/real-sequences-approximating-zero.lagda.md	9	75.60	61.51	3101130752	682352820879
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-rational-numbers.lagda.md	44	42.65	41.73	2225700864	453106698261

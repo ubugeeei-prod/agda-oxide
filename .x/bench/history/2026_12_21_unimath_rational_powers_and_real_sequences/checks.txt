@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/real-sequences-approximating-zero.lagda.md (9 definitions)
+checked .x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-rational-numbers.lagda.md (44 definitions)

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Rational powers and real sequences approaching zero](history/2026_12_21_unimath_rational_powers_and_real_sequences/README.md) brings the additional projects to 6,179 of 9,424.
+
 [Positive real intervals and density](history/2026_12_21_unimath_positive_intervals_and_density/README.md) brings the additional projects to 6,177 of 9,424.
 
 [Proper closed real intervals](history/2026_12_21_unimath_proper_closed_intervals/README.md) brings the additional projects to 6,175 of 9,424.

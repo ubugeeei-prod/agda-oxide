@@ -1,0 +1,2 @@
+.x/fixtures/git/agda_unimath/src/real-numbers/real-sequences-approximating-zero.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-rational-numbers.lagda.md
