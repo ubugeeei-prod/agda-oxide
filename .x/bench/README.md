@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bounds from real infima and suprema](history/2026_12_21_unimath_infimum_supremum/README.md) brings the additional projects to 6,146 of 9,424.
+
 [Absolute values on closed intervals](history/2026_12_21_unimath_closed_interval_absolute_value/README.md) brings the additional projects to 6,145 of 9,424.
 
 [Verify ordinal transport, order examples and signed digits](history/2026_12_21_ordinal_transport_and_signed_digits/README.md) covers ordinal transport, the Taboos index and five further thesis modules.

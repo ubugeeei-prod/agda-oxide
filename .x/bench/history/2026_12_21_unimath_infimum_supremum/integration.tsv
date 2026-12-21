@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/infima-and-suprema-families-real-numbers.lagda.md	4	34.92	34.09	2166800384	447765617691
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/infima-and-suprema-families-real-numbers.lagda.md	4	34.49	33.88	2156298240	448129993606
+native	.x/fixtures/git/agda_unimath/src/real-numbers/infima-and-suprema-families-real-numbers.lagda.md	4	40.77	39.95	2156265472	448383836256
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/infima-and-suprema-families-real-numbers.lagda.md	4	42.71	41.62	2169815040	461172467498
