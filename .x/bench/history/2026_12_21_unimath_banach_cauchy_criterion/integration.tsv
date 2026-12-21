@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/convergent-series-real-banach-spaces.lagda.md	9	75.82	69.68	2894053376	692417823448
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/convergent-series-real-banach-spaces.lagda.md	9	73.30	70.12	2901049344	693122896690
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/convergent-series-real-banach-spaces.lagda.md	9	80.26	70.63	2908864512	693120410781
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/convergent-series-real-banach-spaces.lagda.md	9	73.68	69.30	2887680000	717791206054

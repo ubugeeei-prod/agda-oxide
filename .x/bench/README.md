@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Cauchy criterion for Banach space series](history/2026_12_21_unimath_banach_cauchy_criterion/README.md) brings the additional projects to 6,296 of 9,424.
+
 [Recognize a complete rigid application in a forced index](history/2026_12_21_rigid_dot_subterms/README.md) checks termination after refining an index to a dotted subterm.
 
 [Real numbers and theorem indexes](history/2026_12_21_unimath_real_number_theorem_indexes/README.md) brings the additional projects to 6,295 of 9,424.
