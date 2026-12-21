@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/InjectiveTypes/CounterExamples.lagda	608	29.09	26.57	530563072	216299141
+cached	.x/fixtures/git/type_topology/source/InjectiveTypes/CounterExamples.lagda	608	31.62	26.97	530710528	230774118
+native	.x/fixtures/git/type_topology/source/InjectiveTypes/CounterExamples.lagda	608	26.87	25.88	530792448	202895068
+projection	.x/fixtures/git/type_topology/source/InjectiveTypes/CounterExamples.lagda	608	28.66	26.62	535035904	212547073
