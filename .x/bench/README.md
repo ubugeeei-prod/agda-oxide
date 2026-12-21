@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check examples of the internal decision procedure](history/2026_12_22_graded_internal_examples/README.md) checks the examples of internal type checking.
+
 [Check step functions on domains](history/2026_12_22_domain_step_functions/README.md) checks the construction of step functions on domains.
 
 [Preserve predicates in inferred local function types](history/2026_12_22_local_function_predicates/README.md) compares a nested function, two missing labels and the compact basis.
