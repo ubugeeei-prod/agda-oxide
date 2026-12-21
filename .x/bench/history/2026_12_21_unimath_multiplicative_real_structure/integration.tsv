@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/large-multiplicative-group-of-positive-real-numbers.lagda.md	4	72.06	65.39	3170582528	674105825482
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonzero-real-numbers.lagda.md	9	62.80	59.31	3170369536	682105614856
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/large-multiplicative-group-of-positive-real-numbers.lagda.md	4	65.75	60.94	3017342976	675288844875
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonzero-real-numbers.lagda.md	9	69.86	65.17	3145465856	679223163664
+native	.x/fixtures/git/agda_unimath/src/real-numbers/large-multiplicative-group-of-positive-real-numbers.lagda.md	4	67.65	64.30	3018571776	674996883538
+native	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonzero-real-numbers.lagda.md	9	99.21	70.73	3136782336	679661213724
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/large-multiplicative-group-of-positive-real-numbers.lagda.md	4	103.21	73.57	3154821120	698509219503
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/multiplication-nonzero-real-numbers.lagda.md	9	76.03	69.94	3175071744	705145477265

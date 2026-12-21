@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Multiplication on positive and nonzero reals](history/2026_12_21_unimath_multiplicative_real_structure/README.md) brings the additional projects to 6,213 of 9,424.
+
 [Compactness and uniform continuity on real intervals](history/2026_12_21_unimath_compact_real_intervals/README.md) brings the additional projects to 6,211 of 9,424.
 
 [The closed real unit interval](history/2026_12_21_unimath_closed_real_unit_interval/README.md) brings the additional projects to 6,209 of 9,424.
