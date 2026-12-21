@@ -5,6 +5,42 @@ let selection, datatype_family, pair =
   Unify_fixture_test.(selection, datatype_family, pair)
 
 let register it =
+  it "should fall back to the images beyond the wide call inspection limit"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.retain_calls <- true;
+        let set = Unify_fixture_test.set and b = Term.explicit "n" in
+        let call size =
+          let rec build n ty body =
+            if n = 0 then Unify_fixture_test.function_of st "last" ty body
+            else build (n - 1) (Term.Pi (b, set, ty)) (Term.Bind body)
+          in
+          let id = build size set (Term.Body (Term.Var 0)) in
+          fun x y ->
+            let prefix = List.init (size - 1) (fun _ -> x) in
+            Term.VCall (id, Term.spine_of (prefix @ [ y ]), y)
+        in
+        let short = call 32 and long = call 33 in
+        st.scope.completed_globals <- Term.global_count st;
+        let x = variable 0 and y = variable 1 in
+        Eval.with_record_lines st (fun () ->
+            let inspect fn =
+              Unify.congruent Unify.engine st (Unify.inspect st) 2 (fn x y)
+                (fn x y) [@nontail]
+            in
+            assert_eq ~expected:true (inspect short);
+            assert_eq ~expected:false (inspect long);
+            let compare result =
+              Unify.check_spine st (Unify.inspect st) 2
+                (Term.spine_of [ long x y ])
+                (Term.spine_of [ long y result ]) [@nontail]
+            in
+            assert_eq ~expected:true (compare y);
+            assert_eq ~expected:false (compare x))
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should inspect wide calls before solving and short calls after solving"
     (fun () ->
       let check eval_mode =

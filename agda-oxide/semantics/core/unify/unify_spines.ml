@@ -582,10 +582,10 @@ let same_field_transport engine st level left right =
       equal
   | _ -> false
 
-(* Compare every retained argument without inversion. Keep the same
-   inspection so that evidence or a mode-dependent decision anywhere in
-   the arguments still requests replay. A mismatch says nothing about
-   the images of a non-injective function. *)
+(* Keep one inspection so evidence anywhere still requests replay.
+   Before a solution changes, limit optional congruence to 32 arguments.
+   Long captured environments can duplicate whole proofs at every step.
+   A bypass or mismatch leaves the ordinary image comparison in charge. *)
 let congruent engine st (mode @ local) level left right =
   match (mode, left, right) with
   | Inspect _, Term.VCall (i, xs, _), Term.VCall (j, ys, _)
@@ -600,6 +600,8 @@ let congruent engine st (mode @ local) level left right =
                       Unify_bodies.can_project st
                       && (not st.scope.reading_endpoint)
                       && Eval.can_reuse_opening st
+                      && List.compare_length_with xs 32 <= 0
+                      && List.compare_length_with ys 32 <= 0
                   | _ -> false))
          && st.operand_capture = None
          && not (Eval.rewriting_active st) ->
