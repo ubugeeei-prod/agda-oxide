@@ -381,8 +381,8 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
         "a pattern-matching lambda needs an expected type"
   | Parse.Ext_lambda _ ->
       (* As Agda's [inferExpr], a lambda with clauses is checked against a
-         new type metavariable. It waits until a use fixes that type. *)
-      let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
+         new type metavariable. Only the type can see all erased locals. *)
+      let type_ = Session.eval e ctx (Context.fresh_meta e.core ctx) in
       (check e ctx expr type_, type_)
   | Parse.Record_expr fields ->
       Records.infer_record_expression rules e ctx expr fields []

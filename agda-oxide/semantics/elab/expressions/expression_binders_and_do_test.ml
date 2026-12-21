@@ -1,6 +1,20 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a pattern lambda over an erased type without reviving values"
+    (fun () ->
+      let source body =
+        {|{-# OPTIONS --erasure #-}
+module Test where
+ok : {@0 A : Set} → (@0 y : A) → A → A
+ok y = local
+  where
+  local = λ { x → |}
+        ^ body ^ " }\n"
+      in
+      accepts ~bare:true (source "x");
+      rejects ~bare:true (source "y") "Variable y is declared erased";
+      rejects ~bare:true (source "_") "unsolved metavariable");
   it "should wait for an erased input to a projection in a record field"
     (fun () ->
       let source field =
