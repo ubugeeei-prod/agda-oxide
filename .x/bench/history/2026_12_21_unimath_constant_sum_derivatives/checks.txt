@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/real-analysis/differentiability-constant-real-maps-on-proper-closed-intervals-real-numbers.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/real-analysis/addition-differentiable-real-maps-on-proper-closed-intervals-real-numbers.lagda.md (12 definitions)

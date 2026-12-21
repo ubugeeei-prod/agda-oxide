@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Derivatives of constant maps and sums](history/2026_12_21_unimath_constant_sum_derivatives/README.md) brings the additional projects to 6,268 of 9,424.
+
 [Real and complex Cauchy-Schwarz inequalities](history/2026_12_21_unimath_cauchy_schwarz/README.md) brings the additional projects to 6,266 of 9,424.
 
 [Verify both negative context weakenings](history/2026_12_21_negative_context_weakenings/README.md) checks negative contexts with and without the erasure alternative.
