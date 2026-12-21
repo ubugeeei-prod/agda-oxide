@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the assumptions for the graded erasure theorem](history/2026_12_21_graded_erasure_assumptions/README.md) verifies a direct dependent of the consistency proof.
+
 [Check consistency in Graded Type Theory](history/2026_12_21_graded_consistency/README.md) adds the consistency proof to the pinned inventory.
 
 [Recover a partial application after pruning](history/2026_12_21_pruned_partial_application/README.md) compares explicit and false equality proofs with a TypeTopology control.

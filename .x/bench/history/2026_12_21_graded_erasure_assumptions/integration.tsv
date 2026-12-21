@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Assumptions.agda	1263	120.04	118.01	3600334848	1117230773161
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Assumptions.agda	1263	119.44	118.13	3604004864	1116745368009
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Assumptions.agda	1263	119.62	118.31	3616686080	1116782771906
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Assumptions.agda	1263	119.91	118.75	3598417920	1126046370196
