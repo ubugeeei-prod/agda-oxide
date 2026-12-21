@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-positive-rational-numbers.lagda.md	42	42.47	40.19	2062811136	441219185948
+cached	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-positive-rational-numbers.lagda.md	42	33.54	32.98	2068643840	441471483289
+native	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-positive-rational-numbers.lagda.md	42	32.01	30.75	2067808256	442084499360
+projection	.x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-positive-rational-numbers.lagda.md	42	30.16	29.77	2025930752	452210691820
