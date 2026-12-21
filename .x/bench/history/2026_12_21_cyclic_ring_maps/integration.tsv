@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-cyclic-rings.lagda.md	13	63.78	43.32	1208958976	370231346578
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-cyclic-rings.lagda.md	13	40.75	38.83	1210105856	370346303068
+native	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-cyclic-rings.lagda.md	13	63.86	44.12	1208582144	370509987974
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-cyclic-rings.lagda.md	13	50.25	44.91	1191100416	384492620542
+reference	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-cyclic-rings.lagda.md	1	38.98	37.91	1147158528	370585854889
+cached	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-cyclic-rings.lagda.md	1	44.45	41.37	1145831424	370779040235
+native	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-cyclic-rings.lagda.md	1	37.44	36.91	1146961920	370712915909
+projection	.x/fixtures/git/agda_unimath/src/ring-theory/poset-of-cyclic-rings.lagda.md	1	38.66	37.59	1196900352	382921255291

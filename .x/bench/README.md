@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check cyclic ring maps and their order](history/2026_12_21_cyclic_ring_maps/README.md) checks homomorphisms and the poset of cyclic rings.
+
 [Verify injectivity and the gist modules](history/2026_12_21_injectivity_and_gist/README.md) checks two TypeTopology indexes and their applications.
 
 [Check cyclic groups and cyclic rings](history/2026_12_21_cyclic_groups_and_rings/README.md) checks five cyclic group and ring constructions.

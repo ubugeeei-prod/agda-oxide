@@ -1,0 +1,2 @@
+checked .x/fixtures/git/agda_unimath/src/ring-theory/homomorphisms-cyclic-rings.lagda.md (13 definitions)
+checked .x/fixtures/git/agda_unimath/src/ring-theory/poset-of-cyclic-rings.lagda.md (1 definitions)
