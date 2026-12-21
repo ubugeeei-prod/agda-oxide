@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/local-ring-of-real-numbers.lagda.md	2	80.89	70.61	3199139840	686262642279
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/local-ring-of-real-numbers.lagda.md	2	69.22	65.27	3200303104	686365170164
+native	.x/fixtures/git/agda_unimath/src/real-numbers/local-ring-of-real-numbers.lagda.md	2	64.66	59.98	3203727360	686194715305
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/local-ring-of-real-numbers.lagda.md	2	72.61	68.72	3052093440	706652205216

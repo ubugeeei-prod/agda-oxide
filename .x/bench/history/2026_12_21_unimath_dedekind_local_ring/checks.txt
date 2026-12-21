@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/real-numbers/local-ring-of-real-numbers.lagda.md (2 definitions)
