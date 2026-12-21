@@ -1,0 +1,3 @@
+checked .x/fixtures/git/agda_unimath/src/linear-algebra/sums-of-finite-sequences-of-elements-normed-real-vector-spaces.lagda.md (5 definitions)
+checked .x/fixtures/git/agda_unimath/src/functional-analysis/sums-of-finite-sequences-of-elements-real-banach-spaces.lagda.md (2 definitions)
+checked .x/fixtures/git/agda_unimath/src/functional-analysis/series-real-banach-spaces.lagda.md (7 definitions)

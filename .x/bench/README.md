@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Finite sums and series in real normed spaces](history/2026_12_21_unimath_normed_finite_sums/README.md) brings the additional projects to 6,280 of 9,424.
+
 [Check type checking and decidable reduction](history/2026_12_21_typechecking_and_decidable_reduction/README.md) covers the type checker formalization and decidable reduction.
 
 [Complex norms and inner products](history/2026_12_21_unimath_complex_inner_products/README.md) brings the additional projects to 6,275 of 9,424.

@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/linear-algebra/sums-of-finite-sequences-of-elements-normed-real-vector-spaces.lagda.md	5	86.87	73.32	2916220928	689173361449
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/sums-of-finite-sequences-of-elements-real-banach-spaces.lagda.md	2	77.11	70.12	3180756992	694000033982
+reference	.x/fixtures/git/agda_unimath/src/functional-analysis/series-real-banach-spaces.lagda.md	7	119.42	72.26	2887778304	689747758330
+cached	.x/fixtures/git/agda_unimath/src/linear-algebra/sums-of-finite-sequences-of-elements-normed-real-vector-spaces.lagda.md	5	175.85	75.46	2806726656	690488134835
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/sums-of-finite-sequences-of-elements-real-banach-spaces.lagda.md	2	71.12	67.28	3178905600	694346706711
+cached	.x/fixtures/git/agda_unimath/src/functional-analysis/series-real-banach-spaces.lagda.md	7	72.84	69.43	2886303744	690327993202
+native	.x/fixtures/git/agda_unimath/src/linear-algebra/sums-of-finite-sequences-of-elements-normed-real-vector-spaces.lagda.md	5	114.48	72.02	2916532224	689453086030
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/sums-of-finite-sequences-of-elements-real-banach-spaces.lagda.md	2	72.49	68.72	3175120896	694436002047
+native	.x/fixtures/git/agda_unimath/src/functional-analysis/series-real-banach-spaces.lagda.md	7	75.11	69.10	2897494016	690100330096
+projection	.x/fixtures/git/agda_unimath/src/linear-algebra/sums-of-finite-sequences-of-elements-normed-real-vector-spaces.lagda.md	5	74.82	71.76	2860400640	714921645257
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/sums-of-finite-sequences-of-elements-real-banach-spaces.lagda.md	2	77.66	71.46	3109339136	717035501343
+projection	.x/fixtures/git/agda_unimath/src/functional-analysis/series-real-banach-spaces.lagda.md	7	77.72	72.20	2877276160	714949870998
