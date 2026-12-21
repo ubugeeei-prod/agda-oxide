@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify type checking completeness and erasure irrelevance](history/2026_12_21_typechecking_completeness_and_erasure_irrelevance/README.md) checks type checking completeness and erasure irrelevance.
+
 [Ratio test for real series](history/2026_12_21_unimath_real_series_ratio_test/README.md) brings the additional projects to 6,297 of 9,424.
 
 [Cauchy criterion for Banach space series](history/2026_12_21_unimath_banach_cauchy_criterion/README.md) brings the additional projects to 6,296 of 9,424.

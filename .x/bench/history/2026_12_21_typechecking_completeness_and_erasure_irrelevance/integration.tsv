@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Completeness.agda	1705	68.11	66.66	3328507904	542297696494
+cached	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Completeness.agda	1705	83.99	73.14	3328032768	542914426558
+native	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Completeness.agda	1705	75.58	71.68	3327377408	542647881712
+projection	.x/fixtures/git/graded_type_theory/Definition/Typechecking/Completeness.agda	1705	75.19	71.10	3375104000	551396134628
+reference	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Irrelevance.agda	1457	68.06	66.38	3388997632	541822468109
+cached	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Irrelevance.agda	1457	72.95	69.52	3395256320	542095822337
+native	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Irrelevance.agda	1457	69.10	67.33	3407314944	542019657296
+projection	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Irrelevance.agda	1457	81.13	71.31	3375153152	550991833567

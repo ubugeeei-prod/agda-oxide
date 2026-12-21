@@ -1,0 +1,2 @@
+checked .x/fixtures/git/graded_type_theory/Definition/Typechecking/Completeness.agda (1705 definitions)
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Irrelevance.agda (1457 definitions)
