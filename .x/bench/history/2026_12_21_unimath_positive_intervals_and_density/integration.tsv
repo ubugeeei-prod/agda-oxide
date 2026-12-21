@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/dense-subsets-real-numbers.lagda.md	65	30.86	30.55	2104000512	449938143196
+reference	.x/fixtures/git/agda_unimath/src/real-numbers/positive-proper-closed-intervals-real-numbers.lagda.md	13	87.99	44.45	2190344192	451084871625
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/dense-subsets-real-numbers.lagda.md	65	31.68	31.27	2227568640	450501348445
+cached	.x/fixtures/git/agda_unimath/src/real-numbers/positive-proper-closed-intervals-real-numbers.lagda.md	13	40.13	39.49	2185494528	450748153070
+native	.x/fixtures/git/agda_unimath/src/real-numbers/dense-subsets-real-numbers.lagda.md	65	65.20	43.29	2232877056	451112814287
+native	.x/fixtures/git/agda_unimath/src/real-numbers/positive-proper-closed-intervals-real-numbers.lagda.md	13	37.76	37.24	2183692288	450668037849
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/dense-subsets-real-numbers.lagda.md	65	46.67	42.20	2211037184	463936144923
+projection	.x/fixtures/git/agda_unimath/src/real-numbers/positive-proper-closed-intervals-real-numbers.lagda.md	13	35.69	35.17	2142027776	464274179221
