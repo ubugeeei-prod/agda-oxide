@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Retain completed arguments when finding pruning variables](history/2026_12_21_pruning_completed_arguments/README.md) preserves completed arguments during pruning.
+
 [Infer a dependent map from its pair argument](history/2026_12_21_dependent_map_operands/README.md) checks the producer of a dependent map before its lambda.
 
 [Retain completed calls in paired copattern signatures](history/2026_12_21_paired_copattern_signatures/README.md) reuses completed calls in two-field copattern signatures.

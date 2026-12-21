@@ -106,6 +106,110 @@ let rigid_constructor st id =
   let info = Term.datatype_info st (Term.constructor_info st id).datatype in
   (not info.record) && Term.rewrite_rules_for st id = []
 
+(* An equation [?F Γ (q x) (q y) = f (?s Γ x y)] can duplicate the
+   arguments of a postulate throughout a solved proof. Keep completed
+   names when reading the support of the right-hand side. This can only
+   keep additional arguments, never justify dropping a new one. *)
+let pruning_variables st level spine value =
+  let quote =
+    match (spine, value) with
+    | ( Term.EApp { Term.operand_raw = Term.VCall (i, _ :: _, Term.VDef (a, _)) }
+        :: Term.EApp
+             { Term.operand_raw = Term.VCall (j, _ :: _, Term.VDef (b, _)) }
+        :: _,
+        Term.VRigid
+          (_, [ Term.EApp { Term.operand_raw = Term.VFlex (id, _ :: _) } ]) )
+      when i = j && i >= 0
+           && i < st.Term.scope.completed_globals
+           && a = b && a >= 0
+           && (Term.global st a).definition = Term.Axiom
+           && st.call_inference = Term.Unique
+           && st.faces.path < 0
+           && (not (st.scope.reading_line || st.scope.reading_endpoint))
+           && Term.meta_solved st id ->
+        Eval.quote_let
+    | _ -> Eval.quote
+  in
+  Rename.free_variables level (quote st level value)
+
+(* In [?F Γ (g x) = (u Γ (g x) , v Γ (g x))], expanding the
+   arguments to both maps can duplicate a complete proof. Check that
+   each field is applied to the very same rigid image. *)
+let mapped_pair spine fields =
+  let at g x = function
+    | Term.EApp
+        {
+          Term.operand_raw =
+            Term.VRigid
+              (f, [ Term.EApp { Term.operand_raw = Term.VRigid (y, []) } ]);
+        }
+      :: _ ->
+        f = g && x = y
+    | _ -> false
+  in
+  match (spine, fields) with
+  | ( Term.EApp
+        {
+          Term.operand_raw =
+            Term.VRigid
+              (g, [ Term.EApp { Term.operand_raw = Term.VRigid (x, []) } ]);
+        }
+      :: _,
+      [
+        { Term.operand_raw = Term.VCall (_, left, Term.VDef _) };
+        { Term.operand_raw = Term.VCall (_, right, Term.VCon (_, _ :: _)) };
+      ] ) ->
+      at g x left && at g x right
+  | _ -> false
+
+(* A projected function can supply both fields to a blocked proof.
+   Retain its completed arguments under the same opaque blocker. *)
+let rigid_quote st spine value =
+  match value with
+  | Term.VCon (id, ([ _; _ ] as fields))
+    when Term.eta_record st (Term.constructor_info st id).datatype ->
+      if
+        st.Term.call_inference = Term.Unique
+        && st.faces.path < 0
+        && (not (st.scope.reading_line || st.scope.reading_endpoint))
+        && mapped_pair spine fields
+      then Eval.quote_let
+      else Eval.quote_signature
+  | Term.VBlocked
+      ( _,
+        Term.EApp { Term.operand_raw = Term.VCall (_, _, Term.VRigid _) }
+        :: Term.EApp { Term.operand_raw = Term.VBlocked (_, _, inner) }
+        :: _,
+        outer )
+    when inner = outer && Term.is_undefined outer
+         && st.Term.call_inference = Term.Unique
+         && st.faces.path < 0
+         && not (st.scope.reading_line || st.scope.reading_endpoint) ->
+      let rec fields = function
+        | Term.EApp { Term.operand_raw = Term.VRigid (_, []) } :: rest ->
+            Term.tick st;
+            fields rest
+        | Term.EApp
+            {
+              Term.operand_raw =
+                Term.VRigid (i, [ Term.EProj (1, _); Term.EApp x ]);
+            }
+          :: Term.EApp
+               {
+                 Term.operand_raw =
+                   Term.VRigid (j, [ Term.EProj (0, _); Term.EApp y ]);
+               }
+          :: _
+          when i = j -> (
+            match (x.Term.operand_raw, y.Term.operand_raw) with
+            | Term.VRigid (a, []), Term.VRigid (b, []) when a = b ->
+                Eval.quote_let
+            | _ -> Eval.quote)
+        | _ -> Eval.quote
+      in
+      fields spine
+  | _ -> Eval.quote
+
 (* A rigid call that splits an eta pair retains its argument. If the
    first field is already in scope, the dependency on an extra local
    can only come from the second field. Follow a nested pair under the

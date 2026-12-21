@@ -434,13 +434,7 @@ and prune st level meta spine value =
   if not st.Term.metas.(meta).Term.frozen then
     match argument_heads st [] 0 true spine with
     | Variables (arity, arguments, false) ->
-        let quote =
-          match value with
-          | Term.VCon (id, [ _; _ ])
-            when Term.eta_record st (Term.constructor_info st id).datatype ->
-              Eval.quote_signature
-          | _ -> Eval.quote
-        in
+        let quote = Unify_rigid_patterns.rigid_quote st spine value in
         let mentioned = Rename.free_variables level (quote st level value) in
         narrow st meta arity arguments (stack_ fun head ->
             contains st head mentioned)
@@ -538,7 +532,7 @@ and sealed_blocker st head blocker =
   | _ -> false
 
 and prune_neutral_arguments st level meta spine value =
-  let mentioned = Rename.free_variables level (Eval.quote st level value) in
+  let mentioned = Unify_rigid_patterns.pruning_variables st level spine value in
   let rec collect (arguments @ local) arity spine @ local =
     match spine with
     | [] -> exclave_ Some (arity, arguments)

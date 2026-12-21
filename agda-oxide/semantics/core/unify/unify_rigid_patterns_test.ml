@@ -1,7 +1,187 @@
 let assert_eq = Test.assert_eq
 let set, set_value = Unify_fixture_test.(set, set_value)
 
+let variable, eval, function_of =
+  Unify_fixture_test.(variable, eval, function_of)
+
+(* [heavy x] is a closed name for a proof deeper than the test's readback limit.
+   Construct the image directly so only quotation is under test. *)
+let tower st =
+  let x = Term.explicit "x" in
+  let arrow = Term.Pi (x, set, set) in
+  let p =
+    Term.add_global st ~name:"p" ~type_:arrow ~type_value:(eval st [] arrow)
+      Term.Axiom
+  in
+  let rec repeat step n v = if n = 0 then v else repeat step (n - 1) (step v) in
+  let body = repeat (fun t -> Term.App (Term.Def p, t)) 32 (Term.Var 0) in
+  let heavy = function_of st "heavy" arrow (Term.Bind (Term.Body body)) in
+  let image arg =
+    let proof = repeat (fun v -> Term.VDef (p, Term.spine_of [ v ])) 32 arg in
+    Term.VCall (heavy, Term.spine_of [ arg ], proof)
+  in
+  (p, image)
+
+let depth_limit check =
+  Test.raises ~expected:"expanded a retained argument"
+    ~matches:(function
+      | Term.Resource_exhausted Term.Depth -> true | _ -> false)
+    check
+
 let register it =
+  it "should keep the input of a solved argument to a neutral map" (fun () ->
+      let check completed eval_mode =
+        let st = Term.create ~max_depth:16 ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let p, heavy = tower st in
+        let body = Term.App (Term.Def p, Term.Var 0) in
+        let q =
+          function_of st "q"
+            (Term.Pi (x, set, set))
+            (Term.Bind (Term.Body body))
+        in
+        if completed then st.scope.completed_globals <- Term.global_count st;
+        let image i =
+          let args = Term.spine_of [ variable i ] in
+          Term.VCall (q, args, Term.VDef (p, args))
+        in
+        let spine = Term.spine_of [ variable 0; image 1; image 2 ] in
+        let s = Term.fresh_meta st in
+        Unify.set_solution st s (eval st [] (Term.Lam (x, body)));
+        let arg = Term.VFlex (s, Term.spine_of [ heavy (variable 1) ]) in
+        let value = Term.VRigid (0, Term.spine_of [ arg ]) in
+        let m = Term.fresh_meta st in
+        let prune () = Unify.Metavariables.prune st 3 m spine value in
+        if completed then (
+          prune ();
+          match Eval.force st (Term.VFlex (m, spine)) with
+          | Term.VFlex (id, [ Term.EApp arg; Term.EApp f ]) when id <> m ->
+              assert_eq ~expected:(image 1) arg.operand_raw;
+              assert_eq ~expected:(variable 0) f.operand_raw;
+              assert_eq ~expected:0 (Term.depth st)
+          | _ -> Test.fail "pruned the wrong input")
+        else (
+          depth_limit prune;
+          assert_eq ~expected:false (Term.meta_solved st m))
+      in
+      List.iter
+        (fun mode ->
+          check true mode;
+          check false mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should retain both projected fields only on the same receiver" (fun () ->
+      let check same eval_mode =
+        let st = Term.create ~max_depth:16 ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let _, fst, snd = Unify_fixture_test.pair st ~irrelevant:false in
+        let select, chosen = Unify_fixture_test.selection st in
+        let x = Term.explicit "x" in
+        let choice =
+          match chosen with
+          | Term.VCon (id, []) -> (Term.global st id).type_
+          | _ -> Test.fail "missing choice"
+        in
+        let type_ = Term.Pi (x, set, choice) in
+        let p =
+          Term.add_global st ~name:"opaque" ~type_
+            ~type_value:(eval st [] type_)
+            (Term.Function { tree = None; constant = None; builtin = None })
+        in
+        let identity =
+          function_of st "id"
+            (Term.Pi (x, set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let _, heavy = tower st in
+        st.scope.completed_globals <- Term.global_count st;
+        let at index field i =
+          Term.VRigid
+            (0, Term.EProj (index, field) :: Term.spine_of [ variable i ])
+        in
+        let a = at 0 fst 1 and b = at 1 snd (if same then 1 else 2) in
+        let first = Term.VCall (identity, Term.spine_of [ a ], a) in
+        let inner =
+          Term.VBlocked (p, Term.spine_of [ heavy a ], Term.undefined p)
+        in
+        let value = Eval.force st (select inner first) in
+        let spine = Term.spine_of [ variable 2; a; b ] in
+        let m = Term.fresh_meta st in
+        let prune () = Unify.Metavariables.prune st 3 m spine value in
+        if same then (
+          prune ();
+          match Eval.force st (Term.VFlex (m, spine)) with
+          | Term.VFlex (n, [ Term.EApp right; Term.EApp left ]) when m <> n ->
+              assert_eq ~expected:a left.operand_raw;
+              assert_eq ~expected:b right.operand_raw;
+              assert_eq ~expected:0 (Term.depth st)
+          | _ -> Test.fail "changed the projected arguments")
+        else (
+          depth_limit prune;
+          assert_eq ~expected:false (Term.meta_solved st m))
+      in
+      List.iter
+        (fun mode ->
+          check true mode;
+          check false mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should retain two maps only at the same rigid image" (fun () ->
+      let check same eval_mode =
+        let st = Term.create ~max_depth:16 ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let make, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
+        let inner = Term.Def (Term.constructor_info st make).datatype in
+        let _, outer =
+          Unify_fixture_test.record_fixture st ~name:"Outer" ~parameters:0 set
+            (fun id -> Term.Pi (x, inner, Term.Pi (x, set, Term.Def id)))
+            [
+              ("first", false, fun id -> Term.Pi (x, Term.Def id, inner));
+              ("second", false, fun id -> Term.Pi (x, Term.Def id, set));
+            ]
+        in
+        let _, heavy = tower st in
+        let body =
+          Term.App (Term.App (Term.Con make, Term.Var 0), Term.Var 0)
+        in
+        let copy =
+          function_of st "copy"
+            (Term.Pi (x, set, inner))
+            (Term.Bind (Term.Body body))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let image i = Term.VRigid (0, Term.spine_of [ variable i ]) in
+        let target = image 1 and actual = image (if same then 1 else 2) in
+        let pair =
+          Term.VCon (make, Unify_fixture_test.cells [ actual; actual ])
+        in
+        let rhs = Term.VCall (copy, Term.spine_of [ actual ], pair) in
+        let value =
+          Term.VCon (outer, Unify_fixture_test.cells [ heavy target; rhs ])
+        in
+        let spine = Term.spine_of [ variable 0; variable 2; target ] in
+        let m = Term.fresh_meta st in
+        let prune () = Unify.Metavariables.prune st 3 m spine value in
+        if same then (
+          prune ();
+          match Eval.force st (Term.VFlex (m, spine)) with
+          | Term.VFlex (n, [ Term.EApp arg; Term.EApp f ]) when n <> m ->
+              assert_eq ~expected:target arg.operand_raw;
+              assert_eq ~expected:(variable 0) f.operand_raw;
+              assert_eq ~expected:0 (Term.depth st)
+          | _ -> Test.fail "changed the rigid image")
+        else (
+          depth_limit prune;
+          assert_eq ~expected:false (Term.meta_solved st m))
+      in
+      List.iter
+        (fun mode ->
+          check true mode;
+          check false mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should pass a shared fresh image to the captured family" (fun () ->
       let check ?(reverse = false) ?(projected = false) ?(other = false)
           ?(moved = false) ?(captured = false) ?(escape = false) ?(kept = false)
