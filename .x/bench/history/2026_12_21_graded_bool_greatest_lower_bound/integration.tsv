@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Greatest-lower-bound.agda	262	161.37	158.82	3741106176	1465678761042
+cached	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Greatest-lower-bound.agda	262	162.15	159.19	3763912704	1464532637146
+native	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Greatest-lower-bound.agda	262	161.63	158.86	3736862720	1464413538695
+projection	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Bool/Greatest-lower-bound.agda	262	163.77	161.00	3759423488	1488270065672

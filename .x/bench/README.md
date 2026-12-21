@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Boolean rules under the greatest lower bound rule](history/2026_12_21_graded_bool_greatest_lower_bound/README.md) checks Boolean recursion under the greatest lower bound rule.
+
 [Share completed applications during polarity analysis](history/2026_12_21_shared_polarity_applications/README.md) records polarity work and the two TypeTopology controls.
 
 [Check concrete decreasing lists in TypeTopology](history/2026_12_21_type_topology_concrete_decreasing_lists/README.md) brings the additional projects to 6,433 of 9,424.
