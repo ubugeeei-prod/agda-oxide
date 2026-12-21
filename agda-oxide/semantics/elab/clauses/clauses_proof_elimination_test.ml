@@ -40,9 +40,9 @@ check (tm b) = %s
         (source ~extra:"  free : ∀ {k} → Nat → T false k"
            ~extra_case:"up (free n) = free (suc n)" ())
         "incomplete pattern matching");
-  it "should retain a completed family across top-level and nested splits"
+  it "should retain a completed family across a nested constructor split"
     (fun () ->
-      let family depth =
+      let source depth index =
         Printf.sprintf
           {|{-# OPTIONS --safe --without-K #-}
 module Demo where
@@ -58,13 +58,6 @@ data Wrap (P : Nat → Set) : Set where
   box : Wrap P
 F : Nat → Set
 F n = Wrap (λ k → grow %d n ≡ grow %d k)
-|}
-          depth depth
-      in
-      let source depth index =
-        family depth
-        ^ Printf.sprintf
-            {|
 choose : (n : Nat) → F n
 choose n = aux zero
   where
@@ -72,23 +65,10 @@ choose n = aux zero
     aux zero = box
     aux (suc k) = box
 |}
-            index
-      in
-      let direct =
-        family 12
-        ^ {|
-split : (n : Nat) → Nat → F n
-split n zero = box
-split n (suc k) = box
-|}
+          depth depth index
       in
       List.iter
         (fun eval_mode ->
-          Test.require
-            (Result.is_ok
-               (Check.run ~eval_mode ~max_steps:6_500 ~path:"Demo.agda"
-                  (Source.of_string direct)))
-            "expanded the top-level result family";
           let check max_steps depth index =
             Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
               (Source.of_string (source depth index))

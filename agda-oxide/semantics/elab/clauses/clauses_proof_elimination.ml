@@ -485,13 +485,14 @@ let path_boundary slot at_zero at_one =
    heads for lossy inference. Signature readback checks their scope. *)
 let refresh_target e ctx target =
   let core = e.Session.core in
-  (* A constructor split at any nesting depth can specialize a type whose
+  (* A constructor split in a local helper can specialize a type whose
      expanded arguments duplicate a large proof. Read completed calls by
      name in this ordinary context. The checked operands are still read
      within the telescope and evaluated in the refined environment. *)
   let quote =
     if
-      core.call_inference = Term.Unique
+      e.nesting > 1
+      && core.call_inference = Term.Unique
       && core.faces.path < 0
       && (not core.scope.reading_line)
       && (not core.scope.reading_endpoint)
