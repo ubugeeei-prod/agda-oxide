@@ -1,0 +1,9 @@
+root	binary	sample	result	wall_s	user_s	sys_s	max_rss	log
+.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	t211base	1	checked .x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda (484 definitions)	12.57	10.67	0.14	307363840	t211base_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	t211base	2	checked .x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda (484 definitions)	17.31	10.85	0.13	306610176	t211base_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	f39p3	1	checked .x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda (484 definitions)	13.67	10.93	0.13	308166656	f39p3_tt_ctrl0_1_reference
+.x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda	f39p3	2	checked .x/fixtures/git/type_topology/source/Ordinals/Hessenberg.lagda (484 definitions)	17.46	10.95	0.14	307707904	f39p3_tt_ctrl0_2_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	t211base	1	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda (72 definitions)	1.41	0.91	0.04	113573888	t211base_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	t211base	2	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda (72 definitions)	1.46	0.87	0.03	113147904	t211base_tt_ctrl1_2_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	f39p3	1	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda (72 definitions)	1.37	0.86	0.03	114409472	f39p3_tt_ctrl1_1_reference
+.x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda	f39p3	2	checked .x/fixtures/git/type_topology/source/C-Spaces/UsingFunExt/UCinHAOmega.lagda (72 definitions)	1.71	0.84	0.03	114311168	f39p3_tt_ctrl1_2_reference

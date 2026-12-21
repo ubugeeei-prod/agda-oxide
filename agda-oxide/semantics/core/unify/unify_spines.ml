@@ -590,7 +590,10 @@ let congruent engine st (mode @ local) level left right =
   match (mode, left, right) with
   | Inspect _, Term.VCall (i, xs, _), Term.VCall (j, ys, _)
     when i = j
-         && st.Term.call_inference = Term.Lossy
+         && (st.Term.call_inference = Term.Lossy
+            || st.faces.path < 0 && st.retain_calls && i >= 0
+               && i < st.scope.completed_globals
+               && Unify_bodies.can_compare_copies st)
          && st.operand_capture = None
          && not (Eval.rewriting_active st) ->
       Term.tick st;

@@ -27,6 +27,40 @@ let () =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should keep both applied fields pending beyond a local scan" (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Unique;
+        core.retain_calls <- true;
+        let hole = Term.fresh_meta core in
+        let outer = Term.VRigid (0, []) and goal = Term.VFlex (hole, []) in
+        let field id value =
+          { Term.operand_raw = Term.VCall (id, Term.spine_of [ outer ], value) }
+        in
+        let scan ?(reverse = false) block count tail =
+          let args =
+            List.init count (fun i -> if i + 1 = count then tail else outer)
+          in
+          let first = field 1 (Term.VRigid (0, Term.spine_of args)) in
+          let second = field 2 (Term.VDef (Term.erased, [])) in
+          let fields =
+            if reverse then [ second; first ] else [ first; second ]
+          in
+          Metas.retry_readback core ~block (( = ) hole) 1
+            (Term.VCon (0, fields))
+        in
+        Test.assert_eq ~expected:false (scan (-1) 1021 outer);
+        Test.assert_eq ~expected:true (scan (-1) 1022 outer);
+        Test.assert_eq ~expected:false (scan ~reverse:true (-1) 1022 outer);
+        Test.assert_eq ~expected:false (scan 0 1022 outer);
+        Test.assert_eq ~expected:true (scan 0 1022 goal);
+        Test.assert_eq ~expected:true (scan (-1) 1 goal);
+        core.metas.(hole).Term.solution <- Some outer;
+        Test.assert_eq ~expected:false (scan (-1) 1 goal);
+        Test.assert_eq ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should reuse only finished comparisons at the same field in a settlement"
     (fun () ->
       let st = Term.create ~max_steps:500_000 () in

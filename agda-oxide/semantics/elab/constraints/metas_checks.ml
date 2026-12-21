@@ -414,21 +414,36 @@ let retry_readback (core : Term.t) ~block pending level solution =
         true
     | _ :: rest -> local_field (left - 1) rest
   in
-  match solution with
-  | Term.VCon (_, fields)
-    when core.call_inference = Term.Lossy
-         && if core.faces.path < 0 then block < 0 else local_field 16 fields ->
-      let query = Eval.Readback.Pending pending in
-      let remaining = ref 1024 in
-      let rec visit level value =
-        if !remaining = 0 then true
-        else (
-          decr remaining;
-          if !remaining land 63 = 0 then Term.tick core;
-          Eval.readback_occurs core query visit level value)
-      in
-      visit level solution
-  | _ -> Eval.readback_has_meta core level pending solution
+  let bounded =
+    match solution with
+    | Term.VCon (_, fields) when core.call_inference = Term.Lossy ->
+        if core.faces.path < 0 then block < 0 else local_field 16 fields
+    (* Local equivalences can expose two applied maps in a pair. Retain
+       the parent on uncertainty, as for a lossy record. *)
+    | Term.VCon
+        ( _,
+          [
+            { Term.operand_raw = Term.VCall (_, _ :: _, Term.VRigid _) };
+            { Term.operand_raw = Term.VCall (_, _ :: _, Term.VDef _) };
+          ] ) ->
+        core.call_inference = Term.Unique
+        && core.faces.path < 0 && block < 0 && core.retain_calls
+        && (not core.scope.reading_line)
+        && not core.scope.reading_endpoint
+    | _ -> false
+  in
+  if bounded then
+    let query = Eval.Readback.Pending pending in
+    let remaining = ref 1024 in
+    let rec visit level value =
+      if !remaining = 0 then true
+      else (
+        decr remaining;
+        if !remaining land 63 = 0 then Term.tick core;
+        Eval.readback_occurs core query visit level value)
+    in
+    visit level solution
+  else Eval.readback_has_meta core level pending solution
 
 let retry_solution e level solution =
   let core = e.Session.core in

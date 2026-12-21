@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Fin/UniverseInvariance.lagda (123 definitions)

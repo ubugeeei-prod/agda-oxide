@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Fin/UniverseInvariance.lagda	123	2.28	0.83	108249088	5944359328
+cached	.x/fixtures/git/type_topology/source/Fin/UniverseInvariance.lagda	123	1.22	0.80	108101632	5905615170
+native	.x/fixtures/git/type_topology/source/Fin/UniverseInvariance.lagda	123	1.28	0.81	108412928	5904713165
+projection	.x/fixtures/git/type_topology/source/Fin/UniverseInvariance.lagda	123	1.54	0.85	109182976	6015555251

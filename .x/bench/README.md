@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Inspect completed calls and bound readback of map pairs](history/2026_12_21_completed_map_pairs/README.md) checks universe invariance in TypeTopology.
+
 [Restrict arguments under completed sealed families](history/2026_12_21_sealed_family_arguments/README.md) checks a previously ambiguous lambda domain in Graded Type Theory.
 
 [Check real subsets, saturation and the short maximum map](history/2026_12_21_real_subsets_and_short_maps/README.md) adds three Agda Unimath roots.
