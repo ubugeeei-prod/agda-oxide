@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check functoriality of short maps on metric quotients](history/2026_12_21_short_maps_functoriality/README.md) checks functoriality for short maps on metric quotients.
+
 [Check decidability of type checking and typing](history/2026_12_21_typechecking_and_typed_decidability/README.md) checks both type checking and typing decidability.
 
 [Prove strict descent before closing large call graphs](history/2026_12_21_strict_cycle_witness/README.md) checks a bounded strict descent witness for large mutual blocks.

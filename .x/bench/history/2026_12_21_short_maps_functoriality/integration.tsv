@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	19	66.27	51.21	2185461760	440143525943
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	19	58.89	50.11	2188476416	440342403847
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	19	65.73	50.13	2187214848	440414523827
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/functoriality-short-maps-metric-quotients-of-pseudometric-spaces.lagda.md	19	66.77	50.28	2123202560	452246648686
