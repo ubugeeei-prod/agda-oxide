@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Tree-sort/Partial.agda (587 definitions)

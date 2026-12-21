@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Tree-sort/Partial.agda	587	33.19	32.95	1238335488	450243311098
+cached	.x/fixtures/git/equality/src/Tree-sort/Partial.agda	587	34.93	34.54	1230798848	450591767710
+native	.x/fixtures/git/equality/src/Tree-sort/Partial.agda	587	34.63	34.11	1244725248	450304763514
+projection	.x/fixtures/git/equality/src/Tree-sort/Partial.agda	587	33.54	33.31	1240023040	471418830573
