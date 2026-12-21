@@ -1,7 +1,23 @@
-let record_pattern_type e ctx token entity type_ =
-  match (entity, Eval.force e.Session.core type_) with
-  | ( Some (Session.Constructors [ { Session.constructor = id; _ } ]),
-      (Term.VFlex _ as unknown) ) ->
+let record_pattern_type e ctx token ids type_ =
+  let known = Eval.force e.Session.core type_ in
+  (* Only a record pattern can bind fields by projection. An overloaded
+     constructor of a completed non-record datatype cannot participate.
+     Retain every possible record, including those without eta. *)
+  let ids =
+    match (known, ids) with
+    | Term.VFlex _, _ :: _ :: _ ->
+        List.filter
+          (fun id ->
+            Term.tick e.core;
+            let info = Session.constructor_of e id in
+            match Session.datatype_of e info.datatype with
+            | Some { Term.record = false; defined = true; _ } -> false
+            | _ -> true)
+          ids
+    | _ -> ids
+  in
+  match (ids, known) with
+  | [ id ], (Term.VFlex _ as unknown) ->
       let info = Session.constructor_of e id in
       let data = info.Term.datatype in
       if Term.eta_record e.core data then (
@@ -67,8 +83,7 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
          permission to split an irrelevant field, even for an unused name. *)
       if binder.Term.irrelevant then
         Session.fail e token "cannot match on an irrelevant argument";
-      let entity = Some (Session.plain_constructors ids) in
-      match record_pattern_type e ctx token entity type_ with
+      match record_pattern_type e ctx token ids type_ with
       | Term.VDef (data, spine) as receiver -> (
           match Session.datatype_of e data with
           | Some ({ Term.record = true; _ } as info)

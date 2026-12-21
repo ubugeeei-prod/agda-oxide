@@ -1,6 +1,62 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the only record among overloaded constructor patterns"
+    (fun () ->
+      let source tail =
+        {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Nat using (Nat)
+
+data Other (A B : Set) : Set where
+  _,_ : A → B → Other A B
+
+data Third (A B : Set) : Set where
+  empty : Third A B
+  _,_ : A → B → Third A B
+
+data Wrap (R : Bool → Bool → Set) (x y : Bool) : Set where
+  inj : R x y → Wrap R x y
+
+map : {R S : Bool → Bool → Set} {x y : Bool} →
+      (∀ {i j} → R i j → S i j) → Wrap R x y → Wrap S x y
+map f (inj r) = inj (f r)
+
+R : Bool → Bool → Set
+R x y = Σ Bool (λ _ → Nat)
+
+Pack : Bool → Bool → Set
+Pack x y = Σ Nat (λ _ → Bool)
+|}
+        ^ tail
+      in
+      let mapped relation pair =
+        source
+          (Printf.sprintf
+             {|test : Wrap %s true false → Wrap Pack true false
+test rel = let t = map (λ (a , b) → %s) rel in t
+|}
+             relation pair)
+      in
+      accepts ~bare:true (mapped "R" "b , a");
+      rejects ~bare:true (mapped "R" "a , b") "Bool !=< Nat";
+      rejects ~bare:true
+        (mapped "(λ _ _ → Other Bool Nat)" "b , a")
+        "Other Bool Nat";
+      rejects ~bare:true
+        (source
+           {|record Alt (A B : Set) : Set where
+  constructor _,_
+  field
+    first : A
+    second : B
+
+test : Bool
+test = let t = map (λ (a , b) → b , a) in true
+|})
+        "a pattern binder needs the constructor of a record");
   it "should check a pair section against the selected dependent family"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical #-}\n" in
