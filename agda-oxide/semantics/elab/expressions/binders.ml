@@ -507,6 +507,29 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
 let waits_for_record_input (e : Session.state) (ctx : Context.t)
     (expr : Parse.expr) expected =
   match expr.form with
+  (* A polymorphic map can get its input family from the next operand.
+     Opening the pair early leaves its second field abstract, so a nested
+     pattern cannot see the record's permission to split without eta. *)
+  | Parse.Lambda
+      ( ( [ { visibility = Explicit; pattern = Some _; type_ = None; _ } ]
+        | [
+            { visibility = Implicit; pattern = None; type_ = None; _ };
+            { visibility = Explicit; pattern = Some _; type_ = None; _ };
+          ] ),
+        _ )
+    when match Eval.force e.core expected with
+         | Term.VPi ({ visibility = Implicit; erased = true; _ }, _, body) -> (
+             let next =
+               Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
+             in
+             match Eval.force e.core next with
+             | Term.VPi ({ visibility = Explicit; _ }, domain, _) -> (
+                 match Eval.force e.core domain with
+                 | Term.VFlex _ -> true
+                 | _ -> false)
+             | _ -> false)
+         | _ -> false ->
+      true
   (* A pair reconstructed under a pattern may take erased type
      parameters from the expected result. Inferring its constructor
      parameters before that result is known creates runtime holes. *)

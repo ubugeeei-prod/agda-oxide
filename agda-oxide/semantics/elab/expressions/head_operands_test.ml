@@ -3,6 +3,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  it "should get a nested record domain from a polymorphic map's input"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erasure --without-K #-}\n" in
+      let source directive binder result =
+        Printf.sprintf
+          {|
+module Demo where
+record Erased (@0 A : Set) : Set where
+  no-eta-equality
+  %s
+  constructor [_]
+  field @0 erased : A
+record Σ (A : Set) (B : A → Set) : Set where
+  constructor _,_
+  field fst : A
+        snd : B fst
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
+data F (@0 P : Set → Set) : Set₁ where
+map : {@0 P Q : Set → Set} → (∀ {@0 A} → P A → Q A) → F P → F Q
+map f ()
+test : F (λ A → A × Erased A) → F (λ A → A)
+test x = (map λ %s(s , [ prop ]) → %s) x
+|}
+          directive binder result
+      in
+      accepts ~bare:true ~options (source "pattern" "" "s");
+      accepts ~bare:true ~options (source "pattern" "{A} " "s");
+      rejects ~bare:true ~options
+        (source "pattern" "" "prop")
+        "Identifier prop is declared erased";
+      rejects ~bare:true ~options (source "" "" "s") "a pattern binder needs");
   it
     "should obtain the instance domain for a map before applying its first \
      argument" (fun () ->
