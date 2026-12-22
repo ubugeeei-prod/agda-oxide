@@ -122,7 +122,7 @@
 (library
  (name rewriting)
  (public_name agx-semantics.rewriting)
- (modules rewriting rewriting_heads)
+ (modules rewriting rewriting_heads rewriting_patterns)
  (libraries
   agx-semantics.warnings
   agx-semantics.options

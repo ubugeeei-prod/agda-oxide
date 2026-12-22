@@ -20,6 +20,8 @@ let () =
   Eval_levels_test.register it;
   Eval_literals_test.register it;
   Eval_limits_test.register_depth it;
+  Eval_abstractions_test.register it;
+  Eval_repeats_test.register it;
   Eval_rewriting_test.register it;
   Eval_quotation_test.register it;
   Eval_interval_test.register it;

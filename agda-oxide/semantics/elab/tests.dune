@@ -384,6 +384,7 @@
  (modules
   rewriting_test
   rewriting_heads_test
+  rewriting_patterns_test
   rewriting_reduction_test
   rewriting_legality_test
   rewriting_sources_test

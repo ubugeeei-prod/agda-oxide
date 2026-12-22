@@ -174,20 +174,3 @@ let projection_like_candidate (e : Session.state) id =
     ->
       not (directly_recursive e.core id tree)
   | _ -> true
-
-(* Eta expansion leaves the head neutral when the case tree needs to
-   inspect precisely the fresh argument. A split on a captured value
-   could reduce instead, changing the pattern and its bindings. *)
-let function_pattern core id spine =
-  let rec split index spine tree =
-    Term.tick core;
-    match (spine, tree) with
-    | _ :: rest, Term.Bind next -> split (index + 1) rest next
-    | [], Term.Bind (Term.Split { slot; data; _ }) ->
-        slot = index && not (Term.eta_record core data)
-    | _ -> false
-  in
-  match (Term.global core id).Term.definition with
-  | Term.Axiom -> true
-  | Term.Function { tree = Some tree; builtin = None; _ } -> split 0 spine tree
-  | _ -> false

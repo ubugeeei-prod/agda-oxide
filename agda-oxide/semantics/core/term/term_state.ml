@@ -142,7 +142,10 @@ type meta = {
    pattern matches a stuck application of the same definition, or a
    constructor with its fields, to exactly as many arguments. A literal is
    compared after the variables are bound, as Agda compares a term pattern.
-   Decision 0567 records the fragment. *)
+   A lambda matches a function through its application to a fresh local. Under
+   lambdas, a local pattern matches one of those locals, and an abstraction
+   binds a variable applied to distinct locals. Both name a local by its de
+   Bruijn index. Decision 0567 records the first-order fragment. *)
 type rewrite_pattern =
   | Rewrite_variable of int
   | Rewrite_repeat of int * bool
@@ -152,6 +155,9 @@ type rewrite_pattern =
   | Rewrite_projection of int * int * int
   | Rewrite_literal of literal
   | Rewrite_closed_record of term
+  | Rewrite_lambda of rewrite_pattern
+  | Rewrite_local of int * rewrite_pattern list
+  | Rewrite_abstraction of int * int list
 
 (* [proof] is the rule's name, [head] the symbol it rewrites, and [rhs] the
    right-hand side over the [variables] of its telescope. Agda makes the head

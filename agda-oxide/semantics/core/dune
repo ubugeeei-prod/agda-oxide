@@ -17,6 +17,7 @@
  (public_name agx-semantics.eval)
  (modules
   eval
+  eval_abstractions
   eval_application
   eval_canonical
   eval_clauses
@@ -41,6 +42,7 @@
   eval_quotation
   eval_readback
   eval_compositions
+  eval_repeats
   eval_rewriting
   eval_sealed
   eval_transport)
@@ -148,6 +150,8 @@
   eval_levels_test
   eval_literals_test
   eval_limits_test
+  eval_abstractions_test
+  eval_repeats_test
   eval_rewriting_test
   eval_quotation_test
   eval_interval_test
@@ -233,6 +237,7 @@
   term/term_state.agda
   term/term_occurrences.agda
   eval/eval.agda
+  eval/eval_abstractions.agda
   eval/eval_application.agda
   eval/eval_bounds.agda
   eval/eval_clauses.agda
@@ -257,6 +262,7 @@
   eval/eval_projection.agda
   eval/eval_quotation.agda
   eval/eval_readback.agda
+  eval/eval_repeats.agda
   eval/eval_rewriting.agda
   eval/eval_sealed.agda
   eval/eval_transport.agda

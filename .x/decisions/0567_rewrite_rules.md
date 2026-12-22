@@ -40,7 +40,9 @@ agx refused `--rewriting`, so it refused 15 of the 16 cases of
 
 ## Decision
 
-agx implements rewriting for first-order rules and refuses the rest:
+agx implements rewriting for first-order rules and refuses the rest.
+[Decision 3569](3569_higher_order_rewrite_patterns.md) later added patterns
+under lambdas:
 
 - `Rewriting` binds relations and checks rules as above, with Agda's warnings
   and texts. Each warning is decided, so `--warning=error` is no longer
@@ -48,7 +50,6 @@ agx implements rewriting for first-order rules and refuses the rest:
 - It refuses, as unsupported: constructor, primitive, inlined, and possibly
   projection-like heads (a later argument typed by a datatype applied to
   exactly the earlier ones, unless `--no-projection-like` applies); patterns
-  at function types other than variables; patterns
   that Agda would match by projections; irrelevant arguments; rules with
   metavariables or blocked left-hand sides; relations hidden behind
   definitions; a function rule with unused unbound arguments; a rule while a
@@ -101,5 +102,5 @@ agx implements rewriting for first-order rules and refuses the rest:
 - Agda's order between rules of one head from different imported modules
   follows its signature union; agx uses the order in which the module saw
   them.
-- Confluence checking, constructor heads, higher-order patterns, and
-  projection patterns remain refused.
+- Confluence checking, constructor heads and projection patterns remain
+  refused.

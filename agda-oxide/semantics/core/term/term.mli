@@ -114,6 +114,9 @@ type rewrite_pattern =
   | Rewrite_projection of int * int * int
   | Rewrite_literal of literal
   | Rewrite_closed_record of term
+  | Rewrite_lambda of rewrite_pattern
+  | Rewrite_local of int * rewrite_pattern list
+  | Rewrite_abstraction of int * int list
 
 type rewrite_rule = {
   proof : int;

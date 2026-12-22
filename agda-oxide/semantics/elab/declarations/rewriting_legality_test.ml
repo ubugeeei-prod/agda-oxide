@@ -590,9 +590,6 @@ test = refl
          {-# REWRITE r #-}\n"
         "a rewrite rule for this constructor";
       refused
-        "postulate\n  f : (ℕ → ℕ) → ℕ\n  f-s : f suc ≡ 0\n{-# REWRITE f-s #-}\n"
-        "a rewrite rule that matches a function";
-      refused
         "record P : Set where\n\
         \  field fst : ℕ\n\
          postulate\n\

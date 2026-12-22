@@ -16,6 +16,7 @@ include Eval_readback
 include Eval_rewriting
 include Eval_sealed
 include Eval_operands
+module Abstractions = Eval_abstractions
 module Application = Eval_application
 module Clauses = Eval_clauses
 module Deferred = Eval_deferred
@@ -37,6 +38,7 @@ module Projection = Eval_projection
 module Quotation = Eval_quotation
 module Readback = Eval_readback
 module Compositions = Eval_compositions
+module Repeats = Eval_repeats
 module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
 module Transport = Eval_transport
