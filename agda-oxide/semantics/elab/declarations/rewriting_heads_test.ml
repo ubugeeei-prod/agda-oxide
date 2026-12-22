@@ -2,6 +2,38 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let rewriting = Rewriting_sources_test.rewriting
 
 let register it =
+  it "should resume a partial function waiting on a rewrite pattern" (fun () ->
+      let source result =
+        Printf.sprintf
+          {|module test where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Equality.Rewrite
+
+select : Nat → Nat → Nat
+select n zero = n
+select n (suc k) = k
+
+postulate at-zero : select zero ≡ (λ { zero → zero ; (suc k) → k })
+{-# REWRITE at-zero #-}
+
+abstract
+  hidden : Nat
+  hidden = 1
+
+partial : Nat → Nat
+partial = select hidden
+
+first : partial zero ≡ hidden
+first = refl
+
+test : (n : Nat) → partial (suc n) ≡ %s
+test n = refl
+|}
+          result
+      in
+      accepts ~bare:true ~options:rewriting (source "n");
+      rejects ~bare:true ~options:rewriting (source "suc n") "!=<");
   it "should use both written endpoints of a fully forwarded rewrite relation"
     (fun () ->
       let source relation function_ endpoint =

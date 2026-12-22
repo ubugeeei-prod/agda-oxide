@@ -10,6 +10,32 @@ type rewrite_match = Repeats.outcome =
 
 let same_value, match_literal = Repeats.(same_value, match_literal)
 
+(* A rewrite can wait on an argument before the head has enough
+   arguments to run its clauses. Resume only a plain binding prefix.
+   A split already blocked on its scrutinee must keep its blocker. *)
+let awaiting_argument st id spine =
+  let rec pending tree spine =
+    match (tree, spine) with
+    | Term.Bind _, [] -> true
+    | Term.Bind next, Term.EApp _ :: rest ->
+        Term.tick st;
+        pending next rest
+    | _ -> false
+  in
+  id >= 0
+  && Term.rewrite_rules_for st id <> []
+  &&
+  match (Term.global st id).definition with
+  | Term.Function { tree = Some tree; _ } -> pending tree spine
+  | _ -> false
+
+let plain_spine st =
+  List.for_all (function
+    | Term.EApp _ ->
+        Term.tick st;
+        true
+    | Term.EProj _ -> false)
+
 (* The arguments of a spine without projections, outermost first. *)
 let rec applications st arguments = function
   | [] -> Some arguments
