@@ -376,7 +376,12 @@ let local_type e (ctx : Session.ctx) type_ =
    its indices have expanded, local_type cannot recover the calls. *)
 let lambda_codomain e ctx type_ =
   if
-    e.Session.core.call_inference = Term.Lossy
+    (e.Session.core.call_inference = Term.Lossy
+    || e.nesting > 1 && e.unfolding.block < 0
+       && (not
+             (e.unfolding.abstract || e.unfolding.everything
+            || e.core.scope.reading_endpoint))
+       && Session.Ids.length e.session.macros = 0)
     && (not e.shadowing) && indexed_relation e type_
   then local_type e ctx type_
   else Session.quote e ctx type_

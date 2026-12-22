@@ -1,4 +1,54 @@
 let register it =
+  it "should retain the family of an inferred local equality" (fun () ->
+      let check eval_mode depth use =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k (suc n))
+data Wrap (P : Nat → Set) : Set where
+  box : Wrap P
+F : Nat → Set
+F n = Wrap (λ k → grow %d n ≡ grow %d k)
+
+data Same {ℓ} {A : Set ℓ} : A → A → Set ℓ where
+  eq : {x : A} → Same x x
+lemma : (k : Nat) → Same {A = F k} box box
+lemma k = eq
+%s
+  where
+    α = λ (k : Nat) → lemma k
+|}
+            depth depth use
+        in
+        Check.run ~path:"Demo.agda" ~max_steps:10_000 ~eval_mode
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let local = {|choose : Nat → Nat
+choose n = n|} in
+          Test.require
+            (Result.is_ok (check mode 13 local))
+            "expanded the inferred family";
+          let apply argument =
+            check mode 2
+              ({|choose : (n : Nat) → Same {A = F n} box box
+choose n = α |}
+             ^ argument)
+          in
+          Test.require (Result.is_ok (apply "n")) "lost the argument";
+          let err = Result.get_error (apply "(suc n)") in
+          Test.assert_eq ~expected:Check.Typing err.kind;
+          Test.require (Test.contains err.message "!=<") err.message)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should infer blocked order indices selected by the same field" (fun () ->
       let check eval_mode options target =
         let source =
