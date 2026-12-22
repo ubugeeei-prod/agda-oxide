@@ -17,11 +17,8 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 
 <a name="pinned-package-coverage"></a>
 
-A module counts when `ag2o check` accepts it with its imports, each within
-its own [step budget](.x/decisions/2284_per_module_step_budget.md).
-≥ marks a lower bound. The goal is 100% of the pinned modules that [Agda 2.8.0 accepts](.x/fixtures/README.md#coverage-goal).
-The table still divides by every pinned module, including those that Agda rejects.
-The [pinned inventory](.x/bench/history/2026_12_22_cast_deterministic/README.md#pinned-inventory) has **8,478 / 12,343** recorded successes (68.69%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
+**Goal: check every module that Agda 2.8.0 accepts.**
+The totals below still include modules that Agda rejects.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
@@ -31,17 +28,29 @@ The [pinned inventory](.x/bench/history/2026_12_22_cast_deterministic/README.md#
 | [agda-categories](.x/bench/history/2026_12_21_enriched_underlying_pseudofunctor/README.md) | ≥490 / 502 | 97.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
 | [47 additional projects](.x/bench/history/2026_12_22_cast_deterministic/README.md) | ≥6,516 / 9,424 | 69.14% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | 94 / 94 | 100% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | 94 / 94 | 100.00% |
 | &emsp;↳ [agda-core](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
 | &emsp;↳ [agda-unimath](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | ≥3,025 / 3,071 | 98.50% |
 | &emsp;↳ [TypeTopology](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | ≥993 / 1,035 | 95.94% |
 
-[16 of the 47 additional projects](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) reach 100%, including Logrel-MLTT (94/94), mech_type_theories (227/227), [Agda Prelude](.x/bench/history/2026_12_19_prelude_complete/replay.tsv) (139/139), Miller (35/35), stdlib-classes (98/98) and PLFA (26/26).
-The total includes 129 HoTT-Agda, IAL, Cedille and x86-agda files checked with explicit source roots.
-Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
-[Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one
-[square endpoint](.x/decisions/0705_square_endpoint_oracle.md), so we track the upstream revision.
+<details>
+<summary>How we count</summary>
+
+- A module counts when `ag2o check` accepts it and its imports, each within its own
+  [step budget](.x/decisions/2284_per_module_step_budget.md).
+- ≥ marks a lower bound.
+- [All 52 pinned projects](.x/bench/history/2026_12_22_cast_deterministic/README.md#pinned-inventory) together reach 8,478 / 12,343 (68.69%).
+  This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
+  our own libraries.
+- [16 of the 47 additional projects](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) reach 100%.
+- For 129 files in HoTT-Agda, IAL, Cedille and x86-agda, we pass the source roots explicitly.
+- Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
+- [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one
+  [square endpoint](.x/decisions/0705_square_endpoint_oracle.md), so we track the upstream revision.
+- The [fixture guide](.x/fixtures/README.md#coverage-goal) explains which modules the goal leaves out.
+
+</details>
 
 <details>
 <summary>Language compatibility with Agda 2.8.0</summary>
