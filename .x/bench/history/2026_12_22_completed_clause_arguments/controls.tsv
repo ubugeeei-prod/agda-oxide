@@ -1,0 +1,25 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+abstract_binding_trees	tt415n	0	1.83	1.73	182550528	15492255817	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht418n	0	1.78	1.72	182173696	15387624419	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht418n	0	1.81	1.74	182222848	15391548571	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	tt415n	0	1.82	1.75	182566912	15441682202	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+equality	tt415n	0	3.35	3.26	238551040	36037880222	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht418n	0	3.16	3.10	235077632	34501158848	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht418n	0	3.16	3.10	234766336	34503019081	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	tt415n	0	3.31	3.25	238239744	36023153339	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+type_topology	tt415n	0	2.82	2.76	175357952	26478596179	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht418n	0	2.84	2.77	175292416	26561427548	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht418n	0	2.82	2.77	175243264	26558284695	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt415n	0	2.83	2.77	175456256	26472363405	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	tt415n	0	10.45	10.28	452739072	114581492005	checked .x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda (399 definitions)
+type_topology	ht418n	0	10.79	10.69	453083136	114565363756	checked .x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda (399 definitions)
+type_topology	ht418n	0	10.77	10.67	452870144	114561468373	checked .x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda (399 definitions)
+type_topology	tt415n	0	10.38	10.25	452804608	114559231720	checked .x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda (399 definitions)
+projection	tt415n	0	0.01	0.00	17956864	150211202	checked projection5.agda (8 definitions)
+projection	ht418n	0	0.01	0.00	17924096	149891051	checked projection5.agda (8 definitions)
+projection	ht418n	0	0.01	0.00	17940480	149998393	checked projection5.agda (8 definitions)
+projection	tt415n	0	0.01	0.00	17956864	150174884	checked projection5.agda (8 definitions)
+recursion	tt415n	1	0.01	0.00	17973248	150171103	badprojection5.agda:18:3: typing: termination checking failed for f: a recursive call does not decrease any argument
+recursion	ht418n	1	0.01	0.00	17940480	150244479	badprojection5.agda:18:3: typing: termination checking failed for f: a recursive call does not decrease any argument
+recursion	ht418n	1	0.01	0.00	17956864	150286994	badprojection5.agda:18:3: typing: termination checking failed for f: a recursive call does not decrease any argument
+recursion	tt415n	1	0.01	0.00	18006016	150081786	badprojection5.agda:18:3: typing: termination checking failed for f: a recursive call does not decrease any argument

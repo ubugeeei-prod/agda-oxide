@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Bound termination scans of completed applications](history/2026_12_22_completed_clause_arguments/README.md) checks quotient sets and measures six controls.
+
 [Check iterative ordinals and their importers](history/2026_12_22_type_topology_iterative_ordinals/README.md) checks four iterative roots with all evaluators.
 
 [Preserve calls in the iterative ordinal construction](history/2026_12_22_iterative_ordinal_calls/README.md) checks iterative ordinals and measures six controls.

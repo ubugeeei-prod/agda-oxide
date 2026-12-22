@@ -110,6 +110,16 @@ let ends_in_data e type_ =
   in
   go 0 type_
 
+(* A dependent projection with two universe levels already has five
+   arguments. Longer consumers can carry the same proof in several
+   inferred parameters. Bound the look through the application. *)
+let rec completed_application core arity = function
+  | Term.App (fn, _) when arity < 32 ->
+      completed_application core (arity + 1) fn
+  | Term.Def id ->
+      arity >= 5 && id >= 0 && id < core.Term.scope.completed_globals
+  | _ -> false
+
 let create e group =
   let core = e.Session.core in
   let functions =
@@ -174,12 +184,15 @@ let create e group =
           found term
       else if
         core.scope.completed_globals > 0
-        && Session.Ids.length e.session.instance_terms > 0
+        && (Session.Ids.length e.session.instance_terms > 0
+           || core.call_inference = Term.Unique
+              && (not core.retain_calls)
+              && completed_application core 0 term)
         && core.operand_capture = None
         && not (Eval.rewriting_active core)
       then
-        (* A completed dictionary can occur in every solved argument of
-           a local definition. Always inspect original instances below.
+        (* A completed proof or dictionary can occur in every solved
+           argument. Always inspect original instances below.
            A large closure can capture unrelated terms that readback
            never uses. Share the bounded probe across the clause and
            its solutions. On exhaustion inspect the full solution. *)
