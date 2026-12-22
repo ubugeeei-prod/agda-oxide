@@ -334,16 +334,23 @@ let inspect_clause mode core first_member functions count found earlier term =
             { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
       in
       let value = Eval.eval core env term in
-      let mode =
-        match mode with Retained left when !left <= 0 -> applied | _ -> mode
-      in
-      if
+      let inspect mode =
         readback_calls ~mode core first_member
           (fun id ->
             collect id;
             false)
           size value
-      then
+      in
+      (* If the syntax scan runs out in the middle of an applied
+         value, retry that value with the same shared reserve as
+         later arguments. Collection is idempotent. *)
+      let unresolved =
+        match mode with
+        | Retained left ->
+            (!left <= 0 || inspect mode) && (!left > 0 || inspect applied)
+        | _ -> inspect mode
+      in
+      if unresolved then
         seen :=
           mentioned_members core functions !seen (Eval.quote core size value)
   in
