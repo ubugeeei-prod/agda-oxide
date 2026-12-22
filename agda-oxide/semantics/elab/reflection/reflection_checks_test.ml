@@ -1,6 +1,49 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should preserve an alias in a module parameter across inferred local \
+     declarations" (fun () ->
+      let source name rhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module ParameterAlias where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; var; pi; abs; arg; bindTC; getContext; unify; typeError; strErr)
+open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Unit using (⊤)
+
+record Family (x y : Nat) : Set where
+  field get : Nat
+
+Alias : Nat → Nat → Set
+Alias m n = Family m n
+
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC getContext λ where
+    (_ ∷ (_ , arg _ (pi _ (abs _ (def (quote %s)
+      (arg _ (var 0 []) ∷ arg _ (var 1 []) ∷ []))))) ∷ _ ∷ []) →
+        unify h (lit (nat 1))
+    _ → typeError (strErr "wrong context" ∷ [])
+
+choose : Nat → Bool
+choose n = true
+
+module _ (n : Nat) (f : ∀ {m} → Alias m n) (x : Nat) where
+  sample : Bool
+  sample = %s
+|}
+          name rhs
+      in
+      List.iter
+        (fun rhs ->
+          accepts ~bare:true (source "Alias" rhs);
+          rejects ~bare:true (source "Family" rhs) "wrong context")
+        [ "choose inspect"; "result\n    where\n    result = choose inspect" ]);
   it "should keep the module telescope when a nested macro has its own goal"
     (fun () ->
       let source index clauses =

@@ -341,20 +341,20 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
     when r.excluded = Values.No_exclusions
          && r.kit.order = None && r.clause = None && r.inserted = []
          && e.instance_obligations = []
-         && p.owner >= 0 && p.boundaries = [] && p.ctx.env == ctx.env
-         && r.origin.env == ctx.env && slot >= 0 && slot < ctx.level
+         && p.owner >= 0 && p.flexible = 0 && p.boundaries = []
+         && p.ctx.env == ctx.env && r.origin.env == ctx.env && slot >= 0
+         && Reflection_checks.direct_goal r ctx p.target
+         && slot < ctx.level
          && Option.fold ~none:false
-              ~some:(Reflection_checks.direct_goal r ctx p slot scope)
+              ~some:(fun (expr : Parse.expr) -> expr.first = r.token)
               row.rhs.node.body
-         (* Splitting later arguments does not change the checked
-            module prefix selected by direct_goal. *)
-         && (p.flexible > 0 || Reflected_clauses.direct_slots p)
+         && Reflected_clauses.direct_slots p
          && Quotation.variable_slot core ctx.level ctx.env (ctx.level - 1 - slot)
     -> (
       let signature = (Term.global core p.owner).type_ in
       match Quotation.signature_in_context core scope slot signature with
       | Some (Term.Pi (_, domain, _))
-        when (p.flexible > 0 || plain e domain)
+        when plain e domain
              && Unify.convertible core scope.level
                   (Session.eval e scope domain)
                   value ->
@@ -551,7 +551,12 @@ let context (r : Values.run) (ctx : Session.ctx) =
             let sort = lazy (Queries.reflected_sort r inner type_) in
             let written =
               if !(r.normalising) then None
-              else direct r ctx slot inner value sort
+              else
+                match
+                  Reflection_checks.parameter_domain r ctx slot inner value sort
+                with
+                | Some _ as term -> term
+                | None -> direct r ctx slot inner value sort
             in
             match written with
             | Some term -> term

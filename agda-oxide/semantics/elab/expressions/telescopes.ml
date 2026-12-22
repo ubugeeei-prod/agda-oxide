@@ -339,14 +339,10 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
             match (binding.type_, binding.names) with
             | Some annotation, [ name ]
               when Option.is_some local && Option.is_none shared
-                   && (Option.is_some (Session.builtin e "AGDATCMINFERTYPE")
-                      || Option.is_none e.generalizing
-                         && binding.visibility = Parse.Explicit
-                         && e.core.call_inference = Term.Unique
-                         &&
-                         match annotation.form with
-                         | Parse.Ident | Parse.Raw_app _ -> true
-                         | _ -> false) ->
+                   && (annotation.form <> Parse.Underscore
+                      || (not e.core.level_universe)
+                      || Option.is_some (Session.builtin e "AGDATCMINFERTYPE"))
+              ->
                 Term.set_origin e.core name;
                 let body, type_ =
                   Session.erased_position e true (fun () ->
@@ -357,15 +353,25 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                   Option.is_some (Session.builtin e "AGDATCMINFERTYPE")
                 in
                 let written =
-                  if reflect then None else relation_domain e ctx body type_
+                  if
+                    reflect
+                    || Option.is_some e.generalizing
+                    || binding.visibility <> Parse.Explicit
+                    || e.core.call_inference <> Term.Unique
+                  then None
+                  else
+                    match annotation.form with
+                    | Parse.Ident | Parse.Raw_app _ ->
+                        relation_domain e ctx body type_
+                    | _ -> None
                 in
                 let inner =
                   bind_one ?written ctx (Operators.binder_spelling e name) type_
                 in
-                if reflect then
-                  e.parameter_domains <-
-                    (inner.env, { Term.env = ctx.env; body })
-                    :: e.parameter_domains;
+                (* Reflection may be imported after the module header. *)
+                e.parameter_domains <-
+                  (inner.env, { Term.env = ctx.env; body })
+                  :: e.parameter_domains;
                 continue_with_type inner type_
             | Some _, first :: _ ->
                 let type_ = annotation first in
@@ -383,10 +389,16 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                       Term.set_origin e.core name;
                       (* An inferred domain is a type. Like a written
                          annotation it can depend on erased parameters. *)
-                      let type_ =
-                        Session.eval e ctx (Context.fresh_meta e.core ctx)
+                      let body = Context.fresh_meta e.core ctx in
+                      let type_ = Session.eval e ctx body in
+                      let inner =
+                        bind_one ctx (Operators.binder_spelling e name) type_
                       in
-                      bind_one ctx (Operators.binder_spelling e name) type_)
+                      if Option.is_some local then
+                        e.parameter_domains <-
+                          (inner.env, { Term.env = ctx.env; body })
+                          :: e.parameter_domains;
+                      inner)
                     ctx binding.names
                 in
                 bind_group inner None rest

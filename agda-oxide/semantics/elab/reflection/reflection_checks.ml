@@ -1,21 +1,54 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
 
-(* A subexpression can have a different goal from the enclosing clause.
-   Its module parameters still have the same signature and prefix. *)
-let direct_goal (r : Values.run) (ctx : Session.ctx) (p : Session.problem) slot
-    (scope : Session.ctx) (expr : Parse.expr) =
-  let e = r.e in
+let direct_goal (r : Values.run) (ctx : Session.ctx) target =
   match Session.Generated.min_binding_opt !(r.holes) with
-  | Some (_, (_, goal, original, _)) when original.env == ctx.env ->
-      if p.flexible = 0 then goal == p.target && expr.first = r.token
-      else
-        slot < p.flexible && scope.level = slot
-        && Session.Ids.find_opt e.session.module_parameters p.owner
-           = Some p.flexible
-        && (not (r.speculating || Eval.rewriting_active e.core))
-        && expr.first <= r.token && r.token <= expr.last
-  | _ -> false
+  | Some (_, (_, goal, scope, _)) -> scope.env == ctx.env && goal == target
+  | None -> false
+
+(* The closed signature may have unfolded an alias. A split can also
+   rebuild the environment spine. Use the saved annotation only at
+   its original level, with the entire prefix still made of variables. *)
+let parameter_domain (r : Values.run) (ctx : Session.ctx) slot
+    (inner : Session.ctx) value sort =
+  let e = r.e in
+  let core = e.core in
+  let rec rigid n = function
+    | [] -> n = 0
+    | cell :: rest -> (
+        Term.tick core;
+        match Eval.force_operand core cell with
+        | Term.VRigid (level, []) when level = n - 1 -> rigid level rest
+        | _ -> false)
+  in
+  let source (cell, (saved : Term.closure)) =
+    Term.tick core;
+    match cell with
+    | { Term.operand_raw = Term.VRigid (level, []) } :: prefix
+      when level = slot && prefix == saved.env && rigid slot prefix
+           && rigid slot inner.env
+           && Unify.convertible core slot
+                (Session.eval e inner saved.body)
+                value ->
+        Some saved.body
+    | _ -> None
+  in
+  if
+    r.excluded <> Values.No_exclusions
+    || ctx.env != r.origin.env || r.kit.order <> None || r.inserted <> []
+    || r.clause <> None || r.speculating || Eval.rewriting_active core
+    || e.instance_obligations <> []
+  then None
+  else
+    Option.bind (List.find_map source e.parameter_domains) (fun body ->
+        try
+          Option.bind (Quotation.macro_source e r.token slot inner.env body)
+            (fun term -> Quotation.reflect_tc_term e inner r.kit term sort)
+        with
+        | Session.Error d
+        when String.starts_with ~prefix:"unsupported:" d.Session.message
+        ->
+          None)
 
 (* Rechecking an equality for reduce exposes applications of module
    members with their fixed arguments. Ordinary quotation still sees
