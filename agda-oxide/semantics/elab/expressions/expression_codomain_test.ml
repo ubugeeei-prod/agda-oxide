@@ -1,10 +1,8 @@
 let register it =
-  it "should recover both record arguments of a projected list family"
-    (fun () ->
-      let check eval_mode option rhs =
-        let source =
-          Printf.sprintf
-            {|{-# OPTIONS --safe --without-K %s #-}
+  let check_family eval_mode option test =
+    let source =
+      Printf.sprintf
+        {|{-# OPTIONS --safe --without-K %s #-}
 module Demo where
 open import Agda.Primitive using (Level; lsuc; _⊔_)
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -24,13 +22,23 @@ module _ {a b : Level} (x : O a) (y : O b) where
   first = fst
 pow : ∀ {a b} → O a → O b → O (a ⊔ b)
 pow x y = Seq x y , (λ _ _ → Seq x y)
+%s
+|}
+        option test
+    in
+    Check.run ~eval_mode ~path:"Demo.agda" (Source.of_string source)
+  in
+  it "should recover both record arguments of a projected list family"
+    (fun () ->
+      let check eval_mode option rhs =
+        check_family eval_mode option
+          (Printf.sprintf
+             {|
 test : ∀ {a} (x y : O a) (n : fst (pow x y)) →
        first _ _ n ≡ first %s n
 test x y n = refl
 |}
-            option rhs
-        in
-        Check.run ~eval_mode ~path:"Demo.agda" (Source.of_string source)
+             rhs)
       in
       List.iter
         (fun mode ->
@@ -45,6 +53,34 @@ test x y n = refl
           in
           reject "" "_ _" "unsolved";
           reject lossy "y x" "!=<")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should preserve a map's family in a dependent pair pattern" (fun () ->
+      let check mode option index =
+        check_family mode option
+          (Printf.sprintf
+             {|
+Sim : ∀ {a} → O a → O a → Set a
+Sim x y = Σ (fst x → fst y) (λ _ → fst x)
+test : ∀ {a} (x y z : O a) → Set a
+test x y z = ((f , _) : Sim (pow x y) (pow x z)) →
+             (n : fst (pow x %s)) →
+             first _ _ (f n) ≡ first _ _ (f n)
+|}
+             index)
+      in
+      List.iter
+        (fun mode ->
+          let lossy = "--lossy-unification" in
+          Test.require
+            (Result.is_ok (check mode lossy "y"))
+            "expanded the map's result";
+          let reject option index message =
+            let error = Result.get_error (check mode option index) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message message) error.message
+          in
+          reject "" "y" "unsolved";
+          reject lossy "z" "!=<")
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep mapped record endpoints while a nested signature is open"
     (fun () ->

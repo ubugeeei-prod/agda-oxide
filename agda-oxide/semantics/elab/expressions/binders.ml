@@ -381,6 +381,36 @@ let lambda_codomain e ctx type_ =
   then local_type e ctx type_
   else Session.quote e ctx type_
 
+(* A pattern can name a map between two selected families. Keep the
+   calls in its local signature so checking the result can recover
+   indices which do not occur in the carrier alone. *)
+let pattern_type e (ctx : Session.ctx) term type_ =
+  let core = e.Session.core in
+  match (term, type_) with
+  | ( Term.Proj _,
+      Term.VPi
+        ( { visibility = Term.Explicit; _ },
+          Term.VCall
+            ( _,
+              Term.EApp
+                { operand_raw = Term.VCall (_, _, Term.VCon (_, [ _; field ])) }
+              :: _,
+              (Term.VDef (id, _ :: _) as image) ),
+          _ ) )
+    when core.call_inference = Term.Lossy
+         && core.faces.path < 0
+         && (not core.scope.reading_line)
+         && (not core.scope.reading_endpoint)
+         && id >= 0
+         && id < core.scope.completed_globals
+         && Term.eta_record core id
+         &&
+         match field.operand_raw with
+         | Term.VCall (_, _, v) -> v == image
+         | _ -> false ->
+      Eval.quote_let core ctx.level type_
+  | _ -> local_type e ctx type_
+
 let bind_pattern ?(lambda = false) e ctx tree term type_ =
   (* Consecutive let patterns can shadow each other, but each pattern
      must bind each name at most once. *)
@@ -390,7 +420,8 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
       let define spelling =
         let id =
           let ty =
-            if lambda then Session.quote e ctx type_ else local_type e ctx type_
+            if lambda then Session.quote e ctx type_
+            else pattern_type e ctx term type_
           in
           Session.add_function e ctx spelling ty
         in
