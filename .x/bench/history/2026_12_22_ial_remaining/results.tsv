@@ -1,0 +1,13 @@
+root	agda_exit	agda_location	agda_error	ag2o_exit	ag2o_location	ag2o_error
+braun-tree-test.agda	42	braun-tree.agda:34.1-50.75	TerminationIssue	1	braun-tree.agda:35:1	termination checking failed for bt-replace-min: a recursive call does not decrease any argument
+braun-tree.agda	42	braun-tree.agda:34.1-50.75	TerminationIssue	1	braun-tree.agda:35:1	termination checking failed for bt-replace-min: a recursive call does not decrease any argument
+cruft/int-tests.agda	42	cruft/int-tests.agda:1.8-17	ModuleNameDoesntMatchFileName	1	cruft/int-tests.agda:1:8	[ModuleNameDoesntMatchFileName] The module name int-tests does not match the file name under the supplied include directories
+cruft/int.agda	42	cruft/int.agda:1.8-11	ModuleDefinedInOtherFile	1	cruft/int.agda:1:8	[ModuleNameDoesntMatchFileName] The module name int does not match the file name under the supplied include directories
+huffman/huffman-main.agda	42	huffman/huffman-main.agda:3.1-13	FileNotFound	1	huffman/huffman-main.agda:3:1	module not found: parse
+huffman/huffman-types.agda	42	huffman/huffman-types.agda:8.1-23	FileNotFound	1	huffman/huffman-types.agda:8:1	module not found: parse-tree
+huffman/huffman.agda	42	huffman/huffman-types.agda:8.1-23	FileNotFound	1	huffman/huffman-types.agda:8:1	module not found: parse-tree
+huffman/main.agda	42	huffman/main.agda:3.1-13	FileNotFound	1	huffman/main.agda:3:1	module not found: parse
+list-merge-sort-test.agda	42	braun-tree.agda:34.1-50.75	TerminationIssue	1	braun-tree.agda:35:1	termination checking failed for bt-replace-min: a recursive call does not decrease any argument
+list-merge-sort.agda	42	braun-tree.agda:34.1-50.75	TerminationIssue	1	braun-tree.agda:35:1	termination checking failed for bt-replace-min: a recursive call does not decrease any argument
+list-merge-sort2.agda	42	braun-tree.agda:34.1-50.75	TerminationIssue	1	braun-tree.agda:35:1	termination checking failed for bt-replace-min: a recursive call does not decrease any argument
+string-format-issue.agda	42	string-format-issue.agda:29.23-27	UnsolvedInteractionMetas	1	string-format-issue.agda:29:23	unsolved goal
