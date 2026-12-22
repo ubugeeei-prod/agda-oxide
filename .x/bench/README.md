@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check parametrised equality tactics](history/2026_12_23_parametrised_tactics/README.md) brings the additional projects to 6,521 of 9,424.
+
 [Check propositional equality tactics](history/2026_12_23_propositional_tactics/README.md) brings the additional projects to 6,520 of 9,424.
 
 [Check System F safety with substitution extension](history/2026_12_22_system_f_safe/README.md) brings the additional projects to 6,519 of 9,424.

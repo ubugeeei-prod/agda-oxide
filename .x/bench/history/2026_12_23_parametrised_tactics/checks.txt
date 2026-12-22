@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Tactic/By/Parametrised/Tests.agda (280 definitions)

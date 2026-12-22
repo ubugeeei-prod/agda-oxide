@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Tactic/By/Parametrised/Tests.agda	280	7.83	6.62	436436992	60976119239
+cached	.x/fixtures/git/equality/src/Tactic/By/Parametrised/Tests.agda	280	6.93	6.72	436502528	61005242079
+native	.x/fixtures/git/equality/src/Tactic/By/Parametrised/Tests.agda	280	6.68	6.49	436781056	60971840953
+projection	.x/fixtures/git/equality/src/Tactic/By/Parametrised/Tests.agda	280	6.23	6.11	435257344	61810072658
