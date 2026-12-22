@@ -48,15 +48,53 @@ let equality_copies (r : Values.run) (ctx : Session.ctx) term =
       Quotation.map_variables ~expand core (fun n i -> Term.var (n + i)) term
   | _ -> term
 
+(* A checked family can range over a carrier whose type is recorded
+   by a pending obligation. Use its sort only for that exact application
+   in its original context. Leave the obligation for the solver. *)
+let component_sort (r : Values.run) (ctx : Session.ctx) value =
+  let e = r.e and core = r.e.core in
+  let fallback () = Queries.sort_of r ctx value in
+  match Eval.force core value with
+  | Term.VPi (_, domain, body) when ctx.env == r.origin.env -> (
+      match
+        ( Eval.force core domain,
+          Eval.force core
+            (Eval.instantiate core body (Term.VRigid (ctx.level, []))) )
+      with
+      | (Term.VFlex (id, _) as carrier), Term.VSort (Term.VUniverse level)
+        when not (Term.free_in 0 (Eval.quote core (ctx.level + 1) level)) -> (
+          let matching (o : Session.obligation) =
+            Term.tick core;
+            match o.obligation_meta with
+            | Term.VFlex (m, _)
+              when m = id
+                   && o.obligation_ctx.env == ctx.env
+                   && Term.equal_terms
+                        (Session.quote e ctx carrier)
+                        (Session.quote e ctx o.obligation_meta) -> (
+                match Eval.force core o.obligation_type with
+                | Term.VSort (Term.VUniverse _ as sort) -> Some sort
+                | _ -> None)
+            | _ -> None
+          in
+          match List.find_map matching e.obligations with
+          | Some sort ->
+              Term.VSort
+                (Unify.pi_sort core ctx.level sort
+                   (Term.VUniverse (Eval.level_successor core level)))
+          | None -> fallback ())
+      | _ -> fallback ())
+  | _ -> fallback ()
+
 (* A helper can lose the syntax of a product even with a known domain.
-   Also allow a local family applied to a pending argument. Withhold
-   both components in their own scopes. *)
+   A telescope can bind a family over a pending carrier and then use
+   that family at a pending index. Keep each component in its scope. *)
 let open_product (r : Values.run) (ctx : Session.ctx) source value =
   let e = r.e and kit = r.kit in
   let core = e.core in
   match source with
   | Term.VDef (id, [ Term.EApp key ])
-    when id = Term.erased && ctx.env == r.origin.env
+    when id = Term.erased
          && r.excluded = Values.No_exclusions
          && kit.order = None && r.clause = None && r.inserted = []
          && not (r.speculating || Eval.rewriting_active core) -> (
@@ -64,10 +102,19 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
       | Term.VLit (Term.Metavariable index), Term.VPi (binder, input, body)
         when binder.visibility = Term.Explicit
              && not (binder.irrelevant || binder.erased) -> (
+          let scoped = function
+            | Values.Original_context -> ctx.env == r.origin.env
+            | Values.Product_component _ as origin ->
+                Reflection_holes.check_scope r ctx origin;
+                true
+            | _ -> false
+          in
           let available domain =
             (not (Instances.exists_meta (fun _ -> true) domain))
             ||
             match Eval.force core input with
+            | Term.VPi (b, _, _) ->
+                b.visibility = Term.Explicit && not (b.irrelevant || b.erased)
             | Term.VRigid (slot, [ Term.EApp x ])
               when slot >= 0 && slot < ctx.level
                    && Quotation.variable_slot core ctx.level ctx.env
@@ -78,8 +125,8 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
             | _ -> false
           in
           match Hashtbl.find_opt r.stand_ins index with
-          | Some (Term.Pi (b, domain, _), _, level, Values.Original_context)
-            when level = ctx.level && b.name = binder.name
+          | Some (Term.Pi (b, domain, _), _, level, origin)
+            when level = ctx.level && scoped origin && b.name = binder.name
                  && b.visibility = binder.visibility
                  && (not (b.irrelevant || b.erased))
                  && available domain ->
@@ -88,7 +135,7 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
                 Eval.instantiate core body (Term.VRigid (level, []))
               in
               let opaque scope value =
-                let sort = lazy (Queries.sort_of r scope value) in
+                let sort = lazy (component_sort r scope value) in
                 Session.quote e scope
                   (Values.withhold_as (Values.Product_component scope) r scope
                      value sort)

@@ -1,6 +1,57 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should scope each binder of a family over a pending carrier" (fun () ->
+      let source prefix head =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module PendingFamily where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Reflection using
+  (Term; TC; pi; abs; arg; arg-info; visible; modality; relevant; quantity-ω; def; inferType; quoteTC; unify; bindTC; returnTC; reduce;
+   extendContext; strErr; typeError)
+
+check : Term → TC ⊤
+check (def (quote %s) _) = returnTC tt
+check _ = typeError (strErr "wrong result" ∷ [])
+
+inner : Term → TC ⊤
+inner (pi a (abs x body)) = %s (bindTC (reduce body) check)
+inner _ = typeError (strErr "missing inner product" ∷ [])
+
+inspect : Term → TC ⊤
+inspect (pi a (abs x body)) = extendContext x a (bindTC (reduce body) inner)
+inspect _ = typeError (strErr "missing product" ∷ [])
+
+helper : ∀ {a} {A : Set a} → A → Term → TC ⊤
+helper {A = A} f h = bindTC (inferType h) λ _ →
+                  bindTC (quoteTC A) λ t →
+                  bindTC (reduce t) λ v →
+                  bindTC (inspect v) λ _ →
+                  bindTC (quoteTC f) λ u → unify h u
+
+macro
+  solve : ∀ {a} {A : Set a} → A → Term → TC ⊤
+  solve f h = helper f h
+
+test : (hyp : {A : Set} {x : A} → (P : A → Set) → (y : P x) → y ≡ y) →
+       (P : Nat → Set) → (y : P 0) → y ≡ y
+test hyp = solve hyp
+|}
+          head prefix
+      in
+      let same = "extendContext x a" in
+      let changed =
+        "extendContext x (arg (arg-info visible (modality relevant \
+         quantity-ω)) (def (quote ⊤) []))"
+      in
+      accepts ~bare:true (source same "_≡_");
+      rejects ~bare:true (source same "Nat") "wrong result";
+      rejects ~bare:true (source "" "_≡_") "outside its binder";
+      rejects ~bare:true (source changed "_≡_") "outside its binder");
   it "should scope the reduced result of a product quoted after inference"
     (fun () ->
       let source prefix head =

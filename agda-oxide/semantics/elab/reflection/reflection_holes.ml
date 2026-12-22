@@ -345,8 +345,8 @@ let equivalent ?(product = false) (r : Values.run) (scope : Session.ctx)
   && r.clause = None && r.inserted = [] && r.kit.order = None
   && loop scope.level scope ctx
 
-(* Only the original scope and a single extension with the exact same
-   domain can replay an open product. Conversion alone could identify
+(* Replay a product only under the original prefix with every extended
+   domain checked in order. Conversion alone could identify
    two distinct implicit parameters after further solving. *)
 let check_scope (r : Values.run) (ctx : Session.ctx) = function
   | Values.Instance_body scope when not (equivalent r scope ctx) ->
@@ -356,9 +356,7 @@ let check_scope (r : Values.run) (ctx : Session.ctx) = function
         if scope.env == r.origin.env then
           ctx.env == scope.env && ctx.types == scope.types
           && ctx.binders == scope.binders
-        else
-          scope.level = r.origin.level + 1
-          && equivalent ~product:true r scope ctx
+        else equivalent ~product:true r scope ctx
       in
       if not valid then
         Session.unsupported r.e r.token "a product component outside its binder"
