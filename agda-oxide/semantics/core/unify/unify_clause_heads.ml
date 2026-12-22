@@ -637,11 +637,19 @@ let aligned_calls st left right =
       #(projected_call st id blocker field left, right)
   | ( Term.VCall (f, _, (Term.VBlocked (id, Term.EApp _ :: _, x) as a)),
       Term.VCall (g, _, (Term.VBlocked (other, Term.EApp _ :: _, y) as b)) )
-    when f <> g && id = other && id >= 0
+    when id = other && id >= 0
          && ((x >= 0 && y = Term.rigid) || (x = Term.rigid && y >= 0))
          && st.Term.call_inference = Term.Lossy
          && st.operand_capture = None
-         && not (Eval.rewriting_active st) -> (
+         && (not (Eval.rewriting_active st))
+         (* The same field can select the same blocked function on both
+            sides. Compare its applications, never the record receivers. *)
+         && (f <> g
+            || f >= 0 && f <> id && st.faces.path < 0
+               &&
+               match (Term.global st f).projection_status with
+               | Term.Projection_at _ -> true
+               | _ -> false) -> (
       match (Term.global st id).Term.definition with
       | Term.Function { tree = Some _; _ } -> #(a, b)
       | _ -> #(left, right))

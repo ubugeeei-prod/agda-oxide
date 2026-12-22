@@ -1,4 +1,49 @@
 let register it =
+  it "should infer blocked order indices selected by the same field" (fun () ->
+      let check eval_mode options target =
+        let source =
+          Printf.sprintf
+            {|
+{-# OPTIONS --safe --without-K %s #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+data Empty : Set where
+le : Nat → Nat → Set
+le zero n = ⊤
+le (suc m) zero = Empty
+le (suc m) (suc n) = le m n
+lt : Nat → Nat → Set
+lt m n = le (suc m) n
+record Order : Set₁ where
+  field _<_ : Nat → Nat → Set
+open Order {{...}} using (_<_)
+instance
+  natural : Order
+  natural ._<_ = lt
+step : (m n : Nat) → m < n → m < n
+step m n p = p
+test : (m n : Nat) → m < n → %s
+test m n p = step _ _ p
+|}
+            options target
+        in
+        Check.run ~eval_mode ~path:"Demo.agda" (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let lossy = "--lossy-unification" in
+          Test.require
+            (Result.is_ok (check mode lossy "m < n"))
+            "lost the selected order";
+          let reject options target message =
+            let error = Result.get_error (check mode options target) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message message) error.message
+          in
+          reject lossy "n < m" "!=<";
+          reject "" "m < n" "unsolved")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   let check_family eval_mode option test =
     let source =
       Printf.sprintf
