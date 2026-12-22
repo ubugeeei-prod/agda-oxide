@@ -7,11 +7,11 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
   | [] -> Session.Unified ctx
   | (left, right) :: rest -> (
       let read value =
-        eta_index_variable e ctx
-          (Eval.force e.core (Session.refresh e ctx value))
+        let call = Index_parameters.refresh e ctx value in
+        #(call, eta_index_variable e ctx (Eval.force e.core call))
       in
-      let left = read left in
-      let right = read right in
+      let #(l, left) = read left in
+      let #(r, right) = read right in
       (* Project the result at the record telescope. Keep the head neutral. *)
       let expand id fields neutral =
         let info = Session.constructor_of e id in
@@ -70,16 +70,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
              (Printf.sprintf "%s ≟ %s" (Session.show e ctx left)
                 (Session.show e ctx right))
       in
-      let fits slot =
-        match domain with
-        | None -> true
-        | Some expected when Options.sized_types e.options ->
-            Unify.convertible e.core ctx.Context.level
-              (Context.slot_type ctx slot)
-              expected
-        | Some _ -> true
-      in
-      let solve slot value =
+      let fits slot = Index_parameters.fits e ctx domain slot in
+      let solve slot value original =
         let ctx =
           match fresh with
           | None -> ctx
@@ -111,6 +103,10 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
                   (Session.show e ctx value)
                   (Session.show e ctx (Term.VRigid (slot, []))))
         else
+          let value =
+            Index_parameters.solution e ctx slot value original
+              (fun e ctx slot term -> depends_through_types e ctx slot term)
+          in
           unify_indices ~strict e
             (Session.refine e ctx ~flexible slot value)
             ~flexible rest
@@ -322,9 +318,9 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             then (Context.slot_binder ctx x).Term.erased
             else x > y
           in
-          if solve_left && fits x then solve x right
-          else if fits y then solve y left
-          else if fits x then solve x right
+          if solve_left && fits x then solve x right r
+          else if fits y then solve y left l
+          else if fits x then solve x right r
           else undecided ()
       | ( (Term.VRigid (x, []) as variable),
           Term.VRigid (slot, [ Term.EProj (field, projection) ]) )
@@ -346,8 +342,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           Term.VRigid (slot, (_ :: _ :: _ as spine)) )
         when slot >= flexible && prefer_tail e ctx ~flexible slot spine value ->
           solve_tail slot spine value
-      | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve x right
-      | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve y left
+      | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve x right r
+      | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve y left l
       | ( Term.VRigid
             (slot, [ Term.EProj (0, inner); Term.EProj (later, parent) ]),
           (Term.VRigid (other, [ Term.EProj _ ]) as value) )

@@ -170,3 +170,72 @@ let projected_type e ctx field target replacement =
       Option.bind (projected_call e target replacement) (fun (head, suffix) ->
           Option.bind (Session.type_of e ctx head) (fun t ->
               follow t head suffix))
+
+let retain (e : Session.state) id =
+  let core = e.core in
+  core.call_inference = Term.Lossy
+  && core.faces.path < 0 && core.retain_calls
+  && core.operand_capture = None
+  && (not (core.scope.reading_line || core.scope.reading_endpoint))
+  && (not (Options.erasure e.options || Eval.rewriting_active core))
+  && id >= 0
+  && id < core.scope.completed_globals
+  && not (Term.global core id).sealed
+
+(* When a map exposes a constructor, its first field can still name
+   the bundle that supplied the operation. Refresh the checked arguments
+   of the call before decomposing the constructor into field equations. *)
+let refresh (e : Session.state) (ctx : Session.ctx) value =
+  let core = e.core in
+  match value with
+  | Term.VCall
+      ( id,
+        Term.EApp
+          { operand_raw = Term.VCon (_, [ _; _ ]) | Term.VRigid (_, []) }
+        :: Term.EApp { operand_raw = Term.VCall _ | Term.VCon (_, [ _; _ ]) }
+        :: _,
+        Term.VCon (_, [ _; _ ]) )
+    when retain e id ->
+      Eval.eval core ctx.env (Eval.quote_signature core ctx.level value)
+  | _ -> Session.refresh e ctx value
+
+(* Ordinary index checks use the reduct. A call can mention additional
+   variables. Require the whole application to be independent of the slot. *)
+let solution (e : Session.state) (ctx : Session.ctx) slot value call depends =
+  match (call, value) with
+  | ( Term.VCall
+        ( id,
+          Term.EApp { operand_raw = Term.VRigid (_, []) }
+          :: Term.EApp
+               {
+                 operand_raw =
+                   ( Term.VCall (_, _, Term.VCon (_, [ _; _ ]))
+                   | Term.VCon (_, [ _; _ ]) );
+               }
+          :: _,
+          Term.VCon _ ),
+      Term.VCon (_, [ _; _ ]) )
+    when retain e id ->
+      let term = Eval.quote_signature e.core ctx.level call in
+      let earlier = ref true in
+      Context.iter_free_levels ctx.level
+        (fun level ->
+          Term.tick e.core;
+          if level < 0 || level >= slot then earlier := false
+          else
+            let b = Context.slot_binder ctx level in
+            if b.Term.erased || b.irrelevant then earlier := false)
+        term;
+      if
+        !earlier && not (Session.term_has_meta e term || depends e ctx slot term)
+      then call
+      else value
+  | _ -> value
+
+let fits (e : Session.state) ctx domain slot =
+  match domain with
+  | Some expected when Options.sized_types e.options ->
+      Unify.convertible e.core ctx.Context.level
+        (Context.slot_type ctx slot)
+        expected
+  | _ -> true

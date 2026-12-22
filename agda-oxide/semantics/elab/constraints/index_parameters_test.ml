@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep the bundle behind a mapped pair in an index" (fun () ->
+      let source options goal proof =
+        Printf.sprintf
+          {|{-# OPTIONS --without-K%s #-}
+module Demo where
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Sigma using (Σ; _,_; snd)
+Pair = Σ Nat (λ _ → Nat)
+postulate Law : (Nat → Pair) → Set
+Bundle = Σ (Nat → Pair) Law
+run : Bundle → Nat → Pair
+run (f , p) = f
+evidence : (e : Bundle) → Law (run e)
+evidence = snd
+postulate cancel : (f : Nat → Pair) → Law f → {x y : Nat} → f x ≡ f y → x ≡ y
+postulate valid : Law (λ x → x , zero)
+embed : Bundle
+embed = (λ x → x , zero) , valid
+map : (Nat → Pair) → List Nat → List Pair
+map f [] = []
+map f (x ∷ xs) = f x ∷ map f xs
+data Same : List Pair → List Pair → Set where
+  cons : ∀ {x y xs ys} → x ≡ y → Same (x ∷ xs) (y ∷ ys)
+test : (x y : Nat) →
+  Same (map (run embed) (x ∷ [])) (map (run embed) (y ∷ [])) → %s
+test x y (cons r) = cancel _ %s r
+|}
+          options goal proof
+      in
+      let mapped = source " --lossy-unification" in
+      accepts ~bare:true (mapped "x ≡ y" "(evidence _)");
+      rejects ~bare:true (mapped "y ≡ x" "(evidence _)") "!=<";
+      rejects ~bare:true (mapped "x ≡ y" "_") "unsolved metavariable";
+      rejects ~bare:true
+        (source "" "x ≡ y" "(evidence _)")
+        "unsolved metavariable");
   it "should refine a first projection by an earlier second under a constructor"
     (fun () ->
       let source ?(vars = "vars") ?(tail = "Nat") equation result =
