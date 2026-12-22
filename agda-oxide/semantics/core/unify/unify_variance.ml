@@ -491,11 +491,45 @@ and shared_fields ~check_owner st owner arity fields =
 
 let nonvariant_slots = 64
 
+(* A completed definition only depends on earlier groups. Keep the
+   expensive outer analysis in the bounded field table with negative
+   keys so its masks never stand in for a shared field calculation.
+   Keep the pair-specific intersection outside the saved result. *)
+let completed_mask st id =
+  let scope = st.Term.scope in
+  let compute () = compute_nonvariant ~calls:Inspect st id in
+  match Term.global st id with
+  | {
+   Term.sealed = false;
+   definition = Term.Function { tree = Some tree; builtin = None; _ };
+   _;
+  }
+    when id >= 0
+         && id < scope.completed_globals
+         && st.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None
+         && (not scope.reading_line)
+         && (not scope.reading_endpoint)
+         && not (Eval.rewriting_active st) -> (
+      let key = lnot id and slot = id lxor (id lsr 4) land 7 in
+      match scope.field_groups.(slot) with
+      | Some (owner, source, epoch, mask)
+        when owner = key && source == tree && epoch = st.retractions ->
+          Term.tick st;
+          mask
+      | _ ->
+          let before = st.fuel in
+          let mask = compute () in
+          if before - st.fuel > 65536 then
+            scope.field_groups.(slot) <- Some (key, tree, st.retractions, mask);
+          mask)
+  | _ -> compute ()
+
 (* A shared parameter is unused only if neither field observes it.
    Keep later arguments local to the selected field. Inspect one sibling
    directly so the two helpers never ask each other for a joint mask. *)
 let field_nonvariant st id =
-  let mask = compute_nonvariant ~calls:Inspect st id in
+  let mask = completed_mask st id in
   let field = Term.global st id in
   match (field.Term.call_plan, field.definition) with
   | ( Term.Pair_member member,

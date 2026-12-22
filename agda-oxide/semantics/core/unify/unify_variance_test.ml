@@ -78,6 +78,26 @@ let register it =
         let before = st.fuel in
         equal_int ~expected:0b010 (Unify.nonvariant_arguments st owner);
         require (before - st.fuel < 80000) "evicted alternating applications";
+        let previous = st.call_inference in
+        st.call_inference <- Term.Lossy;
+        let cost () =
+          let before = st.fuel in
+          equal_int ~expected:0b010 (Unify.nonvariant_arguments st owner);
+          before - st.fuel
+        in
+        let cold () = require (cost () > 65536) "reused an unverified mask" in
+        cold ();
+        st.scope.completed_globals <- Term.global_count st;
+        cold ();
+        equal_int ~expected:1 (cost ());
+        Term.withhold_definitions st;
+        cold ();
+        equal_int ~expected:1 (cost ());
+        st.scope.reading_line <- true;
+        cold ();
+        st.scope.reading_line <- false;
+        equal_int ~expected:1 (cost ());
+        st.call_inference <- previous;
         let rec duplicate = function
           | 0 -> Term.Var 1
           | n ->
