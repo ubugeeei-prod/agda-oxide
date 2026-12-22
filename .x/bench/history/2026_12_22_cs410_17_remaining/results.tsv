@@ -1,0 +1,17 @@
+root	agda_exit	first_agda_error	ag2o_exit	first_ag2o_error
+exercises/CS410-Categories.agda	0	-	1	exercises/CS410-Categories.agda:1:1: typing: unsupported: option --type-in-type
+exercises/Ex1.agda	0	-	1	exercises/Ex1.agda:49:12: typing: unsolved goal
+exercises/Ex2.agda	42	1.1-4: error: [AmbiguousTopLevelModuleName]	1	exercises/Ex2.agda:2:1: typing: unsupported: option --type-in-type
+exercises/Ex3.agda	42	exercises/Ex3.agda:16.1-16: error: [AmbiguousTopLevelModuleName]	1	exercises/Ex3.agda:2:1: typing: unsupported: option --type-in-type
+lectures/Ex2.agda	42	lectures/Ex2.agda:1.8-11: error: [AmbiguousTopLevelModuleName]	1	exercises/Ex1.agda:49:12: typing: unsolved goal
+lectures/Lec1.agda	42	lectures/Lec1.agda:188.50-192.35: error: [UnsolvedInteractionMetas]	1	lectures/Lec1.agda:138:32: typing: unsupported: an EQUALITY builtin other than _≡_ {a} {A : Set a} (x : A) : A → Set a or _≡_ {A : Set} (x : A) : A → Set with refl : x ≡ x
+lectures/Lec2.agda	42	lectures/Lec2.agda:47.34-38: error: [UnsolvedInteractionMetas]	1	lectures/Lec2.agda:47:34: typing: unsolved goal
+lectures/Lec3.agda	42	lectures/Lec3.agda:173.31-184.33: error: [UnsolvedInteractionMetas]	1	lectures/Lec3.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec3Done.agda	0	-	1	lectures/Lec3Done.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec3Start.agda	42	lectures/Lec3Start.agda:3.8-17: error: [AmbiguousTopLevelModuleName]	1	lectures/Lec3Start.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec4.agda	0	-	1	lectures/Lec4.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec4Done.agda	0	-	1	lectures/Lec4Done.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec5.agda	42	lectures/Lec5.agda:202.1-207.36: error: [TerminationIssue]	1	lectures/Lec3Done.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec6.agda	42	lectures/Lec6.agda:59.1-62.68: error: [TerminationIssue]	1	lectures/Lec6.agda:1:1: typing: unsupported: option --type-in-type
+lectures/Lec6Done.agda	42	lectures/Lec6Done.agda:39.1-42.68: error: [TerminationIssue]	1	lectures/Lec6Done.agda:40:1: typing: termination checking failed for unfoldr-force: a recursive call does not decrease any argument
+nowyoutry/Lec3Start.agda	42	nowyoutry/Lec3Start.agda:3.8-17: error: [AmbiguousTopLevelModuleName]	1	nowyoutry/Lec3Start.agda:1:1: typing: unsupported: option --type-in-type
