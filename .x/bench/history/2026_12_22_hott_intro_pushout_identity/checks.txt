@@ -1,0 +1,1 @@
+checked .x/fixtures/git/hott_intro_agda/book/26-id-pushout.agda (35 definitions)

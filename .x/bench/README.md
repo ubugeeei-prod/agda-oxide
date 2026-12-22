@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check identity types of pushouts in HoTT-Intro](history/2026_12_22_hott_intro_pushout_identity/README.md) checks a previously interrupted module in all four modes.
+
 [Check projected arguments in paired function clauses](history/2026_12_22_paired_function_clauses/README.md) checks identity types of pushouts and seven controls.
 
 [Verify descent and homotopy finiteness in HoTT-Intro](history/2026_12_22_hott_intro_descent/README.md) adds two roots and records an interrupted check.
