@@ -342,11 +342,9 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
          && r.kit.order = None && r.clause = None && r.inserted = []
          && e.instance_obligations = []
          && p.owner >= 0 && p.boundaries = [] && p.ctx.env == ctx.env
-         && r.origin.env == ctx.env && slot >= 0
-         && Reflection_checks.direct_goal r ctx p slot scope
-         && slot < ctx.level
+         && r.origin.env == ctx.env && slot >= 0 && slot < ctx.level
          && Option.fold ~none:false
-              ~some:(fun (expr : Parse.expr) -> expr.first = r.token)
+              ~some:(Reflection_checks.direct_goal r ctx p slot scope)
               row.rhs.node.body
          && Reflected_clauses.direct_slots p
          && Quotation.variable_slot core ctx.level ctx.env (ctx.level - 1 - slot)
