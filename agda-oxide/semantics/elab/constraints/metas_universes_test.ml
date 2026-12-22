@@ -30,6 +30,16 @@ test x = (_∘ lower) $ map (λ _ → x)
 |}
       in
       accepts ~bare:true ~options (test "A");
+      let local result =
+        prefix ^ {|
+module _ {a} (A : Set a) where
+  test : A → Lift a ⇒ |}
+        ^ result ^ {|
+  test x = (_∘ lower) $ map (λ _ → x)
+|}
+      in
+      accepts ~bare:true ~options (local "A");
+      rejects ~bare:true ~options (local "U") "!=<";
       rejects ~bare:true ~options (test "U") "!=<";
       rejects ~bare:true ~options
         (prefix
@@ -411,6 +421,34 @@ test {a} x e = transport (unit ⊑_) e %s
       check false [ direct; bound; { other with left = join x } ];
       check false [ direct; bound; { other with right = family x } ];
       check false [ { direct with origin = 2 }; bound; other ];
+      let application = { direct with level = 1 } in
+      let zero = Term.VFlex (Term.fresh_meta core, []) in
+      Unify.equate core 0 zero Term.zero_level;
+      let duplicate =
+        {
+          application with
+          left = Term.VLevel (0, [ (zero, 0); (family x, 0) ]);
+        }
+      in
+      let probe expected evidence =
+        let pending = eq :: evidence in
+        core.postponed <- pending;
+        Test.assert_eq ~expected:Unify.Fits
+          (Unify.trial ~commit:false core (fun () ->
+               Test.assert_eq ~expected
+                 (Metas.try_level_equation ~complete:false core 0 eq);
+               Test.assert_eq ~expected (Term.meta_solved core section);
+               Test.assert_eq ~expected (Term.meta_solved core outer)));
+        Test.require (core.postponed == pending) "discarded the equations";
+        Test.assert_eq ~expected:false (Term.meta_solved core section);
+        Test.assert_eq ~expected:false (Term.meta_solved core outer)
+      in
+      probe true [ application; duplicate ];
+      probe false [ application; { duplicate with guarded = true } ];
+      probe false [ application; { duplicate with left = join x } ];
+      probe false [ application; { duplicate with right = Term.zero_level } ];
+      probe false [ direct; { direct with origin = 2 } ];
+      probe false (List.init 128 (fun _ -> application));
       let evidence = [ direct; bound; other ] in
       core.postponed <- eq :: evidence;
       Test.assert_eq ~expected:Unify.Fits
