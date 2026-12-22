@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Grayson ordinal exponentiation](history/2026_12_22_type_topology_grayson/README.md) brings the additional projects to 6,496 of 9,424.
+
 [Verify sequences and B-systems in HoTT-Intro](history/2026_12_22_hott_intro_sequences/README.md) verifies the sequences and B-systems modules.
 
 [Check identity types of pushouts in HoTT-Intro](history/2026_12_22_hott_intro_pushout_identity/README.md) checks a previously interrupted module in all four modes.

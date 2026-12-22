@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Grayson.lagda	470	20.45	11.92	1114718208	135029443136
+cached	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Grayson.lagda	470	10.51	10.19	1106509824	135109068477
+native	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Grayson.lagda	470	10.93	9.91	1105428480	135044628802
+projection	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Grayson.lagda	470	10.42	9.73	982908928	136478877865
