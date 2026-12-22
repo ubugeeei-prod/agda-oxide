@@ -1,0 +1,2 @@
+checked .x/fixtures/git/hott_intro_agda/book/19-groups.agda (174 definitions)
+checked .x/fixtures/git/hott_intro_agda/book/20-real-numbers.agda (0 definitions)

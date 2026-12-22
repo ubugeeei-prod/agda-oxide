@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify HoTT-Intro groups and the public import in chapter 20](history/2026_12_22_hott_intro_groups/README.md) checks groups and a public import with no local definitions.
+
 [Check the HoTT-Intro chapter on set quotients](history/2026_12_22_hott_intro_set_quotients/README.md) checks chapter 18 in all four evaluators.
 
 [Bound termination scans of completed applications](history/2026_12_22_completed_clause_arguments/README.md) checks quotient sets and measures six controls.

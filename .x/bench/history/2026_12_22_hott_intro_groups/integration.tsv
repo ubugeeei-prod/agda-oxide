@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/19-groups.agda	174	61.03	60.40	2591064064	692885741011
+cached	.x/fixtures/git/hott_intro_agda/book/19-groups.agda	174	61.31	60.56	2598060032	693410185686
+native	.x/fixtures/git/hott_intro_agda/book/19-groups.agda	174	61.15	60.49	2597945344	693388218700
+projection	.x/fixtures/git/hott_intro_agda/book/19-groups.agda	174	61.59	60.91	2595045376	700155143274
+reference	.x/fixtures/git/hott_intro_agda/book/20-real-numbers.agda	0	60.94	60.27	2590834688	692979218334
+cached	.x/fixtures/git/hott_intro_agda/book/20-real-numbers.agda	0	61.14	60.32	2591260672	693121776595
+native	.x/fixtures/git/hott_intro_agda/book/20-real-numbers.agda	0	61.02	60.33	2591260672	693086281051
+projection	.x/fixtures/git/hott_intro_agda/book/20-real-numbers.agda	0	61.40	60.70	2595045376	700239463337
