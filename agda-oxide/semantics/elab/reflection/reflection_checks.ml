@@ -48,8 +48,9 @@ let equality_copies (r : Values.run) (ctx : Session.ctx) term =
       Quotation.map_variables ~expand core (fun n i -> Term.var (n + i)) term
   | _ -> term
 
-(* Reducing a quoted product may reveal its binder before a family
-   argument is determined. Withhold both components in their own scopes. *)
+(* A helper can lose the syntax of a product even with a known domain.
+   Also allow a local family applied to a pending argument. Withhold
+   both components in their own scopes. *)
 let open_product (r : Values.run) (ctx : Session.ctx) source value =
   let e = r.e and kit = r.kit in
   let core = e.core in
@@ -63,16 +64,25 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
       | Term.VLit (Term.Metavariable index), Term.VPi (binder, input, body)
         when binder.visibility = Term.Explicit
              && not (binder.irrelevant || binder.erased) -> (
-          match (Hashtbl.find_opt r.stand_ins index, Eval.force core input) with
-          | ( Some (Term.Pi (b, _, _), _, level, Values.Original_context),
-              Term.VRigid (slot, [ Term.EApp x ]) )
-            when level = ctx.level && b.name = binder.name && slot >= 0
-                 && slot < level
-                 && Quotation.variable_slot core level ctx.env (level - 1 - slot)
-                 &&
-                 match Eval.force_operand core x with
-                 | Term.VFlex _ -> true
-                 | _ -> false ->
+          let available domain =
+            (not (Instances.exists_meta (fun _ -> true) domain))
+            ||
+            match Eval.force core input with
+            | Term.VRigid (slot, [ Term.EApp x ])
+              when slot >= 0 && slot < ctx.level
+                   && Quotation.variable_slot core ctx.level ctx.env
+                        (ctx.level - 1 - slot) -> (
+                match Eval.force_operand core x with
+                | Term.VFlex _ -> true
+                | _ -> false)
+            | _ -> false
+          in
+          match Hashtbl.find_opt r.stand_ins index with
+          | Some (Term.Pi (b, domain, _), _, level, Values.Original_context)
+            when level = ctx.level && b.name = binder.name
+                 && b.visibility = binder.visibility
+                 && (not (b.irrelevant || b.erased))
+                 && available domain ->
               let scope = Session.bind e ctx binder.name binder input in
               let result =
                 Eval.instantiate core body (Term.VRigid (level, []))

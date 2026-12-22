@@ -1,6 +1,53 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should scope the reduced result of a product quoted after inference"
+    (fun () ->
+      let source prefix head =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module ForwardedProduct where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Reflection using
+  (Term; TC; pi; abs; arg; arg-info; visible; modality; relevant; quantity-ω; def; inferType; quoteTC; unify; bindTC; returnTC; reduce;
+   extendContext; strErr; typeError)
+
+check : Term → TC ⊤
+check (def (quote %s) _) = returnTC tt
+check _ = typeError (strErr "wrong result" ∷ [])
+
+inspect : Term → TC ⊤
+inspect (pi a (abs x body)) = %s (bindTC (reduce body) check)
+inspect _ = typeError (strErr "missing product" ∷ [])
+
+helper : {A : Set} → A → Term → TC ⊤
+helper {A} f h = bindTC (inferType h) λ _ →
+                  bindTC (quoteTC A) λ t →
+                  bindTC (reduce t) λ v →
+                  bindTC (inspect v) λ _ →
+                  bindTC (quoteTC f) λ u → unify h u
+
+macro
+  solve : {A : Set} → A → Term → TC ⊤
+  solve f h = helper f h
+
+test : ((n : Nat) → n ≡ n) → (n : Nat) → n ≡ n
+test f = solve f
+|}
+          head prefix
+      in
+      let same = "extendContext x a" in
+      let changed =
+        "extendContext x (arg (arg-info visible (modality relevant \
+         quantity-ω)) (def (quote ⊤) []))"
+      in
+      accepts ~bare:true (source same "_≡_");
+      rejects ~bare:true (source same "Nat") "wrong result";
+      rejects ~bare:true (source "" "_≡_") "outside its binder";
+      rejects ~bare:true (source changed "_≡_") "outside its binder");
   it "should expose a module argument only after reducing an equality"
     (fun () ->
       let source argument inspect =
