@@ -228,8 +228,7 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
           parameter_prefix (n - 1) (arg :: args) fn
       | _ -> raise Unavailable
   in
-  (* Keep a solved literal instance as a named reference before unfolding
-     solved metas would expose its record value. *)
+  (* Keep the literal instance name before unfolding its record value. *)
   let expand head args =
     match head with
     | Term.Def id when r.excluded <> Values.No_exclusions -> (
@@ -584,7 +583,8 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
                  match Eval.force core type_ with
                  | Term.VPi _ -> p.exposed <> []
                  | Term.VDef (id, _) when not e.shadowing ->
-                     p.exposed = [] && Session.builtin e "EQUALITY" = Some id
+                     Session.builtin e "EQUALITY" = Some id
+                     && Quotation.variable_slot core ctx.level ctx.env 0
                  | _ -> false) ->
         Option.bind (body p.owner) reflect
     | _, This ({ rows = row :: _; _ } as p), _

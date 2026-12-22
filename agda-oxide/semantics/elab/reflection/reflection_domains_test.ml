@@ -33,7 +33,7 @@ sound = refl
       accepts ~bare:true (source "true");
       rejects ~bare:true (source "false") "wrong constructor");
   it "should preserve the written equality over a module parameter" (fun () ->
-      let source left =
+      let source goal =
         Printf.sprintf
           {|{-# OPTIONS --safe #-}
 module test where
@@ -56,14 +56,23 @@ macro
   solve h = bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h
 
 module _ (x : Nat) where
-  test : %s ≡ x
-  test = solve
+  %s
 |}
-          left
+          goal
       in
-      accepts ~bare:true (source "0 + x");
-      rejects ~bare:true (source "x") "wrong endpoints";
-      rejects ~bare:true (source "1 + x") "!=<");
+      let parameter left =
+        source (Printf.sprintf "test : %s ≡ x\n  test = solve" left)
+      in
+      let argument left =
+        source
+          (Printf.sprintf "test : ∀ (y : Nat) → %s ≡ y\n  test y = solve" left)
+      in
+      accepts ~bare:true (parameter "0 + x");
+      rejects ~bare:true (parameter "x") "wrong endpoints";
+      rejects ~bare:true (parameter "1 + x") "!=<";
+      accepts ~bare:true (argument "0 + y");
+      rejects ~bare:true (argument "y") "wrong endpoints";
+      rejects ~bare:true (argument "1 + y") "!=<");
   it "should infer and reduce a parameterized projection on a named receiver"
     (fun () ->
       let source receiver expected =
