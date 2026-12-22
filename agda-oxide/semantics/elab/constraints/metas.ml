@@ -242,10 +242,9 @@ let settle_path_instances (e : Session.state) inferred expected =
       | _ -> ())
   | _ -> ()
 
+let settle_section_levels = Metas_section_levels.settle
+
 let settle_pending ~defer e =
-  (* A postponed equation that is solved now may solve a metavariable whose
-     type holds an obligation, and settling an obligation may let another
-     equation through: both are repeated until neither changes anything. *)
   let rec settle_and_retry () =
     settle e;
     let solved = Term.solved_count e.Session.core in
@@ -255,6 +254,7 @@ let settle_pending ~defer e =
     if
       resolved || found
       || Term.solved_count e.core <> solved
+      || settle_section_levels e.core
       || defer
          && e.core.call_inference = Term.Unique
          && Term.postponed e.core <> []
