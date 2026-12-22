@@ -582,6 +582,27 @@ let reduced_head (r : Values.run) ctx checked value type_ =
   | Some _ as head -> head
   | None
     when r.excluded = Values.No_exclusions
+         && (not (Eval.rewriting_active core))
+         &&
+         match checked with
+         | Some term -> (
+             match Term.spine_view [] term with
+             | Term.Meta id, _ ->
+                 Session.Generated.mem id !(r.holes) && Term.meta_solved core id
+             | _ -> false)
+         | None -> false -> (
+      (* A solved hole with a nullary constructor has no argument syntax
+         left for weak head reduction to preserve. *)
+      match Eval.force core value with
+      | Term.VCon (id, []) -> (
+          match (Term.global core id).definition with
+          | Term.Constructor info when info.fields = 0 ->
+              Option.map (Session.eval e ctx)
+                (Quotation.reflect_tc_term e ctx r.kit (Term.Con id) type_)
+          | _ -> None)
+      | _ -> None)
+  | None
+    when r.excluded = Values.No_exclusions
          && r.kit.order = None
          && (not (Eval.rewriting_active core))
          && Option.fold ~none:false ~some:field checked ->

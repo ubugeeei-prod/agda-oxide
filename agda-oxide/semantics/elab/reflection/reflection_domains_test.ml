@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reduce a solved macro hole to its nullary constructor" (fun () ->
+      let source constructor =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module test where
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using
+  (Term; TC; con; unify; reduce; bindTC; returnTC; typeError; strErr)
+
+inspect : Term → TC ⊤
+inspect (con (quote true) []) = returnTC tt
+inspect _ = typeError (strErr "wrong constructor" ∷ [])
+
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (unify h (con (quote %s) [])) λ _ →
+            bindTC (reduce h) inspect
+
+result : Bool
+result = solve
+
+sound : result ≡ true
+sound = refl
+|}
+          constructor
+      in
+      accepts ~bare:true (source "true");
+      rejects ~bare:true (source "false") "wrong constructor");
   it "should preserve the written equality over a module parameter" (fun () ->
       let source left =
         Printf.sprintf
