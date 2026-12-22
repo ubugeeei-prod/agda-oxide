@@ -1,6 +1,42 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep the arguments of a projected relation on a module parameter"
+    (fun () ->
+      let source inspect lhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module AppliedField where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; arg; bindTC; inferType; reduce; unify; typeError; strErr; quoteTC)
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Unit using (⊤)
+
+record Rel : Set₁ where
+  field R : Nat → Nat → Set
+
+module _ (r : Rel) (proof : Rel.R r (1 + 2) 3) where
+  inspect : Term → Term → TC ⊤
+  inspect (def (quote Rel.R)
+    (_ ∷ arg _ (def (quote _+_) _) ∷ arg _ (lit (nat 3)) ∷ [])) h =
+    bindTC (quoteTC proof) (unify h)
+  inspect _ _ = typeError (strErr "wrong arguments" ∷ [])
+
+  macro
+    solve : Term → TC ⊤
+    solve h = bindTC (inferType h) λ t → %s
+
+  test : Rel.R r %s 3
+  test = solve
+|}
+          inspect lhs
+      in
+      List.iter
+        (fun inspect ->
+          accepts ~bare:true (source inspect "(1 + 2)");
+          rejects ~bare:true (source inspect "3") "wrong arguments")
+        [ "inspect t h"; "bindTC (reduce t) λ v → inspect v h" ]);
   it "should inspect a product before unification determines its family"
     (fun () ->
       let source prefix head =

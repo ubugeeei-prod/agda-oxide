@@ -526,6 +526,37 @@ let operator_goal (r : Values.run) (ctx : Session.ctx) (p : Session.problem)
       | _ -> false)
   | _ -> false
 
+(* A field on a rigid variable cannot reduce by record beta. Keep its
+   trailing arguments as written, even when one is itself a redex. *)
+let applied_field (r : Values.run) (ctx : Session.ctx) source value sort =
+  let e = r.e and core = r.e.core in
+  let rec field id n = function
+    | Term.EApp _ :: rest when n > 0 ->
+        Term.tick core;
+        field id (n - 1) rest
+    | [ Term.EProj (_, found) ] -> n = 0 && found = id
+    | _ -> false
+  in
+  match Term.spine_view [] source with
+  | Term.Def id, args
+    when r.excluded = Values.No_exclusions
+         && ctx.env == r.origin.env && r.kit.order = None && r.clause = None
+         && r.inserted = []
+         && not (r.speculating || Eval.rewriting_active core) -> (
+      match Session.Ids.find_opt e.session.fields id with
+      | Some (record, _) -> (
+          let count = (Term.datatype_info core record).parameters in
+          match (Context.drop count args, Eval.force core value) with
+          | Term.Var i :: (_ :: _ as tail), Term.VRigid (slot, spine)
+            when i >= 0 && i < ctx.level
+                 && slot = ctx.level - 1 - i
+                 && Quotation.variable_slot core ctx.level ctx.env i
+                 && field id (List.length tail) spine ->
+              Quotation.reflect_tc_term ~operand:true e ctx r.kit source sort
+          | _ -> None)
+      | None -> None)
+  | _ -> None
+
 (* Keep both the application at the checked result and the dependent
    endpoints of an equality parameter. Require the same unsplit clause
    and verify conversion in the original environment. *)
@@ -540,8 +571,8 @@ let written (r : Values.run) (ctx : Session.ctx) term value sort =
   in
   match e.clause_source with
   | This p
-    when p.owner >= 0 && p.flexible = 0 && p.boundaries = []
-         && p.ctx.env == ctx.env && r.origin.env == ctx.env
+    when p.owner >= 0 && p.boundaries = [] && p.ctx.env == ctx.env
+         && r.origin.env == ctx.env
          && r.excluded = Values.No_exclusions
          && r.kit.order = None && r.clause = None && r.inserted = []
          && (not r.speculating)
@@ -550,6 +581,26 @@ let written (r : Values.run) (ctx : Session.ctx) term value sort =
          && Reflected_clauses.direct_slots p -> (
       let signature = (Term.global core p.owner).type_ in
       match Term.spine_view [] term with
+      | Term.Meta m, _ when p.flexible > 0 -> (
+          match (p.rows, Session.Generated.min_binding_opt !(r.holes)) with
+          | [ row ], Some (first, (hole, _, scope, _))
+            when m = first && hole == term && scope.env == ctx.env
+                 && (not (Term.meta_solved core m))
+                 && e.operand_goal = None
+                 && Option.fold ~none:false
+                      ~some:(fun (expr : Parse.expr) -> expr.first = r.token)
+                      row.rhs.node.body ->
+              Option.bind
+                (Quotation.signature_in_context core ctx ctx.level signature)
+                (fun source ->
+                  let source = Unify.instantiate_solved core ctx.level source in
+                  if
+                    Unify.convertible core ctx.level
+                      (Session.eval e ctx source)
+                      value
+                  then applied_field r ctx source value sort
+                  else None)
+          | _ -> None)
       | Term.Meta m, _ when operator_goal r ctx p term m -> (
           match Quotation.signature_in_context core ctx ctx.level signature with
           | Some source -> (
@@ -558,7 +609,7 @@ let written (r : Values.run) (ctx : Session.ctx) term value sort =
               | _ -> None)
           | _ -> None)
       | Term.Var index, []
-        when index >= 0 && index < ctx.level
+        when p.flexible = 0 && index >= 0 && index < ctx.level
              && Quotation.variable_slot core ctx.level ctx.env index -> (
           let slot = ctx.level - 1 - index in
           match Quotation.signature_in_context core ctx slot signature with

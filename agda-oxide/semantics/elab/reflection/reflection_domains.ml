@@ -647,9 +647,12 @@ let reduced_head (r : Values.run) ctx checked value type_ =
 
 let reduce r ctx source term value type_ =
   if Queries.can_reflect r source then
-    reduced_head r ctx
-      (Some (Reflection_checks.equality_copies r ctx term))
-      value type_
+    match Reflection_checks.applied_field r ctx term value type_ with
+    | Some _ as field -> Option.map (Session.eval r.e ctx) field
+    | None ->
+        reduced_head r ctx
+          (Some (Reflection_checks.equality_copies r ctx term))
+          value type_
   else
     match Reflection_checks.reduced_equality r ctx source term value with
     | Some _ as result -> result
