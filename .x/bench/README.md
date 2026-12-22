@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check erased matches for modalities in Equality](history/2026_12_23_modality_erased_matches/README.md) brings the additional projects to 6,527 of 9,424.
+
 [Check choice for modalities in Equality](history/2026_12_23_modality_has_choice/README.md) brings the additional projects to 6,526 of 9,424.
 
 [Check box congruence in Equality](history/2026_12_23_modality_box_cong/README.md) brings the additional projects to 6,525 of 9,424.
