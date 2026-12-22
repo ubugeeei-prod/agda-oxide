@@ -203,4 +203,4 @@ each of these configurations:
 A timeout, exhausted memory or a failure of the test setup leaves the file
 in the goal. So does a file that Agda accepts only without `--double-check`,
 which needs its own decision. See the
-[rationale](../decisions/3578_agda_accepted_coverage.md).
+[rationale](../decisions/3579_agda_accepted_coverage.md).
