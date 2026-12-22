@@ -334,3 +334,20 @@ let open_record_level core level pending = function
       in
       scan 8 spine
   | _ -> false
+
+(* Opening the family of a dependent pair can substitute entire proofs
+   at every use. After the level lookahead, check the syntax and captured
+   values of this record domain first. Fall back to readback on any
+   unknown dependency. *)
+let closed_record_domain (core : Term.t) ~block pending record =
+  match record with
+  | Term.VDef (_, (_ :: _ :: _ as spine))
+    when core.call_inference = Term.Lossy
+         && block < 0 && core.faces.path < 0
+         && core.operand_capture = None
+         && core.solution_trail = None && core.postponed = []
+         && (not (core.scope.reading_line || core.scope.reading_endpoint))
+         && (not (Eval.rewriting_active core))
+         && List.compare_length_with spine 8 <= 0 ->
+      closed core pending record
+  | _ -> false

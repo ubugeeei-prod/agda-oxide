@@ -32,6 +32,70 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should check a record domain's captures before opening its family"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let data =
+          Term.add_global st ~name:"Pair"
+            ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+            ~type_value:Term.set_zero Term.Axiom
+        in
+        let identity =
+          let level = Term.Def Term.level_type in
+          let type_ = Term.Pi (Term.explicit "x", level, level) in
+          let tree = Term.Bind (Term.Body (Term.Var 0)) in
+          Term.add_global st ~name:"id" ~type_
+            ~type_value:(Eval.eval st [] type_)
+            (Term.Function { tree = Some tree; constant = None; builtin = None })
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let m = Term.fresh_meta st in
+        let x = Term.VRigid (0, []) in
+        let binder = Term.explicit "x" in
+        let rec nested n body =
+          if n = 0 then body
+          else Term.App (Term.Def identity, nested (n - 1) body)
+        in
+        let family operand_raw body =
+          Term.VLam (binder, { Term.env = [ { Term.operand_raw } ]; body })
+        in
+        let domain value = Term.VDef (data, Term.spine_of [ x; value ]) in
+        let record =
+          domain (family (Term.VFlex (m, [])) (nested 48 (Term.Var 1)))
+        in
+        let pending id = id = m in
+        let closed ?(block = -1) value =
+          Metas.Dependencies.closed_record_domain st ~block pending value
+        in
+        Test.assert_eq ~expected:false (closed record);
+        Test.assert_eq ~expected:false
+          (closed (domain (family x (Term.Meta m))));
+        st.metas.(m).solution <- Some x;
+        let before = st.fuel in
+        Test.assert_eq ~expected:true (closed record);
+        let fast = before - st.fuel in
+        let before = st.fuel in
+        Test.assert_eq ~expected:false
+          (Eval.readback_has_meta st 1 pending record);
+        Test.require
+          (fast < 8 && fast < before - st.fuel)
+          "opened a closed family";
+        Test.assert_eq ~expected:false (closed ~block:0 record);
+        Test.assert_eq ~expected:false
+          (closed (Term.VDef (data, Term.spine_of (List.init 9 (fun _ -> x)))));
+        st.call_inference <- Term.Unique;
+        Test.assert_eq ~expected:false (closed record);
+        st.call_inference <- Term.Lossy;
+        st.solution_trail <- Some [];
+        Test.assert_eq ~expected:false (closed record);
+        st.solution_trail <- None;
+        Term.retract st [ (m, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:false (closed record)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should require stable captures and arguments for solved nested pairs"
     (fun () ->
       let check eval_mode =

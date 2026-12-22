@@ -57,10 +57,13 @@ let pending_record_split e ctx domain (nodes : Session.node list) =
       | Term.VDef (data, _ :: _) as record -> (
           match Session.datatype_of e data with
           | Some { Term.record = true; Term.defined = true; _ } ->
+              let pending id = not (Session.Ids.mem e.session.kept_types id) in
               Metas.Dependencies.open_record_level e.core ctx.Context.level
-                (fun id -> not (Session.Ids.mem e.session.kept_types id))
-                record
-              || Metas.solution_has_meta e ctx.level record
+                pending record
+              || (not
+                    (Metas.Dependencies.closed_record_domain e.core
+                       ~block:e.unfolding.block pending record))
+                 && Metas.solution_has_meta e ctx.level record
           | _ -> false)
       | _ -> false)
   | _ -> false
