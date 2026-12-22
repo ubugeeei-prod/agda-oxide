@@ -1,4 +1,74 @@
+let accepts, rejects = Source_cases.(accepts, rejects)
+
 let register it level_box =
+  it "should check a section of an opened operation before its path" (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source operand =
+        Printf.sprintf
+          {|
+open import Agda.Primitive renaming (Set to Type)
+open import Agda.Primitive.Cubical renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_)
+open import Agda.Builtin.Cubical.Path
+infixr 2 _≡⟨_⟩_
+infix 3 _∎
+postulate
+  cong : ∀ {a b} {A : Type a} {B : A → Type b} (f : (x : A) → B x) {x y : A} (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+  _≡⟨_⟩_ : ∀ {a} {A : Type a} (x : A) {y z : A} → x ≡ y → y ≡ z → x ≡ z
+  _∎ : ∀ {a} {A : Type a} (x : A) → x ≡ x
+  sym : ∀ {a} {A : Type a} {x y : A} → x ≡ y → y ≡ x
+record IsGrp {A : Type} (nil : A) (plus : A → A → A) (neg : A → A) : Type where
+  field
+    inv : (x : A) → plus x (neg x) ≡ nil
+record Str (A : Type) : Type where
+  field
+    nil : A
+    plus : A → A → A
+    neg : A → A
+    isGrp : IsGrp nil plus neg
+  open IsGrp isGrp public
+record Category : Type₁ where
+  infixr 9 _⋆_
+  field
+    ob : Type
+    Hom[_,_] : ob → ob → Type
+    _⋆_ : ∀ {x y z} → Hom[ x , y ] → Hom[ y , z ] → Hom[ x , z ]
+module _ (C : Category) where
+  open Category C
+  record PreStr : Type where
+    field str : (x y : ob) → Str Hom[ x , y ]
+    0h = λ {x} {y} → Str.nil (str x y)
+    -_ = λ {x} {y} → Str.neg (str x y)
+    _+_ = λ {x} {y} → Str.plus (str x y)
+    _-_ : ∀ {x y} (f g : Hom[ x , y ]) → Hom[ x , y ]
+    f - g = f + (- g)
+    infixr 7 _+_
+    infixl 7.5 _-_
+    infix 8 -_
+    field
+      distr : {x y z : ob} (f f' : Hom[ x , y ]) (g : Hom[ y , z ]) → (f + f') ⋆ g ≡ (f ⋆ g) + (f' ⋆ g)
+record Pre : Type₁ where
+  field
+    cat : Category
+    pre : PreStr cat
+  open Category cat public
+  open PreStr pre public
+module M (C : Pre) where
+  open Pre C
+  invr = λ {x y} → Str.inv (str x y)
+  postulate
+    zero : ∀ {w x y} (f : Hom[ x , y ]) → 0h ⋆ f ≡ 0h {w}
+    unique : ∀ {x y} {f g : Hom[ x , y ]} → f + g ≡ 0h → f ≡ g
+  t : ∀ {x y z} (f : Hom[ x , y ]) (g : Hom[ y , z ]) → f ⋆ g ≡ (- f) ⋆ g
+  t f g = unique (
+      f ⋆ g + (- f) ⋆ g ≡⟨ sym (distr _ _ _) ⟩
+      (f - f) ⋆ g ≡⟨ cong (_⋆ %s) (invr _) ⟩
+      0h ⋆ g ≡⟨ zero _ ⟩
+      0h ∎)
+|}
+          operand
+      in
+      accepts ~bare:true ~options (source "g");
+      rejects ~bare:true ~options (source "f") "!=<");
   it "should require an exact record endpoint after solving the outer level"
     (fun () ->
       let core = Term.create () in

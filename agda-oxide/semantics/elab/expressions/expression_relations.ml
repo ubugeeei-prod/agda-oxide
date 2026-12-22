@@ -13,11 +13,15 @@ let binary_relation (e : Session.state) (ctx : Context.t) ty =
   inspect ctx.level ty
 
 (* An opened binary method already fixes both domains. Delaying
-   its section lets path endpoints prune the captured receiver. *)
-let rec binary_method core n = function
+   its section lets path endpoints prune the captured receiver. With
+   [hidden], ordinary implicit arguments may precede the operands. *)
+let rec binary_method ?(hidden = false) core n = function
   | Term.Pi (_, _, body) when n > 0 && n <= 32 ->
       Term.tick core;
-      binary_method core (n - 1) body
+      binary_method ~hidden core (n - 1) body
+  | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) when hidden && n = 0 ->
+      Term.tick core;
+      binary_method ~hidden core 0 body
   | Term.Pi
       ( { visibility = Term.Explicit; _ },
         _,

@@ -7,8 +7,7 @@ let relation_on_hidden_variables, specialize_relation =
 let grouped_application = Expression_waiting.grouped_application
 let binary_relation = Expression_relations.binary_relation
 
-(* [xs !_] can fix an element type before instance search.
-   Keep waiting for actions that need an instance themselves. *)
+(* Wait only for actions that need an instance themselves. *)
 let waits_for_section ~leading e ctx name origin args expected =
   Expression_context.waits_for_section ~leading e expected
   &&
@@ -55,15 +54,16 @@ let waits_for_section ~leading e ctx name origin args expected =
         | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
         | _ -> false
       in
+      let function_ =
+        match Eval.force e.core expected with Term.VPi _ -> true | _ -> false
+      in
       if
         prefix > 0
-        && e.core.call_inference = Term.Lossy
-        && Expression_relations.binary_method e.core prefix op.type_
+        && (function_ || e.core.call_inference = Term.Lossy)
+        && Expression_relations.binary_method ~hidden:function_ e.core prefix
+             op.type_
       then false
-      else if leading then
-        (not hole) || needs_instance
-        ||
-        match Eval.force e.core expected with Term.VPi _ -> false | _ -> true
+      else if leading then (not hole) || needs_instance || not function_
       else
         (not (paths || binary_relation e ctx op.type_value))
         && ((not hole)
