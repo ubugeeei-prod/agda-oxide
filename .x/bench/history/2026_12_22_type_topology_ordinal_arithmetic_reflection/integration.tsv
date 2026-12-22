@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/ArithmeticReflection.lagda	777	56.34	37.24	635043840	352632944944
+cached	.x/fixtures/git/type_topology/source/Ordinals/ArithmeticReflection.lagda	777	89.76	36.58	635486208	353232768064
+native	.x/fixtures/git/type_topology/source/Ordinals/ArithmeticReflection.lagda	777	71.05	32.44	634191872	352724663890
+projection	.x/fixtures/git/type_topology/source/Ordinals/ArithmeticReflection.lagda	777	27.37	27.24	676577280	356405102430

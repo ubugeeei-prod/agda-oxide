@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check reflection of ordinal arithmetic](history/2026_12_22_type_topology_ordinal_arithmetic_reflection/README.md) brings the additional projects to 6,499 of 9,424.
+
 [Check the ordinal exponentiation paper](history/2026_12_22_type_topology_exponentiation_paper/README.md) brings the additional projects to 6,498 of 9,424.
 
 [Check ordinal exponentiation taboos](history/2026_12_22_type_topology_exponentiation_taboos/README.md) brings the additional projects to 6,497 of 9,424.
