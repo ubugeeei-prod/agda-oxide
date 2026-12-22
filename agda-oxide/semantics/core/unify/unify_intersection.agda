@@ -33,3 +33,14 @@ module Coordinate {Γ B : Set} (line : Γ → I → B) (fixed : I)
   -- depends only on the prefix, so it remains valid beneath them.
   under : (X : Γ → I → Set) → ∀ γ i → X γ i → line γ i ≡ restricted γ
   under X γ i _ = preserves γ i
+
+-- The last input supplies a replacement for the preceding one.
+-- The prefix and the final input remain available to the solution.
+module Diagonal {Γ A : Set} {B : Γ → A → Set}
+                (f : (γ : Γ) → A → (y : A) → B γ y)
+                (agree : ∀ γ x y → f γ x y ≡ f γ y y) where
+  restricted : (γ : Γ) → (y : A) → B γ y
+  restricted γ y = f γ y y
+
+  preserves : ∀ γ x y → f γ x y ≡ restricted γ y
+  preserves γ x y = agree γ x y

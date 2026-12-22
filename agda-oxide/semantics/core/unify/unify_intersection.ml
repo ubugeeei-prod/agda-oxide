@@ -57,9 +57,31 @@ let independent st level meta left right =
       | _ -> false)
   | _ -> false
 
+(* In [?f Γ x y = ?f Γ y y], the fresh x can vary independently
+   of y. Require the whole prefix to be identical and linear, and
+   check the repeated side for projections as well as applications. *)
+let diagonal st level (linear @ local) (repeated @ local) spine =
+  let rec agrees (xs @ local) (ys @ local) =
+    match (xs, ys) with
+    | [ x; y ], [ a; b ] -> x = level - 2 && y = level - 1 && a = y && b = y
+    | x :: xs, y :: ys -> x = y && x >= 0 && x < level - 2 && agrees xs ys
+    | _ -> false
+  in
+  let bare = function
+    | Term.EApp arg -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st arg) with
+        | Term.VRigid (_, []) -> true
+        | _ -> false)
+    | Term.EProj _ -> false
+  in
+  level >= 2
+  && st.Term.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  && agrees linear repeated && List.for_all bare spine
+
 (* For [?f x y = ?f x z], a solution can only use the common slots.
-     Require distinct bare variables here, so neither repetition
-     nor pattern matching can identify two different arguments. *)
+   Require two linear spines or a linear spine and its diagonal. *)
 let intersect st level meta left right =
   let rec common (xs @ local) (ys @ local) @ local =
     match (xs, ys) with
@@ -74,9 +96,12 @@ let intersect st level meta left right =
       ( Metavariables.argument_heads st [] 0 true left,
         Metavariables.argument_heads st [] 0 true right )
     with
-    | ( Metavariables.Variables (arity, xs, true),
-        Metavariables.Variables (other, ys, true) )
-      when arity = other ->
+    | ( Metavariables.Variables (arity, xs, left_linear),
+        Metavariables.Variables (other, ys, right_linear) )
+      when arity = other
+           && ((left_linear && right_linear)
+              || (left_linear && diagonal st level xs ys right)
+              || (right_linear && diagonal st level ys xs left)) ->
         let solved = st.solved in
         Metavariables.narrow st meta arity (common xs ys) (fun keep -> keep);
         st.solved <> solved

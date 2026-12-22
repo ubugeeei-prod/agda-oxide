@@ -2,6 +2,45 @@ let assert_eq = Test.assert_eq
 let pair, variable = Unify_fixture_test.(pair, variable)
 
 let register it =
+  it "should drop only the independent input of a diagonal equation" (fun () ->
+      let check ?(reverse = false) ?(kept = false) ?(frozen = false)
+          ?(level = 4) ?(prefix = 0) ?(first = 2) ?(project = false) expected =
+        let st = Term.create ~max_steps:4096 () in
+        let meta = Term.fresh_meta st in
+        let apply a b c =
+          Term.VFlex (meta, Term.spine_of [ variable a; b; variable c ])
+        in
+        let repeat =
+          if project then Term.VRigid (3, [ Term.EProj (0, 17) ])
+          else variable 3
+        in
+        let linear = apply 0 (variable first) 3
+        and diagonal = apply prefix repeat 3 in
+        let left, right =
+          if reverse then (diagonal, linear) else (linear, diagonal)
+        in
+        if kept then Term.keep_meta st meta;
+        Unify.equate st level left right;
+        if frozen then Term.freeze_meta st meta;
+        assert_eq ~expected (Unify.try_stuck_family st);
+        assert_eq ~expected (Term.meta_solved st meta);
+        if expected then (
+          assert_eq ~expected:None (Unify.retry st);
+          assert_eq ~expected:true (Unify.convertible st level left right);
+          assert_eq ~expected:false (Term.meta_solved st (meta + 1));
+          let result a b = Term.VRigid (a, Term.spine_of [ variable b ]) in
+          Unify.equate st level diagonal (result 0 3);
+          assert_eq ~expected:true
+            (Unify.convertible st level (apply 1 (variable 3) 2) (result 1 2)))
+      in
+      check true;
+      check ~reverse:true true;
+      check ~prefix:1 false;
+      check ~first:0 false;
+      check ~project:true false;
+      check ~level:5 false;
+      check ~kept:true false;
+      check ~frozen:true false);
   it "should drop a fresh interval when fixing it leaves every result unchanged"
     (fun () ->
       let check ?(reverse = false) ?(at_one = false) ?(registered = true)
