@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy-Addendum.lagda	653	11.54	8.44	387481600	67118051227
+cached	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy-Addendum.lagda	653	9.32	8.33	387760128	67106939013
+native	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy-Addendum.lagda	653	17.62	8.85	387416064	67126779186
+projection	.x/fixtures/git/type_topology/source/Ordinals/CumulativeHierarchy-Addendum.lagda	653	15.18	8.99	399802368	68070785771
