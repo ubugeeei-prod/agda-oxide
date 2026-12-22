@@ -2,13 +2,17 @@
    limit even when all of its fields are closed. Inspect the syntax and
    captures of each lambda without substituting the same closed argument at
    every use. Visit local definitions and solved metas once. Any uncertainty
-   retains the obligation for ordinary settlement. *)
-let closed core pending solution =
+   retains the obligation for ordinary settlement.
+
+   For instance search, [pending] selects dependencies not yet
+   observed. A call can be bounded by its arguments and checked
+   definition. Include the body of every local definition. *)
+let closed ?(observed = false) core pending solution =
   let first = core.Term.scope.completed_globals in
   let past = core.scope.completed_metas in
   let n = Term.global_count core - first and m = Term.meta_count core - past in
   let exception Unknown in
-  let left = ref (1 lsl 21) in
+  let left = ref (if observed then 1 lsl 22 else 1 lsl 21) in
   let spend depth =
     if depth > 256 || !left = 0 then raise_notrace Unknown;
     decr left;
@@ -65,7 +69,7 @@ let closed core pending solution =
             match core.metas.(id).solution with
             | Some v -> value (depth + 1) v
             | None ->
-                if pending id || not (Term.meta_frozen core id) then
+                if pending id || not (observed || Term.meta_frozen core id) then
                   raise_notrace Unknown)
     and body depth slots tree =
       spend depth;
@@ -125,6 +129,16 @@ let closed core pending solution =
          argument spine only when the body has already been settled. *)
       | Term.VCall (i, args, Term.VPending p)
         when i = p.callee && p.arguments == args && i >= 0 && i < first ->
+          spine d args
+      | Term.VCall (i, args, _) when observed ->
+          global d i;
+          spine d args
+      | Term.VBlocked (i, args, blocker)
+        when observed
+             && (blocker = Term.rigid
+                || Term.is_undefined blocker
+                   && Term.undefined_function blocker < first) ->
+          global d i;
           spine d args
       | Term.VCall (_, _, result) -> value d result
       | Term.VLevel (_, atoms) -> List.iter (fun (x, _) -> value d x) atoms

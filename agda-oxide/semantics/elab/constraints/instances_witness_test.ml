@@ -1,6 +1,88 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should check the entire argument before reusing observed blockers"
+    (fun () ->
+      let check mode =
+        let core = Term.create ~eval_mode:mode () in
+        core.retain_calls <- true;
+        core.call_inference <- Term.Lossy;
+        core.scope.completed_globals <- Term.global_count core;
+        core.scope.completed_metas <- Term.meta_count core;
+        let head = Term.fresh_meta core and earlier = Term.fresh_meta core in
+        let seen = Term.fresh_meta core and late = Term.fresh_meta core in
+        let flex i = Term.VFlex (i, []) in
+        let rec shared = function
+          | 0 -> flex seen
+          | n ->
+              let child = shared (n - 1) in
+              Term.VRigid (0, Term.spine_of [ child; child ])
+        in
+        let repeated = shared 19 in
+        let check last expected =
+          let alias = Term.fresh_meta core in
+          let image =
+            Term.VRigid (0, Term.spine_of [ last; repeated; flex seen ])
+          in
+          Unify.set_solution core alias image;
+          let side =
+            Term.VFlex (head, Term.spine_of [ flex earlier; flex alias ])
+          in
+          core.postponed <- [];
+          Unify.postpone core Unify.Solve 1 side (Term.VRigid (0, []));
+          match Instances.equation_blockers ~waking:true core with
+          | [ (_, ids) ] -> Test.assert_eq ~expected (List.sort Int.compare ids)
+          | _ -> Test.fail "lost a postponed equation"
+        in
+        check (flex seen) [ head; earlier; seen ];
+        check (flex late) [ head; earlier; seen; late ];
+        Test.equal_int ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should retain hidden dependencies of a neutral argument across retries"
+    (fun () ->
+      let core = Term.create () in
+      core.retain_calls <- true;
+      core.call_inference <- Term.Lossy;
+      let global name tree =
+        Term.add_global core ~name ~type_:(Term.Sort Term.Level_universe)
+          ~type_value:Term.set_zero
+          (Term.Function { tree = Some tree; constant = None; builtin = None })
+      in
+      let identity = global "id" (Term.Bind (Term.Body (Term.Var 0))) in
+      let stuck =
+        Term.add_global core ~name:"stuck"
+          ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
+          (Term.Function { tree = None; constant = None; builtin = None })
+      in
+      core.scope.completed_globals <- Term.global_count core;
+      core.scope.completed_metas <- Term.meta_count core;
+      let visible = Term.fresh_meta core in
+      let hidden = Term.fresh_meta core in
+      let flex id = Term.VFlex (id, []) in
+      let helper = global "local" (Term.Body (Term.Meta hidden)) in
+      let rec copies n =
+        if n = 0 then flex visible
+        else
+          let child = copies (n - 1) in
+          Term.VRigid (0, Term.spine_of [ child; child ])
+      in
+      let delayed = Term.VCall (helper, [], flex hidden) in
+      let arg =
+        Term.VBlocked
+          (stuck, Term.spine_of [ delayed; copies 15 ], Term.undefined stuck)
+      in
+      let right = Term.VCall (identity, Term.spine_of [ arg ], arg) in
+      Unify.postpone core Unify.Solve 1 (flex visible) right;
+      let check expected =
+        match Instances.equation_blockers ~waking:true core with
+        | [ (_, ids) ] -> Test.assert_eq ~expected (List.sort Int.compare ids)
+        | _ -> Test.fail "lost a delayed call"
+      in
+      check [ visible; hidden ];
+      Unify.set_solution core hidden (flex visible);
+      check [ visible ]);
   it "should wake only on live instance dependencies across retries" (fun () ->
       let core = Term.create () in
       core.retain_calls <- true;

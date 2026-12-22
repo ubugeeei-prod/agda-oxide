@@ -158,10 +158,13 @@ let stable_prefix (core : Term.t) =
 (* Consult only the arguments of a completed call when none of them can
    reach an open meta or a later definition. Otherwise read the actual
    result, since an unused argument need not block the equation. *)
-let waking_blockers core stable level note value =
+let waking_blockers ?limit core stable level note value =
   let before = core.Term.scope.completed_globals in
   let remaining =
-    ref (if core.call_inference = Term.Lossy then 32_768 else 4096)
+    ref
+      (match limit with
+      | Some n -> n
+      | None -> if core.call_inference = Term.Lossy then 32_768 else 4096)
   in
   let pending = Eval.Readback.Calls (fun id -> id >= before) in
   let rec visit query level value =
@@ -179,6 +182,38 @@ let waking_blockers core stable level note value =
       | _ -> Eval.readback_occurs core query (visit query) level value)
   in
   not (visit (Eval.Readback.Pending note) level value)
+
+(* A solved argument of an open application can hide a large proof.
+   Read actual dependencies first. If the bounded walk stops, certify
+   that the argument cannot add another live blocker, then visit the
+   other arguments normally. *)
+let covered core found value =
+  let pending id = not (Term.meta_frozen core id || List.mem id !found) in
+  List.compare_length_with !found 32 <= 0
+  && Metas.Dependencies.closed ~observed:true core pending value
+
+let projected_blockers core stable level note found value =
+  match value with
+  | Term.VCall (id, Term.EApp { operand_raw = Term.VBlocked _ } :: _, _)
+    when core.Term.call_inference = Term.Lossy
+         && core.retain_calls
+         && (not core.scope.reading_endpoint)
+         && id >= 0
+         && id < core.scope.completed_globals
+         && !found <> [] ->
+      covered core found value
+  | Term.VFlex (m, Term.EApp { operand_raw = Term.VFlex (n, _) as arg } :: rest)
+    when core.Term.call_inference = Term.Lossy
+         && core.retain_calls
+         && (not core.scope.reading_endpoint)
+         && (not (Term.meta_solved core m))
+         && Term.meta_solved core n ->
+      (waking_blockers ~limit:524_288 core stable level note arg
+      || covered core found arg)
+      &&
+      (ignore (Eval.readback_has_meta core level note (Term.VFlex (m, rest)));
+       true)
+  | _ -> false
 
 (* The postponed equations, each with the metavariables it waits on. *)
 let equation_blockers ?(waking = false) core =
@@ -204,7 +239,11 @@ let equation_blockers ?(waking = false) core =
         if core.operand_capture <> None || Eval.rewriting_active core then
           ignore (exists_meta note (Eval.quote core equation.level value))
         else if
-          not (compact && waking_blockers core stable equation.level note value)
+          not
+            (compact
+            && (waking_blockers core stable equation.level note value
+               || projected_blockers core stable equation.level note found value
+               ))
         then ignore (Eval.readback_has_meta core equation.level note value)
       in
       side equation.left;
