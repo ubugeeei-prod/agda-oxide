@@ -1,0 +1,29 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+abstract_binding_trees	ht430b	0	1.82	1.73	182222848	15436752217	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht430t	0	1.80	1.73	182124544	15390649119	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht430t	0	1.80	1.73	182124544	15389143067	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht430b	0	1.81	1.75	182353920	15391369589	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+equality	ht430b	0	3.20	3.12	234864640	34546507140	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht430t	0	3.18	3.11	234209280	34526950408	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht430t	0	3.17	3.10	234176512	34523842276	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht430b	0	3.19	3.12	234995712	34540790700	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+type_topology	ht430b	0	2.86	2.79	175095808	26571843325	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht430t	0	2.84	2.77	175210496	26572814979	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht430t	0	2.82	2.77	175194112	26563730482	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht430b	0	2.82	2.77	175112192	26550672536	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+hott_intro_agda	ht430b	0	21.28	20.99	1363345408	217534170361	checked .x/fixtures/git/hott_intro_agda/book/26-descent.agda (98 definitions)
+hott_intro_agda	ht430t	0	21.36	21.01	1367392256	217616270453	checked .x/fixtures/git/hott_intro_agda/book/26-descent.agda (98 definitions)
+hott_intro_agda	ht430t	0	21.41	21.09	1367523328	217606510878	checked .x/fixtures/git/hott_intro_agda/book/26-descent.agda (98 definitions)
+hott_intro_agda	ht430b	0	21.30	21.03	1363329024	217530691461	checked .x/fixtures/git/hott_intro_agda/book/26-descent.agda (98 definitions)
+walk_pair	ht430b	0	0.01	0.00	17596416	148211369	checked walk_pair.agda (7 definitions)
+walk_pair	ht430t	0	0.01	0.00	17612800	148098266	checked walk_pair.agda (7 definitions)
+walk_pair	ht430t	0	0.01	0.00	17612800	147967387	checked walk_pair.agda (7 definitions)
+walk_pair	ht430b	0	0.01	0.00	17596416	147814965	checked walk_pair.agda (7 definitions)
+left_rec	ht430b	1	0.01	0.00	17612800	148297512	left_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+left_rec	ht430t	1	0.01	0.00	17629184	148054388	left_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+left_rec	ht430t	1	0.01	0.00	17629184	148023041	left_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+left_rec	ht430b	1	0.01	0.00	17612800	148110633	left_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+right_rec	ht430b	1	0.01	0.00	17629184	148318158	right_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+right_rec	ht430t	1	0.01	0.00	17629184	148027157	right_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+right_rec	ht430t	1	0.01	0.00	17629184	147740823	right_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument
+right_rec	ht430b	1	0.01	0.00	17612800	148166506	right_rec.agda:15:1: typing: termination checking failed for walk: a recursive call does not decrease any argument

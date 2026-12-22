@@ -200,6 +200,36 @@ let[@inline] share_path_calls st =
   && (not st.scope.reading_line)
   && not (Operands.rewriting_active st)
 
+(* Delay unfolding so comparison can decide equal calls by their arguments. *)
+let defers_call st id =
+  st.Term.call_inference = Term.Unique
+  && Operands.retains_calls st && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && (not (Operands.rewriting_active st))
+  && (let global = st.Term.globals.(id) in
+      match
+        (global.Term.definition, global.call_plan, global.projection_status)
+      with
+      (* A projection stays visible to instance keys and record checks. *)
+      | ( Term.Function { Term.builtin = None; _ },
+          (Term.Ordinary_call | Term.Demand_call _),
+          (Term.No_projection | Term.Pattern_projection) ) ->
+          true
+      | _ -> false)
+  && Operands.unfolds_without_matching st id
+  && not (Operands.returns_level st id)
+
+(* Whether [count] arguments reach the body of [id]. An under-applied call
+   is not deferred: its value is the partial application itself. *)
+let saturates st id count =
+  let rec binders count = function
+    | Term.Bind tree | Term.Bound (_, tree) -> binders (count - 1) tree
+    | _ -> count >= 0
+  in
+  match st.Term.globals.(id).Term.definition with
+  | Term.Function { Term.tree = Some tree; _ } -> binders count tree
+  | _ -> false
+
 let rec global_value (engine : Operands.engine) st id =
   match st.Term.globals.(id).Term.definition with
   | Term.Function { Term.constant = Some value; _ } -> value
@@ -230,8 +260,7 @@ and apply_global (engine : Operands.engine) st id arguments =
   let forced = st.Term.scope.undeferred = id in
   st.scope.undeferred <- -1;
   if
-    (not forced) && Operands.defers_call st id
-    && Operands.saturates st id (List.length arguments)
+    (not forced) && defers_call st id && saturates st id (List.length arguments)
   then Operands.deferred_call id arguments
   else
     let definition = st.Term.globals.(id).Term.definition in
@@ -605,8 +634,7 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
    from calls, a deferred call, or one that may skip evaluation. *)
 let[@inline] indirect_call st id global =
   st.Term.call_inference <> Term.Unique
-  || share_path_calls st || Operands.defers_call st id
-  || Canonical.qualifies global
+  || share_path_calls st || defers_call st id || Canonical.qualifies global
 
 (* Termination checking passed for the function: a call with closed
    arguments may then skip evaluation when its result type has a single

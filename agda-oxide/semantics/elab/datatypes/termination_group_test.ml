@@ -3,6 +3,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination components" @@ fun it ->
+  it "should check recursive calls under both function fields" (fun () ->
+      let source first last =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Product (A B : Set) : Set where
+  pair : A → B → Product A B
+first : ∀ {A B} → Product A B → A
+first (pair x y) = x
+second : ∀ {A B} → Product A B → B
+second (pair x y) = y
+Map : Set
+Map = Nat → Nat
+triple : Nat → Product Map (Product Map Map)
+triple n = pair (λ x → x) (pair (λ y → suc y) (λ z → n))
+walk : Nat → Product Map Map
+walk zero = second (triple zero)
+walk (suc n) = pair (λ x → first (walk %s) x) (λ y → second (walk %s) y)
+|}
+          first last
+      in
+      accepts ~bare:true (source "n" "n");
+      let reject a b =
+        rejects ~bare:true (source a b) "termination checking failed for walk"
+      in
+      reject "(suc n)" "n";
+      reject "n" "(suc n)");
   it "should track mutual calls under universe-polymorphic projections"
     (fun () ->
       let source argument =

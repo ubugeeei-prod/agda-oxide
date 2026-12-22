@@ -538,6 +538,29 @@ let returns_recursive_field core id =
       tail = id
   | _ -> false
 
+(* A composition can return two component maps and a coherence proof.
+   Unfolding the proof in every projected parameter duplicates both
+   maps. Keep a completed builder only for a nested pair of functions
+   with the same constructor at both levels. *)
+let function_pair st id c fields =
+  match fields with
+  | [
+   {
+     Term.operand_raw =
+       Term.VCon
+         (i, [ { operand_raw = Term.VLam _ }; { operand_raw = Term.VLam _ } ]);
+   };
+   { operand_raw = Term.VLam _ };
+  ] ->
+      i = c && id >= 0
+      && id < st.Term.scope.completed_globals
+      && c >= 0
+      && c < st.scope.completed_globals
+      && (not st.scope.reading_endpoint)
+      && (not (Term.global st id).sealed)
+      && unfolds_without_matching st id
+  | _ -> false
+
 (* Keep a plain map around a blocked application for bounded readback.
    All three names must come from the completed prefix. *)
 let unique_retains st id result =
@@ -546,9 +569,10 @@ let unique_retains st id result =
   && (not st.scope.reading_line)
   &&
   match result with
-  | Term.VCon (c, _ :: _) ->
+  | Term.VCon (c, (_ :: _ as fields)) ->
       (not (rewriting_active st))
-      && Term.eta_record st (Term.constructor_info st c).datatype
+      && (Term.eta_record st (Term.constructor_info st c).datatype
+         || function_pair st id c fields)
   | Term.VLam _ | Term.VPi _ -> unfolds_without_matching st id
   | Term.VBlocked (head, Term.EApp _ :: _, blocker) ->
       let prior i = i >= 0 && i < st.scope.completed_globals in
@@ -573,36 +597,6 @@ let returns_level st id =
     | _ -> false
   in
   codomain st.Term.globals.(id).Term.type_
-
-(* Delay unfolding so comparison can decide equal calls by their arguments. *)
-let defers_call st id =
-  st.Term.call_inference = Term.Unique
-  && retains_calls st && st.operand_capture = None
-  && (not st.scope.reading_line)
-  && (not (rewriting_active st))
-  && (let global = st.Term.globals.(id) in
-      match
-        (global.Term.definition, global.call_plan, global.projection_status)
-      with
-      (* A projection stays visible to instance keys and record checks. *)
-      | ( Term.Function { Term.builtin = None; _ },
-          (Term.Ordinary_call | Term.Demand_call _),
-          (Term.No_projection | Term.Pattern_projection) ) ->
-          true
-      | _ -> false)
-  && unfolds_without_matching st id
-  && not (returns_level st id)
-
-(* Whether [count] arguments reach the body of [id]. An under-applied call
-   is not deferred: its value is the partial application itself. *)
-let saturates st id count =
-  let rec binders count = function
-    | Term.Bind tree | Term.Bound (_, tree) -> binders (count - 1) tree
-    | _ -> count >= 0
-  in
-  match st.Term.globals.(id).Term.definition with
-  | Term.Function { Term.tree = Some tree; _ } -> binders count tree
-  | _ -> false
 
 (* A call to [id] whose reduct is computed when first needed. *)
 let deferred_call id arguments =

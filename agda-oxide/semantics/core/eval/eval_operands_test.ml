@@ -7,6 +7,75 @@ let cells, set, add, datatype, naturals =
 let normal = Eval_fixture_test.normal
 
 let register it =
+  it "should keep the checked builder of a nested pair of functions" (fun () ->
+      let check eval_mode =
+        let module F = Eval_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let arrow a b = Term.Pi (x, a, b) in
+        let n, _, _, plus = naturals st in
+        let nat = Term.Def n in
+        let fn = arrow nat nat in
+        let product =
+          add st "Product"
+            (arrow set (arrow set set))
+            (datatype ~parameters:2 ())
+        in
+        let prod a b = Term.App (Term.App (Term.Def product, a), b) in
+        let pair =
+          add st "pair"
+            (arrow set
+               (arrow set
+                  (arrow (Term.Var 1)
+                     (arrow (Term.Var 1) (prod (Term.Var 3) (Term.Var 2))))))
+            (Term.Constructor
+               {
+                 datatype = product;
+                 ordinal = 0;
+                 parameters = 2;
+                 fields = 2;
+                 index_fields = None;
+               })
+        in
+        F.complete st product [| pair |] [||];
+        let map =
+          add st "maps" (arrow nat (prod fn (prod fn fn))) (F.function_ ())
+        in
+        let pack a b = Term.App (Term.App (Term.Con pair, a), b) in
+        let id = Term.Lam (x, Term.Var 0) in
+        let body = pack id (pack id (Term.Lam (x, Term.Var 1))) in
+        F.install st map (Term.Bind (Term.Body body));
+        let arg = Term.VRigid (0, []) in
+        let run () =
+          st.scope.undeferred <- map;
+          Eval.apply_global st map [ arg ]
+        in
+        let image = run () in
+        (match image with
+        | Term.VCon _ -> ()
+        | _ -> fail "retained an unfinished builder");
+        st.scope.completed_globals <- Term.global_count st;
+        let call = run () in
+        (match call with
+        | Term.VCall (head, args, _) ->
+            equal_int ~expected:map head;
+            assert_eq ~expected:(Term.spine_of [ arg ]) args
+        | _ -> fail "lost a completed builder");
+        assert_eq ~expected:image (Eval.force st call);
+        let accepts = Eval.unique_retains st map in
+        assert_eq ~expected:false (Eval.unique_retains st plus image);
+        let lambda = Eval.eval st [] id in
+        let simple = Term.VCon (pair, cells [ lambda; lambda ]) in
+        assert_eq ~expected:false (accepts simple);
+        assert_eq ~expected:false
+          (accepts (Term.VCon (pair, cells [ simple; arg ])));
+        st.scope.reading_endpoint <- true;
+        assert_eq ~expected:false (accepts image)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should retain a completed map and retry its blocked image on demand"
     (fun () ->
       let check eval_mode =

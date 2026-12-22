@@ -176,6 +176,22 @@ let create e group =
         && not (Eval.rewriting_active core)
       then Terms.clause_members core first_member functions count found term
       else if
+        (* Two function fields can share large proofs through the
+           inferred projection arguments in their bodies. Charge the
+           full clause scan instead of materializing those proofs. *)
+        core.call_inference = Term.Unique
+        && (not core.retain_calls)
+        && core.operand_capture = None
+        && (not (Eval.rewriting_active core))
+        &&
+        match term with
+        | Term.App (Term.App (Term.Con id, Term.Lam _), Term.Lam _) ->
+            id >= 0 && id < core.scope.completed_globals
+        | _ -> false
+      then
+        let boundary = min first_member core.scope.completed_globals in
+        Terms.clause_members core boundary functions count found term
+      else if
         core.call_inference = Term.Lossy
         && core.operand_capture = None
         && not (Eval.rewriting_active core)

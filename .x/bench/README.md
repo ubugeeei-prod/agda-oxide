@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check projected arguments in paired function clauses](history/2026_12_22_paired_function_clauses/README.md) checks identity types of pushouts and seven controls.
+
 [Verify descent and homotopy finiteness in HoTT-Intro](history/2026_12_22_hott_intro_descent/README.md) adds two roots and records an interrupted check.
 
 [Check HoTT-Intro pullbacks, pushouts and cubical diagrams](history/2026_12_22_hott_intro_cubical_diagrams/README.md) checks chapters 23 to 25 and their imports.
