@@ -1,0 +1,11 @@
+root	manifest_exit	manifest_result	x86_exit	x86_agda_exit	ag2o_exit	ag2o_result
+src/Container/Path.agda	42	src/Container/Path.agda:8.25-26: error: [VariableIsIrrelevant]	42	42	1	src/Container/Path.agda:6:58: syntax: expected right_paren
+src/Talk.agda	42	src/Talk.agda:23.3: error: [ParseError]	42	42	1	src/Talk.agda:23:3: syntax: unexpected token after a declaration
+src/Test.agda	42	src/X86.agda:5.1-24: error: [FileNotFound]	42	42	1	src/X86.agda:5:1: typing: module not found: Text.Printf
+src/X86.agda	42	src/X86.agda:5.1-24: error: [FileNotFound]	42	42	1	src/X86.agda:5:1: typing: module not found: Text.Printf
+src/X86/Typed.agda	42	src/Container/Path.agda:8.25-26: error: [VariableIsIrrelevant]	42	42	1	src/X86/Typed.agda:167:29: syntax: expected an irrelevant binder
+src/Memory.agda	0	accepted	-	-	0	checked src/Memory.agda (2 definitions)
+src/Numeric/Word.agda	0	accepted	-	-	0	checked src/Numeric/Word.agda (12 definitions)
+src/X86/Common.agda	0	accepted	-	-	0	checked src/X86/Common.agda (151 definitions)
+src/X86/Compile.agda	0	accepted	-	-	0	checked src/X86/Compile.agda (23 definitions)
+src/X86/Untyped.agda	0	accepted	-	-	0	checked src/X86/Untyped.agda (12 definitions)
