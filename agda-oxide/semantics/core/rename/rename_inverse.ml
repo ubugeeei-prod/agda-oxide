@@ -8,14 +8,9 @@ let[@zero_alloc strict] rec position key (map : (int * int) list @ local) =
 let[@zero_alloc strict] mapped key (map @ local) =
   match position key map with Null -> false | This _ -> true
 
-(* The arguments of a pattern are distinct variables. A projection of a
-   variable counts as a variable of its own, [fst p] and [snd p] being as
-   good as two variables, provided [p] itself is not also an argument. So
-   does a projection of such a projection, [snd (fst p)], provided neither
-   [p] nor [fst p] is an argument too. Such an argument is kept in the map
-   under a negative key: the variable times [base] plus a code below [base].
-   A field [f] has the code [f], and the field [g] of the field [f] has the
-   code [field_limit + f * field_limit + g]. *)
+(* Disjoint projections are distinct pattern variables. A path cannot
+   overlap a prefix such as [p] or [fst p] in [snd (fst p)]. Negative
+   keys encode the receiver times [base] and a path code below [base]. *)
 let field_limit = 4096
 
 (* For three to eight binary projections, use a leading one followed by
@@ -309,6 +304,19 @@ let independent_projection st source spine =
   in
   find 0 (-1) spine
 
+(* An empty eta record can end a vector of nested pairs, directly
+   or under a single lift. Neither form contributes variables. *)
+let eta_constructor st id fields =
+  let c = Term.constructor_info st id in
+  c.fields = fields
+  && Term.eta_record st c.datatype
+  &&
+  let r = Term.datatype_info st c.datatype in
+  r.defined
+  && Array.length r.projections = fields
+  && Array.length r.constructors = 1
+  && r.constructors.(0) = id
+
 (* Map each pattern key to its argument position. *)
 let rec invert_spine st target spine = exclave_
   match spine with
@@ -411,6 +419,10 @@ and invert_fields st target (initial @ local) domain constructor fields
      too since every leaf checks the inverse built so far. *)
   let rec invert_pair (map @ local) remaining path value = exclave_
     match value with
+    | Term.VCon (id, []) when eta_constructor st id 0 -> Some (map, remaining)
+    | Term.VCon (id, [ { operand_raw = Term.VCon (unit, []) } ])
+      when eta_constructor st id 1 && eta_constructor st unit 0 ->
+        Some (map, remaining)
     | Term.VRigid (variable, [])
       when not (mapped variable map || projected variable map) ->
         Some ((variable, field_position domain path) :: map, remaining)
@@ -455,24 +467,7 @@ and invert_fields st target (initial @ local) domain constructor fields
             match invert_pair map 64 index pair with
             | None -> None
             | Some (map, _) -> go map reused_projection (index - 1) rest)
-        | Term.VCon (id, [])
-          when let info = Term.constructor_info st id in
-               info.Term.fields = 0
-               &&
-               match (Term.global st info.datatype).Term.definition with
-               | Term.Datatype
-                   {
-                     Term.record = true;
-                     Term.eta = true;
-                     Term.defined = true;
-                     Term.constructors = [| only |];
-                     Term.projections = [||];
-                     _;
-                   } ->
-                   only = id
-               | _ -> false ->
-            (* In [lift tt], the declaration of [tt] guarantees eta.
-               Skip its empty inverse but keep the other field positions. *)
+        | Term.VCon (id, []) when eta_constructor st id 0 ->
             go map reused_projection (index - 1) rest
         | Term.VRigid (variable, [])
           when (not (mapped variable map)) && not (projected variable map) ->

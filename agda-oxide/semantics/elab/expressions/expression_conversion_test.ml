@@ -20,6 +20,35 @@ postulate
   let natural = "record R : Set where\n  field value : Nat\n" in
   let opaque = "record R : Set where\n  no-eta-equality\n" in
   let accepts = accepts ~bare:true and rejects = rejects ~bare:true in
+  it "should infer projections from nested pairs ending in an eta unit"
+    (fun () ->
+      let source ty value result =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+record Pair (A B : Set) : Set where
+  constructor _,_
+  field fst : A
+        snd : B
+record Lift (A : Set) : Set where
+  constructor lift
+  field lower : A
+V = Pair Nat (Pair Nat %s)
+arg : Nat → Nat → V
+arg x y = x , (y , %s)
+apply : (f : V → Nat) → ((x y : Nat) → f (arg x y) ≡ y) →
+        (x y : Nat) → f (arg x y) ≡ y
+apply f p = p
+test : (x y : Nat) → %s ≡ y
+test = apply _ (λ x y → refl)
+|}
+          ty value result
+      in
+      accepts (source "⊤" "tt" "y");
+      accepts (source "(Lift ⊤)" "lift tt" "y");
+      rejects (source "(Lift ⊤)" "lift tt" "x") "!=<");
   it "should compare an opaque call with a variable at a singleton type"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K --prop --erasure #-}\n" in
