@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Taboos.lagda	670	24.43	23.23	668565504	267036863543
+cached	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Taboos.lagda	670	21.88	21.53	668975104	267395434783
+native	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Taboos.lagda	670	26.05	24.28	669171712	267816511904
+projection	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/Taboos.lagda	670	34.55	30.39	700039168	273290548876
