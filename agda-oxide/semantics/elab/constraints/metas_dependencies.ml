@@ -311,3 +311,26 @@ let check_field (st : Term.t) check obligation path value expected =
           obligation.obligation_field <-
             This (scope.generation, epoch, scope.completed_globals, depth, key)
   | _ -> ignore (check obligation value expected)
+
+(* A record family can contain a large proof under a lambda. Before
+   opening it, look for a pending level in the nearest arguments. Only a
+   positive answer can replace the ordinary read of the whole domain. *)
+let open_record_level core level pending = function
+  | Term.VDef (_, spine)
+    when core.Term.call_inference = Term.Lossy
+         && core.faces.path < 0
+         && core.operand_capture = None
+         && not (Eval.rewriting_active core) ->
+      let rec scan remaining = function
+        | _ when remaining = 0 -> false
+        | Term.EApp ({ operand_raw = Term.VLevel (_, _ :: _) } as arg) :: rest
+          ->
+            Term.tick core;
+            Eval.readback_has_meta core level pending
+              (Eval.force_operand core arg)
+            || scan (remaining - 1) rest
+        | _ :: rest -> scan (remaining - 1) rest
+        | [] -> false
+      in
+      scan 8 spine
+  | _ -> false

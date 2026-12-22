@@ -1,4 +1,37 @@
 let register it =
+  it "should observe a pending level before opening a record family" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let hole = Term.fresh_meta st in
+        let x = Term.VRigid (0, []) in
+        let level = Eval.level_maximum st x (Term.VFlex (hole, [])) in
+        let binder = Term.explicit "x" in
+        let rec nested n =
+          if n = 0 then Term.Var 0 else Term.Lam (binder, nested (n - 1))
+        in
+        let family = Term.VLam (binder, { Term.env = []; body = nested 32 }) in
+        let record = Term.VDef (0, Term.spine_of [ x; level; x; family ]) in
+        let pending id = id = hole in
+        let early = Metas.Dependencies.open_record_level st 1 pending in
+        let before = st.fuel in
+        Test.assert_eq ~expected:true (early record);
+        Test.require
+          (before - st.fuel < 16)
+          "opened the family before reading the level";
+        Test.assert_eq ~expected:true
+          (Eval.readback_has_meta st 1 pending record);
+        Test.assert_eq ~expected:false
+          (Metas.Dependencies.open_record_level st 1 (fun _ -> false) record);
+        st.metas.(hole).solution <- Some x;
+        Test.assert_eq ~expected:false (early record);
+        Term.retract st [ (hole, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:true (early record);
+        st.call_inference <- Term.Unique;
+        Test.assert_eq ~expected:false (early record)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should require stable captures and arguments for solved nested pairs"
     (fun () ->
       let check eval_mode =
