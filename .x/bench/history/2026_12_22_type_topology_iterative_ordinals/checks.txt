@@ -1,0 +1,4 @@
+checked .x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda (399 definitions)
+checked .x/fixtures/git/type_topology/source/Iterative/Finite.lagda (236 definitions)
+checked .x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda (505 definitions)
+checked .x/fixtures/git/type_topology/source/Iterative/index.lagda (0 definitions)

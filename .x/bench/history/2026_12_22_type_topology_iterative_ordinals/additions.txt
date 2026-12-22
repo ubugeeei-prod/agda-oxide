@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda
+.x/fixtures/git/type_topology/source/Iterative/Finite.lagda
+.x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda
+.x/fixtures/git/type_topology/source/Iterative/index.lagda

@@ -1,0 +1,17 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda	399	10.46	10.33	452739072	114572723015
+cached	.x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda	399	10.81	10.36	453066752	114659730513
+native	.x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda	399	10.48	10.34	453263360	114661558253
+projection	.x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda	399	10.54	10.38	446889984	114950448375
+reference	.x/fixtures/git/type_topology/source/Iterative/Finite.lagda	236	19.60	19.38	491257856	231887064609
+cached	.x/fixtures/git/type_topology/source/Iterative/Finite.lagda	236	19.64	19.42	491667456	231991959397
+native	.x/fixtures/git/type_topology/source/Iterative/Finite.lagda	236	19.63	19.41	491585536	232010813538
+projection	.x/fixtures/git/type_topology/source/Iterative/Finite.lagda	236	19.57	19.39	473513984	232262598242
+reference	.x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda	505	17.38	17.20	503693312	203423976262
+cached	.x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda	505	17.44	17.23	502956032	203514569568
+native	.x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda	505	17.37	17.17	504463360	203516794946
+projection	.x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda	505	17.48	17.31	494665728	204618403819
+reference	.x/fixtures/git/type_topology/source/Iterative/index.lagda	0	39.38	39.08	559349760	453015552621
+cached	.x/fixtures/git/type_topology/source/Iterative/index.lagda	0	39.33	39.08	551829504	454303450322
+native	.x/fixtures/git/type_topology/source/Iterative/index.lagda	0	39.37	39.09	552026112	454303641858
+projection	.x/fixtures/git/type_topology/source/Iterative/index.lagda	0	39.50	39.26	558678016	458131526081
