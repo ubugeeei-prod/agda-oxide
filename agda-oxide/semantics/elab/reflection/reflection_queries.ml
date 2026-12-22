@@ -578,12 +578,13 @@ let clause_type (r : Values.run) (ctx : Session.ctx) checked type_ sort =
       when p.flexible > 0 && Terms.direct_slots p && clause_goal p row
            && direct ~initial:true p.target
            && (Option.is_some (Session.path_type e type_)
-              || p.exposed <> []
-                 && r.excluded = Values.No_exclusions
+              || r.excluded = Values.No_exclusions
                  && p.ctx.env == ctx.env
                  &&
                  match Eval.force core type_ with
-                 | Term.VPi _ -> true
+                 | Term.VPi _ -> p.exposed <> []
+                 | Term.VDef (id, _) when not e.shadowing ->
+                     p.exposed = [] && Session.builtin e "EQUALITY" = Some id
                  | _ -> false) ->
         Option.bind (body p.owner) reflect
     | _, This ({ rows = row :: _; _ } as p), _

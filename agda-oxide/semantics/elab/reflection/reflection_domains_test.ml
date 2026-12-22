@@ -1,6 +1,38 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should preserve the written equality over a module parameter" (fun () ->
+      let source left =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module test where
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; con; arg; var; unify; inferType; reduce; bindTC; typeError; strErr)
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_)
+        (_ ∷ _ ∷ arg _ (def (quote _+_) (_ ∷ arg _ (var 0 []) ∷ []))
+           ∷ arg _ (var 0 []) ∷ [])) h =
+  unify h (con (quote refl) [])
+inspect _ _ = typeError (strErr "wrong endpoints" ∷ [])
+
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h
+
+module _ (x : Nat) where
+  test : %s ≡ x
+  test = solve
+|}
+          left
+      in
+      accepts ~bare:true (source "0 + x");
+      rejects ~bare:true (source "x") "wrong endpoints";
+      rejects ~bare:true (source "1 + x") "!=<");
   it "should infer and reduce a parameterized projection on a named receiver"
     (fun () ->
       let source receiver expected =
