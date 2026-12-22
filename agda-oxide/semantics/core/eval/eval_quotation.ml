@@ -531,24 +531,27 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
   let ordinary () = engine.apply st fn hole in
   match (st.Term.operand_capture, fn) with
   | Some capture, Term.VDef (id, (_ :: _ as spine)) -> (
-      (* A closed alias can supply a prefix of the arguments. Match the
+      (* Closed aliases can each supply a prefix of the arguments. Match the
          complete spine before recording any syntax. Only the call site
          supplies lexical cells and the optional replacement operand. *)
-      let rec aligned prefix source spine tree =
+      let rec aligned remaining source spine tree =
         match (source, spine, tree) with
         | Term.App (head, _), Term.EApp _ :: rest, Term.Bind tree ->
             Term.tick st;
-            aligned prefix head rest tree
+            aligned remaining head rest tree
         | Term.Def head, [], Term.Bind (Term.Body body) when head = id ->
-            Some (body, prefix)
+            Some (body, [])
         | Term.Def head, _, _
-          when prefix = None && head >= 0 && head <> id
+          when remaining > 0 && head >= 0 && head <> id
                && (not st.globals.(head).Term.sealed)
                && Term.rewrite_rules_for st head = [] -> (
             match st.globals.(head).Term.definition with
             | Term.Function { tree = Some (Term.Body term); builtin = None; _ }
-              ->
-                aligned (Some term) term spine tree
+              -> (
+                Term.tick st;
+                match aligned (remaining - 1) term spine tree with
+                | Some (body, prefixes) -> Some (body, term :: prefixes)
+                | None -> None)
             | _ -> None)
         | _ -> None
       in
@@ -565,14 +568,14 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
             remember env last prefix (i + 1) head rest
         | Term.Def _, _ -> (
             match prefix with
-            | Some term -> remember [] None None 0 term cells
-            | None -> ())
+            | term :: rest -> remember [] None rest 0 term cells
+            | [] -> ())
         | _ -> ()
       in
       match st.globals.(id).Term.definition with
       | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
         when Term.rewrite_rules_for st id = [] -> (
-          match aligned None source spine tree with
+          match aligned 8 source spine tree with
           | None -> ordinary ()
           | Some (body, prefix) ->
               let cells =

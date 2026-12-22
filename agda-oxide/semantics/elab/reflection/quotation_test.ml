@@ -3,6 +3,39 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "quotation" @@ fun it ->
+  it "should keep fixed and caller operands in order across tactic aliases"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --safe #-}
+module AliasChain where
+open import Agda.Builtin.Nat using (Nat; _*_; _+_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; lit; nat; bindTC; quoteTC; unify)
+open import Agda.Builtin.Unit using (⊤)
+id : Nat → Nat
+id n = n
+tag : Term → Nat
+tag (def (quote id) _) = 1
+tag (lit (nat _)) = 2
+tag _ = 3
+inspect : Nat → Nat → Nat → Term → TC ⊤
+inspect x y z h = bindTC (quoteTC x) λ a →
+                  bindTC (quoteTC y) λ b →
+                  bindTC (quoteTC z) λ c →
+                  unify h (lit (nat (tag a * 100 + tag b * 10 + tag c)))
+fixed : Nat → Nat → Term → TC ⊤
+fixed = inspect (id 4)
+relay : Nat → Nat → Term → TC ⊤
+relay = fixed
+macro
+  ask : Nat → Term → TC ⊤
+  ask = relay 4
+answer : Nat
+answer = ask (id 4)
+|}
+      in
+      accepts ~bare:true (source ^ "ok : answer ≡ 121\nok = refl\n");
+      rejects ~bare:true (source ^ "bad : answer ≡ 211\nbad = refl\n") "!=");
   it "should retain both operands of a partially applied macro alias" (fun () ->
       let source =
         {|
