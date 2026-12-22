@@ -314,7 +314,10 @@ let waits_on_join st x y =
          && (not (Eval.rewriting_active st))
          && Term.eta_record st (Term.constructor_info st p).datatype ->
       let l = c.operand_raw and r = w.operand_raw in
-      (bound l r || bound r l) && same_arguments st (a :: b :: xs) (u :: v :: ys)
+      let repeated = Unify_level_order.repeated_join same_arguments st in
+      (bound l r || bound r l)
+      && same_arguments st (a :: b :: xs) (u :: v :: ys)
+      || repeated l r xs ys || repeated r l ys xs
   | _ -> false
 
 (* The first field is already available on both sides. Comparing

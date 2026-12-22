@@ -351,3 +351,39 @@ let successor_sort st = function
   | Term.VInterval_universe -> Term.VStrict (Term.VLevel (1, []))
   | Term.VLevel_universe -> Term.VUniverse (Term.VLevel (1, []))
   | Term.VSize_universe -> Term.VOmega 0
+
+(* A binary record builder may receive the same solved universe
+   twice where another call receives the two components of its join.
+   Do not compare the images until the open level settles. The caller
+   must queue the complete equation, including both value arguments. *)
+let repeated_join same st left right xs ys =
+  match (left, right, xs, ys) with
+  | ( (Term.VFlex (m, _) as total),
+      ((Term.VFlex _ | Term.VRigid (_, [])) as atom),
+      Term.EApp { operand_raw = Term.VFlex (n, _) as repeated } :: prefix,
+      Term.EApp { operand_raw = Term.VLevel (0, [ (_, 0); (_, 0) ]) as pair }
+      :: other )
+    when Term.meta_solved st m && Term.meta_solved st n && same st prefix other
+    ->
+      let joined = Eval.force st total in
+      let waiting =
+        match (joined, atom) with
+        | ( Term.VLevel
+              (0, [ (Term.VFlex _, 0); (Term.VFlex _, 0); (Term.VFlex _, 0) ]),
+            Term.VFlex (id, _) ) ->
+            not (Term.meta_solved st id)
+        | ( Term.VLevel
+              (0, [ (Term.VFlex (id, _), 0); (Term.VRigid (i, []), 0) ]),
+            Term.VRigid (j, []) )
+        | ( Term.VLevel
+              (0, [ (Term.VRigid (i, []), 0); (Term.VFlex (id, _), 0) ]),
+            Term.VRigid (j, []) ) ->
+            i = j && not (Term.meta_solved st id)
+        | _ -> false
+      in
+      waiting
+      && same st
+           (Term.spine_of [ joined; joined ])
+           (Term.spine_of
+              [ Eval.force st repeated; Eval.level_maximum st pair atom ])
+  | _ -> false

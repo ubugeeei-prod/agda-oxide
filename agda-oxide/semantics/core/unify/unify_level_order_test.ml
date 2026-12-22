@@ -6,6 +6,72 @@ let mismatch = Unify_fixture_test.mismatch
 let selection = Unify_fixture_test.selection
 
 let register it =
+  it "should retry the original record when a repeated level join settles"
+    (fun () ->
+      let check eval_mode reverse conflict =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let level = Term.Def Term.level_type in
+        let pi t = Term.Pi (Term.explicit "l", level, t) in
+        let field name = (name, false, fun _ -> level) in
+        let pair, constructor =
+          F.record_fixture st ~name:"Pair" ~parameters:0 F.set
+            (fun data -> pi (pi (Term.Def data)))
+            [ field "fst"; field "snd" ]
+        in
+        let body =
+          Term.App (Term.App (Term.Con constructor, Term.Var 3), Term.Var 2)
+        in
+        let build =
+          F.function_of st "build"
+            (pi (pi (pi (pi (Term.Def pair)))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body)))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let i = variable 0 and j = variable 1 in
+        let call x y =
+          let args = [ x; y; i; j ] in
+          Term.VCall
+            ( build,
+              Term.spine_of args,
+              Eval.force st (Eval.apply_global st build args) )
+        in
+        let fresh () =
+          Term.VFlex (Term.fresh_meta st, Term.spine_of [ i; j ])
+        in
+        let a = fresh () and b = fresh () and c = fresh () in
+        let x = fresh () and y = fresh () and alias = fresh () in
+        let first = Eval.level_maximum st a b in
+        let both = Eval.level_maximum st first c in
+        Unify.equate st 2 x both;
+        Unify.equate st 2 y both;
+        Unify.equate st 2 alias (call first c);
+        let direct = call x y in
+        let left, right =
+          if reverse then (alias, direct) else (direct, alias)
+        in
+        Unify.equate st 2 left right;
+        (match st.postponed with
+        | [ q ] ->
+            require (q.left == left && q.right == right) "lost record operands"
+        | _ -> Test.fail "expected one pending record");
+        equal_int ~expected:3 (Term.solved_count st);
+        Unify.equate st 2 a i;
+        Unify.equate st 2 b i;
+        Unify.equate st 2 c (if conflict then j else i);
+        assert_eq ~expected:conflict (Option.is_some (Unify.retry st));
+        assert_eq ~expected:[] st.postponed;
+        equal_int ~expected:0 st.depth
+      in
+      List.iter
+        (fun mode ->
+          check mode false false;
+          check mode true false;
+          check mode false true;
+          check mode true true)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should solve a level maximum when only the meta can reach a numeral"
     (fun () ->
       let check swapped =
