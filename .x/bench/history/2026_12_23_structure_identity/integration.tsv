@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Structure-identity-principle.agda	1087	28.10	24.08	1366605824	214880761587
+cached	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Structure-identity-principle.agda	1087	19.65	19.26	1363132416	214516266117
+native	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Structure-identity-principle.agda	1087	21.19	20.58	1367834624	214556856855
+projection	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Structure-identity-principle.agda	1087	20.85	20.33	1350549504	217993846760

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/Structure-identity-principle.agda (1087 definitions)
