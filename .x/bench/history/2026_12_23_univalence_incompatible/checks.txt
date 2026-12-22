@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Univalence-axiom/Incompatible.agda (4385 definitions)
