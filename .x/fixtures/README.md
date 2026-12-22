@@ -176,9 +176,31 @@ exercising Haskell generation or upstream's full regression suites.
 Run `./x corpus --fixture agda_unimath --jobs 4` for one library, or
 `./x corpus` for all inventories. Each inventory covers regular tracked files
 under `coverage_roots` with the selected `coverage_extensions` (default
-`.agda`). The goal is 100% for each. The `entrypoints` are smoke tests
+`.agda`). The [goal](#coverage-goal) covers the files Agda accepts. The `entrypoints` are smoke tests
 accepted by Agda 2.8.0. An `oracle_probe` is a candidate outside the smoke
 suite. Neither affects the denominator. Recorded runs
 live in the [benchmark history](../bench/README.md#compatibility-collection), and
 the [root README](../../README.md#package-coverage) cites the most recent one.
 The oracle smoke command is `./x oracle`.
+
+### Coverage goal
+
+The goal is to accept every pinned file that Agda 2.8.0 accepts. Some
+projects need another Agda version, a fork or a missing dependency.
+Accepting a file that Agda rejects is not progress towards the goal.
+
+Report two rates. The first divides by every inventoried file and keeps the
+totals comparable with earlier runs. The second leaves out the files that
+Agda rejects. State their number and reasons next to it.
+
+A file is left out only if Agda rejects it, or a file it imports, under
+each of these configurations:
+
+- the project's own library file
+- the include paths and flags in the manifest
+- the same include paths without flags
+
+A timeout, exhausted memory or a failure of the test setup leaves the file
+in the goal. So does a file that Agda accepts only without `--double-check`,
+which needs its own decision. See the
+[rationale](../decisions/3578_agda_accepted_coverage.md).

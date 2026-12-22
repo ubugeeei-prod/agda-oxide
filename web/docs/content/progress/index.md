@@ -8,6 +8,10 @@ description: How many modules of each pinned Agda library ag2o check accepts, ho
 A module counts when `ag2o check` accepts it with its imports. The ≥ sign marks a
 lower bound. Each package links to its results.
 
+The goal is 100% of the pinned modules that Agda 2.8.0 accepts. Some projects need
+another Agda version or a fork, so Agda 2.8.0 rejects part of their code. The table
+still counts those modules in its totals.
+
 ## Package coverage {#packages}
 
 <table aria-label="Package coverage">

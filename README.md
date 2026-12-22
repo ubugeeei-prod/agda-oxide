@@ -19,7 +19,8 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 
 A module counts when `ag2o check` accepts it with its imports, each within
 its own [step budget](.x/decisions/2284_per_module_step_budget.md).
-≥ marks a lower bound. [All 52 pinned projects](.x/fixtures/README.md#project-coverage) target 100%.
+≥ marks a lower bound. The goal is 100% of the pinned modules that [Agda 2.8.0 accepts](.x/fixtures/README.md#coverage-goal).
+The table still divides by every pinned module, including those that Agda rejects.
 The [pinned inventory](.x/bench/history/2026_12_22_cast_deterministic/README.md#pinned-inventory) has **8,478 / 12,343** recorded successes (68.69%). It includes Cubical v0.9 and Agda's primitive sources. Upstream Cubical and the owned libraries below are tracked separately.
 
 | Package | Checked | Coverage |
