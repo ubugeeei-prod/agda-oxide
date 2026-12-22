@@ -1,0 +1,2 @@
+checked .x/fixtures/git/schmitty/src/SMT/Theory/Class/Parsable.agda (22 definitions)
+checked .x/fixtures/git/schmitty/src/Text/Parser/String.agda (9 definitions)

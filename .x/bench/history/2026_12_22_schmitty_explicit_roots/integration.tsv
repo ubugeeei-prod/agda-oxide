@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/schmitty/src/SMT/Theory/Class/Parsable.agda	22	11.21	1.64	211894272	11035613311
+reference	.x/fixtures/git/schmitty/src/Text/Parser/String.agda	9	2.96	1.61	205963264	10375239899
+cached	.x/fixtures/git/schmitty/src/SMT/Theory/Class/Parsable.agda	22	2.53	1.61	212516864	10988556458
+cached	.x/fixtures/git/schmitty/src/Text/Parser/String.agda	9	2.87	1.59	206454784	10355629001
+native	.x/fixtures/git/schmitty/src/SMT/Theory/Class/Parsable.agda	22	2.21	1.64	211746816	10973162422
+native	.x/fixtures/git/schmitty/src/Text/Parser/String.agda	9	1.75	1.49	206077952	10341436829
+projection	.x/fixtures/git/schmitty/src/SMT/Theory/Class/Parsable.agda	22	2.20	1.70	212205568	11230167746
+projection	.x/fixtures/git/schmitty/src/Text/Parser/String.agda	9	2.95	1.65	206372864	10579060203

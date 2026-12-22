@@ -1,0 +1,2 @@
+.x/fixtures/git/schmitty/src/SMT/Theory/Class/Parsable.agda
+.x/fixtures/git/schmitty/src/Text/Parser/String.agda
