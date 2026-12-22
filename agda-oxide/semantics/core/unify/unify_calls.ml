@@ -423,6 +423,12 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
               then (
                 engine.postpone st Unify_spines.Solve level left right;
                 #(true, left, right))
+              else if
+                (not equal)
+                && (x != left || y != right)
+                && Unify_level_order.compare_section_pair same_arguments engine
+                     st level left right x y
+              then #(true, left, right)
               else #(equal, x, y))
 
 (* Limit the extra inspection to functions that construct several fields.

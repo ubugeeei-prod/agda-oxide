@@ -447,3 +447,70 @@ let waits_on_join same st x y =
          && (((bound l r || bound r l) && same st (a :: b :: xs) (u :: v :: ys))
             || repeated l r xs ys || repeated r l ys xs)
   | _ -> false
+
+(* The first field of a dependent pair can fix a section argument
+   while leaving its universe join open. Check that field before the
+   dependent proof. Once the section is shared, retry the entire
+   equation when the level settles. No injectivity is assumed. *)
+let compare_section_pair same (engine : Unify_spines.engine) st level left right
+    x y =
+  let section l r xs ys =
+    match (l, r, xs, ys) with
+    | ( Term.VFlex (m, args),
+        Term.VFlex
+          ( n,
+            Term.EApp
+              { operand_raw = Term.VCon _ | Term.VCall (_, _, Term.VCon _) }
+            :: outer ),
+        Term.EApp { operand_raw = Term.VLevel (0, [ (_, 0); (_, 0) ]) }
+        :: prefix,
+        Term.EApp { operand_raw = Term.VRigid (_, []) } :: other )
+      when m <> n
+           && (not (Term.meta_solved st n))
+           && same st args outer && same st prefix other -> (
+        if not (Term.meta_solved st m) then `Open
+        else
+          match Eval.force st l with
+          | Term.VFlex (id, _) when id = n -> `Shared
+          | _ -> `Other)
+    | _ -> `Other
+  in
+  match (x, y) with
+  | ( Term.VCall
+        (i, _ :: _ :: Term.EApp a :: xs, Term.VCon (p, [ proof; carrier ])),
+      Term.VCall
+        (j, _ :: _ :: Term.EApp u :: ys, Term.VCon (q, [ other; first ])) )
+    when i = j && p = q && p >= 0
+         && p < st.Term.scope.completed_globals
+         && i >= 0
+         && i < st.scope.completed_globals
+         && st.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None && st.retain_calls
+         && (not (Eval.rewriting_active st))
+         && Term.eta_record st (Term.constructor_info st p).datatype -> (
+      let l = a.operand_raw and r = u.operand_raw in
+      let state () =
+        match section l r xs ys with
+        | `Other -> section r l ys xs
+        | status -> status
+      in
+      let defer () = engine.postpone st Solve level left right in
+      match state () with
+      | `Other -> false
+      | `Shared ->
+          defer ();
+          true
+      | `Open ->
+          Term.tick st;
+          Term.enter st;
+          let pending = st.postponed in
+          let field a b =
+            engine.unify st Solve level (Eval.force_operand st a)
+              (Eval.force_operand st b)
+          in
+          field carrier first;
+          if st.postponed != pending && state () = `Shared then defer ()
+          else field proof other;
+          st.depth <- st.depth - 1;
+          true)
+  | _ -> false

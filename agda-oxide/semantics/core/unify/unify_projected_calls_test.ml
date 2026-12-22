@@ -37,6 +37,79 @@ let token st =
   (datatype, c)
 
 let register it =
+  it "should retain the whole pair when its carrier shares an open section"
+    (fun () ->
+      let check eval_mode reverse conflict =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let level = Term.Def Term.level_type in
+        let arrow domain t = Term.Pi (Term.explicit "_", domain, t) in
+        let pair name a b =
+          let data, make =
+            Unify_fixture_test.record_fixture st ~name ~parameters:0 set
+              (fun data -> arrow a (arrow b (Term.Def data)))
+              [
+                (name ^ ".fst", false, fun _ -> a);
+                (name ^ ".snd", false, fun _ -> b);
+              ]
+          in
+          (Term.Def data, fun x y -> Term.App (Term.App (Term.Con make, x), y))
+        in
+        let levels, carrier = pair "Levels" level level in
+        let witness, make = pair "Witness" levels level in
+        let body = make (carrier (Term.Var 3) (Term.Var 2)) (Term.Var 1) in
+        let build =
+          function_of st "build"
+            (arrow level (arrow level (arrow level (arrow levels witness))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body)))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let i = variable 0 and j = variable 1 in
+        let arg = eval st [ j; i ] (carrier (Term.Var 1) (Term.Var 0)) in
+        let call a b last =
+          let args = [ a; b; last; arg ] in
+          Term.VCall
+            ( build,
+              Term.spine_of args,
+              Eval.force st (Eval.apply_global st build args) )
+        in
+        let fresh () =
+          Term.VFlex (Term.fresh_meta st, Term.spine_of [ i; j ])
+        in
+        let m = Term.fresh_meta st in
+        let section x = Term.VFlex (m, Term.spine_of [ i; j; x ]) in
+        let unknown = fresh () and alias = fresh () and second = fresh () in
+        Unify.equate st 2 alias
+          (call i (section arg) (if conflict then j else i));
+        let direct = call (Eval.level_maximum st unknown i) second i in
+        let left, right =
+          if reverse then (alias, direct) else (direct, alias)
+        in
+        Unify.undo_on_error st (fun () -> Unify.equate st 2 left right);
+        let retained () =
+          Test.require
+            (List.exists
+               (fun (q : Term.postponed) -> q.left == left && q.right == right)
+               st.postponed)
+            "lost the dependent field of the pair"
+        in
+        retained ();
+        assert_eq ~expected:true (Unify.convertible st 2 second (section arg));
+        assert_eq ~expected:None (Unify.retry st);
+        retained ();
+        Unify.equate st 2 unknown i;
+        Unify.equate st 3 (section (variable 2)) j;
+        assert_eq ~expected:conflict (Option.is_some (Unify.retry st));
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter
+        (fun mode ->
+          check mode false false;
+          check mode true false;
+          check mode false true;
+          check mode true true)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should retry a section level applied to a record after a call trial"
     (fun () ->
       let check eval_mode reverse conflict =
