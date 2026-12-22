@@ -21,3 +21,7 @@ also preserve the endpoints when the carrier is not available
 for inspection? No file is credited.
 
 See the [control measurements](../bench/history/2026_12_23_open_equality_carriers/README.md).
+
+Repeat the Function-universe comparison in both orders after the
+8.5% increase. The direction changed between repeats. Keep the raw
+measurements and revisit the timing on an idle machine.

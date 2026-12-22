@@ -22,3 +22,12 @@ with peak resident sizes of 287604736 and 288260096 bytes.
 User CPU changed by -0.9% and 0.7% for Substitution, and by
 1.1% and 8.5% for Function-universe. These controls include
 other activity on the host and establish no general speedup.
+
+The 8.5% increase prompted a [repeat with both starting orders](function_universe_repeat.tsv).
+The builds are still A (`d31f547fc`) and B (`14ed0de9c`). All 16
+outputs matched. The first eight ran A B B A B A A B and averaged
+2.7425 and 2.8900 seconds of user CPU (+5.4%). Swapping the order
+to B A A B A B B A gave 3.0875 and 3.0325 seconds (-1.8%). Mean
+retired instructions differed by less than 0.1% in each repeat.
+Wall time varied from 2.44 to 14.30 seconds under concurrent load.
+These measurements do not resolve a consistent time difference.
