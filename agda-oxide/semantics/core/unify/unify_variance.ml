@@ -164,21 +164,41 @@ let rec compute_nonvariant ~calls st id =
          with the caller's uses. Both the binders and the clause slots
          determine which parameters a variable denotes. *)
       let recent = ref [||] and left = ref 1024 in
+      (* Applications in a large solution often have identical shallow
+         hashes. Keep a few recent candidates per bucket once the walk
+         has already paid for a large read. Only exact identities hit. *)
+      let widen_at = st.fuel - 65536 in
+      let rec lookup table slots depth term i limit =
+        if i = limit then Null
+        else
+          match table.(i) with
+          | Null -> Null
+          | This (s, d, t, _) as hit when s == slots && d = depth && term == t
+            ->
+              hit
+          | This _ -> lookup table slots depth term (i + 1) limit
+      in
       let rec mentions slots depth mask term =
         match term with
         | Term.App _
           when !left = 0
                && st.Term.operand_capture = None
                && not (Eval.rewriting_active st) -> (
-            if Array.length !recent = 0 then recent := Array.make 1024 Null;
-            let j = Hashtbl.hash_param 32 48 term lxor depth land 1023 in
-            match !recent.(j) with
-            | This (s, d, t, m) when s == slots && d = depth && term == t ->
+            if Array.length !recent <= 1024 && st.fuel <= widen_at then
+              recent := Array.make (4096 * 8) Null
+            else if Array.length !recent = 0 then recent := Array.make 1024 Null;
+            let table = !recent in
+            let width = if Array.length table = 1024 then 1 else 8 in
+            let hash = Hashtbl.hash_param 32 48 term lxor depth in
+            let j = hash * width land (Array.length table - 1) in
+            match lookup table slots depth term j (j + width) with
+            | This (_, _, _, m) ->
                 Term.tick st;
                 mask lor m
-            | _ ->
+            | Null ->
                 let m = compute slots depth 0 term in
-                !recent.(j) <- This (slots, depth, term, m);
+                if width > 1 then Array.blit table j table (j + 1) (width - 1);
+                table.(j) <- This (slots, depth, term, m);
                 mask lor m)
         | Term.App _ when !left > 0 ->
             decr left;

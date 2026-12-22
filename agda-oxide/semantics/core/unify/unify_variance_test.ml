@@ -64,6 +64,20 @@ let register it =
           Unify_fixture_test.function_of st "join" fn
             (Term.Bind (Term.Bind (Term.Body (arrow (Term.Var 1) (Term.Var 1)))))
         in
+        let rec alternating depth a b =
+          if depth = 0 then a
+          else
+            let node a b = Term.App (Term.App (Term.Def join, a), b) in
+            alternating (depth - 1) (node a b) (node b a)
+        in
+        let tree = alternating 21 (Term.Var 0) (Term.Var 2) in
+        let owner =
+          Unify_fixture_test.function_of st "alternating" (arrow set fn)
+            (Term.Bind (Term.Bind (Term.Bind (Term.Body tree))))
+        in
+        let before = st.fuel in
+        equal_int ~expected:0b010 (Unify.nonvariant_arguments st owner);
+        require (before - st.fuel < 80000) "evicted alternating applications";
         let rec duplicate = function
           | 0 -> Term.Var 1
           | n ->
