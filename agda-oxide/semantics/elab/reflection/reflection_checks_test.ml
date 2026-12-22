@@ -3,14 +3,14 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let register it =
   it "should keep the module telescope when a nested macro has its own goal"
     (fun () ->
-      let source index =
+      let source index clauses =
         Printf.sprintf
           {|{-# OPTIONS --safe #-}
 module NestedContext where
 open import Agda.Builtin.Reflection using
   (Term; TC; lit; nat; def; var; pi; abs; arg; bindTC; getContext; unify; typeError; strErr)
 open import Agda.Builtin.Bool using (Bool; true)
-open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.List using ([]; _∷_)
 open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Unit using (⊤)
@@ -31,12 +31,21 @@ choose n = true
 
 module _ (n : Nat) (f : ∀ {m} → Family m n) (x : Nat) where
   sample : Nat → Bool
-  sample y = choose inspect
+  %s
 |}
-          index
+          index clauses
       in
-      accepts ~bare:true (source 1);
-      rejects ~bare:true (source 2) "wrong context");
+      let step = "sample (suc k) = choose inspect"
+      and base = "sample zero = true" in
+      List.iter
+        (fun clauses ->
+          accepts ~bare:true (source 1 clauses);
+          rejects ~bare:true (source 2 clauses) "wrong context")
+        [
+          "sample y = choose inspect";
+          step ^ "\n  " ^ base;
+          base ^ "\n  " ^ step;
+        ]);
   it "should read a module parameter in the preceding context" (fun () ->
       let source index =
         Printf.sprintf

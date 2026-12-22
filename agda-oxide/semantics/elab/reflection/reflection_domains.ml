@@ -346,7 +346,9 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
          && Option.fold ~none:false
               ~some:(Reflection_checks.direct_goal r ctx p slot scope)
               row.rhs.node.body
-         && Reflected_clauses.direct_slots p
+         (* Splitting later arguments does not change the checked
+            module prefix selected by direct_goal. *)
+         && (p.flexible > 0 || Reflected_clauses.direct_slots p)
          && Quotation.variable_slot core ctx.level ctx.env (ctx.level - 1 - slot)
     -> (
       let signature = (Term.global core p.owner).type_ in
