@@ -116,6 +116,7 @@ type reads =
   | Direct
   | Shared of Eval.Recent.t @@ global
   | Limited of int ref
+  | Retain_calls of int ref
   | Refined of int * Term.value * int ref
 
 type inverse =

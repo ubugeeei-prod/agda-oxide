@@ -1,57 +1,6 @@
 include Rename_inverse
 
-(* The variables of a context of [level] slots that a term mentions. *)
-let free_variables level term =
-  (* The accumulator only grows. After a complete visit, every slot of
-     this application at this binder depth is already in the result.
-     Keep a bounded table for large terms with shared subexpressions. *)
-  let seen = ref [||] and left = ref 512 in
-  let rec go depth found term =
-    match term with
-    | Term.App _ when !left = 0 -> (
-        if Array.length !seen = 0 then seen := Array.make 4096 Null;
-        let slot = Hashtbl.hash_param 20 32 term lxor depth land 4095 in
-        match !seen.(slot) with
-        | This (d, t) when d = depth && t == term -> found
-        | _ ->
-            let found = visit depth found term in
-            !seen.(slot) <- This (depth, term);
-            found)
-    | Term.App _ ->
-        decr left;
-        visit depth found term
-    | _ -> visit depth found term
-  and visit depth found = function
-    | Term.Var index ->
-        if index >= depth then
-          let variable = level - 1 - (index - depth) in
-          if List.mem variable found then found else variable :: found
-        else found
-    | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _ -> found
-    | Term.Lam (_, body) -> go (depth + 1) found body
-    | Term.Pi (binder, domain, body) ->
-        let found =
-          match binder.Term.tactic with
-          | Some tactic -> go depth found tactic
-          | None -> found
-        in
-        let found =
-          match binder.transport_levels with
-          | Term.Open_levels (d, c) -> go depth (go depth found d) c
-          | _ -> found
-        in
-        go (depth + 1) (go depth found domain) body
-    | Term.App (fn, argument) -> go depth (go depth found fn) argument
-    | Term.Proj (record, _, _) -> go depth found record
-    | Term.Sort
-        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
-        go depth found level
-    | Term.Sort
-        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
-        found
-  in
-  go 0 [] term
+let free_variables = Rename_variables.free_variables
 
 let parameter st domain (inverse @ local) at =
   if at > repeated then Term.Var (domain - at - 1)
@@ -120,7 +69,10 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   Term.enter st;
   (match inverse with
   | Bounded remaining
-  | Sparse (_, (Limited remaining | Refined (_, _, remaining))) ->
+  | Sparse
+      ( _,
+        (Limited remaining | Retain_calls remaining | Refined (_, _, remaining))
+      ) ->
       if !remaining = 0 then raise Wait_for_head;
       if !remaining land 63 = 0 then Term.tick st;
       decr remaining
@@ -211,6 +163,17 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
            Rename every operand under this same inverse before retaining. *)
         Term.tick st;
         flexible st meta domain codomain inverse (Term.Def id) spine
+    | Term.VCall (id, spine, result)
+      when match inverse with Sparse (_, Retain_calls _) -> true | _ -> false
+      -> (
+        (* A nested call can stand for a large proof. Try its name
+           first, checking every argument under the same inverse.
+           The fallback shares the remaining nodes with the spine. *)
+        let depth = st.depth in
+        try flexible st meta domain codomain inverse (Term.Def id) spine
+        with Exit ->
+          st.depth <- depth;
+          rename_with st meta domain codomain inverse result)
     | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
         (* In unique mode, try the unfolded value within a small budget,
            then retain the call only if its arguments fit. *)
@@ -232,10 +195,23 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
           | _ -> inverse
         in
         match rename_with st meta domain codomain trial result with
-        | exception Wait_for_head when trial != inverse ->
+        | exception Wait_for_head when trial != inverse -> (
             st.fuel <- saved - (limit - st.fuel);
             st.depth <- depth;
-            flexible st meta domain codomain inverse (Term.Def id) spine
+            try flexible st meta domain codomain inverse (Term.Def id) spine
+            with Exit -> (
+              match inverse with
+              | Sparse (map, Direct) -> (
+                  (* The image was too large and the original spine
+                  escaped. Give the image one bounded pass that keeps
+                  scoped inner calls. No nested pass gets a new budget. *)
+                  st.depth <- depth;
+                  try
+                    rename_with st meta domain codomain
+                      (stack_ Sparse (map, Retain_calls (ref family_nodes)))
+                      result [@nontail]
+                  with Wait_for_head | Term.Mismatch -> raise Exit)
+              | _ -> raise Exit))
         | term ->
             st.fuel <- saved - (limit - st.fuel);
             term

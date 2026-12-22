@@ -4,16 +4,37 @@ let cells, variable, spine, set_value, escapes =
   Rename_fixture_test.(cells, variable, spine, set_value, escapes)
 
 let register it =
-  it "should keep distinct shared applications with the same shallow shape"
+  it "should retain a scoped inner call after an outer argument escapes"
     (fun () ->
-      let rec weave n left right =
-        if n = 0 then Term.App (left, right)
-        else weave (n - 1) (Term.App (left, right)) (Term.App (right, left))
+      let st = Term.create () in
+      let meta = Term.fresh_meta st in
+      let rec tree n =
+        if n = 0 then variable 1
+        else
+          let child = tree (n - 1) in
+          Term.VRigid (1, spine [ child; child ])
       in
-      let t = weave 21 (Term.Var 1) (Term.Var 2) in
-      let other = weave 10 (Term.Var 3) (Term.Var 1) in
-      let body = Term.Pi (Term.explicit "x", Term.App (t, other), t) in
-      assert_eq ~expected:[ 3; 0; 1; 2 ] (Rename.free_variables 4 body));
+      let large = tree 16 in
+      let inner x = Term.VCall (17, spine [ x ], large) in
+      let outer args =
+        Term.VCall (18, spine [ variable 0 ], Term.VRigid (1, spine args))
+      in
+      let read args = Rename.rename st meta 1 2 [ (1, 0) ] (outer args) in
+      let call = inner (variable 1) in
+      assert_eq
+        ~expected:(Term.App (Term.Var 0, Term.App (Term.Def 17, Term.Var 0)))
+        (read [ call ]);
+      assert_eq ~expected:0 (Term.depth st);
+      let refuse args =
+        escapes (fun () -> read args);
+        Term.restore_depth st 0;
+        assert_eq ~expected:false (Term.meta_solved st meta)
+      in
+      refuse [ inner (variable 0) ];
+      refuse [ inner (Term.VFlex (meta, [])) ];
+      refuse [ call; variable 0 ];
+      refuse [ call; Term.VFlex (meta, []) ];
+      refuse [ call; large ]);
   it "should recheck a partial function after pruning section parameters"
     (fun () ->
       let st = Term.create () in
