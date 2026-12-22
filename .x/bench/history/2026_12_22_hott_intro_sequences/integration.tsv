@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/27-sequences.agda	21	33.06	32.51	2372452352	340474072637
+cached	.x/fixtures/git/hott_intro_agda/book/27-sequences.agda	21	33.16	32.56	2373074944	340563391152
+native	.x/fixtures/git/hott_intro_agda/book/27-sequences.agda	21	32.94	32.45	2374811648	340524199264
+projection	.x/fixtures/git/hott_intro_agda/book/27-sequences.agda	21	34.08	33.47	2384838656	350580859327
+reference	.x/fixtures/git/hott_intro_agda/book/b-systems.agda	27	33.28	32.64	2383773696	341796650771
+cached	.x/fixtures/git/hott_intro_agda/book/b-systems.agda	27	33.30	32.77	2385543168	341837972505
+native	.x/fixtures/git/hott_intro_agda/book/b-systems.agda	27	33.69	32.90	2385313792	341923365368
+projection	.x/fixtures/git/hott_intro_agda/book/b-systems.agda	27	33.88	33.34	2382905344	350566849140

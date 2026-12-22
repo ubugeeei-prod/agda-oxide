@@ -1,0 +1,2 @@
+checked .x/fixtures/git/hott_intro_agda/book/27-sequences.agda (21 definitions)
+checked .x/fixtures/git/hott_intro_agda/book/b-systems.agda (27 definitions)

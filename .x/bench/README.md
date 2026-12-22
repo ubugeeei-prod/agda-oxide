@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify sequences and B-systems in HoTT-Intro](history/2026_12_22_hott_intro_sequences/README.md) verifies the sequences and B-systems modules.
+
 [Check identity types of pushouts in HoTT-Intro](history/2026_12_22_hott_intro_pushout_identity/README.md) checks a previously interrupted module in all four modes.
 
 [Check projected arguments in paired function clauses](history/2026_12_22_paired_function_clauses/README.md) checks identity types of pushouts and seven controls.
