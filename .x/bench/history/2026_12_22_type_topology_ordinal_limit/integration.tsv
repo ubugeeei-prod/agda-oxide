@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Limit.lagda	368	3.66	2.77	206585856	32752689576
+cached	.x/fixtures/git/type_topology/source/Ordinals/Limit.lagda	368	2.72	2.67	206012416	32720164305
+native	.x/fixtures/git/type_topology/source/Ordinals/Limit.lagda	368	4.19	3.36	208224256	32779265900
+projection	.x/fixtures/git/type_topology/source/Ordinals/Limit.lagda	368	2.77	2.72	204161024	32853564499

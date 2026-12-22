@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the ordinal limit module](history/2026_12_22_type_topology_ordinal_limit/README.md) brings the additional projects to 6,503 of 9,424.
+
 [Check the ordinal exponentiation index](history/2026_12_22_type_topology_exponentiation_index/README.md) brings the additional projects to 6,502 of 9,424.
 
 [Check the journal version of ordinal exponentiation](history/2026_12_22_type_topology_exponentiation_journal/README.md) brings the additional projects to 6,501 of 9,424.
