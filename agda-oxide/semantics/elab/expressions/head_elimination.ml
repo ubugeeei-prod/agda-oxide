@@ -331,8 +331,7 @@ let settle_composed_function e token original reduced =
       | Null -> ())
   | _ -> ()
 
-(* Before reflexivity equates two images, settle their projections.
-   A lossy call comparison might otherwise identify distinct records. *)
+(* Settle projected images before lossy reflexivity can equate them. *)
 let settle_images e term expected =
   let core = e.Session.core in
   if
@@ -367,6 +366,7 @@ let check_implicit e ctx token term type_ expected =
   settle_composed_function e token original type_;
   Metas.settle_path_instances e type_ expected;
   let type_ = comparison_family e original type_ in
+  Head_targets.retry_section e type_ expected;
   Sizes.subtype
     ~value:(lazy (Session.eval e ctx term))
     e ctx token type_ expected;

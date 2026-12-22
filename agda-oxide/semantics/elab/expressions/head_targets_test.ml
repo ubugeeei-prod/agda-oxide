@@ -204,4 +204,50 @@ bad : Tagged G Pack Pack
 bad = tag (λ g → G.A g , G.p g) _ by-refl by-refl
 |}
         )
-        "Tagged G")
+        "Tagged G");
+  it "should settle the section level before comparing transported functions"
+    (fun () ->
+      let source target =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+O : (a : Level) → Set (lsuc a)
+O a = Σ (Set a) (λ X → X → X → Set a)
+O₂ : (a : Level) → Set (lsuc a)
+O₂ a = Σ (Set a) (λ X → X → X → Set a)
+transport : ∀ {a b} {X : Set a} (P : X → Set b) {x y : X} → x ≡ y → P y → P x
+transport P refl v = v
+F : ∀ {a b} → O a → O b → O (a ⊔ b)
+F x y = Σ (fst x) (λ _ → fst y) , (λ _ _ → Σ (fst x) (λ _ → fst y))
+Law : ∀ {a b} → O a → (O b → O (a ⊔ b)) → Set (lsuc (a ⊔ b))
+Law {b = b} x f = (y : O b) → f y ≡ F x y
+Law₂ : ∀ {a b} → O a → (O b → O (a ⊔ b)) → Set (lsuc (a ⊔ b))
+Law₂ {b = b} x f = (y : O b) → f y ≡ F x y
+box : ∀ {a} → O a → O a
+box x = fst x , (λ _ _ → fst x)
+module _ {a : Level} (x : O a) (p : x ≡ box x) where
+  exp : ∀ {b} → O₂ b → O (a ⊔ b)
+  exp y = F x y
+  lemma : Law₂ {a} {a} %s
+  lemma y = refl
+  test : Law {a} {a} x (λ z → exp z)
+  test = transport (λ u → Law u (λ z → exp z)) p lemma
+|}
+          target
+      in
+      List.iter
+        (fun eval_mode ->
+          let check target =
+            Check.run ~eval_mode ~max_steps:2800 ~path:"Demo.agda"
+              (Source.of_string (source target))
+          in
+          Test.require
+            (Result.is_ok (check "(box x) exp"))
+            "transport should reuse the solved domain level";
+          let error = Result.get_error (check "(F x x) (F (F x x))") in
+          Test.assert_eq ~expected:Check.Typing error.kind;
+          Test.require (Test.contains error.message "!=<") error.message)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ])

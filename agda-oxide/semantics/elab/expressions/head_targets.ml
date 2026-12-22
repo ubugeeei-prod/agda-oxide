@@ -310,3 +310,38 @@ let inverse_target (e : Session.state) (ctx : Context.t) expected type_
             ignore (Unify.try_equate e.core ctx.level actual expected)
         | _ -> ())
   | _ -> ()
+
+(* A family checked under a lambda can leave its level waiting on a
+   second, now solved level. Comparing the specialized function types
+   first can copy this same equation throughout the result. Retry the
+   original small queue before opening those functions. *)
+let retry_section (e : Session.state) inferred expected =
+  let st = e.core in
+  match (st.postponed, inferred, expected) with
+  | ( (q :: _ as pending),
+      Term.VCall (_, _, Term.VPi _),
+      Term.VCall
+        ( _,
+          _ :: _
+          :: Term.EApp
+               {
+                 operand_raw =
+                   Term.VFlex
+                     (m, Term.EApp { operand_raw = Term.VFlex (n, _) } :: _);
+               }
+          :: _,
+          _ ) )
+    when st.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.solution_trail = None
+         && st.operand_capture = None
+         && (not (q.guarded || Eval.rewriting_active st))
+         && (not (Term.meta_solved st m || Term.meta_frozen st m))
+         && Term.meta_solved st n && q.arguments = 1 -> (
+      match (q.left, q.right) with
+      | ( Term.VLevel (_, [ (Term.VFlex (i, _), a) ]),
+          Term.VLevel (_, [ (Term.VFlex (j, _), b) ]) )
+        when i = m && a = b && Term.meta_solved st j
+             && List.compare_length_with pending 64 <= 0 ->
+          Metas.retry_equations e
+      | _ -> ())
+  | _ -> ()
