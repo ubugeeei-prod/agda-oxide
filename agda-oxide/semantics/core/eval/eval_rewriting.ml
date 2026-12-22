@@ -130,7 +130,11 @@ and try_rewrite (engine : Operands.engine) st arguments count stuck blocker =
       else
         match stuck with
         | Term.VDef (id, spine) -> Term.VBlocked (id, spine, blocker)
-        | Term.VBlocked (id, spine, existing) when existing = Term.rigid ->
+        | Term.VBlocked (id, spine, existing)
+          when existing = Term.rigid
+               (* An abstract function has no clauses here, but a rule can
+                  still apply once its argument is solved. *)
+               || (existing = Term.undefined id && blocker >= 0) ->
             Term.VBlocked (id, spine, blocker)
         | _ -> stuck)
   | rule :: rest -> (

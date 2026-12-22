@@ -136,4 +136,28 @@ go (op a) q = step a q
 |}
       in
       accepts ~options:rewriting (source "suc a");
-      rejects ~options:rewriting (source "suc (suc a)") "!=<")
+      rejects ~options:rewriting (source "suc (suc a)") "!=<");
+  it "should wait for the argument of an abstract function with rules"
+    (fun () ->
+      let source right =
+        relation
+        ^ {|
+postulate
+  T : Set
+  P : T → Set
+  k seq : ℕ → ℕ → ℕ
+  sub : ℕ → T → T
+abstract
+  s : ℕ → T → T
+  s n x = sub n x
+postulate
+  fuse : (m n : ℕ) (x : T) → s n (s m x) ≡ s (seq m n) x
+  weaken : {x : T} → P x → P (s 1 x)
+{-# REWRITE fuse #-}
+test : {x : T} {n : ℕ} → P (s n x) → P (s |}
+        ^ right ^ {| x)
+test p = weaken p
+|}
+      in
+      accepts ~options:rewriting (source "(seq n 1)");
+      rejects ~options:rewriting (source "(seq 1 n)") "!=<")

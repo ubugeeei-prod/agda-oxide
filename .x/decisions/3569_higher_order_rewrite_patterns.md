@@ -25,6 +25,10 @@ An abstract function outside its block has a checked, hidden body. Agda
 treats its application as neutral, so accept it in a pattern. A function
 that is still being checked is refused as before.
 
+If a rule for an abstract function waits for a metavariable, the
+application waits for it too. It was previously marked as stuck on the
+undefined function, so comparison matched its arguments too early.
+
 ## Calls that a rule changed
 
 Agda reduces a call by its clauses before it tries rewrite rules. A
