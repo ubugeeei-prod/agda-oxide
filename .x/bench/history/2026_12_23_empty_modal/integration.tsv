@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Empty-modal.agda	1810	105.85	71.81	2706817024	673003575316
+cached	.x/fixtures/git/equality/src/Modality/Empty-modal.agda	1810	140.15	72.25	2712371200	673263814212
+native	.x/fixtures/git/equality/src/Modality/Empty-modal.agda	1810	65.36	64.12	2716352512	672406699016
+projection	.x/fixtures/git/equality/src/Modality/Empty-modal.agda	1810	64.35	63.64	2694103040	684240882052

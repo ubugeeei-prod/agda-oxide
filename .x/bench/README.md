@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check empty modalities in Equality](history/2026_12_23_empty_modal/README.md) brings the additional projects to 6,531 of 9,424.
+
 [Check the Modality root in Equality](history/2026_12_23_modality/README.md) brings the additional projects to 6,530 of 9,424.
 
 [Check very modal modalities in Equality](history/2026_12_23_very_modal/README.md) brings the additional projects to 6,529 of 9,424.

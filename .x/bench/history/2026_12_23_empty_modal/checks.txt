@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Modality/Empty-modal.agda (1810 definitions)
