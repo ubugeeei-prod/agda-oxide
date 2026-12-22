@@ -263,6 +263,27 @@ let bounded_map = function
 
 let closed_record core ~block pending solution =
   match solution with
+  (* A dependent pair can repeat a transport proof in both fields.
+     Check completed, distinct blocked heads before opening their
+     operands. Repeated heads rarely repay a scan of the store.
+     On uncertainty keep the full query. *)
+  | Term.VCon
+      ( _,
+        [
+          { Term.operand_raw = Term.VBlocked (f, Term.EApp _ :: _, a) };
+          { Term.operand_raw = Term.VBlocked (g, Term.EApp _ :: _, b) };
+        ] )
+    when core.Term.call_inference = Term.Unique
+         && core.retain_calls && core.faces.path < 0 && block < 0
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && core.solution_trail = None
+         && (not (core.scope.reading_line || core.scope.reading_endpoint))
+         && a = Term.rigid && b = Term.rigid && f <> g && f >= 0
+         && f < core.scope.completed_globals
+         && g >= 0
+         && g < core.scope.completed_globals ->
+      closed ~observed:true core pending solution
   | Term.VCon
       ( _,
         ({ Term.operand_raw = Term.VLam _ }

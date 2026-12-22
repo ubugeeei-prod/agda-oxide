@@ -1,4 +1,40 @@
 let register it =
+  let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should certify blocked fields only with settled dependencies" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let add name =
+          Term.add_global st ~name ~type_:(Term.Sort Term.Level_universe)
+            ~type_value:Term.set_zero Term.Axiom
+        in
+        let f = add "f" in
+        let g = add "g" in
+        let hole = Term.fresh_meta st in
+        let field id x =
+          let operand_raw =
+            Term.VBlocked (id, Term.spine_of [ x ], Term.rigid)
+          in
+          { Term.operand_raw }
+        in
+        let x = Term.VRigid (0, []) in
+        let closed ?(other = g) tail =
+          Metas.Dependencies.closed_record st ~block:(-1) (( = ) hole)
+            (Term.VCon (0, [ field f x; field other tail ]))
+        in
+        Test.assert_eq ~expected:false (closed x);
+        st.scope.completed_globals <- g + 1;
+        Test.assert_eq ~expected:false (closed ~other:f x);
+        Test.assert_eq ~expected:true (closed x);
+        let goal = Term.VFlex (hole, []) in
+        Test.assert_eq ~expected:false (closed goal);
+        st.metas.(hole).solution <- Some x;
+        Test.assert_eq ~expected:true (closed goal);
+        st.solution_trail <- Some [];
+        Test.assert_eq ~expected:false (closed x)
+      in
+      List.iter check modes);
   it "should bound a blocked field beside a unary witness only" (fun () ->
       let check eval_mode =
         let core = Term.create ~eval_mode () in
@@ -46,8 +82,7 @@ let register it =
         Test.assert_eq ~expected:false (scan x);
         Test.assert_eq ~expected:true (scan (Term.VFlex (hole, [])))
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should keep a blocked field pending beside a point or a paired result"
     (fun () ->
       let check eval_mode =
@@ -91,8 +126,7 @@ let register it =
         Test.assert_eq ~expected:false (point 1 goal);
         Test.assert_eq ~expected:0 (Term.depth core)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should bound a map with paired proofs inside its enclosing pair"
     (fun () ->
       let check eval_mode =
@@ -138,8 +172,7 @@ let register it =
         Test.assert_eq ~expected:false (pending blocked);
         Test.assert_eq ~expected:0 (Term.depth core)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should observe a pending level before opening a record family" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
@@ -171,8 +204,7 @@ let register it =
         st.call_inference <- Term.Unique;
         Test.assert_eq ~expected:false (early record)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should check a record domain's captures before opening its family"
     (fun () ->
       let check eval_mode =
@@ -235,8 +267,7 @@ let register it =
         Term.retract st [ (m, None) ] ~count:(Term.meta_count st);
         Test.assert_eq ~expected:false (closed record)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should require stable captures and arguments for solved nested pairs"
     (fun () ->
       let check eval_mode =
@@ -278,8 +309,7 @@ let register it =
         st.faces <- { Term.no_faces with path = 0 };
         Test.assert_eq ~expected:false (closed x)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should carry completed sibling fields across ordinary retries" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode ~max_steps:4000000 () in
@@ -402,8 +432,7 @@ let register it =
               :: st.postponed;
             true)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should certify only complete dependency trees of local record fields"
     (fun () ->
       let check eval_mode =
@@ -481,8 +510,7 @@ let register it =
         st.metas.(older).solution <- Some (Term.VFlex (fresh, []));
         Test.assert_eq ~expected:false (check_alias ())
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should verify every solution before skipping an applied pair" (fun () ->
       let check image eval_mode =
         let st = Term.create ~eval_mode () in
@@ -576,8 +604,7 @@ let register it =
         Term.retract st [ (m, None) ] ~count:2;
         Test.assert_eq ~expected:false (closed valid)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      List.iter check modes);
   it "should bound a deferred record index without hiding unsolved terms"
     (fun () ->
       let source rhs =
