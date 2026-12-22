@@ -25,8 +25,14 @@ inspect x y h = bindTC (quoteTC x) λ a →
 macro
   ask : Nat → Term → TC ⊤
   ask = inspect (id 4)
+  nested : Nat → Term → TC ⊤
+  nested x h = inspect (id x) x h
 answer : Nat
 answer = ask 4
+forwarded : Nat
+forwarded = nested 4
+checked : forwarded ≡ 12
+checked = refl
 |}
       in
       accepts ~bare:true (source ^ "ok : answer ≡ 12\nok = refl\n");

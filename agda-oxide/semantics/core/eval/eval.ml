@@ -142,19 +142,14 @@ and eval st env term =
             Deferred.second_field engine st env c operand
         | _ -> eval st env operand
       in
-      match st.operand_capture with
-      | Some capture when captures_operand st capture fn ->
-          let computation =
-            Application.eval_application engine st env fn argument []
-          in
-          remember_operand st capture (Term.Application_operand computation)
-            { Term.env; Term.body = operand };
-          computation
-      | _ -> (
-          match fn with
-          | Term.App _ | Term.Def _ ->
-              Application.eval_application engine st env fn argument []
-          | _ -> Application.apply engine st (eval st env fn) argument))
+      match fn with
+      | Term.App _ | Term.Def _ -> (
+          match st.operand_capture with
+          | Some capture ->
+              Quotation.captured_application engine st capture env fn operand
+                argument
+          | None -> Application.eval_application engine st env fn argument [])
+      | _ -> Application.apply engine st (eval st env fn) argument)
   | Term.Proj (Term.Var slot, field, projection) ->
       Projection.project engine st (read_cell st env slot) field projection
   | Term.Proj (Term.Proj (Term.App ((Term.Proj _ as fn), arg), i, p), j, q)

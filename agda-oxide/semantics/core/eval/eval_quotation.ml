@@ -458,6 +458,72 @@ let quote_faces (engine : Operands.engine) st level value =
     }
     level value
 
+(* A helper can quote an argument before its first continuation.
+   Preserve the actual call-site syntax in fresh binding cells. Only a
+   fully supplied sequence of plain binders gives this correspondence. *)
+let captured_application (engine : Operands.engine) st capture env fn operand
+    argument =
+  let quotes = function
+    | Term.App (op, _) -> Operands.captures_operand st capture op
+    | _ -> false
+  in
+  (* Forward checked arguments only from a captured caller. A declaration
+     generator can still be waiting for the result to constrain its type. *)
+  let rec forwarded remaining = function
+    | [] -> false
+    | _ :: rest as cells ->
+        remaining > 0
+        && (Option.is_some (Operands.captured_binding st cells)
+           || forwarded (remaining - 1) rest)
+  in
+  let rec leaf n = function
+    | Term.Bind tree when n > 0 -> leaf (n - 1) tree
+    | Term.Body (Term.App (Term.App (_, first), _) as body)
+      when n = 0 && quotes first && forwarded 64 env ->
+        Some body
+    | _ -> None
+  in
+  let rec target n = function
+    | Term.App (head, _) when n < 64 -> target (n + 1) head
+    | Term.Def id when id >= 0 -> (
+        let global = Term.global st id in
+        match global.definition with
+        | Term.Function { tree = Some tree; builtin = None; _ }
+          when (not global.sealed) && Term.rewrite_rules_for st id = [] ->
+            Option.map (fun body -> (id, body)) (leaf n tree)
+        | _ -> None)
+    | _ -> None
+  in
+  let ordinary () =
+    Eval_application.eval_application engine st env fn argument []
+  in
+  if Operands.captures_operand st capture fn then (
+    let computation = ordinary () in
+    Operands.remember_operand st capture (Term.Application_operand computation)
+      { Term.env; body = operand };
+    computation)
+  else if st.demand_depth <> 0 || Operands.rewriting_active st then ordinary ()
+  else
+    match target 1 fn with
+    | None -> ordinary ()
+    | Some (id, body) ->
+        let rec bind head source value =
+          let rest =
+            match head with
+            | Term.App (f, x) -> bind f x (engine.eval st env x)
+            | _ -> []
+          in
+          let cells = { Term.operand_raw = value } :: rest in
+          Operands.remember_operand st capture (Term.Bound_operand cells)
+            { Term.env; body = source };
+          cells
+        in
+        let cells = bind fn operand argument in
+        Term.enter st;
+        let result = engine.leaf_body st id body cells [] in
+        st.depth <- st.depth - 1;
+        result
+
 (* A named tactic is evaluated before it receives the reflected hole.
    Its partial application retains values, not the checked arguments.
    Recover their syntax only for an unchanged spine of plain binders.
