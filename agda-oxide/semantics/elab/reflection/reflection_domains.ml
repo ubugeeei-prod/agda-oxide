@@ -651,4 +651,7 @@ let reduce r ctx source term value type_ =
   else
     match Reflection_checks.reduced_equality r ctx source term value with
     | Some _ as result -> result
-    | None -> reduced_head r ctx None value type_
+    | None -> (
+        match Reflection_checks.open_product r ctx source value with
+        | Some _ as result -> result
+        | None -> reduced_head r ctx None value type_)

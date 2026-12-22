@@ -180,12 +180,7 @@ let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
           (* Like a reflected term, it is read by de Bruijn index in the
              context where it is unquoted. *)
           let term, type_, level, origin = Hashtbl.find r.stand_ins key in
-          (match origin with
-          | Values.Instance_body scope
-            when not (Reflection_holes.equivalent r scope ctx) ->
-              Session.unsupported e r.token
-                "an instance body outside its binder"
-          | _ -> ());
+          Reflection_holes.check_scope r ctx origin;
           let at term =
             if
               level > ctx.level

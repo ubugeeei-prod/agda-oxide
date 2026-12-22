@@ -1,6 +1,52 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
 
+(* Reducing a quoted product may reveal its binder before a family
+   argument is determined. Withhold both components in their own scopes. *)
+let open_product (r : Values.run) (ctx : Session.ctx) source value =
+  let e = r.e and kit = r.kit in
+  let core = e.core in
+  match source with
+  | Term.VDef (id, [ Term.EApp key ])
+    when id = Term.erased && ctx.env == r.origin.env
+         && r.excluded = Values.No_exclusions
+         && kit.order = None && r.clause = None && r.inserted = []
+         && not (r.speculating || Eval.rewriting_active core) -> (
+      match (Eval.force_operand core key, Eval.force core value) with
+      | Term.VLit (Term.Metavariable index), Term.VPi (binder, input, body)
+        when binder.visibility = Term.Explicit
+             && not (binder.irrelevant || binder.erased) -> (
+          match (Hashtbl.find_opt r.stand_ins index, Eval.force core input) with
+          | ( Some (Term.Pi (b, _, _), _, level, Values.Original_context),
+              Term.VRigid (slot, [ Term.EApp x ]) )
+            when level = ctx.level && b.name = binder.name && slot >= 0
+                 && slot < level
+                 && Quotation.variable_slot core level ctx.env (level - 1 - slot)
+                 &&
+                 match Eval.force_operand core x with
+                 | Term.VFlex _ -> true
+                 | _ -> false ->
+              let scope = Session.bind e ctx binder.name binder input in
+              let result =
+                Eval.instantiate core body (Term.VRigid (level, []))
+              in
+              let opaque scope value =
+                let sort = lazy (Queries.sort_of r scope value) in
+                Session.quote e scope
+                  (Values.withhold_as (Values.Product_component scope) r scope
+                     value sort)
+              in
+              let domain = Quotation.arg kit binder (opaque ctx input) in
+              let codomain =
+                Quotation.abstraction kit binder (opaque scope result)
+              in
+              Some
+                (Session.eval e ctx
+                   (Quotation.construct kit.pi [ domain; codomain ]))
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
 (* Weak head reduction preserves the checked endpoints of an equality.
    Their visible arguments can have syntax even if the two implicit
    arguments contain stand-ins. Never read those back as syntax. *)

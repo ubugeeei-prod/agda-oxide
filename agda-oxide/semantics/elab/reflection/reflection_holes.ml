@@ -291,7 +291,8 @@ let reflect_hole r ctx hole type_ = local_hole r ctx hole type_ None
 (* An extended context may be reconstructed under a lambda. Require the
    original prefix by identity. Every new slot must bind itself at the
    same domain and modality, and the domain can only use earlier slots. *)
-let equivalent (r : Values.run) (scope : Session.ctx) (ctx : Session.ctx) =
+let equivalent ?(product = false) (r : Values.run) (scope : Session.ctx)
+    (ctx : Session.ctx) =
   let core = r.e.core in
   let closed i ty =
     let safe = ref true in
@@ -332,7 +333,9 @@ let equivalent (r : Values.run) (scope : Session.ctx) (ctx : Session.ctx) =
              && d = s
              && a.visibility = b.visibility
              && (not (a.irrelevant || b.irrelevant || a.erased || b.erased))
-             && closed s t && closed s u
+             && (if product then
+                   Term.equal_terms (Eval.quote core s t) (Eval.quote core s u)
+                 else closed s t && closed s u)
              && Unify.convertible core s t u ->
           loop s (Context.truncate xs s) (Context.truncate ys s)
       | _ -> false
@@ -341,6 +344,25 @@ let equivalent (r : Values.run) (scope : Session.ctx) (ctx : Session.ctx) =
   && scope.level > r.origin.level
   && r.clause = None && r.inserted = [] && r.kit.order = None
   && loop scope.level scope ctx
+
+(* Only the original scope and a single extension with the exact same
+   domain can replay an open product. Conversion alone could identify
+   two distinct implicit parameters after further solving. *)
+let check_scope (r : Values.run) (ctx : Session.ctx) = function
+  | Values.Instance_body scope when not (equivalent r scope ctx) ->
+      Session.unsupported r.e r.token "an instance body outside its binder"
+  | Values.Product_component scope ->
+      let valid =
+        if scope.env == r.origin.env then
+          ctx.env == scope.env && ctx.types == scope.types
+          && ctx.binders == scope.binders
+        else
+          scope.level = r.origin.level + 1
+          && equivalent ~product:true r scope ctx
+      in
+      if not valid then
+        Session.unsupported r.e r.token "a product component outside its binder"
+  | _ -> ()
 
 let trial_hole (r : Values.run) (ctx : Session.ctx) domain =
   Quotation.reflect r.e r.kit ctx.level ctx.env

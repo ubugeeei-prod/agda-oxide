@@ -37,6 +37,7 @@ type clause_scope = {
 
 type quotation_origin =
   | Instance_body of Session.ctx
+  | Product_component of Session.ctx
   | Other_context
   | Original_context
   | Inferred_hole
@@ -175,7 +176,7 @@ let withhold_as origin r (ctx : Session.ctx) value type_ =
       lazy (Eval.quote core ctx.level (Lazy.force type_)),
       ctx.level,
       match origin with
-      | Instance_body _ -> origin
+      | Instance_body _ | Product_component _ -> origin
       | _ -> if ctx.env != r.origin.env then Other_context else origin );
   r.withheld := true;
   Term.VDef

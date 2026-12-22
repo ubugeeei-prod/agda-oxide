@@ -1,6 +1,50 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should replay an open product body only under its checked binder"
+    (fun () ->
+      let source prefix head =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module OpenProduct where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Reflection using
+  (Term; TC; pi; abs; arg; arg-info; visible; modality; relevant; quantity-ω; def; quoteTC; unify; bindTC; returnTC; reduce;
+   extendContext; strErr; typeError)
+
+check : Term → TC ⊤
+check (def (quote %s) _) = returnTC tt
+check _ = typeError (strErr "wrong result" ∷ [])
+
+inspect : Term → TC ⊤
+inspect (pi a (abs x body)) = %s (bindTC (reduce body) check)
+inspect _ = typeError (strErr "missing product" ∷ [])
+
+macro
+  solve : {A : Set} → A → Term → TC ⊤
+  solve {A} f h = bindTC (quoteTC A) λ t →
+                  bindTC (reduce t) λ v →
+                  bindTC (inspect v) λ _ →
+                  bindTC (quoteTC f) λ u → unify h u
+
+test : (P : Nat → Set) (hyp : {x : Nat} → ⊤ → (y : P x) → y ≡ y) →
+       (y : P 0) → y ≡ y
+test P hyp = solve (hyp tt)
+|}
+          head prefix
+      in
+      let same = "extendContext x a" in
+      let changed =
+        "extendContext x (arg (arg-info visible (modality relevant \
+         quantity-ω)) (def (quote Nat) []))"
+      in
+      accepts ~bare:true (source same "_≡_");
+      rejects ~bare:true (source same "Nat") "wrong result";
+      rejects ~bare:true (source "" "_≡_") "outside its binder";
+      rejects ~bare:true (source changed "_≡_") "outside its binder");
   it
     "should retain constructor endpoints through inference and weak head \
      reduction" (fun () ->
