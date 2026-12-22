@@ -20,11 +20,9 @@ let rec path_witness (e : Session.state) expected (atom : Parse.expr) =
       && Option.is_some (Session.path_type e expected)
   | _ -> false
 
-(* In [pack _ _ f (λ p → h p)] the target record can determine
-   both carriers. A pointwise relation on the second carrier may
-   hide a further implicit binder after [p]. *)
-(* A record literal can itself contain the function. Its arguments
-   are only visible once the target fixes the record parameters. *)
+(* In [pack _ _ f (λ p → h p)] the target can fix both carriers
+   and expose hidden binders after [p]. The function may itself
+   be a field of a record literal. *)
 let record_law (e : Session.state) expected (atom : Parse.expr) =
   let module Operands = Head_operands in
   (match atom.form with
@@ -565,7 +563,9 @@ let check_record ?inherit_field ~check ~check_member (e : Session.state) ctx
   in
   let missing_field (binder : Term.binder) closure projection domain =
     match (inherit_field, binder.visibility) with
-    | Some inherited, Term.Explicit -> inherited projection domain
+    | Some inherited, Term.Explicit ->
+        Session.erased_position e binder.erased (fun () ->
+            inherited projection domain)
     | _, Term.Instance ->
         Instances.resolve_binder e ctx expr.first binder domain
     | _ ->

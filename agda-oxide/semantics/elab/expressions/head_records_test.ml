@@ -3,6 +3,30 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head records" @@ fun it ->
+  it "should copy erased fields in their own quantity during record updates"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --erasure #-}\n" in
+      let source update =
+        {|
+data N : Set where
+  z s : N
+record R : Set where
+  no-eta-equality
+  field live : N
+        @0 ghost : N
+open R using (live; ghost)
+copy : R → R
+copy r = r
+update : R → R
+update r = record |}
+        ^ update
+      in
+      accepts ~bare:true ~options (source "r { live = s }");
+      accepts ~bare:true ~options (source "(copy r) { live = s }");
+      accepts ~bare:true ~options (source "r { ghost = ghost r }");
+      rejects ~bare:true ~options
+        (source "r { live = ghost r }")
+        "Identifier ghost is declared erased");
   it "should infer the whole bundle when applying a solved projection"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
