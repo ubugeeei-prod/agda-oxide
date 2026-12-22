@@ -1,0 +1,1 @@
+checked .x/fixtures/git/hott_intro_agda/book/21-circle.agda (44 definitions)

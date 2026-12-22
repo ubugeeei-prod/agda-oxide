@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/21-circle.agda	44	60.17	58.14	2600992768	693306925769
+cached	.x/fixtures/git/hott_intro_agda/book/21-circle.agda	44	58.82	58.11	2598961152	693304178180
+native	.x/fixtures/git/hott_intro_agda/book/21-circle.agda	44	58.67	58.05	2600468480	693295610472
+projection	.x/fixtures/git/hott_intro_agda/book/21-circle.agda	44	59.21	58.48	2596323328	700302301244
