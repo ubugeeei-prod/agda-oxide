@@ -190,6 +190,34 @@ bad = '\xd800'
             (diagnostic.kind = Check.Resource)
             "budget became a type error"
       | Ok _ -> fail "an exhausted check succeeded");
+  it "should locate the declaration that exhausts the step budget" (fun () ->
+      let source = "U : Set₁\nU = Set\n\nV : Set₁\nV = Set\n" in
+      let failure steps =
+        match Check.run ~max_steps:steps (Source.of_string source) with
+        | Ok _ -> None
+        | Error diagnostic ->
+            require (diagnostic.kind = Check.Resource) "wrong diagnostic kind";
+            Some diagnostic.line
+      in
+      let rec last_line steps line =
+        match failure steps with
+        | Some next ->
+            require (next >= line) "a larger budget stopped earlier";
+            last_line (steps + 1) next
+        | None -> line
+      in
+      require (last_line 0 1 >= 4) "the later declaration was not located");
+  it "should name the source limit that was exceeded" (fun () ->
+      let message ~max_bytes text =
+        match Check.scan ~max_bytes (Source.of_string text) with
+        | Ok _ -> fail "an oversized source was accepted"
+        | Error diagnostic -> diagnostic.message
+      in
+      Test.assert_eq ~expected:"source byte limit exceeded"
+        (message ~max_bytes:2 "x y");
+      Test.assert_eq ~expected:"source nesting limit exceeded"
+        (message ~max_bytes:4096
+           (String.concat "" (List.init 300 (fun _ -> "{-")))));
   it "should ensure that suppressed lexical messages do not become clean"
     (fun () ->
       let tokens = Lex.scan ~max_diagnostics:0 (Source.of_string "\xff") in

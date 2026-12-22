@@ -243,9 +243,17 @@ let register it =
           in
           containing limited.stderr (shared ^ ":");
           containing limited.stderr "resource: checking resource budget";
-          (* A root that exceeds the budget alone is reported at its start. *)
+          (* A root that exceeds the budget alone is reported where its check
+             stopped, here among the later declarations. *)
           let alone = run_with_exit 3 (arguments (per_root / 2) [ shared ]) in
-          containing alone.stderr (shared ^ ":1:1: resource:")));
+          let line =
+            match String.split_on_char ':' alone.stderr with
+            | path :: line :: _ when String.equal path shared ->
+                int_of_string line
+            | _ -> fail alone.stderr
+          in
+          require (line > 100) alone.stderr;
+          containing alone.stderr "resource: checking resource budget"));
   it "should check ordinary and literate modules in one import chain" (fun () ->
       Exec.with_directory (fun directory ->
           let path name = Filename.concat directory name in
@@ -325,7 +333,15 @@ let register it =
             run_with_exit 3 [ "check"; "--max-bytes"; "64"; root ]
           in
           containing exhausted.stderr
-            "Leaf.lagda.md: resource: source byte budget exhausted"));
+            "Leaf.lagda.md: resource: source byte budget exhausted";
+          Sys.remove alternate;
+          let total =
+            run_with_exit 3 [ "check"; "--max-total-bytes"; "40"; root ]
+          in
+          containing total.stderr
+            "Leaf.agda: resource: source byte budget exhausted";
+          ignore
+            (run_with_exit 0 [ "check"; "--max-total-bytes"; "4096"; root ])));
   it "should resolve imports from a parsed qualified module header" (fun () ->
       Exec.with_directory (fun directory ->
           let nested = Filename.concat directory "Nested" in

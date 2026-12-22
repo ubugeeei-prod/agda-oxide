@@ -94,6 +94,7 @@ type color = Auto | Always | Never
 type request = {
   command : command;
   max_bytes : int;
+  max_total_bytes : int;
   max_steps : int;
   includes : string list;
   use_libraries : bool;
@@ -107,6 +108,7 @@ let dump_byte_limit = 1024 * 1024
 (* Option values collected while [Arg] scans one command line. *)
 type settings = {
   mutable max_bytes : int;
+  mutable max_total_bytes : int;
   mutable max_steps : int;
   mutable includes : string list;
   mutable use_libraries : bool;
@@ -134,6 +136,7 @@ type settings = {
 let default_settings () =
   {
     max_bytes = 16 * 1024 * 1024;
+    max_total_bytes = 64 * 1024 * 1024;
     max_steps = step_budget;
     includes = [];
     use_libraries = true;
@@ -339,7 +342,13 @@ let common_options settings =
     ( "--max-bytes",
       Arg.Int
         (nonnegative "max-bytes" (fun value -> settings.max_bytes <- value)),
-      " Maximum source bytes per file" );
+      " Maximum source bytes per file; the token limit grows with it" );
+    ( "--max-total-bytes",
+      Arg.Int
+        (nonnegative "max-total-bytes" (fun value ->
+             settings.max_total_bytes <- value)),
+      " Maximum source bytes per input file and its imports together (default \
+       67108864)" );
     ( "--include",
       Arg.String
         (fun directory -> settings.includes <- directory :: settings.includes),
@@ -453,6 +462,7 @@ let parse_request mode arguments =
   {
     command;
     max_bytes = settings.max_bytes;
+    max_total_bytes = settings.max_total_bytes;
     max_steps = settings.max_steps;
     includes = List.rev settings.includes;
     use_libraries = settings.use_libraries;

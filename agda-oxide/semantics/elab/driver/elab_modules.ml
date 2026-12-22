@@ -15,9 +15,16 @@ let source_diagnostic path tokens token message =
 let source_error path tokens token message =
   Error (source_diagnostic path tokens token message)
 
-let exhausted_import path tokens origin resource =
-  let token = if origin >= 0 && origin < Lex.count tokens then origin else 0 in
-  Import_exhausted (resource, source_diagnostic path tokens token "")
+(* Name the module that ran out, at the last position its check recorded,
+   rather than an importer. *)
+let locate_exhaustion (session : Session.session) ~path tokens check =
+  try check ()
+  with Term.Resource_exhausted resource ->
+    let origin = Term.origin session.Session.core in
+    let token =
+      if origin >= 0 && origin < Lex.count tokens then origin else 0
+    in
+    raise (Module_exhausted (resource, source_diagnostic path tokens token ""))
 
 let written_module_name file =
   match Parse.header file with
@@ -389,16 +396,9 @@ and check_module ?boundary session ~load ~solve ~interact ~observe ~navigation
     Fun.protect
       (fun () ->
         let checked =
-          try
-            check_source ?boundary ~entered session ~load ~solve ~interact
-              ~observe ~navigation ~root ~library ~path ~name tokens file
-          with Term.Resource_exhausted resource when not root ->
-            (* Name the import that ran out, at the last position its check
-               recorded, rather than the importer. *)
-            raise
-              (exhausted_import path tokens
-                 (Term.origin session.Session.core)
-                 resource)
+          locate_exhaustion session ~path tokens (fun () ->
+              check_source ?boundary ~entered session ~load ~solve ~interact
+                ~observe ~navigation ~root ~library ~path ~name tokens file)
         in
         unsolved_equations session ~path tokens;
         checked)
@@ -430,9 +430,12 @@ and resume_module ?boundary plan ~max_steps ~load ~library ~path =
                           remaining))
                   boundary
               in
-              source_declarations ?boundary ~resume:(frame, remaining) e ctx
-                file;
-              let checked = close_source e ctx in
+              let checked =
+                locate_exhaustion session ~path tokens (fun () ->
+                    source_declarations ?boundary ~resume:(frame, remaining) e
+                      ctx file;
+                    close_source e ctx)
+              in
               unsolved_equations session ~path tokens;
               checked)
             ~finally:(fun () -> leave_module session ~root:true entered)

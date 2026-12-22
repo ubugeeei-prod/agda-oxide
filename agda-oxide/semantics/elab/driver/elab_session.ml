@@ -29,9 +29,9 @@ type loader = Session.loader
 
 exception Import_failed of import_error
 
-(* An imported module exhausted the budget of its own check. The diagnostic
+(* A module exhausted the budget of its own check. The diagnostic
    locates the last position that check recorded; its message is empty. *)
-exception Import_exhausted of Term.resource * diagnostic
+exception Module_exhausted of Term.resource * diagnostic
 
 type goal = Session.goal
 

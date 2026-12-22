@@ -20,7 +20,7 @@ let cases =
     ( ".x/fixtures/owned/natural_limit.agda",
       [],
       Exhausted
-        ".x/fixtures/owned/natural_limit.agda:1:1: resource: literal is \
+        ".x/fixtures/owned/natural_limit.agda:7:11: resource: literal is \
          outside the supported range\n" );
     ( ".x/fixtures/git/agda2hs/lib/base/Haskell/Prim/Word.agda",
       haskell,

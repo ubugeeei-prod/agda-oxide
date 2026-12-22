@@ -332,6 +332,7 @@ let execute ~reader
     ({
        command;
        max_bytes;
+       max_total_bytes;
        max_steps;
        includes;
        use_libraries;
@@ -341,7 +342,7 @@ let execute ~reader
       Request.request) =
   let color = styled color in
   let budget : CliCheck.budget =
-    { steps = max_steps; bytes = CliCheck.byte_budget }
+    { steps = max_steps; bytes = max_total_bytes }
   in
   let reads = CliCheck.files_of_read ~use_libraries { read = Io.read } in
   let check ~path ~display =
@@ -368,8 +369,8 @@ let execute ~reader
   match command with
   | Check { files; jobs; safe; rewriting; eval_mode } ->
       CliCheck.run ~reader ~reads ~use_libraries ~mode:diagnostic_mode ~color
-        ~jobs ~max_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode budget
-        files
+        ~jobs ~max_bytes ~max_total_bytes ~max_steps ~includes ~safe ~rewriting
+        ~eval_mode budget files
   | Format file -> process (format ~check:false) file |> finish
   | Check_format files -> process_inputs (format ~check:true) files |> finish
   | Lint files ->

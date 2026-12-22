@@ -333,8 +333,6 @@ let check_file ~mode ~color ~cache ~(reader : Io.reader) ~use_libraries
       in
       check_summary ~mode ~color display result)
 
-let byte_budget = 64 * 1024 * 1024
-
 let write_flushed stream text =
   Io.write stream text;
   Io.flush stream
@@ -386,13 +384,13 @@ let write_failure { status; out; err } =
 
 (* Keep source and budget ownership on each worker. Return bounded diagnostic
    text and publish the results in input order on the calling domain. *)
-let check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes ~max_steps
-    ~includes ~safe ~rewriting ~eval_mode files =
+let check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes
+    ~max_total_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode files =
   let cache = Check.import_cache ~safe ~rewriting ~eval_mode () in
   Parallel.map ~max_workers:jobs
     (fun path ->
       check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
-        { steps = max_steps; bytes = byte_budget }
+        { steps = max_steps; bytes = max_total_bytes }
         path
       |> Result.map_error (format_failure ~mode ~color))
     files
@@ -444,15 +442,16 @@ let finish ~mode ~color = function
   | Ok () -> 0
   | Error failure -> write_failure (format_failure ~mode ~color failure)
 
-let run ~reader ~reads ~use_libraries ~mode ~color ~jobs ~max_bytes ~max_steps
-    ~includes ~safe ~rewriting ~eval_mode budget files =
+let run ~reader ~reads ~use_libraries ~mode ~color ~jobs ~max_bytes
+    ~max_total_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode budget
+    files =
   let jobs =
     match jobs with Some value -> value | None -> Parallel.available ()
   in
   match parallel_files ~jobs files with
   | Some paths ->
       check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes
-        ~max_steps ~includes ~safe ~rewriting ~eval_mode paths
+        ~max_total_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode paths
       |> publish_checked
   | None ->
       let cache = serial_cache ~safe ~rewriting ~eval_mode files in

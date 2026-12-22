@@ -18,11 +18,12 @@ val scan :
   ?max_diagnostics:int ->
   Source.t ->
   t
-(** Tokenize a whole source. Defaults bound the source to 16 MiB, tokens to
-    1,000,000, comment and hole nesting to 256, and retained diagnostics to 64.
-    Exceeding a source, token, or nesting bound raises [Resource_exhausted];
-    diagnostics past their bound are only counted. Sources of 2 GiB or more are
-    refused. A negative limit raises [Invalid_argument].
+(** Tokenize a whole source. Defaults bound the source to 16 MiB, tokens to a
+    quarter of the byte bound or 1,000,000 if that is more, comment and hole
+    nesting to 256, and retained diagnostics to 64. Exceeding a source, token,
+    or nesting bound raises [Resource_exhausted]; diagnostics past their bound
+    are only counted. Sources of 2 GiB or more are refused. A negative limit
+    raises [Invalid_argument].
 
     Markup is an Ag2O extension. Only after a leading [OPTIONS] pragma names
     [--html-syntax] does a word that starts with [html⟦] open markup; without

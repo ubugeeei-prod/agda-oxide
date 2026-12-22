@@ -335,8 +335,13 @@ let resource_message = function
 let guard action =
   try action () with
   | Term.Resource_exhausted resource -> exhausted (resource_message resource)
-  | Lex.Resource_exhausted _ | Parse.Resource_exhausted | Stack_overflow
-  | Out_of_memory ->
+  | Lex.Resource_exhausted resource ->
+      exhausted
+        (match resource with
+        | Lex.Source_bytes -> "source byte limit exceeded"
+        | Lex.Tokens -> "source token limit exceeded"
+        | Lex.Nesting -> "source nesting limit exceeded")
+  | Parse.Resource_exhausted | Stack_overflow | Out_of_memory ->
       exhausted "checking resource budget exhausted"
 
 let scan ?(path = "<source>") ?max_bytes source =
@@ -474,7 +479,7 @@ let navigated navigate session recorder outcome =
   | ( Some navigate,
       Some recorder,
       Error
-        ( Elab.Error _ | Elab.Import_failed _ | Elab.Import_exhausted _
+        ( Elab.Error _ | Elab.Import_failed _ | Elab.Module_exhausted _
         | Term.Internal _ | Term.Resource_exhausted _ | Lex.Resource_exhausted _
         | Parse.Resource_exhausted ) ) ->
       navigate (recorded session recorder)
@@ -548,12 +553,14 @@ and elaborate ?navigate ~path syntax start =
                   line = 1;
                   column = 1;
                 }
-          | Elab.Import_exhausted (resource, diagnostic) ->
+          | Elab.Module_exhausted (resource, diagnostic) ->
               Error
                 {
                   kind = Resource;
                   source = Some diagnostic.source;
-                  file = Some diagnostic.path;
+                  file =
+                    (if String.equal diagnostic.path path then None
+                     else Some diagnostic.path);
                   start = diagnostic.start;
                   length = diagnostic.length;
                   line = diagnostic.line;

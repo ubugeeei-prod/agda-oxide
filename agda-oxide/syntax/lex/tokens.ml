@@ -417,8 +417,10 @@ let[@inline] emit tokens kind start line column =
   set32 fields (base + 8) (Int32.of_int column);
   tokens.count <- index + 1
 
-let create ?(max_bytes = 16 * 1024 * 1024) ?(max_tokens = 1_000_000)
-    ?(max_depth = 256) ?(max_diagnostics = 64) source =
+(* A caller that admits a longer source also admits its tokens. *)
+let create ?(max_bytes = 16 * 1024 * 1024)
+    ?(max_tokens = max 1_000_000 (max_bytes / 4)) ?(max_depth = 256)
+    ?(max_diagnostics = 64) source =
   if max_bytes < 0 || max_tokens < 0 || max_depth < 0 || max_diagnostics < 0
   then invalid_arg "Lex.scan: negative limit";
   (* Positions are stored in 32-bit words. *)
