@@ -311,11 +311,47 @@ let inverse_target (e : Session.state) (ctx : Context.t) expected type_
         | _ -> ())
   | _ -> ()
 
+(* A projected method can index a pair that contains a large proof.
+   Resolve just that instance before comparing the fields of the two
+   endpoints. The caller still checks the entire relation. *)
+let retry_index (e : Session.state) inferred expected =
+  let st = e.core in
+  if
+    e.instance_obligations <> []
+    && st.call_inference = Term.Lossy
+    && st.faces.path < 0 && st.solution_trail = None
+    && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then
+    let index = function
+      | Term.VDef
+          ( d,
+            Term.EApp
+              {
+                operand_raw =
+                  Term.VCall (_, Term.EApp arg :: _, Term.VCon (c, [ _; _ ]));
+              }
+            :: _ ) -> (
+          match arg.operand_raw with
+          | Term.VCall (f, _, value) -> This (d, c, f, value)
+          | _ -> Null)
+      | _ -> Null
+    in
+    match index inferred with
+    | This (d, c, f, Term.VFlex (m, spine)) when not (Term.meta_solved st m)
+      -> (
+        match index expected with
+        | This (d', c', g, _) when d = d' && c = c' && f = g ->
+            ignore (Instances.resolve_projection e m spine)
+        | _ -> ())
+    | _ -> ()
+
 (* A family checked under a lambda can leave its level waiting on a
    second, now solved level. Comparing the specialized function types
    first can copy this same equation throughout the result. Retry the
    original small queue before opening those functions. *)
 let retry_section (e : Session.state) inferred expected =
+  retry_index e inferred expected;
   let st = e.core in
   match (st.postponed, inferred, expected) with
   | ( (q :: _ as pending),

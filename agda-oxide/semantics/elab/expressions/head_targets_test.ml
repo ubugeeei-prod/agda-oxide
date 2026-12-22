@@ -3,6 +3,59 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head targets" @@ fun it ->
+  it "should resolve a projected index before expanding the paired tree"
+    (fun () ->
+      let check eval_mode depth other point =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n x))
+record Cast (A B : Set) : Set where
+  field convert : A → B
+open Cast {{...}} using (convert)
+instance
+  toNat : Cast Nat Nat
+  toNat .convert = suc%s
+Pair = Σ Nat (λ _ → Tree)
+module Build (i : Nat) where
+  make : Nat → Pair
+  make n = n , grow %d n
+  data Same : Pair → Pair → Set where
+    refl : {x : Pair} → Same x x
+  step : (n : Nat) → Same (make n) (make n)
+  step n = refl
+  test : (n : Nat) → Same (make (convert n)) (make (convert n))
+  test n = step (convert %s)
+|}
+            other depth point
+        in
+        Check.run ~eval_mode ~max_steps:18_000 ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          Test.require
+            (Result.is_ok (check mode 9 "" "n"))
+            "expanded the paired tree";
+          let reject extra point why =
+            let error = Result.get_error (check mode 2 extra point) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message why) error.message
+          in
+          reject "" "(suc n)" "!=<";
+          reject "\n  ident : Cast Nat Nat\n  ident .convert n = n" "n"
+            "candidates")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should infer both images before comparing projections under a section"
     (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
