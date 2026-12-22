@@ -590,6 +590,24 @@ let reflect_operand ?(domain = false) ~withhold e ctx kit token
      target binders outside a substituted operand. *)
   let expand head arguments =
     match head with
+    (* A helper's inferred argument can select a single caller cell.
+       Follow only an exact projection before rebasing. Other cells
+       in the spine need not have any captured syntax. *)
+    | Term.Meta m when arguments <> [] && not (List.mem_assoc m e.unquoted) -> (
+        let count = List.length arguments in
+        let rec project n = function
+          | Term.Lam (_, body) when n > 0 ->
+              Term.tick core;
+              project (n - 1) body
+          | Term.Var i when n = 0 && i >= 0 && i < count -> (
+              match List.nth arguments (count - 1 - i) with
+              | Term.Var _ as variable -> Some variable
+              | _ -> None)
+          | _ -> None
+        in
+        match core.metas.(m).solution with
+        | Some (Term.VLam (_, { env = []; body })) -> project (count - 1) body
+        | _ -> None)
     | Term.Def id when Session.Ids.mem e.session.let_values id ->
         Some (let_body e token id arguments)
     | _ -> None
@@ -638,22 +656,3 @@ let reflect_operand ?(domain = false) ~withhold e ctx kit token
         when String.starts_with ~prefix:"unsupported:"
                diagnostic.Session.message ->
           None)
-
-(* [Term → TC ⊤]: the type of [unquote]'s argument and of the metaprogram
-   of a [@(tactic t)] attribute. *)
-let tactic_type e token =
-  let need name =
-    match Session.builtin e name with
-    | Some id -> id
-    | None ->
-        Session.fail e token
-          ("a tactic needs the " ^ name ^ " builtin (Agda.Builtin.Reflection)")
-  in
-  let term_type = need "AGDATERM" and tc = need "AGDATCM" in
-  let unit_type = need "UNIT" in
-  Term.Pi
-    ( Term.explicit "_",
-      Term.Def term_type,
-      Term.App
-        (Term.App (Term.Def tc, Term.Def Term.level_zero), Term.Def unit_type)
-    )

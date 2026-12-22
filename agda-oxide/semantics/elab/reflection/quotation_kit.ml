@@ -208,3 +208,22 @@ let member_arguments e (ctx : Session.ctx) kit id args =
   if free = 0 then Some args
   else if kit.order <> None || Eval.rewriting_active e.core then None
   else drop 0 (List.rev ctx.env) args
+
+(* [Term → TC ⊤]: the type of [unquote]'s argument and of the metaprogram
+   of a [@(tactic t)] attribute. *)
+let tactic_type e token =
+  let need name =
+    match Session.builtin e name with
+    | Some id -> id
+    | None ->
+        Session.fail e token
+          ("a tactic needs the " ^ name ^ " builtin (Agda.Builtin.Reflection)")
+  in
+  let term_type = need "AGDATERM" and tc = need "AGDATCM" in
+  let unit_type = need "UNIT" in
+  Term.Pi
+    ( Term.explicit "_",
+      Term.Def term_type,
+      Term.App
+        (Term.App (Term.Def tc, Term.Def Term.level_zero), Term.Def unit_type)
+    )

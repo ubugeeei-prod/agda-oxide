@@ -84,6 +84,36 @@ macro
       accepts ~bare:true (program "(id 4)" 1);
       accepts ~bare:true (program "4" 2);
       rejects ~bare:true (program "(id 4)" 2) "!=");
+  it "should quote the type forwarded to a helper through an implicit argument"
+    (fun () ->
+      let source name =
+        {|{-# OPTIONS --safe #-}
+module ForwardedType where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; con; unify; quoteTC; bindTC; typeError; strErr)
+
+Alias : Set
+Alias = Nat
+inspect : Term → Term → TC ⊤
+inspect (def (quote Alias) []) h = unify h (con (quote tt) [])
+inspect _ _ = typeError (strErr "wrong name" ∷ [])
+
+helper : {T : Set} → T → Term → TC ⊤
+helper {T} x h = bindTC (quoteTC T) λ t → inspect t h
+
+macro
+  solve : (T : Set) → T → Term → TC ⊤
+  solve T x h = helper x h
+
+test : ⊤
+test = solve |}
+        ^ name ^ " 4\n"
+      in
+      accepts ~bare:true (source "Alias");
+      rejects ~bare:true (source "Nat") "wrong name");
   it "should retain both operands of a partially applied macro alias" (fun () ->
       let source =
         {|
