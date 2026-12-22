@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose a module argument only after reducing an equality"
+    (fun () ->
+      let source argument inspect =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module AppliedMark where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; con; arg; bindTC; inferType; reduce; unify; typeError; strErr)
+
+module M (p : Nat) where
+  mark : Nat → Nat
+  mark x = x
+  {-# NOINLINE mark #-}
+
+  inspect : Term → Term → TC ⊤
+  inspect (def (quote _≡_)
+            (_ ∷ _ ∷ arg _ (def (quote mark)
+              (arg _ (lit (nat 1)) ∷ arg _ (lit (nat 3)) ∷ [])) ∷ _ ∷ [])) h =
+    unify h (con (quote refl) [])
+  inspect _ _ = typeError (strErr "missing mark" ∷ [])
+
+  macro
+    solve : Term → TC ⊤
+    solve h = bindTC (inferType h) λ t → %s
+
+module P = M 0
+module Q = M %s
+test : Q.mark 3 ≡ 3
+test = P.solve
+|}
+          inspect argument
+      in
+      let reduce = "bindTC (reduce t) λ d → inspect d h" in
+      accepts ~bare:true (source "1" reduce);
+      rejects ~bare:true (source "2" reduce) "missing mark";
+      rejects ~bare:true (source "1" "inspect t h") "missing mark");
   it "should replay an open product body only under its checked binder"
     (fun () ->
       let source prefix head =

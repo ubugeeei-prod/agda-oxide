@@ -1,6 +1,53 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
 
+(* Rechecking an equality for reduce exposes applications of module
+   members with their fixed arguments. Ordinary quotation still sees
+   the name of the copy. *)
+let equality_copies (r : Values.run) (ctx : Session.ctx) term =
+  let e = r.e in
+  let core = e.core in
+  let expand head args =
+    match head with
+    | Term.Def id when id >= 0 && Session.copied_from e.session id >= 0 -> (
+        let member = Session.copied_from e.session id in
+        let copy = Term.global core id in
+        match copy.definition with
+        | Term.Function { tree = Some (Term.Body body); builtin = None; _ }
+          when member < id && (not copy.sealed)
+               && not (Session.Ids.mem e.session.field_names id) -> (
+            match Term.spine_view [] body with
+            | Term.Def target, _ :: _ when target = member ->
+                let prefix =
+                  try Quotation.macro_source e r.token 0 [] body
+                  with
+                  | Session.Error d
+                  when String.starts_with ~prefix:"unsupported:"
+                         d.Session.message
+                  ->
+                    None
+                in
+                Option.map
+                  (fun term ->
+                    List.fold_left
+                      (fun f x ->
+                        Term.tick core;
+                        Term.App (f, x))
+                      term args)
+                  prefix
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  match Term.spine_view [] term with
+  | Term.Def id, [ _; _; _; _ ]
+    when Session.builtin e "EQUALITY" = Some id
+         && r.excluded = Values.No_exclusions
+         && ctx.env == r.origin.env && r.inserted = [] && r.clause = None
+         && not (Eval.rewriting_active core) ->
+      Quotation.map_variables ~expand core (fun n i -> Term.var (n + i)) term
+  | _ -> term
+
 (* Reducing a quoted product may reveal its binder before a family
    argument is determined. Withhold both components in their own scopes. *)
 let open_product (r : Values.run) (ctx : Session.ctx) source value =
