@@ -1,6 +1,88 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should reduce an opened field receiver without normalising its operands"
+    (fun () ->
+      let source name lhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module NestedReceiver where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; arg; bindTC; inferType; reduce; unify; typeError; strErr; quoteTC)
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Unit using (⊤)
+
+record Rel : Set₁ where
+  field R : Nat → Nat → Set
+
+record Bundle : Set₁ where
+  field rel : Rel
+
+read : Bundle → Rel
+read s = Bundle.rel s
+
+module _ (s : Bundle) (proof : Rel.R (read s) (1 + 2) 3) where
+  open Rel (read s) using (R)
+
+  inspect : Term → Term → TC ⊤
+  inspect (def (quote Rel.R)
+    (arg _ (def (quote %s) (_ ∷ [])) ∷ arg _ (def (quote _+_) _) ∷ arg _ (lit (nat 3)) ∷ [])) h =
+    bindTC (quoteTC proof) (unify h)
+  inspect _ _ = typeError (strErr "wrong arguments" ∷ [])
+
+  macro
+    solve : Term → TC ⊤
+    solve h = bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h
+
+  test : R %s 3
+  test = solve
+|}
+          name lhs
+      in
+      accepts ~bare:true (source "Bundle.rel" "(1 + 2)");
+      rejects ~bare:true (source "read" "(1 + 2)") "wrong arguments";
+      rejects ~bare:true (source "Bundle.rel" "3") "wrong arguments");
+  it "should keep a variable receiver's operands under two projections"
+    (fun () ->
+      let source input =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module ReceiverArgs where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; var; arg; bindTC; inferType; reduce; unify; typeError; strErr; quoteTC)
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Unit using (⊤)
+
+record Rel : Set₁ where
+  field R : Nat → Nat → Set
+
+record Bundle : Set₁ where
+  field rel : Rel
+
+module _ (s : Nat → Bundle) (proof : Rel.R (Bundle.rel (s %s)) (1 + 2) 3) where
+  open Rel (Bundle.rel (s %s)) using (R)
+
+  inspect : Term → Term → TC ⊤
+  inspect (def (quote Rel.R)
+    (arg _ (def (quote Bundle.rel)
+      (arg _ (var _ (arg _ (def (quote _+_) _) ∷ [])) ∷ [])) ∷
+     arg _ (def (quote _+_) _) ∷ arg _ (lit (nat 3)) ∷ [])) h =
+    bindTC (quoteTC proof) (unify h)
+  inspect _ _ = typeError (strErr "wrong arguments" ∷ [])
+
+  macro
+    solve : Term → TC ⊤
+    solve h = bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h
+
+  test : R (1 + 2) 3
+  test = solve
+|}
+          input input
+      in
+      accepts ~bare:true (source "(1 + 2)");
+      rejects ~bare:true (source "3") "wrong arguments");
   let source body first =
     Printf.sprintf
       {|

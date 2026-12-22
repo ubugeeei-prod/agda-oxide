@@ -1,5 +1,108 @@
 module Values = Reflection_values
 
+(* A field on a rigid variable cannot reduce by record beta. Keep its
+   trailing arguments as written, even when one is itself a redex. *)
+let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
+    =
+  let e = r.e and core = r.e.core in
+  let rec field id n = function
+    | Term.EApp _ :: rest when n > 0 ->
+        Term.tick core;
+        field id (n - 1) rest
+    | Term.EProj (position, found) :: receiver when n = 0 && found = id ->
+        Some (position, receiver)
+    | _ -> None
+  in
+  let rec matches slot written receiver =
+    Term.tick core;
+    match Term.spine_view [] written with
+    | Term.Var i, args ->
+        i = ctx.level - 1 - slot
+        && List.compare_lengths args receiver = 0
+        && List.for_all (function Term.EApp _ -> true | _ -> false) receiver
+    | Term.Def id, args -> (
+        match Session.Ids.find_opt e.session.fields id with
+        | Some (record, _) -> (
+            match
+              Context.drop (Term.datatype_info core record).parameters args
+            with
+            | obj :: tail -> (
+                match field id (List.length tail) receiver with
+                | Some (_, prefix) -> matches slot obj prefix
+                | _ -> false)
+            | _ -> false)
+        | None -> false)
+    | _ -> false
+  in
+  let rec visit source =
+    match Term.spine_view [] source with
+    | Term.Def id, args
+      when id >= 0
+           && r.excluded = Values.No_exclusions
+           && ctx.env == r.origin.env && r.kit.order = None && r.clause = None
+           && r.inserted = []
+           && not (r.speculating || Eval.rewriting_active core) -> (
+        match Session.Ids.find_opt e.session.fields id with
+        | Some (record, _) -> (
+            let count = (Term.datatype_info core record).parameters in
+            match (Context.drop count args, Eval.force core value) with
+            | written :: (_ :: _ as tail), Term.VRigid (slot, spine)
+              when slot >= 0 && slot < ctx.level
+                   && Quotation.variable_slot core ctx.level ctx.env
+                        (ctx.level - 1 - slot) -> (
+                let reflect t =
+                  Quotation.reflect_tc_term ~operand:true e ctx r.kit t sort
+                in
+                match field id (List.length tail) spine with
+                | Some (position, receiver) ->
+                    if matches slot written receiver then reflect source
+                    else if
+                      reduce
+                      && List.for_all
+                           (function Term.EProj _ -> true | _ -> false)
+                           receiver
+                    then
+                      (* A projection chain has no intervening argument syntax
+                         to lose. Its receiver can be a reducible alias. *)
+                      let record =
+                        Eval.quote core ctx.level (Term.VRigid (slot, receiver))
+                      in
+                      reflect
+                        (List.fold_left
+                           (fun f x ->
+                             Term.tick core;
+                             Term.App (f, x))
+                           (Term.Proj (record, position, id))
+                           tail)
+                    else None
+                | None -> None)
+            | _ -> None)
+        | None
+          when Session.Ids.mem e.session.field_names id
+               && Session.copied_from e.session id >= 0
+               && not (Term.global core id).sealed -> (
+            if not reduce then
+              match Quotation.member_arguments e ctx r.kit id args with
+              | Some (_ :: _) ->
+                  Quotation.reflect_tc_term e ctx r.kit source sort
+              | _ -> None
+            else
+              let body = Quotation.let_body e r.token id args in
+              match Term.spine_view [] body with
+              | Term.Def member, _
+                when member < id && member = Session.copied_from e.session id ->
+                  visit body
+              | _ -> None)
+        | None -> None)
+    | _ -> None
+  in
+  try visit source
+  with
+  | Session.Error d
+  when String.starts_with ~prefix:"unsupported:" d.Session.message
+  ->
+    None
+
 (* Recover a single direct field reference under a module's only
    parameter. No pattern compilation or reduction may change the
    original clause, telescope or binder names. *)
