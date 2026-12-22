@@ -472,8 +472,31 @@ let hole (r : Values.run) (ctx : Session.ctx) checked value sort =
              && scope.level = ctx.level
              && Unify.convertible r.e.core ctx.level
                   (Session.eval r.e ctx source)
-                  value ->
-          Quotation.reflect_tc_term r.e ctx r.kit source sort
+                  value -> (
+          match Quotation.reflect_tc_term r.e ctx r.kit source sort with
+          | Some _ as term -> term
+          | None -> (
+              (* The carrier of two constructor endpoints can still
+                 contain a fresh parameter. Keep the checked fields
+                 available while withholding incomplete arguments. *)
+              let constructor t =
+                match Term.spine_view [] t with
+                | Term.Con _, _ -> true
+                | _ -> false
+              in
+              match Term.spine_view [] source with
+              | Term.Def id, [ _; _; x; y ]
+                when Session.builtin r.e "EQUALITY" = Some id
+                     && r.origin.env == ctx.env
+                     && r.excluded = Values.No_exclusions
+                     && (not (Eval.rewriting_active r.e.core))
+                     && constructor x && constructor y ->
+                  let withhold v t =
+                    Session.quote r.e ctx (Values.withhold r ctx v (lazy t))
+                  in
+                  Quotation.reflect_fields r.e ctx r.kit r.token ~withhold
+                    ~domain:true source (Lazy.force sort)
+              | _ -> None))
       | _ -> fallback ())
   | _ -> fallback ()
 

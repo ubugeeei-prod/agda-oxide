@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose constructor endpoints while a carrier parameter is open"
+    (fun () ->
+      let source tag =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module OpenCarrier where
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; con; arg; checkType; unknown; unify; inferType;
+   bindTC; typeError; strErr)
+
+data Choice (A : Set) : Set where
+  left : A → Choice A
+  right : ⊤ → Choice A
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote _≡_) (_ ∷ _ ∷ arg _ (con (quote right) _) ∷ arg _ (con (quote %s) _) ∷ [])) g =
+  unify g (con (quote refl) [])
+inspect _ _ = typeError (strErr "wrong sides" ∷ [])
+
+endpoints : Term → Term
+endpoints (def (quote _≡_) (_ ∷ _ ∷ x ∷ y ∷ [])) = def (quote _≡_) (x ∷ y ∷ [])
+endpoints _ = unknown
+
+macro
+  solve : Term → TC ⊤
+  solve h = bindTC (inferType h) λ t →
+            bindTC (checkType unknown (endpoints t)) λ g →
+            bindTC (inferType g) λ d →
+            bindTC (inspect d g) λ _ →
+            unify h g
+
+test : right {⊤} tt ≡ right tt
+test = solve
+|}
+          tag
+      in
+      accepts ~bare:true (source "right");
+      rejects ~bare:true (source "left") "wrong sides");
   it "should retain the endpoints of a fresh equality with an inferred universe"
     (fun () ->
       let source left =
