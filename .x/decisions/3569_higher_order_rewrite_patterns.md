@@ -42,3 +42,6 @@ Pinned Agda agrees with both its accepted and its rejected variant.
 `rewriting_patterns` compiles a left-hand side. Their Agda files specify
 sound abstraction, cautious refutation and matching up to eta. They are
 proofs about models, not refinement proofs of the OCaml code.
+
+The [measurement](../bench/history/2026_12_22_higher_order_rewriting/README.md)
+lists the checked files.

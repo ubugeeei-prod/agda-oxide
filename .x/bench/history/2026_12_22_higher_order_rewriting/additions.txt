@@ -1,0 +1,8 @@
+.x/fixtures/git/abstract_binding_trees/src/rewriting/ABTPredicate.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/AbstractBindingTree.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/Cast.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastBigStep.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastBigStepResult.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastPrecision.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/SystemF.agda
+.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/SystemFUnified.agda
