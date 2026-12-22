@@ -20,6 +20,36 @@ postulate
   let natural = "record R : Set where\n  field value : Nat\n" in
   let opaque = "record R : Set where\n  no-eta-equality\n" in
   let accepts = accepts ~bare:true and rejects = rejects ~bare:true in
+  it "should compare an opaque call with a variable at a singleton type"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --prop --erasure #-}\n" in
+      let example sort eta goal =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_; refl)
+data P : %s where
+  yes : P
+record S : Set where
+%s  constructor pack
+  field proof : P
+record Box : Set where
+  no-eta-equality
+  constructor box
+  field @0 content : S
+opaque
+  hide : S → S
+  hide x = x
+test : (x : S) → %s
+test x = refl
+|}
+          sort eta goal
+      in
+      let nested = "box (hide x) ≡ box x" in
+      accepts ~options (example "Prop" "" nested);
+      accepts ~options (example "Prop" "" "box x ≡ box (hide x)");
+      accepts ~options (example "Prop" "" "hide x ≡ x");
+      rejects ~options (example "Prop" "  no-eta-equality\n" nested) "!=<";
+      rejects ~options (example "Set" "" nested) "!=<");
   it "should recover an inferred map after comparing singleton indices"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K --prop #-}\n" in

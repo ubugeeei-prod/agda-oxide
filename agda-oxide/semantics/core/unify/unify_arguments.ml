@@ -239,10 +239,11 @@ struct
         true
     | _ -> false
 
-  let neutral level = function
+  let neutral st level = function
     | Term.VRigid (variable, _) -> variable >= 0 && variable < level
     | Term.VDef (id, _) -> id >= 0
-    | Term.VBlocked (id, _, blocker) -> id >= 0 && blocker = Term.rigid
+    | Term.VBlocked (id, _, blocker) ->
+        id >= 0 && (blocker = Term.rigid || withheld st id blocker)
     | _ -> false
 
   (* Compare already checked arguments at their common type. Constructor
@@ -417,11 +418,8 @@ struct
        values are equal whatever their heads. Keep calls waiting for a
        metavariable on the retry path. *)
     | _
-      when neutral level left_value && neutral level right_value
-           && eta_unit_type st level type_ ->
-        ()
-    | Term.VBlocked (head, _, a), Term.VBlocked (other, _, b)
-      when withheld st head a && withheld st other b
+      when neutral st level left_value
+           && neutral st level right_value
            && eta_unit_type st level type_ ->
         ()
     | Term.VRigid (head, left), Term.VRigid (other, right)
