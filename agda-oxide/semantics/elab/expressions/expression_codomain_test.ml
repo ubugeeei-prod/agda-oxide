@@ -1,4 +1,49 @@
 let register it =
+  it "should keep mapped record endpoints while a nested signature is open"
+    (fun () ->
+      let check eval_mode depth witness =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+data Same {a : Level} {A : Set a} : A → A → Set a where
+  refl : {x : A} → Same x x
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+build : Nat → Σ Nat (λ _ → Tree)
+build n = n , grow %d n
+make : (n : Nat) → Same (build n) (build n)
+make n = refl
+test : (n : Nat) → Same (build n) (build n)
+test n = aux n
+  where
+    aux : (k : _) → Same (build n) (build n)
+    aux k = step
+      where
+        step = make %s
+|}
+            depth witness
+        in
+        Check.run ~eval_mode ~max_steps:10_000 ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          Test.require
+            (Result.is_ok (check mode 8 "n"))
+            "expanded both fields of the local proof";
+          let error = Result.get_error (check mode 2 "k") in
+          Test.assert_eq ~expected:Check.Typing error.kind;
+          Test.require (Test.contains error.message "!=<") error.message)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should retain the indices of an inferred function and its pointwise proof"
     (fun () ->
       let check eval_mode depth witness =

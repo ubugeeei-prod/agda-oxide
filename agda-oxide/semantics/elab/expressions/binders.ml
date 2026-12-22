@@ -259,6 +259,25 @@ let projected_relation core result = function
       | _ -> false)
   | _ -> false
 
+(* A nested clause may still be retractable when a local proof maps
+   both endpoints through a record constructor. Keep its calls in the
+   signature owned by the clause, so rollback discards them together. *)
+let mapped_records core = function
+  | Term.VDef
+      ( _,
+        [
+          Term.EApp { operand_raw = Term.VCall (f, _, Term.VCon (c, _)) };
+          Term.EApp { operand_raw = Term.VCall (g, _, Term.VCon (d, _)) };
+          _;
+          _;
+        ] ) ->
+      f = g && c = d && f >= 0
+      && f < core.Term.scope.completed_globals
+      && (not (Term.global core f).sealed)
+      && c >= 0
+      && Term.eta_record core (Term.constructor_info core c).datatype
+  | _ -> false
+
 (* Keep checked calls in generated let signatures and inferred where
    types lifted over clause variables. Unfolding the proof fields here
    makes the enclosing clause compare their normal forms to the original
@@ -271,11 +290,14 @@ let local_type e (ctx : Session.ctx) type_ =
   then Session.quote e ctx type_
   else if
     core.call_inference = Term.Lossy
-    && (not e.shadowing) && e.nesting > 1 && core.solution_trail = None
-    && e.unfolding.block < 0
+    && (not e.shadowing) && e.nesting > 1 && e.unfolding.block < 0
     && not core.scope.reading_endpoint
   then
-    if indexed_relation e type_ then Eval.quote_let core ctx.level type_
+    if core.solution_trail <> None then
+      if mapped_records core type_ && indexed_relation e type_ then
+        Eval.quote_let core ctx.level type_
+      else Session.quote e ctx type_
+    else if indexed_relation e type_ then Eval.quote_let core ctx.level type_
     else
       match type_ with
       (* Once the function type is exposed, preserve the predicates
