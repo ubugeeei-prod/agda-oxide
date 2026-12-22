@@ -1,6 +1,5 @@
 let register it =
-  it "should bound a blocked pair before and after exposing its witness"
-    (fun () ->
+  it "should bound a blocked field beside a unary witness only" (fun () ->
       let check eval_mode =
         let core = Term.create ~eval_mode () in
         core.call_inference <- Term.Unique;
@@ -31,8 +30,21 @@ let register it =
           Test.assert_eq ~expected:false (scan 1 goal);
           Test.assert_eq ~expected:0 (Term.depth core)
         in
-        test (fun value -> blocked [ value ]);
-        test witness
+        test witness;
+        (* A closed pair of blocked fields settles beyond the bound. *)
+        let hole = Term.fresh_meta core in
+        let scan tail =
+          let first = blocked (List.init 1021 (fun _ -> x)) in
+          Metas.retry_readback core ~block:(-1) (( = ) hole) 1
+            (Term.VCon
+               ( 0,
+                 [
+                   { Term.operand_raw = first };
+                   { Term.operand_raw = blocked [ tail ] };
+                 ] ))
+        in
+        Test.assert_eq ~expected:false (scan x);
+        Test.assert_eq ~expected:true (scan (Term.VFlex (hole, [])))
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

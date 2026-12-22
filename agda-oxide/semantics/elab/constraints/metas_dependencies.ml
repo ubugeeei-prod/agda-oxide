@@ -228,9 +228,10 @@ let paired_map = function
       true
   | _ -> false
 
-(* A blocked transport can hide a large family. In a dependent pair
-   the proof can repeat it in another blocked spine, even when the
-   final witness is just a unary constructor. *)
+(* A blocked transport can hide a large family, even when the final
+   witness is just a unary constructor. Two blocked fields need the full
+   query: leaving a closed pair pending can withhold the solution that a
+   later definition compares against. *)
 let bounded_map = function
   | Term.VCon
       ( _,
@@ -239,7 +240,6 @@ let bounded_map = function
           {
             Term.operand_raw =
               ( Term.VRigid (_, [])
-              | Term.VBlocked (_, Term.EApp _ :: _, _)
               | Term.VCon (_, [ _ ])
               | Term.VCall (_, Term.EApp _ :: _, Term.VCon (_, [ _; _ ])) );
           };
