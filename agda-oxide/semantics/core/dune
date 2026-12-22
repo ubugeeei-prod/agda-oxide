@@ -81,6 +81,7 @@
   unify_interval
   unify_level_order
   unify_metavariables
+  unify_solutions
   unify_paths
   unify_projected_calls
   unify_projected_systems
@@ -194,6 +195,7 @@
   unify_transport_test
   unify_narrowing_test
   unify_metavariables_test
+  unify_solutions_test
   unify_retry_test
   unify_inference_test
   unify_intersection_test
@@ -283,6 +285,7 @@
   unify/unify_level_completeness.agda
   unify/unify_level_order.agda
   unify/unify_metavariables.agda
+  unify/unify_solutions.agda
   unify/unify_paths.agda
   unify/unify_patterns.agda
   unify/unify_projected_calls.agda

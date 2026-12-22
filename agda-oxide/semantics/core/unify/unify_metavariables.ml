@@ -1,3 +1,4 @@
+module Solutions = Unify_solutions
 module Spines = Unify_spines
 module Variance = Unify_variance
 
@@ -139,12 +140,7 @@ let assign st level meta spine value =
     let depth = st.depth in
     try
       if Rename.full_context level (Eval.observed_spine st spine) then
-        let body =
-          match Eval.quote_full_solution st meta level value with
-          | This body -> body
-          | Null -> Rename.rename_full st meta level value
-        in
-        install st meta level body
+        install st meta level (Solutions.full_body st meta level value)
       else
         match Rename.rename_pattern st meta level spine value with
         | None ->
