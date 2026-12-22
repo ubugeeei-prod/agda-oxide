@@ -1,3 +1,45 @@
+(* A checked binary builder can expose its level only through an
+   application of the section. Look for the same builder and the same
+   rigid slot on both sides. The operation need not be injective.
+   Only conversion of the original records can justify the trial. *)
+let call_witness core first same xs m slot op (q : Term.postponed) =
+  match (q.left, q.right) with
+  | ( Term.VCall
+        ( id,
+          _ :: _
+          :: Term.EApp { operand_raw = Term.VFlex (alias, args) as inferred }
+          :: Term.EApp peer
+          :: _,
+          Term.VCon (k, _) ),
+      Term.VFlex (other, _) )
+    when id = op && k >= 0
+         && k < core.Term.scope.completed_globals
+         && Term.eta_record core (Term.constructor_info core k).datatype
+         && Term.meta_solved core alias
+         && Term.meta_birth core alias >= first
+         && Term.meta_solved core other
+         && Term.meta_birth core other >= first
+         && same xs args -> (
+      match Eval.force core inferred with
+      | Term.VFlex
+          (n, Term.EApp { operand_raw = Term.VCall (f, _, Term.VCon _) } :: ys)
+        when n = m && f = op && same xs ys -> (
+          match
+            (Eval.expose_solution core q.right, Eval.force core peer.operand_raw)
+          with
+          | ( Term.VCall
+                ( g,
+                  _ :: _
+                  :: Term.EApp { operand_raw = Term.VRigid (i, []) }
+                  :: Term.EApp { operand_raw = Term.VRigid (j, []) }
+                  :: _,
+                  Term.VCon (d, _) ),
+              Term.VRigid (a, []) ) ->
+              g = op && a = slot && i = slot && j = slot && k = d
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A level inside a section can still be open after its outer level
    has been solved. Compare the generic join with its record instance
    only when a separate equation fixes the section at that endpoint. *)
@@ -21,7 +63,14 @@ let solve ~early core first (eq : Term.postponed) =
         | _ -> false)
       xs ys
   in
-  match (eq.left, eq.right) with
+  let left =
+    match eq.left with
+    | Term.VLevel (0, [ ((Term.VRigid _, 0) as a); ((Term.VFlex _, 0) as b) ])
+      when early && eq.arguments = 1 && not eq.guarded ->
+        Term.VLevel (0, [ b; a ])
+    | other -> other
+  in
+  match (left, eq.right) with
   | ( Term.VLevel
         ( 0,
           [
@@ -106,7 +155,36 @@ let solve ~early core first (eq : Term.postponed) =
             && q.level >= eq.level && test q
             || search test (budget - 1) rest
       in
+      let rec calls op budget = function
+        | [] -> false
+        | _ when budget = 0 -> false
+        | (q : Term.postponed) :: rest ->
+            Term.tick core;
+            if
+              (not q.guarded) && q.arguments = 1 && q.level = x
+              && q.origin <> eq.origin
+              && call_witness core first same xs m a op q
+            then
+              Unify.resume core q (fun () ->
+                  (not (Unify.convertible core q.level q.left q.right))
+                  && commit q)
+            else calls op (budget - 1) rest
+      in
       match bound with
+      | Term.VLevel
+          ( 0,
+            [
+              (Term.VRigid (b, []), 0);
+              ( Term.VFlex
+                  ( n,
+                    Term.EApp { operand_raw = Term.VCall (op, _, Term.VCon _) }
+                    :: ys ),
+                0 );
+            ] )
+        when early && core.retain_calls && a = b && n = m && same xs ys
+             && op >= 0
+             && op < core.scope.completed_globals ->
+          calls op 64 core.postponed
       | Term.VRigid (b, []) when early && a = b ->
           search direct 128 core.postponed
       | Term.VLevel
@@ -123,20 +201,47 @@ let solve ~early core first (eq : Term.postponed) =
    an eta record after ordinary retries stall, before checking more bodies.
    Keep both equations on the queue for ordinary checking. *)
 let settle core =
-  let rec scan budget = function
-    | [] -> false
-    | _ when budget = 0 -> false
-    | (q : Term.postponed) :: rest ->
+  (* Retrying either comparison can discard the other section's
+     endpoint. Check both candidates against the same bounded queue
+     before resuming ordinary inference. Each trial rechecks its
+     witness, including any assignments already made here. *)
+  let rec scan budget calls endpoints = function
+    | [] ->
+        let try_first qs =
+          List.exists
+            (solve ~early:true core core.Term.scope.completed_metas)
+            (List.rev qs)
+        in
+        let applied = try_first calls in
+        try_first endpoints || applied
+    | _ when budget = 0 ->
+        List.exists
+          (solve ~early:true core core.Term.scope.completed_metas)
+          (List.rev endpoints)
+    | (q : Term.postponed) :: rest -> (
         Term.tick core;
-        (match q.right with
-        | Term.VRigid (_, []) ->
-            solve ~early:true core core.scope.completed_metas q
-        | _ -> false)
-        || scan (budget - 1) rest
+        if q.guarded || q.arguments <> 1 then
+          scan (budget - 1) calls endpoints rest
+        else
+          match (q.left, q.right) with
+          | ( Term.VLevel (0, [ (Term.VFlex _, 0); (Term.VRigid _, 0) ]),
+              Term.VRigid (_, []) ) ->
+              scan (budget - 1) calls (q :: endpoints) rest
+          | ( Term.VLevel (0, [ (Term.VRigid _, 0); (Term.VFlex _, 0) ]),
+              Term.VLevel
+                ( 0,
+                  [
+                    (Term.VRigid (_, []), 0);
+                    ( Term.VFlex
+                        (_, Term.EApp { operand_raw = Term.VCall _ } :: _),
+                      0 );
+                  ] ) ) ->
+              scan (budget - 1) (q :: calls) endpoints rest
+          | _ -> scan (budget - 1) calls endpoints rest)
   in
   core.Term.postponed <> []
   && core.call_inference = Term.Lossy
   && core.solution_trail = None && core.faces.path < 0
   && core.operand_capture = None
   && (not (Eval.rewriting_active core))
-  && scan 512 core.postponed
+  && scan 512 [] [] core.postponed

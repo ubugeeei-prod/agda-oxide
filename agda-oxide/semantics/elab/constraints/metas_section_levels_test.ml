@@ -134,4 +134,126 @@ let register it level_box =
         Test.assert_eq ~expected:[] core.postponed
       in
       List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should check the whole builder call before committing its section level"
+    (fun () ->
+      let check eval_mode unused reverse =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Lossy;
+        core.retain_calls <- true;
+        let box = level_box core in
+        let ty = Term.Def (Term.constructor_info core box).datatype in
+        let arrow a b = Term.Pi (Term.explicit "_", a, b) in
+        let level = Term.Def Term.level_type in
+        let build =
+          let type_ = arrow level (arrow level (arrow ty (arrow level ty))) in
+          let result =
+            Term.App
+              ( Term.Con box,
+                Term.App
+                  (Term.App (Term.Def Term.level_max, Term.Var 2), Term.Var 0)
+              )
+          in
+          let result =
+            if unused then Term.App (Term.Con box, Term.Var 0) else result
+          in
+          let tree =
+            Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body result))))
+          in
+          Term.add_global core ~name:"build" ~type_
+            ~type_value:(Eval.eval core [] type_)
+            (Term.Function { tree = Some tree; constant = None; builtin = None })
+        in
+        core.scope.completed_globals <- Term.global_count core;
+        Term.set_origin core 10;
+        let i = Term.VRigid (0, [])
+        and j = Term.VRigid (1, [])
+        and x = Term.VRigid (2, []) in
+        let record operand_raw = Term.VCon (box, [ { Term.operand_raw } ]) in
+        let call n a b =
+          let args = [ i; n; a; b ] in
+          Term.VCall
+            ( build,
+              Term.spine_of args,
+              Eval.force core (Eval.apply_global core build args) )
+        in
+        let argument = call i (record i) i in
+        let m = Term.fresh_meta core in
+        let section v = Term.VFlex (m, Term.spine_of [ i; j; v ]) in
+        let join v = Term.VLevel (0, [ (i, 0); (section v, 0) ]) in
+        let alias value =
+          let v = Term.VFlex (Term.fresh_meta core, Term.spine_of [ i; j ]) in
+          Unify.equate core 2 v value;
+          v
+        in
+        let a = alias (section argument) in
+        let eq : Term.postponed =
+          {
+            level = 3;
+            arguments = 1;
+            inversion = 0;
+            guarded = false;
+            origin = 10;
+            left = join x;
+            right = join argument;
+          }
+        in
+        let witness v =
+          {
+            eq with
+            origin = 9;
+            level = 2;
+            left = call a argument i;
+            right = alias (call i argument v);
+          }
+        in
+        let ok = witness i and bad = witness j in
+        let probe expected pending =
+          core.postponed <- pending;
+          Test.assert_eq ~expected (Metas.settle_section_levels core);
+          Test.assert_eq ~expected (Term.meta_solved core m);
+          Test.require (core.postponed == pending) "lost a builder equation"
+        in
+        probe false [ eq ];
+        probe false [ eq; bad ];
+        probe false [ eq; { ok with guarded = true } ];
+        probe false [ eq; { ok with origin = 10 } ];
+        probe false [ eq; { ok with left = call i argument i } ];
+        probe false [ eq; { ok with right = alias (call j argument i) } ];
+        probe false (eq :: ok :: List.init 511 (fun _ -> ok));
+        (* Solve independent sections before ordinary retry can
+           consume their witnesses, in either queue order. *)
+        Term.set_origin core 11;
+        let other = Term.fresh_meta core in
+        let family v = Term.VFlex (other, Term.spine_of [ i; j; v ]) in
+        let bound =
+          {
+            eq with
+            origin = 11;
+            left = Term.VLevel (0, [ (family x, 0); (i, 0) ]);
+            right = i;
+          }
+        in
+        let exact =
+          { bound with origin = 12; left = family (record i); right = alias i }
+        in
+        let pending =
+          if reverse then [ bound; exact; eq; ok ] else [ eq; ok; bound; exact ]
+        in
+        core.postponed <- pending;
+        Test.assert_eq ~expected:true (Metas.settle_section_levels core);
+        Test.assert_eq ~expected:(not unused) (Term.meta_solved core m);
+        Test.assert_eq ~expected:true (Term.meta_solved core other);
+        Test.require (core.postponed == pending) "lost the endpoint";
+        Test.assert_eq ~expected:i (Eval.force core (family x));
+        if not unused then (
+          Test.assert_eq ~expected:i (Eval.force core (section x));
+          Test.assert_eq ~expected:None (Unify.retry core);
+          Test.assert_eq ~expected:[] core.postponed)
+      in
+      List.iter
+        (fun mode ->
+          check mode true false;
+          check mode false true;
+          check mode false false)
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ])
