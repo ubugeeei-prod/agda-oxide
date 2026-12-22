@@ -326,6 +326,7 @@
  (public_name agx-semantics.expression)
  (modules
   expression
+  pointwise_domains
   expression_context
   expression_subject
   expression_waiting

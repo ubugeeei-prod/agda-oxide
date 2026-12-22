@@ -433,15 +433,6 @@ let projected_carrier (e : Session.state) type_ =
       | _ -> false)
   | _ -> false
 
-let pointwise_path_or_pair (e : Session.state) (ctx : Context.t) codomain =
-  let point = Term.VRigid (ctx.level, []) in
-  let result = Eval.instantiate e.core codomain point in
-  Option.is_some (Session.path_type e result)
-  ||
-  match Eval.force e.core result with
-  | Term.VDef (id, _) -> Session.builtin e "SIGMA" = Some id
-  | _ -> false
-
 (* Instance lookup in [f #_] or [_# x] can require the binder's type.
    In [pure (_# x)] even the function type can be unknown until a
    later argument fixes the input of the surrounding application. *)
@@ -535,7 +526,7 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
       ( [
           {
             visibility = Explicit;
-            names = [ _ ];
+            names = [ name ];
             type_ = None;
             pattern = None;
             _;
@@ -543,8 +534,10 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
         ],
         ({ form = Parse.Raw_app _ | Parse.Paren _; _ } as body) )
     when match Eval.force e.core expected with
-         | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, codomain)
-           -> (
+         | Term.VPi
+             ( ({ Term.visibility = Term.Explicit; _ } as binder),
+               domain,
+               codomain ) -> (
              match Eval.force e.core domain with
              | Term.VFlex _ -> (
                  numeral_application e body
@@ -553,7 +546,9 @@ let waits_for_lambda_domain (e : Session.state) ctx (expr : Parse.expr) expected
                     instance fields. A later operand can determine its
                     domain before the body needs to search for them. *)
                  match body.form with
-                 | Parse.Raw_app _ -> pointwise_path_or_pair e ctx codomain
+                 | Parse.Raw_app _ ->
+                     Pointwise_domains.waits e ctx (Session.text e name) binder
+                       domain codomain body
                  | _ -> false)
              | _ -> false)
          | _ -> false ->

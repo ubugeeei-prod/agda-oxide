@@ -12,4 +12,5 @@ let () =
   Expression_arguments_test.register it;
   Expression_binders_test.register it;
   Expression_records_test.register it;
-  Expression_trees_test.register it
+  Expression_trees_test.register it;
+  Pointwise_domains_test.register it
