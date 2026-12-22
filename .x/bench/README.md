@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify the circle cover and finite presentations in HoTT-Intro](history/2026_12_22_hott_intro_universal_cover/README.md) checks the circle cover and an independent importer of groups.
+
 [Check the HoTT-Intro circle construction](history/2026_12_22_hott_intro_circle/README.md) checks the circle construction in all four evaluators.
 
 [Verify HoTT-Intro groups and the public import in chapter 20](history/2026_12_22_hott_intro_groups/README.md) checks groups and a public import with no local definitions.

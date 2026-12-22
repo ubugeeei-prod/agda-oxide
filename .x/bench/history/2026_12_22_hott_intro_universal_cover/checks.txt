@@ -1,0 +1,2 @@
+checked .x/fixtures/git/hott_intro_agda/book/22-universal-cover-circle.agda (73 definitions)
+checked .x/fixtures/git/hott_intro_agda/univalent-combinatorics/finite-presentations.agda (0 definitions)

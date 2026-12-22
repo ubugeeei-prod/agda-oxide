@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/22-universal-cover-circle.agda	73	59.42	58.64	2626764800	699221963108
+cached	.x/fixtures/git/hott_intro_agda/book/22-universal-cover-circle.agda	73	59.47	58.64	2626994176	699325226689
+native	.x/fixtures/git/hott_intro_agda/book/22-universal-cover-circle.agda	73	59.32	58.59	2626961408	699303996457
+projection	.x/fixtures/git/hott_intro_agda/book/22-universal-cover-circle.agda	73	60.16	59.42	2668740608	709252243248
+reference	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/finite-presentations.agda	0	58.70	57.95	2590851072	693076057018
+cached	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/finite-presentations.agda	0	58.70	58.01	2593849344	693130428192
+native	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/finite-presentations.agda	0	58.88	58.11	2593865728	693173210749
+projection	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/finite-presentations.agda	0	59.00	58.34	2595012608	700283207315
