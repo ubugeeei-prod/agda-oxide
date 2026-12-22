@@ -1,4 +1,52 @@
 let register it =
+  it "should retain the indices of an inferred function and its pointwise proof"
+    (fun () ->
+      let check eval_mode depth witness =
+        let source =
+          Source.of_string
+            (Printf.sprintf
+               {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Same {a : Level} {A : Set a} : A → A → Set a where
+  refl : {x : A} → Same x x
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n y))
+build : Nat → Nat → Tree
+build n = λ z → fork (leaf n) (grow %d z)
+Property : (Nat → Tree) → Set
+Property f = (x : Nat) → Same (f x) (f x)
+make : (n : Nat) → Property (λ x → build n x)
+make n x = refl
+test : (n : Nat) → Property (λ x → build n x)
+test n = aux n
+  where
+    aux : (k : Nat) → Property (λ x → build n x)
+    aux k = step
+      where
+        step = %s
+|}
+               depth witness)
+        in
+        Check.run ~eval_mode ~max_steps:10_000 ~path:"Demo.agda" source
+      in
+      List.iter
+        (fun eval_mode ->
+          List.iter
+            (fun apply ->
+              Test.require
+                (Result.is_ok (check eval_mode 8 (apply "n")))
+                "expanded a nested function type";
+              Test.assert_eq ~expected:Check.Typing
+                (Result.get_error (check eval_mode 2 (apply "k"))).kind)
+            [ (fun n -> "make " ^ n); (fun n -> "λ x → make " ^ n ^ " x") ])
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should leave the label of an unselected predicate unresolved" (fun () ->
       let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
       Source_cases.rejects ~options
@@ -42,6 +90,10 @@ record Bundle : Set₁ where
     label : Nat
 Property : (b : Bundle) → Bundle.Carrier b → Set
 Property b n = (x : Bundle.Carrier b) → x ≡ n
+Mapping : (b : Bundle) → (Bundle.Carrier b → Bundle.Carrier b) → Set
+Mapping b f = (x : Bundle.Carrier b) → f x ≡ x
+Constant : (b : Bundle) → (Bundle.Carrier b → Bundle.Carrier b) → Set
+Constant b _ = (x : Bundle.Carrier b) → x ≡ x
 postulate
   given : (b : Bundle) (n : Bundle.Carrier b) → %s
 recover : (b : Bundle) → (n : Bundle.Carrier b) → (%s) → Bundle
@@ -61,7 +113,9 @@ check b n = refl
         Source_cases.rejects ~options (source predicate) "unsolved metavariable"
       in
       reject "Bundle.Carrier b → n ≡ n";
-      reject "(x : Bundle.Carrier b) → x ≡ n");
+      reject "(x : Bundle.Carrier b) → x ≡ n";
+      reject "Mapping b (λ x → x)";
+      reject "Constant b (λ x → x)");
   it
     "should skip the index of a constant record family until conversion needs \
      the field" (fun () ->

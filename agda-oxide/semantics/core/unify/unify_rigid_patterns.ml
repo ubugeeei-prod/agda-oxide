@@ -205,6 +205,33 @@ let needs_pruning ~contains st level spine value =
 let pruning_variables st level spine value =
   let quote =
     match (spine, value) with
+    (* A retained map can occur both as a non-variable input and
+       as the last index of the target. Keep its original arguments
+       when computing support, even if its body drops some of them. *)
+    | ( Term.EApp { operand_raw = Term.VCall (i, _ :: _, _) } :: _,
+        Term.VDef
+          ( r,
+            [
+              Term.EApp { operand_raw = Term.VCall (j, _ :: _, _) };
+              Term.EApp _;
+              Term.EApp _;
+              Term.EApp _;
+            ] ) )
+      when i = j && i >= 0
+           && i < st.Term.scope.completed_globals
+           && r >= 0
+           && r < st.scope.completed_globals
+           && st.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.retain_calls
+           && (not (st.scope.reading_line || st.scope.reading_endpoint))
+           && st.operand_capture = None
+           && (not (Eval.rewriting_active st))
+           &&
+           match (Term.global st r).definition with
+           | Term.Datatype { indices = 2; defined = true; record = false; _ } ->
+               true
+           | _ -> false ->
+        Eval.quote_signature
     | ( Term.EApp { Term.operand_raw = Term.VCall (i, _ :: _, Term.VDef (a, _)) }
         :: Term.EApp
              { Term.operand_raw = Term.VCall (j, _ :: _, Term.VDef (b, _)) }

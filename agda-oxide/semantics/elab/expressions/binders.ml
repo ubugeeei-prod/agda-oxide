@@ -287,6 +287,7 @@ let local_type e (ctx : Session.ctx) type_ =
           match Eval.force core type_ with
           | Term.VPi _ as result when projected_relation core result type_ ->
               Eval.quote_let core ctx.level type_
+          | Term.VPi _ as result -> Eval.quote_let core ctx.level result
           | Term.VDef (id, _) as record
             when id >= 0
                  && id < core.scope.completed_globals
@@ -313,6 +314,15 @@ let local_type e (ctx : Session.ctx) type_ =
            && Session.builtin e "EQUALITY" = Some id
        | _ -> false
   then Eval.quote_let core ctx.level type_
+  else Session.quote e ctx type_
+
+(* Build the codomain before closing an inferred local lambda. Once
+   its indices have expanded, local_type cannot recover the calls. *)
+let lambda_codomain e ctx type_ =
+  if
+    e.Session.core.call_inference = Term.Lossy
+    && (not e.shadowing) && indexed_relation e type_
+  then local_type e ctx type_
   else Session.quote e ctx type_
 
 let bind_pattern ?(lambda = false) e ctx tree term type_ =

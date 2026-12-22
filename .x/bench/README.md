@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Preserve calls in the iterative ordinal construction](history/2026_12_22_iterative_ordinal_calls/README.md) checks iterative ordinals and measures six controls.
+
 [Check the patch of the Sierpinski locale](history/2026_12_22_type_topology_sierpinski_patch/README.md) checks the Sierpinski patch with four evaluators.
 
 [Bind an as-pattern in a syntax declaration](history/2026_12_22_notation_as_patterns/README.md) checks as-pattern scope and three performance controls.

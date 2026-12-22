@@ -326,24 +326,36 @@ let projects_product st left right =
     | Term.VCall (_, _, field) -> field == image
     | field -> field == image
   in
+  let selected (st : Term.t) x y l r xs ys =
+    exposed x l && exposed y r
+    &&
+    match (l, r, xs, ys) with
+    | ( Term.VDef (a, _ :: _),
+        Term.VDef (b, _ :: _),
+        [ Term.EApp _ ],
+        [ Term.EApp _ ] ) ->
+        a = b && a >= 0
+        && a < st.scope.completed_globals
+        && Term.eta_record st a
+    | ( Term.VCon (a, [ _; _ ]),
+        Term.VCon (b, [ _; _ ]),
+        [ Term.EApp _; Term.EApp _ ],
+        [ Term.EApp _; Term.EApp _ ] ) ->
+        a = b && a >= 0 && a < st.scope.completed_globals
+    | _ -> false
+  in
   match (left, right) with
   | ( Term.VCall
         ( i,
-          [
-            Term.EApp
-              { operand_raw = Term.VCall (m, _, Term.VCon (p, [ _; x ])) };
-            Term.EApp _;
-          ],
-          (Term.VDef (a, _ :: _) as l) ),
+          Term.EApp { operand_raw = Term.VCall (m, _, Term.VCon (p, [ _; x ])) }
+          :: xs,
+          l ),
       Term.VCall
         ( j,
-          [
-            Term.EApp
-              { operand_raw = Term.VCall (n, _, Term.VCon (q, [ _; y ])) };
-            Term.EApp _;
-          ],
-          (Term.VDef (b, _ :: _) as r) ) )
-    when i = j && i >= 0 && m <> n && p = q && p >= 0 && a = b && a >= 0
+          Term.EApp { operand_raw = Term.VCall (n, _, Term.VCon (q, [ _; y ])) }
+          :: ys,
+          r ) )
+    when i = j && i >= 0 && m <> n && p = q && p >= 0
          && st.Term.call_inference = Term.Lossy
          && st.faces.path < 0 && st.operand_capture = None
          && (not (Eval.rewriting_active st))
@@ -353,9 +365,8 @@ let projects_product st left right =
          && n >= 0
          && n < st.scope.completed_globals
          && p < st.scope.completed_globals
-         && a < st.scope.completed_globals
-         && Eval.can_reuse_opening st && Term.eta_record st a ->
-      exposed x l && exposed y r
+         && Eval.can_reuse_opening st ->
+      selected st x y l r xs ys
   | _ -> false
 
 let compare compare_calls (engine : Unify_spines.engine) st level left right :

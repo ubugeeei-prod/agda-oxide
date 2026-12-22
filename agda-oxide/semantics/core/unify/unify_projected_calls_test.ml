@@ -37,61 +37,83 @@ let token st =
   (datatype, c)
 
 let register it =
-  it "should compare projected record types before discarded proof trees"
-    (fun () ->
-      let check eval_mode =
-        let module F = Unify_fixture_test in
-        let st = Term.create ~eval_mode ~max_steps:32768 () in
-        st.call_inference <- Term.Lossy;
-        st.retain_calls <- true;
-        let arrow a b = Term.Pi (Term.explicit "_", a, b) in
-        let make, _, _ = pair st ~irrelevant:false in
-        let data = (Term.constructor_info st make).datatype in
-        let box, _ =
-          F.record_fixture st ~name:"Box" ~parameters:1 (arrow set set)
-            (fun id -> arrow set (Term.App (Term.Def id, Term.Var 0)))
-            []
-        in
-        let build name =
-          let field = Term.App (Term.Def box, Term.Var 1) in
-          let result = Term.App (Term.App (Term.Con make, field), Term.Var 0) in
-          function_of st name
-            (arrow set (arrow set (Term.Def data)))
-            (Term.Bind (Term.Bind (Term.Body result)))
-        in
-        let f = build "left" and g = build "right" in
-        let select =
-          function_of st "select"
-            (arrow set (arrow (Term.Def data) set))
-            (Term.Bind
-               (Term.Bind
-                  (Term.Split
-                     {
-                       slot = 1;
-                       data;
-                       branches = [: Some (2, Term.Body (Term.Var 1)) :];
-                       index_refinements = None;
-                     })))
-        in
-        st.scope.completed_globals <- Term.global_count st;
-        let project name index =
-          let rec tree depth =
-            if depth = 0 then variable 0
-            else
-              let child = tree (depth - 1) in
-              Term.VRigid (2, Term.spine_of [ child; child ])
-          in
-          let record = Eval.apply_global st name [ variable index; tree 16 ] in
-          Eval.apply_global st select [ variable 0; record ]
-        in
-        let left = project f 0 in
-        Unify.equate st 3 left (project g 0);
-        F.mismatch (fun () -> Unify.equate st 3 left (project g 1));
-        assert_eq ~expected:[] st.postponed;
-        assert_eq ~expected:0 st.argument_depth
+  let check_projection ~constructor eval_mode =
+    let module F = Unify_fixture_test in
+    let st = Term.create ~eval_mode ~max_steps:32768 () in
+    st.call_inference <- Term.Lossy;
+    st.retain_calls <- true;
+    let arrow a b = Term.Pi (Term.explicit "_", a, b) in
+    let inner, _, _ = pair st ~irrelevant:false in
+    let payload =
+      if constructor then Term.Def (Term.constructor_info st inner).datatype
+      else set
+    in
+    let data, make =
+      F.record_fixture st ~name:"Witness" ~parameters:0 set
+        (fun id -> arrow payload (arrow set (Term.Def id)))
+        [
+          ("value", false, fun id -> arrow (Term.Def id) payload);
+          ("proof", false, fun id -> arrow (Term.Def id) set);
+        ]
+    in
+    let box, _ =
+      F.record_fixture st ~name:"Box" ~parameters:1 (arrow set set)
+        (fun id -> arrow set (Term.App (Term.Def id, Term.Var 0)))
+        []
+    in
+    let build name =
+      let field =
+        if constructor then
+          Term.App (Term.App (Term.Con inner, Term.Def data), Term.Var 1)
+        else Term.App (Term.Def box, Term.Var 1)
       in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+      let result = Term.App (Term.App (Term.Con make, field), Term.Var 0) in
+      function_of st name
+        (arrow set (arrow set (Term.Def data)))
+        (Term.Bind (Term.Bind (Term.Body result)))
+    in
+    let f = build "left" and g = build "right" in
+    let select =
+      let ty = arrow set (arrow (Term.Def data) payload) in
+      let tree =
+        Term.Bind
+          (Term.Bind
+             (Term.Split
+                {
+                  slot = (if constructor then 2 else 1);
+                  data;
+                  branches = [: Some (2, Term.Body (Term.Var 1)) :];
+                  index_refinements = None;
+                }))
+      in
+      if constructor then
+        function_of st "select" (arrow set ty) (Term.Bind tree)
+      else function_of st "select" ty tree
+    in
+    st.scope.completed_globals <- Term.global_count st;
+    let project name index =
+      let rec tree depth =
+        if depth = 0 then variable 0
+        else
+          let child = tree (depth - 1) in
+          Term.VRigid (2, Term.spine_of [ child; child ])
+      in
+      let record = Eval.apply_global st name [ variable index; tree 16 ] in
+      let args = [ variable 0; record ] in
+      Eval.apply_global st select
+        (if constructor then variable 1 :: args else args)
+    in
+    let left = project f 0 in
+    Unify.equate st 3 left (project g 0);
+    F.mismatch (fun () -> Unify.equate st 3 left (project g 1));
+    assert_eq ~expected:[] st.postponed;
+    assert_eq ~expected:0 st.argument_depth
+  in
+  let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should compare projected record types before discarded proof trees"
+    (fun () -> List.iter (check_projection ~constructor:false) modes);
+  it "should reject different fields in a projected constructor" (fun () ->
+      List.iter (check_projection ~constructor:true) modes);
   it "should restore section parameters without permuting the operands"
     (fun () ->
       let st = Term.create () in

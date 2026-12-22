@@ -625,7 +625,7 @@ and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
             domain,
             {
               Term.env = ctx.Context.env;
-              body = Session.quote e inner body_type;
+              body = Binders.lambda_codomain e inner body_type;
             } ) )
 
 (* Infer a transported lambda before inserting hidden arguments. *)

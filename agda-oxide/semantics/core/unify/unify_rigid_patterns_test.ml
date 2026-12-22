@@ -29,6 +29,41 @@ let depth_limit check =
     check
 
 let register it =
+  it "should keep the arguments of a repeated map in a relation index"
+    (fun () ->
+      let check eval_mode completed =
+        let st = Term.create ~max_depth:16 ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let _, heavy = tower st in
+        let pair = Unify_fixture_test.datatype_family st in
+        let info = { (Term.datatype_info st pair) with indices = 2 } in
+        let arrow b = Term.Pi (Term.explicit "_", set, b) in
+        let type_ = arrow (arrow (arrow (arrow set))) in
+        let rel =
+          Term.add_global st ~name:"Rel" ~type_ ~type_value:(eval st [] type_)
+            (Term.Datatype info)
+        in
+        st.scope.completed_globals <-
+          (if completed then Term.global_count st else rel);
+        let x = variable 0 and y = variable 1 in
+        let spine = Term.spine_of [ x; y; variable 2; heavy y ] in
+        let target =
+          Term.VDef (rel, Term.spine_of [ x; x; heavy x; heavy y ])
+        in
+        let variables () =
+          Unify.RigidPatterns.pruning_variables st 3 spine target
+        in
+        if completed then (
+          assert_eq ~expected:[ 1; 0 ] (variables ());
+          assert_eq ~expected:0 (Term.depth st))
+        else depth_limit (fun () -> ignore (variables ()))
+      in
+      List.iter
+        (fun mode ->
+          check mode true;
+          check mode false)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep a family argument when pruning a repeated function input"
     (fun () ->
       let check eval_mode lossy =
