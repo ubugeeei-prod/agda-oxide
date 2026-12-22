@@ -1,4 +1,49 @@
 let register it =
+  it "should keep a blocked field pending beside a point or a paired result"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Unique;
+        core.retain_calls <- true;
+        let hole = Term.fresh_meta core in
+        let x = Term.VRigid (0, []) and goal = Term.VFlex (hole, []) in
+        let pair a b =
+          Term.VCon (0, [ { Term.operand_raw = a }; { Term.operand_raw = b } ])
+        in
+        let scan ?(block = -1) ?(reverse = false) ?(point = false) count tail =
+          let args =
+            Term.spine_of
+              (List.init count (fun i -> if point && i = 0 then tail else x))
+          in
+          let stuck = Term.VBlocked (Term.erased, args, Term.rigid) in
+          let result =
+            if point then x else Term.VCall (1, Term.spine_of [ x ], pair x tail)
+          in
+          let value =
+            if reverse then pair result stuck else pair stuck result
+          in
+          Metas.retry_readback core ~block (( = ) hole) 1 value
+        in
+        Test.assert_eq ~expected:false (scan 1019 x);
+        Test.assert_eq ~expected:true (scan 1020 x);
+        Test.assert_eq ~expected:false (scan ~reverse:true 1020 x);
+        Test.assert_eq ~expected:false (scan ~block:0 1020 x);
+        Test.assert_eq ~expected:true (scan ~block:0 1020 goal);
+        Test.assert_eq ~expected:true (scan 1 goal);
+        let point = scan ~point:true in
+        Test.assert_eq ~expected:false (point 1021 x);
+        Test.assert_eq ~expected:true (point 1022 x);
+        Test.assert_eq ~expected:false (point ~reverse:true 1022 x);
+        Test.assert_eq ~expected:false (point ~block:0 1022 x);
+        Test.assert_eq ~expected:true (point ~block:0 1022 goal);
+        Test.assert_eq ~expected:true (point 1 goal);
+        core.metas.(hole).Term.solution <- Some x;
+        Test.assert_eq ~expected:false (scan 1 goal);
+        Test.assert_eq ~expected:false (point 1 goal);
+        Test.assert_eq ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should bound a map with paired proofs inside its enclosing pair"
     (fun () ->
       let check eval_mode =

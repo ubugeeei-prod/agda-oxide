@@ -228,7 +228,20 @@ let paired_map = function
       true
   | _ -> false
 
+(* A blocked transport can hide a large family even when the other
+   field is a variable or a call that has already returned a pair. *)
 let bounded_map = function
+  | Term.VCon
+      ( _,
+        [
+          { Term.operand_raw = Term.VBlocked (_, Term.EApp _ :: _, _) };
+          {
+            Term.operand_raw =
+              ( Term.VRigid (_, [])
+              | Term.VCall (_, Term.EApp _ :: _, Term.VCon (_, [ _; _ ])) );
+          };
+        ] ) ->
+      true
   | Term.VCon
       ( _,
         [
