@@ -158,6 +158,32 @@ let register it =
     (plus, true_, false_, select, twice)
   in
 
+  it "should skip the operand of a local function only when it is unread"
+    (fun () ->
+      let st = Term.create () in
+      let same = add st "same" set (function_ ()) in
+      install st same (Term.Bind (Term.Body (Term.Var 0)));
+      let steps = 200 in
+      let rec work n =
+        if n = 0 then Term.Var 0 else Term.App (Term.Def same, work (n - 1))
+      in
+      let run body =
+        let fn =
+          Term.Lam (Term.explicit "n", Term.Lam (Term.explicit "r", body))
+        in
+        let env =
+          Eval_fixture_test.cells [ Term.VLit (Term.Nat 7); Eval.eval st [] fn ]
+        in
+        let before = st.fuel in
+        let value =
+          Eval.eval st env
+            (Term.App (Term.App (Term.Var 1, Term.Var 0), work steps))
+        in
+        assert_eq ~expected:(Term.VLit (Term.Nat 7)) (Eval.force st value);
+        before - st.fuel
+      in
+      require (run (Term.Var 1) < steps) "computed an unread operand";
+      require (run (Term.Var 0) >= steps) "skipped an operand that is read");
   it "should plan deferred operands only for a discarding clause" (fun () ->
       let st = Term.create () in
       let plus, _, _, select, _ = selection st true in

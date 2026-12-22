@@ -204,6 +204,36 @@ let[@inline] maybe_costly = function
       false
   | Term.Def _ | Term.App _ | Term.Pi _ | Term.Proj _ -> true
 
+(* In [s n (f n)], a local [s] can hold [λ n _ → n]. Its second operand is
+   then never read, and computing it would repeat the recursion of [f].
+   [fn] is the application before the operand. A bounded walk must prove
+   that the body never reads the binding. *)
+let discarded_call st env fn operand =
+  let rec body_discards before body =
+    match body with
+    | Term.Lam (_, inner) when before > 0 -> body_discards (before - 1) inner
+    | _ -> before = 0 && Eval_limits.term_slots 0 body land 1 = 0
+  in
+  let rec local before = function
+    | Term.App (fn, _) when before < 16 -> local (before + 1) fn
+    | Term.Var index -> (
+        match Operands.read_cell st env index with
+        | Term.VLam (_, closure) -> body_discards before closure.Term.body
+        | _ -> false)
+    | _ -> false
+  in
+  let rec call = function
+    | Term.App (fn, _) -> call fn
+    | Term.Def _ as head -> not (immediate_operand st head)
+    | _ -> false
+  in
+  st.Term.operand_capture = None
+  && (match st.call_inference with
+     | Term.Unique | Term.Lossy -> true
+     | Term.Marked _ -> false)
+  && (not (Operands.rewriting_active st))
+  && local 0 fn && call operand
+
 exception Demand_site
 
 (* Whether some application in [tree] has a demand head. A walk past

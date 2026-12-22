@@ -142,6 +142,9 @@ and eval st env term =
         | _, Term.Var index -> read_cell st env index
         | Term.App (Term.Con c, _), Term.App _ ->
             Deferred.second_field engine st env c operand
+        | (Term.App _ | Term.Var _), Term.App _
+          when Deferred.discarded_call st env fn operand ->
+            Deferred.unread
         | _ -> eval st env operand
       in
       match fn with
