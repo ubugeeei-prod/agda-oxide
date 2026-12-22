@@ -27,5 +27,5 @@ beside the installed copies fails, which says nothing about their contents.
 `--double-check` rejects. Ag2O keeps checking that endpoint. Should these
 files count, or should the project move to a corrected Cubical?
 
-The count of files that Agda rejects follows once every unchecked file has
-been classified.
+The [classification](../bench/history/2026_12_22_agda_acceptance/README.md)
+found 2,664 rejected files, 179 accepted and 65 undetermined.

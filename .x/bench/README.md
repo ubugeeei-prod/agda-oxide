@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Classify the unchecked files with Agda](history/2026_12_22_agda_acceptance/README.md) leaves 6,760 additional files in the coverage goal.
+
 [Check deterministic casts through pattern synonyms](history/2026_12_22_cast_deterministic/README.md) brings the additional projects to 6,516 of 9,424.
 
 [Check abstract binding trees with rewrite rules under lambdas](history/2026_12_22_higher_order_rewriting/README.md) brings the additional projects to 6,515 of 9,424.

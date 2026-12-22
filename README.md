@@ -18,7 +18,6 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 <a name="pinned-package-coverage"></a>
 
 **Goal: check every module that Agda 2.8.0 accepts.**
-The totals below still include modules that Agda rejects.
 
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
@@ -27,7 +26,7 @@ The totals below still include modules that Agda rejects.
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_21_enriched_underlying_pseudofunctor/README.md) | ≥490 / 502 | 97.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_22_cast_deterministic/README.md) | ≥6,516 / 9,424 | 69.14% |
+| [47 additional projects](.x/bench/history/2026_12_22_agda_acceptance/README.md) | ≥6,516 / 6,760 | 96.39% |
 | &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | 94 / 94 | 100.00% |
 | &emsp;↳ [agda-core](.x/bench/history/2026_12_22_cast_deterministic/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
@@ -40,6 +39,8 @@ The totals below still include modules that Agda rejects.
 - A module counts when `ag2o check` accepts it and its imports, each within its own
   [step budget](.x/decisions/2284_per_module_step_budget.md).
 - ≥ marks a lower bound.
+- The 47 additional projects have 9,424 files. We leave out
+  [2,664 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.14%.
 - [All 52 pinned projects](.x/bench/history/2026_12_22_cast_deterministic/README.md#pinned-inventory) together reach 8,478 / 12,343 (68.69%).
   This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
   our own libraries.
