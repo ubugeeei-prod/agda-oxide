@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Box-cong.agda	1573	92.55	40.47	1022115840	367025734717
+cached	.x/fixtures/git/equality/src/Modality/Box-cong.agda	1573	55.19	38.51	1037910016	366827368750
+native	.x/fixtures/git/equality/src/Modality/Box-cong.agda	1573	33.05	32.62	1028128768	366491669651
+projection	.x/fixtures/git/equality/src/Modality/Box-cong.agda	1573	31.43	31.06	1021722624	375206016287

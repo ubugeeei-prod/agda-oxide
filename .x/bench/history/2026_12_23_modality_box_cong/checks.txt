@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Modality/Box-cong.agda (1573 definitions)
