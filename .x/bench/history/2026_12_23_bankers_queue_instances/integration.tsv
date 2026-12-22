@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Queue/Bankers/Instances.agda	249	113.76	75.43	2739060736	684439294623
+cached	.x/fixtures/git/equality/src/Queue/Bankers/Instances.agda	249	131.17	74.44	2770173952	685459667582
+native	.x/fixtures/git/equality/src/Queue/Bankers/Instances.agda	249	71.81	70.69	2762080256	684992290903
+projection	.x/fixtures/git/equality/src/Queue/Bankers/Instances.agda	249	71.97	70.61	2759442432	697471914866
