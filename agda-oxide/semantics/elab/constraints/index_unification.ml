@@ -65,10 +65,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
         | _ -> outcome
       in
       let undecided () =
-        blocked
-        @@ Session.Stuck
-             (Printf.sprintf "%s ≟ %s" (Session.show e ctx left)
-                (Session.show e ctx right))
+        blocked (Index_parameters.stuck e ctx l left r right)
       in
       let fits slot = Index_parameters.fits e ctx domain slot in
       let solve slot value original =
@@ -606,6 +603,13 @@ and unify_telescope ?fresh ?index_fields ~strict e ctx ~flexible data parameters
                           (Session.refresh e ctx l) (Session.refresh e ctx r)
                  | None -> false ->
               Session.Unified ctx
+          | (Term.VCall _ as call), Term.VRigid (slot, [])
+            when solved = 0 && index_fields = None
+                 && Index_parameters.initial_field e ctx fresh flexible slot
+                      call (fun e ctx slot term ->
+                        depends_through_types e ctx slot term) ->
+              Session.Unified
+                (Session.refine e ctx ~flexible:ctx.level slot call)
           | _ -> unify_indices ?fresh ?domain ~strict e ctx ~flexible [ pair ]
         in
         match outcome with

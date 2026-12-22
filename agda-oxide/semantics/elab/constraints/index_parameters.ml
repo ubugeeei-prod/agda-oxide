@@ -239,3 +239,64 @@ let fits (e : Session.state) ctx domain slot =
         (Context.slot_type ctx slot)
         expected
   | _ -> true
+
+(* A local definition can transport a large proof behind a tiny
+   application. Keep the written call when its captured variables are
+   still unchanged and its last argument is a closed injection. *)
+let local_injection (e : Session.state) (ctx : Session.ctx) limit = function
+  | Term.VCall
+      ( id,
+        Term.EApp
+          {
+            operand_raw = Term.VCon (_, [ { operand_raw = Term.VCon (_, []) } ]);
+          }
+        :: prefix,
+        Term.VBlocked _ ) ->
+      let core = e.core in
+      core.call_inference = Term.Lossy
+      && core.retain_calls && core.faces.path < 0
+      && core.operand_capture = None
+      && (not
+            (core.scope.reading_endpoint || core.scope.reading_line
+           || Eval.rewriting_active core))
+      && (not (Options.erasure e.options || Options.sized_types e.options))
+      && id >= core.scope.completed_globals
+      && id < Term.global_count core
+      && (not (Term.global core id).sealed)
+      && ctx.level <= 64
+      && List.compare_length_with prefix limit <= 0
+      && List.for_all
+           (function
+             | Term.EApp { operand_raw = Term.VRigid (i, []) }
+               when i >= 0 && i < limit -> (
+                 Term.tick core;
+                 let binder = Context.slot_binder ctx i in
+                 (not (binder.irrelevant || binder.erased))
+                 &&
+                 match Context.slot_value core ctx i with
+                 | Term.VRigid (j, []) -> i = j
+                 | _ -> false)
+             | _ -> false)
+           prefix
+  | _ -> false
+
+let show e (ctx : Session.ctx) call value =
+  if local_injection e ctx ctx.level call then
+    Session.show_term e ctx (Eval.quote_signature e.core ctx.level call)
+  else Session.show e ctx value
+
+let stuck e ctx l left r right =
+  Session.Stuck
+    (Printf.sprintf "%s ≟ %s" (show e ctx l left) (show e ctx r right))
+
+(* The first equation may determine the only freshly introduced
+   constructor field. No older slot can refer to that field. Check
+   the arguments and their types before retaining the application. *)
+let initial_field e (ctx : Session.ctx) fresh flexible slot call depends =
+  fresh = Some slot
+  && slot = ctx.level - 1
+  && slot >= flexible
+  && ctx.first_partial = max_int
+  && Context.slot_bound ctx slot
+  && local_injection e ctx slot call
+  && not (depends e ctx slot (Eval.quote_signature e.core ctx.level call))

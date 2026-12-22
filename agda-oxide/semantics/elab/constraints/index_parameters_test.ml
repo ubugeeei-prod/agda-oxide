@@ -1,6 +1,35 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep local injections in a fresh constructor index" (fun () ->
+      let source body =
+        {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+data Bit : Set where lo hi : Bit
+data Box : Set where wrap : Bit → Box
+data Eq : Bit → Bit → Set where same : ∀ {x} → Eq x x
+pick : Bit → Bit → Bit
+pick lo x = lo
+pick hi x = x
+use : Bit → Bit
+use b = b
+ where
+  f : Box → Bit
+  f (wrap x) = pick b x
+|}
+        ^ body
+      in
+      rejects ~bare:true
+        (source "  check : Eq (f (wrap hi)) lo → Bit\n  check same = lo\n")
+        "lo ≟ f b (wrap hi)";
+      rejects ~bare:true
+        (source
+           "  check : Eq (f (wrap hi)) (f (wrap hi)) → Bit\n  check same = lo\n")
+        "without K";
+      accepts ~bare:true
+        (source
+           "  check : (v : Bit) → Eq (f (wrap hi)) v → Eq v (pick b hi)\n\
+           \  check .(pick b hi) same = same\n"));
   it "should keep the bundle behind a mapped pair in an index" (fun () ->
       let source options goal proof =
         Printf.sprintf
