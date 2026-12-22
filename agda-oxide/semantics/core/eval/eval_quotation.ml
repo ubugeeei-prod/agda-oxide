@@ -288,9 +288,10 @@ and read_back (engine : Operands.engine) st quotation level value =
   let term =
     match
       match value with
-      | Term.VCall (id, _, _)
+      | Term.VCall (id, _, result)
         when quotation.calls = Families
              || quotation.calls = Local_families
+             || (quotation.calls <> Unfold && Operands.rewritten st id result)
              || quotation.calls = Completed
                 && id >= 0
                 && id < st.Term.scope.completed_globals ->
@@ -431,10 +432,7 @@ let quote_signature ?(unique = Unfold) (engine : Operands.engine) st level value
       unique
     else Unfold
   in
-  if
-    calls <> Unfold && st.operand_capture = None
-    && not (Operands.rewriting_active st)
-  then (
+  if calls <> Unfold && st.operand_capture = None then (
     let depth = st.depth in
     try
       quote_shared engine st

@@ -561,6 +561,19 @@ let function_pair st id c fields =
       && unfolds_without_matching st id
   | _ -> false
 
+(* A clause split substitutes into the readback of a goal. Clauses reduce a
+   call before its rewrite rules apply, so a call that a rule changed while
+   its argument was a variable must be read back as the call. *)
+let rewritten st id result =
+  rewriting_active st
+  && (match result with
+     | Term.VDef (head, _) | Term.VBlocked (head, _, _) -> head <> id
+     | _ -> true)
+  && (match (Term.global st id).Term.definition with
+     | Term.Function { tree = Some _; _ } -> true
+     | _ -> false)
+  && Term.rewrite_rules_for st id <> []
+
 (* Keep a plain map around a blocked application for bounded readback.
    All three names must come from the completed prefix. *)
 let unique_retains st id result =
@@ -569,6 +582,7 @@ let unique_retains st id result =
   && (not st.scope.reading_line)
   &&
   match result with
+  | _ when rewritten st id result -> true
   | Term.VCon (c, (_ :: _ as fields)) ->
       (not (rewriting_active st))
       && (Term.eta_record st (Term.constructor_info st c).datatype
@@ -587,16 +601,6 @@ let unique_retains st id result =
       List.exists (function Term.EApp _ -> true | _ -> false) elims
       && unfolds_without_matching st id
   | _ -> false
-
-(* Whether [id]'s type ends in [Level]: level arithmetic reads levels
-   directly, so a call computing one is not deferred. *)
-let returns_level st id =
-  let rec codomain = function
-    | Term.Pi (_, _, body) -> codomain body
-    | Term.Def head -> head = Term.level_type
-    | _ -> false
-  in
-  codomain st.Term.globals.(id).Term.type_
 
 (* A call to [id] whose reduct is computed when first needed. *)
 let deferred_call id arguments =

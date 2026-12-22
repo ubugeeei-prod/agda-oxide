@@ -134,7 +134,8 @@ let register it =
         (Term.global st map).sealed <- true;
         decline ();
         (Term.global st map).sealed <- false;
-        st.rewriting <- { Term.no_rewriting with heads = [: map :] };
+        st.rewriting <-
+          { Term.no_rewriting with heads = [: map :]; rules = [: [] :] };
         decline ();
         st.rewriting <- Term.no_rewriting;
         F.install st pending (Term.Bind (Term.Body (Term.Con zero)));

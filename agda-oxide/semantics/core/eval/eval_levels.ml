@@ -111,3 +111,13 @@ and same_atom (engine : Operands.engine) st left right =
       Term.equal_terms
         (Readback.quote engine st Term.unknown_level left)
         (Readback.quote engine st Term.unknown_level right)
+
+(* Whether [id]'s type ends in [Level]: level arithmetic reads levels
+   directly, so a call computing one is not deferred. *)
+let returns_level st id =
+  let rec codomain = function
+    | Term.Pi (_, _, body) -> codomain body
+    | Term.Def head -> head = Term.level_type
+    | _ -> false
+  in
+  codomain st.Term.globals.(id).Term.type_

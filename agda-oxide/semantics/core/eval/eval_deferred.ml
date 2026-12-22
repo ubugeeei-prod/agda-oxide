@@ -1,3 +1,4 @@
+module Levels = Eval_levels
 module Operands = Eval_operands
 
 (* A first projection can be an index in the type of the second
@@ -38,7 +39,7 @@ let first_field st id =
       match tree with
       | Term.Bound (Term.Var 1, Term.Bound (Term.Var 1, Term.Body (Term.Var 1)))
         ->
-          not (Operands.returns_level st id)
+          not (Levels.returns_level st id)
       | _ -> false)
   | _ -> false
 
@@ -46,11 +47,11 @@ let plain_proof st id arity =
   match (Term.global st id).definition with
   | Term.Function { tree = Some (Term.Bind (Term.Body _)); builtin = None; _ }
     ->
-      arity = 1 && not (Operands.returns_level st id)
+      arity = 1 && not (Levels.returns_level st id)
   | Term.Function
       { tree = Some (Term.Bind (Term.Bind (Term.Body _))); builtin = None; _ }
     ->
-      arity = 2 && not (Operands.returns_level st id)
+      arity = 2 && not (Levels.returns_level st id)
   | _ -> false
 
 (* A global's projection status can change at group completion. Recheck
@@ -104,7 +105,7 @@ let second_field (engine : Operands.engine) st env ctor term =
          definition = Term.Function { tree = Some tree; builtin = None; _ };
          _;
         }
-          when plain count tree && not (Operands.returns_level st id) ->
+          when plain count tree && not (Levels.returns_level st id) ->
             Term.charge st count;
             Operands.deferred_call id args
         | _ -> eager ())

@@ -217,7 +217,7 @@ let defers_call st id =
           true
       | _ -> false)
   && Operands.unfolds_without_matching st id
-  && not (Operands.returns_level st id)
+  && not (Levels.returns_level st id)
 
 (* Whether [count] arguments reach the body of [id]. An under-applied call
    is not deferred: its value is the partial application itself. *)
