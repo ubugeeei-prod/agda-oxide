@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Modality/Has-choice.agda (2025 definitions)

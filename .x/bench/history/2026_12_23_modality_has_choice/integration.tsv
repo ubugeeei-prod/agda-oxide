@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Has-choice.agda	2025	44.20	36.26	1361526784	349206670609
+cached	.x/fixtures/git/equality/src/Modality/Has-choice.agda	2025	57.66	37.45	1366654976	349521791078
+native	.x/fixtures/git/equality/src/Modality/Has-choice.agda	2025	40.41	37.81	1354973184	349348509438
+projection	.x/fixtures/git/equality/src/Modality/Has-choice.agda	2025	85.69	39.00	1357479936	357012431532
