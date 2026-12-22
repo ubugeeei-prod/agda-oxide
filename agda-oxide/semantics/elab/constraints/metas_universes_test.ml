@@ -1,6 +1,46 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a section level from its application to a record" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K #-}\n" in
+      let prefix =
+        {|
+open import Agda.Primitive using (Level; _⊔_)
+data U : Set where
+  tt : U
+record Lift (i : Level) : Set i where
+  constructor up
+  field down : U
+record _⇒_ {i j} (A : Set i) (B : Set j) : Set (i ⊔ j) where
+  constructor map
+  field run : A → B
+open _⇒_ using (run)
+_∘_ : ∀ {i j k} {A : Set i} {B : Set j} {C : Set k} → B ⇒ C → A ⇒ B → A ⇒ C
+f ∘ g = map (λ x → run f (run g x))
+lower : ∀ {i} → Lift i ⇒ U
+lower = map Lift.down
+_$_ : ∀ {i j} {A : Set i} {B : A → Set j} → ((x : A) → B x) → (x : A) → B x
+f $ x = f x
+|}
+      in
+      let test result =
+        prefix ^ "test : ∀ {a} {A : Set a} → A → Lift a ⇒ " ^ result
+        ^ {|
+test x = (_∘ lower) $ map (λ _ → x)
+|}
+      in
+      accepts ~bare:true ~options (test "A");
+      rejects ~bare:true ~options (test "U") "!=<";
+      rejects ~bare:true ~options
+        (prefix
+       ^ {|
+ask : ∀ {i j} {A : Set i} {B : A → Set j} → ((x : A) → B x) → Level
+ask {j = j} _ = j
+test : ∀ {a} {A : Set a} → A → Level
+test {a} {A} x = ask {A = U ⇒ A} (_∘ lower)
+|}
+        )
+        "unsolved metavariable");
   it "should infer a section level from both endpoints below a joined universe"
     (fun () ->
       let source left right =

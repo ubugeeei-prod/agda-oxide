@@ -260,7 +260,7 @@ let try_nested_section core first (eq : Term.postponed) =
    instantiate [x] with records. Use the rigid level only when both
    endpoint equations independently require [m Γ record = a]. Check the
    join and both witnesses again before committing either solution. *)
-let try_section core first (eq : Term.postponed) =
+let try_section ~complete core first (eq : Term.postponed) =
   let rec context n = function
     | [] -> n = 0
     | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest
@@ -338,9 +338,31 @@ let try_section core first (eq : Term.postponed) =
                   if not (Term.meta_solved core k) then raise Term.Mismatch)
                 copied;
               verify q;
-              Option.iter verify extra;
+              List.iter verify extra;
               verify eq)
           = Unify.Fits
+        in
+        (* An applied section can have just one record argument.
+           At the end of a declaration, try the constant family only
+           if every remaining comparison besides the join fixes that
+           level at this application, outside the section binder.
+           Repeated equations at one origin supply one witness. *)
+        let applied (prior : Term.postponed) =
+          let exact (q : Term.postponed) =
+            if q == eq then true
+            else (
+              Term.tick core;
+              q.level + 1 = eq.level
+              && q.origin = prior.origin && (not q.guarded)
+              && Unify.resume core q (fun () ->
+                     let left = expose q.left and right = expose q.right in
+                     endpoint left right || endpoint right left))
+          in
+          complete
+          && core.call_inference = Term.Unique
+          && (not (core.metas.(m).kept || core.metas.(n).kept))
+          && List.for_all exact core.postponed
+          && check prior eq core.postponed
         in
         (* A dependent pair can compare the same join twice at the
            second endpoint: j = a and j = m Γ record. A bound alone
@@ -383,7 +405,7 @@ let try_section core first (eq : Term.postponed) =
                   core.postponed
               with
               | None -> false
-              | Some p -> check prior q (Some p))
+              | Some p -> check prior q [ p ])
         in
         (* A transport can also compare the section at a variable
            already in its context to a hole from the result signature.
@@ -433,7 +455,7 @@ let try_section core first (eq : Term.postponed) =
                     | None -> side q.right q.left
                     | found -> found
                   with
-                  | Some k -> check ~copied:k prior q None
+                  | Some k -> check ~copied:k prior q []
                   | None -> find (fuel - 1) qs)
           in
           find 128 core.postponed
@@ -443,7 +465,7 @@ let try_section core first (eq : Term.postponed) =
               match found with
               | Some prior ->
                   (core.call_inference = Term.Unique && indirect prior)
-                  || copied prior
+                  || copied prior || applied prior
               | _ -> false)
           | _ when budget = 0 -> false
           | (q : Term.postponed) :: rest ->
@@ -459,7 +481,7 @@ let try_section core first (eq : Term.postponed) =
                 endpoint left right || endpoint right left
               then
                 match found with
-                | Some prior -> check prior q None
+                | Some prior -> check prior q []
                 | _ -> search (budget - 1) (Some q) rest
               else search (budget - 1) found rest
         in
@@ -532,7 +554,7 @@ let sealed_arguments st mark =
 
 let try_sections ~also ~complete core first eq =
   (complete || core.Term.call_inference = Term.Lossy)
-  && try_section core first eq
+  && try_section ~complete core first eq
   || (core.call_inference = Term.Unique || core.call_inference = Term.Lossy)
      && try_nested_section core first eq
   || try_argument core first also eq
