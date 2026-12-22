@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Erased.Without-box-cong in Equality](history/2026_12_23_erased_without_box_cong/README.md) brings the additional projects to 6,534 of 9,424.
+
 [Check Erased.Stability in Equality](history/2026_12_23_erased_stability/README.md) brings the additional projects to 6,533 of 9,424.
 
 [Check the irrelevance variant of Squash in Equality](history/2026_12_23_squash_irrelevance/README.md) brings the additional projects to 6,532 of 9,424.

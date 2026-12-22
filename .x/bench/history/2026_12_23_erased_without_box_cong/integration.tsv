@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Erased/Without-box-cong.agda	247	64.26	63.74	2725560320	681922313020
+cached	.x/fixtures/git/equality/src/Erased/Without-box-cong.agda	247	66.14	65.23	2734292992	682044664559
+native	.x/fixtures/git/equality/src/Erased/Without-box-cong.agda	247	133.23	75.76	2733768704	683197490880
+projection	.x/fixtures/git/equality/src/Erased/Without-box-cong.agda	247	137.69	75.81	2741567488	696441170641

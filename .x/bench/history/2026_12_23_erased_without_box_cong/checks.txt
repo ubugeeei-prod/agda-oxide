@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Erased/Without-box-cong.agda (247 definitions)
