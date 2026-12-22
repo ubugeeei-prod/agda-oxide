@@ -324,11 +324,32 @@ let inspect_clause mode core first_member functions count found earlier term =
      solved argument. Reserve one shared scan of applied values for
      the clause. A spent scan still requires exact readback. *)
   let applied =
-    match mode with Retained _ -> Retained (ref (4 * scan_limit)) | _ -> mode
+    match mode with
+    | Retained _ -> Retained (ref (4 * scan_limit))
+    | Instances _ -> Instances (ref scan_limit)
+    | _ -> mode
   in
+  let read_instance = ref false in
   let solution size id term =
     if earlier <> [] && variables term && List.mem id earlier then ()
-    else if may_reach_member ~mode core first_member [] term then
+    else if
+      may_reach_member ~mode core first_member [] term
+      &&
+      (* The first application may contain the capture that spent the
+         clause scan. After reading it, share one further instance scan
+         across later solutions on bare variables. Any doubt still needs
+         full readback. *)
+      match (mode, applied) with
+      | Instances left, Instances rest
+        when !left < -clause_limit && !rest >= -clause_limit ->
+          if !read_instance then
+            (not (variables term))
+            || may_reach_member ~mode:applied core first_member [] term
+          else (
+            read_instance := true;
+            true)
+      | _ -> true
+    then
       let env =
         List.init size (fun i ->
             { Term.operand_raw = Term.VRigid (size - 1 - i, []) })

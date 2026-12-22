@@ -228,6 +228,52 @@ test n p m w = aux m w
         (Termination.clause_members ~bounded:true core member
            [ (member, (), (), ()) ]
            0 [] call));
+  it "should inspect later instance arguments after an oversized capture"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode ~max_depth:16 ~max_steps:70_000 () in
+        core.call_inference <- Term.Unique;
+        let member =
+          Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+            ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+        in
+        let binder = Term.explicit "x" in
+        let rec evidence depth =
+          if depth = 0 then Term.Var 0
+          else
+            let half = evidence (depth - 1) in
+            Term.Pi (binder, half, half)
+        in
+        let solved value =
+          let id = Term.fresh_meta core in
+          core.metas.(id).solution <- Some value;
+          Term.Meta id
+        in
+        let env =
+          [
+            {
+              Term.operand_raw =
+                Term.VLam (binder, { env = []; body = evidence 23 });
+            };
+          ]
+        in
+        let first = solved (Term.VLam (binder, { env; body = Term.Var 0 })) in
+        let rec nest depth =
+          if depth = 0 then Term.VRigid (0, [])
+          else Term.VCon (0, [ { Term.operand_raw = nest (depth - 1) } ])
+        in
+        let second = solved (nest 32) in
+        let last = solved (Term.VDef (member, [])) in
+        let body = Term.App (Term.App (Term.Var 0, first), second) in
+        Test.assert_eq ~expected:[ member ]
+          (Termination.clause_members ~bounded:true core member
+             [ (member, (), (), ()) ]
+             1 []
+             (Term.App (body, last)));
+        Test.assert_eq ~expected:0 core.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should inspect the selected proof after a large instance capture"
     (fun () ->
       let check eval_mode keep =
