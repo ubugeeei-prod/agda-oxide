@@ -479,10 +479,8 @@ let[@inline always] closed_store (core : Term.t) kept =
         epoch := core.retractions);
       closed
 
-(* The coverage index needs only exposed metavariables. A constructor,
-   a lambda or a function still waiting for an argument cannot expose
-   one. Follow only straight-line binders. The obligation pass in settlement
-   still forces and checks each solution in its current context. *)
+(* Index only exposed metavariables. Follow straight-line binders here.
+   The obligation pass still forces and checks each solution in context. *)
 let rigid_solution (core : Term.t) id spine =
   let rec arguments fuel count = function
     | _ when fuel = 0 -> false
@@ -513,6 +511,15 @@ let rigid_solution (core : Term.t) id spine =
     | _ -> false
   in
   arguments 64 0 spine
+
+let rigid_for_index (core : Term.t) id spine =
+  (core.call_inference = Term.Lossy
+  || core.call_inference = Term.Unique
+     && core.retain_calls && core.faces.path < 0)
+  && core.operand_capture = None
+  && Term.meta_solved core id
+  && (not (Eval.rewriting_active core))
+  && rigid_solution core id spine
 
 let unsolved_argument e token =
   Session.fail e token

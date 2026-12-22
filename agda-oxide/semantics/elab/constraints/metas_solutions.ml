@@ -437,11 +437,7 @@ let settle_obligations (e : Session.state) =
       (fun obligation ->
         match obligation.Session.obligation_meta with
         | Term.VFlex (id, spine)
-          when e.core.call_inference = Term.Lossy
-               && e.core.operand_capture = None
-               && Term.meta_solved e.core id
-               && (not (Eval.rewriting_active e.core))
-               && Metas_checks.rigid_solution e.core id spine ->
+          when Metas_checks.rigid_for_index e.core id spine ->
             ()
         | value -> (
             match Eval.force e.core value with
