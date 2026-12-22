@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check System F safety with substitution extension](history/2026_12_22_system_f_safe/README.md) brings the additional projects to 6,519 of 9,424.
+
 [Check both Schmitty parsers with explicit source roots](history/2026_12_22_schmitty_explicit_roots/README.md) brings the additional projects to 6,518 of 9,424.
 
 [Classify the unchecked files with Agda](history/2026_12_22_agda_acceptance/README.md) leaves 6,760 additional files in the coverage goal.

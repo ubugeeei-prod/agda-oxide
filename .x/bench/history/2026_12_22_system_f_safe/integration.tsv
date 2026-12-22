@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/SystemFSafe.agda	94	5.50	2.21	176603136	14108798221
+cached	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/SystemFSafe.agda	94	4.84	2.29	177258496	14065109591
+native	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/SystemFSafe.agda	94	3.52	2.22	176881664	14074631508
+projection	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/SystemFSafe.agda	94	3.30	2.28	179240960	14416760324
