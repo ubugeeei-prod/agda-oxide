@@ -644,3 +644,11 @@ let reduced_head (r : Values.run) ctx checked value type_ =
              type_)
       else None
   | None -> None
+
+let reduce r ctx source term value type_ =
+  if Queries.can_reflect r source then
+    reduced_head r ctx (Some term) value type_
+  else
+    match Reflection_checks.reduced_equality r ctx source term value with
+    | Some _ as result -> result
+    | None -> reduced_head r ctx None value type_

@@ -150,10 +150,7 @@ and evaluate publish (r : Values.run) ctx computation continuations =
               let result =
                 match
                   if operation = "AGDATCMREDUCE" then
-                    let checked =
-                      if Queries.can_reflect r source then Some term else None
-                    in
-                    Reflection_domains.reduced_head r ctx checked value
+                    Reflection_domains.reduce r ctx source term value
                       (lazy type_)
                   else None
                 with

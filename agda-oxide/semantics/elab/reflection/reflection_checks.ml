@@ -1,6 +1,54 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
 
+(* Weak head reduction preserves the checked endpoints of an equality.
+   Their visible arguments can have syntax even if the two implicit
+   arguments contain stand-ins. Never read those back as syntax. *)
+let reduced_equality (r : Values.run) (ctx : Session.ctx) source term value =
+  let e = r.e and kit = r.kit in
+  let constructor x =
+    match Term.spine_view [] x with Term.Con _, _ -> true | _ -> false
+  in
+  match Term.spine_view [] term with
+  | Term.Def id, [ _; _; x; y ]
+    when Session.builtin e "EQUALITY" = Some id
+         && constructor x && constructor y && r.origin.env == ctx.env
+         && r.excluded = Values.No_exclusions
+         && r.kit.order = None && r.clause = None && r.inserted = []
+         && not (Eval.rewriting_active e.core) -> (
+      match (Values.view r source, Eval.force e.core value) with
+      | ( Term.VCon (tag, [ _; fields ]),
+          Term.VDef
+            (head, [ Term.EApp _; Term.EApp _; Term.EApp ty; Term.EApp lvl ]) )
+        when tag = kit.def && head = id -> (
+          match Values.items r (Eval.force_operand e.core fields) with
+          | [ _; _; a; b ]
+            when Queries.can_reflect r a && Queries.can_reflect r b -> (
+              let level = Eval.force_operand e.core lvl in
+              let carrier = Eval.force_operand e.core ty in
+              let endpoint t =
+                Quotation.reflect_tc_term ~operand:true e ctx kit t
+                  (lazy carrier)
+              in
+              match (endpoint x, endpoint y) with
+              | Some x, Some y ->
+                  let prefix =
+                    Reflected_clauses.opaque_arguments r ctx
+                      (Term.global e.core id).type_value [ level; carrier ]
+                  in
+                  let field = Quotation.arg kit (Term.explicit "_") in
+                  let args =
+                    Quotation.list kit (prefix @ [ field x; field y ])
+                  in
+                  let name = Term.Lit (Term.Name (Term.Defined_name id)) in
+                  Some
+                    (Session.eval e ctx
+                       (Quotation.construct kit.def [ name; args ]))
+              | _ -> None)
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
 (* Check a standalone constructor split and its total variable alternative.
    The terms in both branches are holes, so no auxiliary definition is
    needed or available. Keep only the checked telescope and the first hole

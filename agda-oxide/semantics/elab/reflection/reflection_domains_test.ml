@@ -1,9 +1,10 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
-  it "should expose constructor endpoints while a carrier parameter is open"
-    (fun () ->
-      let source tag =
+  it
+    "should retain constructor endpoints through inference and weak head \
+     reduction" (fun () ->
+      let source ?(finish = "g") reduce tag =
         Printf.sprintf
           {|{-# OPTIONS --safe #-}
 module OpenCarrier where
@@ -11,7 +12,7 @@ open import Agda.Builtin.Unit using (⊤; tt)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using ([]; _∷_)
 open import Agda.Builtin.Reflection using
-  (Term; TC; def; con; arg; checkType; unknown; unify; inferType;
+  (Term; TC; def; con; arg; checkType; unknown; unify; inferType; reduce;
    bindTC; typeError; strErr)
 
 data Choice (A : Set) : Set where
@@ -31,17 +32,23 @@ macro
   solve : Term → TC ⊤
   solve h = bindTC (inferType h) λ t →
             bindTC (checkType unknown (endpoints t)) λ g →
-            bindTC (inferType g) λ d →
+            bindTC (inferType g) λ %s
             bindTC (inspect d g) λ _ →
-            unify h g
+            unify h %s
 
 test : right {⊤} tt ≡ right tt
 test = solve
 |}
-          tag
+          tag reduce finish
       in
-      accepts ~bare:true (source "right");
-      rejects ~bare:true (source "left") "wrong sides");
+      List.iter
+        (fun reduce ->
+          accepts ~bare:true (source reduce "right");
+          rejects ~bare:true (source reduce "left") "wrong sides";
+          rejects ~bare:true
+            (source ~finish:"(con (quote refl) [])" reduce "right")
+            "unsolved metavariable")
+        [ "d →"; "t → bindTC (reduce t) λ d →" ]);
   it "should retain the endpoints of a fresh equality with an inferred universe"
     (fun () ->
       let source left =
