@@ -1,0 +1,13 @@
+root	ial_exit	ial_first_error	unnamed_exit	unnamed_first_error	manifest_exit	manifest_first_error
+braun-tree-test.agda	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]
+braun-tree.agda	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]
+cruft/int-tests.agda	42	cruft/int-tests.agda:1.8-17: error: [ModuleNameDoesntMatchFileName]	42	cruft/int-tests.agda:1.8-17: error: [ModuleNameDoesntMatchFileName]	42	cruft/int-tests.agda:1.8-17: error: [ModuleNameDoesntMatchFileName]
+cruft/int.agda	42	cruft/int.agda:1.8-11: error: [ModuleDefinedInOtherFile]	42	cruft/int.agda:1.8-11: error: [ModuleDefinedInOtherFile]	42	cruft/int.agda:1.8-11: error: [ModuleDefinedInOtherFile]
+huffman/huffman-main.agda	42	huffman/huffman-main.agda:1.8-20: error: [ModuleNameDoesntMatchFileName]	42	huffman/huffman-main.agda:1.8-20: error: [ModuleNameDoesntMatchFileName]	42	huffman/huffman-main.agda:3.1-13: error: [FileNotFound]
+huffman/huffman-types.agda	42	huffman/huffman-types.agda:5.8-21: error: [ModuleNameDoesntMatchFileName]	42	huffman/huffman-types.agda:5.8-21: error: [ModuleNameDoesntMatchFileName]	42	huffman/huffman-types.agda:8.1-23: error: [FileNotFound]
+huffman/huffman.agda	42	huffman/huffman.agda:1.8-15: error: [ModuleNameDoesntMatchFileName]	42	huffman/huffman.agda:1.8-15: error: [ModuleNameDoesntMatchFileName]	42	huffman/huffman-types.agda:8.1-23: error: [FileNotFound]
+huffman/main.agda	42	huffman/main.agda:1.8-12: error: [ModuleNameDoesntMatchFileName]	42	huffman/main.agda:1.8-12: error: [ModuleNameDoesntMatchFileName]	42	huffman/main.agda:3.1-13: error: [FileNotFound]
+list-merge-sort-test.agda	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]
+list-merge-sort.agda	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]
+list-merge-sort2.agda	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]	42	braun-tree.agda:34.1-50.75: error: [TerminationIssue]
+string-format-issue.agda	42	string-format-issue.agda:29.23-27: error: [UnsolvedInteractionMetas]	42	string-format-issue.agda:29.23-27: error: [UnsolvedInteractionMetas]	42	string-format-issue.agda:29.23-27: error: [UnsolvedInteractionMetas]
