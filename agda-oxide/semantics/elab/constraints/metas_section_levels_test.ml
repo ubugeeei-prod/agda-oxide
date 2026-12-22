@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it level_box =
+  it "should retry a proof with ambiguous evidence before its path is known"
+    (fun () ->
+      let options = "{-# OPTIONS --cubical #-}\n" in
+      let source proof =
+        Printf.sprintf
+          {|
+open import Agda.Primitive renaming (Set to Type)
+open import Agda.Primitive.Cubical renaming (primIMin to _∧_; primIMax to _∨_; primINeg to ~_)
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.Sigma
+postulate
+  cong : ∀ {a b} {A : Type a} {B : A → Type b} (f : (x : A) → B x) {x y : A} (p : x ≡ y) → PathP (λ i → B (p i)) (f x) (f y)
+record Str (A : Type) : Type where
+  field
+    ε : A
+    _·_ : A → A → A
+    ·Comm : (x y : A) → x · y ≡ y · x
+open Str ⦃ ... ⦄
+module _ (A : Type) (s : Str A) (s2 : Str (Σ A (λ _ → A))) (Q : Type) (class : Σ A (λ _ → A) → Q) where
+  private instance
+    _ = s
+    _ = s2
+  R : Σ A (λ _ → A) → Σ A (λ _ → A) → Type
+  R (a , b) (c , d) = Σ A (λ k → k · (a · d) ≡ k · (b · c))
+  postulate
+    eq : ∀ u v → R u v → class u ≡ class v
+    elim : {P : Q → Type} → ((u : Σ A (λ _ → A)) → P (class u)) → (q : Q) → P q
+    op : Q → Q → Q
+    inv : Q → Q
+    zero : (a b : A) → op (class (a , b)) (class (b , a)) ≡ class (a · b , b · a)
+  t : (u : Σ A (λ _ → A)) → class (fst u · snd u , snd u · fst u) ≡ class (ε , ε)
+  t = λ (a , b) → eq _ _ (ε , cong (λ x → ε · (x · ε)) (%s))
+|}
+          proof
+      in
+      accepts ~bare:true ~options (source "·Comm _ _");
+      rejects ~bare:true ~options (source "ε") "No instance");
   it "should check a section of an opened operation before its path" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let source operand =

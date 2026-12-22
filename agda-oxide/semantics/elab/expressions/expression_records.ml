@@ -342,8 +342,16 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
                       || Expression_waiting.waits_for_map e ctx
                            obligation.constructor_type)
                   || Expression_waiting.waits_for_hidden_head e ctx lambda
-                  || Expression_context.waits_for_section ~leading:true e
-                       obligation.constructor_type
+                  (* Other terms are postponed for reasons of their own. *)
+                  || (match
+                        match lambda_tree with
+                        | Some tree -> tree
+                        | None -> Operators.tree_of e ctx lambda
+                      with
+                     | Mixfix.Section _ -> true
+                     | _ -> false)
+                     && Expression_context.waits_for_section ~leading:true e
+                          obligation.constructor_type
               | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
            || (system || needs_carrier)
               &&
