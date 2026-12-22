@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Erased/Erased-matches.agda	2003	65.83	65.26	2706702336	678889219124
+cached	.x/fixtures/git/equality/src/Erased/Erased-matches.agda	2003	125.86	72.34	2737176576	681144757422
+native	.x/fixtures/git/equality/src/Erased/Erased-matches.agda	2003	140.09	74.33	2720382976	680209906766
+projection	.x/fixtures/git/equality/src/Erased/Erased-matches.agda	2003	76.59	74.23	2721251328	693506768002

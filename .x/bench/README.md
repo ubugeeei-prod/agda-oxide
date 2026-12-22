@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Erased.Erased-matches in Equality](history/2026_12_23_equality_erased_matches/README.md) brings the additional projects to 6,536 of 9,424.
+
 [Check Erased in Equality](history/2026_12_23_equality_erased/README.md) brings the additional projects to 6,535 of 9,424.
 
 [Check Erased.Without-box-cong in Equality](history/2026_12_23_erased_without_box_cong/README.md) brings the additional projects to 6,534 of 9,424.
