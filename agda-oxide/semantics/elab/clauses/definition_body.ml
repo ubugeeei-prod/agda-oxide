@@ -57,7 +57,7 @@ let pending_record_split e ctx domain (nodes : Session.node list) =
       | Term.VDef (data, _ :: _) as record -> (
           match Session.datatype_of e data with
           | Some { Term.record = true; Term.defined = true; _ } ->
-              Session.term_has_meta e (Session.quote e ctx record)
+              Metas.solution_has_meta e ctx.Context.level record
           | _ -> false)
       | _ -> false)
   | _ -> false

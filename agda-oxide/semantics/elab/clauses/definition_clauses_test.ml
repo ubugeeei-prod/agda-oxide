@@ -180,6 +180,49 @@ pick = aux where
         (source "f ≡ f" "λ i → fun (p i) (suc zero)")
         "1 != 0";
       rejects ~bare:true ~options (source "f ≡ f" "_") "unsolved metavariable");
+  it "should stop at the open family before reading a local pair's index"
+    (fun () ->
+      let source branch =
+        Source.of_string
+          (Printf.sprintf
+             {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = later (λ y → fork (grow k n) (grow k y))
+data Input (t : Tree) : Set where
+  accept : Input t
+open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Bool using (Bool; false; true)
+pick : (n : Nat) → Σ (Input (grow 8 n)) (λ _ → Bool) → Nat
+pick n = aux where
+  aux : Σ (Input (grow 8 n)) _ → Nat
+  aux (_ , true) = %s
+  aux (_ , false) = zero
+proof : pick 2 (accept , true) ≡ 2
+proof = refl
+|}
+             branch)
+      in
+      List.iter
+        (fun eval_mode ->
+          let check max_steps branch =
+            Check.run ~eval_mode ~max_steps ~path:"Demo.agda" (source branch)
+          in
+          Test.require
+            (Result.is_ok (check 1_000 "n"))
+            "expanded the tree before finding the open family";
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check 1_000 "zero")).kind;
+          Test.assert_eq ~expected:Check.Resource
+            (Result.get_error (check 100 "n")).kind)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should learn a local record family before a nested constructor split"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K #-}\n" in
