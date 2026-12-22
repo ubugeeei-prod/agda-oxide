@@ -228,6 +228,54 @@ test n p m w = aux m w
         (Termination.clause_members ~bounded:true core member
            [ (member, (), (), ()) ]
            0 [] call));
+  it "should inspect the selected proof after a large instance capture"
+    (fun () ->
+      let check eval_mode keep =
+        let core = Term.create ~eval_mode ~max_steps:65_536 () in
+        core.call_inference <- Term.Unique;
+        let member =
+          Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+            ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+        in
+        let binder = Term.explicit "x" in
+        let rec evidence depth =
+          if depth = 0 then Term.Var 0
+          else
+            let half = evidence (depth - 1) in
+            Term.Pi (binder, half, half)
+        in
+        let captured = Term.VLam (binder, { env = []; body = evidence 23 }) in
+        let cell operand_raw = { Term.operand_raw } in
+        let rec shared depth =
+          if depth = 0 then Term.VRigid (0, [])
+          else
+            let child = Term.EApp (cell (shared (depth - 1))) in
+            Term.VRigid (0, [ child; child ])
+        in
+        let late =
+          if keep then Term.VDef (member, []) else Term.VRigid (0, [])
+        in
+        let selected =
+          Term.VRigid
+            (0, [ Term.EApp (cell (shared 16)); Term.EApp (cell late) ])
+        in
+        let env = [ cell captured; cell selected ] in
+        let m = Term.fresh_meta core in
+        core.metas.(m).solution <-
+          Some (Term.VLam (binder, { env; body = Term.Var 2 }));
+        let call = Term.App (Term.Meta m, Term.Def member) in
+        Test.assert_eq
+          ~expected:(if keep then [ member ] else [])
+          (Termination.clause_members ~bounded:true core member
+             [ (member, (), (), ()) ]
+             1 [] call);
+        Test.assert_eq ~expected:0 core.depth
+      in
+      List.iter
+        (fun mode ->
+          check mode false;
+          check mode true)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should scan every argument without probing each application prefix"
     (fun () ->
       let rec spine n head =

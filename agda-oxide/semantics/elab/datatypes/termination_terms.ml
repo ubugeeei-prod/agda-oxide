@@ -322,7 +322,7 @@ let inspect_clause mode core first_member functions count found earlier term =
   in
   (* The source scan can spend its entire allowance before the first
      solved argument. Reserve one shared scan of applied values for
-     the clause. A spent scan still requires exact quotation. *)
+     the clause. A spent scan still requires exact readback. *)
   let applied =
     match mode with Retained _ -> Retained (ref (4 * scan_limit)) | _ -> mode
   in
@@ -334,12 +334,12 @@ let inspect_clause mode core first_member functions count found earlier term =
             { Term.operand_raw = Term.VRigid (size - 1 - i, []) })
       in
       let value = Eval.eval core env term in
+      let record id =
+        collect id;
+        false
+      in
       let inspect mode =
-        readback_calls ~mode core first_member
-          (fun id ->
-            collect id;
-            false)
-          size value
+        readback_calls ~mode core first_member record size value
       in
       (* If the syntax scan runs out in the middle of an applied
          value, retry that value with the same shared reserve as
@@ -348,6 +348,13 @@ let inspect_clause mode core first_member functions count found earlier term =
         match mode with
         | Retained left ->
             (!left <= 0 || inspect mode) && (!left > 0 || inspect applied)
+        | Instances left ->
+            (* Once the raw scan is spent, collect calls during shared
+               readback. A flexible head still needs quotation to find
+               calls in its arguments. *)
+            inspect mode
+            && (!left >= -clause_limit
+               || Eval.readback_may_call core size record value)
         | _ -> inspect mode
       in
       if unresolved then
