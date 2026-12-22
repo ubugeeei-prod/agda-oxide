@@ -29,6 +29,43 @@ let depth_limit check =
     check
 
 let register it =
+  it "should retain a repeated projection under its original blocker" (fun () ->
+      let check eval_mode same completed =
+        let st = Term.create ~max_depth:16 ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let p, heavy = tower st in
+        (Term.global st p).projection_status <- Term.Projection_candidate;
+        let id =
+          function_of st "map"
+            (Term.Pi (Term.explicit "x", set, set))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        st.scope.completed_globals <-
+          (if completed then Term.global_count st else id);
+        let blocker = Term.undefined p in
+        let x = variable 0 in
+        let inner = Term.VBlocked (p, Term.spine_of [ heavy x ], blocker) in
+        let call = Term.VCall (id, Term.spine_of [ x ], inner) in
+        let arg = Term.VRigid (1, Term.spine_of [ variable 2 ]) in
+        let spine = Term.spine_of [ x; arg ] in
+        let outer = if same then blocker else Term.undefined id in
+        let value = Term.VBlocked (p, Term.spine_of [ call; arg ], outer) in
+        let read () =
+          let quote = Unify.RigidPatterns.rigid_quote st spine value in
+          Rename.free_variables 3 (quote st 3 value)
+        in
+        if same && completed then (
+          assert_eq ~expected:[ 0; 1; 2 ] (List.sort Int.compare (read ()));
+          assert_eq ~expected:0 (Term.depth st))
+        else depth_limit (fun () -> ignore (read ()))
+      in
+      List.iter
+        (fun mode ->
+          check mode true true;
+          check mode true false;
+          check mode false true)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep the arguments of a repeated map in a relation index"
     (fun () ->
       let check eval_mode completed =

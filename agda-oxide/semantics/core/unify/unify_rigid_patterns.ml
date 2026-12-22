@@ -314,6 +314,36 @@ let rigid_quote st spine value =
         && mapped_pair spine fields
       then Eval.quote_let
       else Eval.quote_signature
+  (* A completed call may itself project a function from an opaque
+     record. Read the supplied arguments when the same projection
+     remains blocked after application to the rigid spine head. *)
+  | Term.VBlocked
+      ( projection,
+        Term.EApp { Term.operand_raw = Term.VRigid (i, [ Term.EApp _ ]) }
+        :: Term.EApp
+             {
+               Term.operand_raw =
+                 Term.VCall (id, _ :: _, Term.VBlocked (inner, _, blocker));
+             }
+        :: _,
+        outer )
+    when projection = inner && blocker = outer && Term.is_undefined outer
+         && st.Term.call_inference = Term.Unique
+         && st.faces.path < 0 && st.retain_calls
+         && (not (st.scope.reading_line || st.scope.reading_endpoint))
+         && id >= 0
+         && id < st.scope.completed_globals
+         && projection >= 0
+         && projection < st.scope.completed_globals
+         && (Term.global st projection).projection_status
+            = Term.Projection_candidate
+         &&
+         match spine with
+         | Term.EApp { Term.operand_raw = Term.VRigid (j, [ Term.EApp _ ]) }
+           :: _ ->
+             i = j
+         | _ -> false ->
+      Eval.quote_let
   | Term.VBlocked
       ( _,
         Term.EApp { Term.operand_raw = Term.VCall (_, _, Term.VRigid _) }
