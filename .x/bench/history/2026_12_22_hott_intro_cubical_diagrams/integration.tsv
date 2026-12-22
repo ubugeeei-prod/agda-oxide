@@ -1,0 +1,13 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/23-pullbacks.agda	272	20.12	19.81	1362362368	203182678881
+cached	.x/fixtures/git/hott_intro_agda/book/23-pullbacks.agda	272	20.16	19.81	1362558976	203271858856
+native	.x/fixtures/git/hott_intro_agda/book/23-pullbacks.agda	272	20.10	19.76	1362362368	203268077540
+projection	.x/fixtures/git/hott_intro_agda/book/23-pullbacks.agda	272	20.56	20.25	1309917184	210440764510
+reference	.x/fixtures/git/hott_intro_agda/book/24-pushouts.agda	120	20.15	19.82	1361166336	203657195078
+cached	.x/fixtures/git/hott_intro_agda/book/24-pushouts.agda	120	19.97	19.73	1361330176	203710974599
+native	.x/fixtures/git/hott_intro_agda/book/24-pushouts.agda	120	20.15	19.83	1361543168	203735227451
+projection	.x/fixtures/git/hott_intro_agda/book/24-pushouts.agda	120	20.57	20.30	1313636352	211361683544
+reference	.x/fixtures/git/hott_intro_agda/book/25-cubical-diagrams.agda	50	20.34	20.04	1365098496	206171914181
+cached	.x/fixtures/git/hott_intro_agda/book/25-cubical-diagrams.agda	50	20.20	19.93	1365393408	206241038703
+native	.x/fixtures/git/hott_intro_agda/book/25-cubical-diagrams.agda	50	20.42	20.11	1365426176	206252602410
+projection	.x/fixtures/git/hott_intro_agda/book/25-cubical-diagrams.agda	50	20.94	20.63	1359298560	214039752854

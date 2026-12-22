@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check HoTT-Intro pullbacks, pushouts and cubical diagrams](history/2026_12_22_hott_intro_cubical_diagrams/README.md) checks chapters 23 to 25 and their imports.
+
 [Retain completed arguments under repeated projections](history/2026_12_22_repeated_projection_arguments/README.md) measures the circle and three other controls.
 
 [Exercise shared applications with colliding shapes](history/2026_12_22_shared_application_collisions/README.md) compares two bounded tables and records the rejected trial.

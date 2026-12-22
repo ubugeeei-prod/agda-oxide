@@ -1,0 +1,3 @@
+.x/fixtures/git/hott_intro_agda/book/23-pullbacks.agda
+.x/fixtures/git/hott_intro_agda/book/24-pushouts.agda
+.x/fixtures/git/hott_intro_agda/book/25-cubical-diagrams.agda
