@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check very modal modalities in Equality](history/2026_12_23_very_modal/README.md) brings the additional projects to 6,529 of 9,424.
+
 [Check modalities that commute with Erased](history/2026_12_23_commutes_with_erased/README.md) brings the additional projects to 6,528 of 9,424.
 
 [Check erased matches for modalities in Equality](history/2026_12_23_modality_erased_matches/README.md) brings the additional projects to 6,527 of 9,424.

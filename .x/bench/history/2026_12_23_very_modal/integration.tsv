@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Very-modal.agda	1886	107.44	97.25	4339089408	789835372586
+cached	.x/fixtures/git/equality/src/Modality/Very-modal.agda	1886	80.29	77.21	4448616448	782265640136
+native	.x/fixtures/git/equality/src/Modality/Very-modal.agda	1886	99.53	84.24	4492705792	782039096033
+projection	.x/fixtures/git/equality/src/Modality/Very-modal.agda	1886	85.17	81.02	4516626432	786263622708
