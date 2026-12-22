@@ -165,6 +165,17 @@ let free_parameters e kit id =
         | None -> id)
   in
   match Session.Ids.find_opt e.Session.session.module_parameters id with
+  | None
+    when Session.Ids.mem e.session.field_names id
+         && Session.copied_from e.session id >= 0 -> (
+      (* Opening a record module can install the applied field directly
+         in scope. Only the visible copy supplies its local prefix. *)
+      let name = (Term.global e.core id).Term.name in
+      match Scope.find e.scope (Term.short_name name) with
+      | Some { entity = Session.Global { id = found; prefix; _ }; _ }
+        when found = id ->
+          min kit.outer prefix
+      | _ -> 0)
   | None -> 0
   | Some declared ->
       let name = (Term.global e.core id).Term.name in

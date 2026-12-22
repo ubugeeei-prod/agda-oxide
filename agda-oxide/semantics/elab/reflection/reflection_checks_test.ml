@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should expose the receiver of an opened field on reduction" (fun () ->
+      let source field prefix inspect =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module OpenedField where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; arg; bindTC; inferType; reduce; unify; typeError; strErr; quoteTC)
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Unit using (⊤)
+
+record Rel : Set₁ where
+  field R : Nat → Nat → Set
+
+module _ (r : Rel) (proof : Rel.R r (1 + 2) 3) where
+  open Rel r using (R)
+
+  inspect : Term → Term → TC ⊤
+  inspect (def (quote %s)
+    (%sarg _ (def (quote _+_) _) ∷ arg _ (lit (nat 3)) ∷ [])) h =
+    bindTC (quoteTC proof) (unify h)
+  inspect _ _ = typeError (strErr "wrong arguments" ∷ [])
+
+  macro
+    solve : Term → TC ⊤
+    solve h = bindTC (inferType h) λ t → %s
+
+  test : R (1 + 2) 3
+  test = solve
+|}
+          field prefix inspect
+      in
+      let direct = "inspect t h"
+      and reduce = "bindTC (reduce t) λ v → inspect v h" in
+      accepts ~bare:true (source "R" "" direct);
+      rejects ~bare:true (source "Rel.R" "_ ∷ " direct) "wrong arguments";
+      accepts ~bare:true (source "Rel.R" "_ ∷ " reduce);
+      rejects ~bare:true (source "R" "" reduce) "wrong arguments");
   it "should infer a branch goal under the checked constructor telescope"
     (fun () ->
       let fallback =

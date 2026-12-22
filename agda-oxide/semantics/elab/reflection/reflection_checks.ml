@@ -528,7 +528,8 @@ let operator_goal (r : Values.run) (ctx : Session.ctx) (p : Session.problem)
 
 (* A field on a rigid variable cannot reduce by record beta. Keep its
    trailing arguments as written, even when one is itself a redex. *)
-let applied_field (r : Values.run) (ctx : Session.ctx) source value sort =
+let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
+    =
   let e = r.e and core = r.e.core in
   let rec field id n = function
     | Term.EApp _ :: rest when n > 0 ->
@@ -537,25 +538,50 @@ let applied_field (r : Values.run) (ctx : Session.ctx) source value sort =
     | [ Term.EProj (_, found) ] -> n = 0 && found = id
     | _ -> false
   in
-  match Term.spine_view [] source with
-  | Term.Def id, args
-    when r.excluded = Values.No_exclusions
-         && ctx.env == r.origin.env && r.kit.order = None && r.clause = None
-         && r.inserted = []
-         && not (r.speculating || Eval.rewriting_active core) -> (
-      match Session.Ids.find_opt e.session.fields id with
-      | Some (record, _) -> (
-          let count = (Term.datatype_info core record).parameters in
-          match (Context.drop count args, Eval.force core value) with
-          | Term.Var i :: (_ :: _ as tail), Term.VRigid (slot, spine)
-            when i >= 0 && i < ctx.level
-                 && slot = ctx.level - 1 - i
-                 && Quotation.variable_slot core ctx.level ctx.env i
-                 && field id (List.length tail) spine ->
-              Quotation.reflect_tc_term ~operand:true e ctx r.kit source sort
-          | _ -> None)
-      | None -> None)
-  | _ -> None
+  let rec visit source =
+    match Term.spine_view [] source with
+    | Term.Def id, args
+      when id >= 0
+           && r.excluded = Values.No_exclusions
+           && ctx.env == r.origin.env && r.kit.order = None && r.clause = None
+           && r.inserted = []
+           && not (r.speculating || Eval.rewriting_active core) -> (
+        match Session.Ids.find_opt e.session.fields id with
+        | Some (record, _) -> (
+            let count = (Term.datatype_info core record).parameters in
+            match (Context.drop count args, Eval.force core value) with
+            | Term.Var i :: (_ :: _ as tail), Term.VRigid (slot, spine)
+              when i >= 0 && i < ctx.level
+                   && slot = ctx.level - 1 - i
+                   && Quotation.variable_slot core ctx.level ctx.env i
+                   && field id (List.length tail) spine ->
+                Quotation.reflect_tc_term ~operand:true e ctx r.kit source sort
+            | _ -> None)
+        | None
+          when Session.Ids.mem e.session.field_names id
+               && Session.copied_from e.session id >= 0
+               && not (Term.global core id).sealed -> (
+            if not reduce then
+              match Quotation.member_arguments e ctx r.kit id args with
+              | Some (_ :: _) ->
+                  Quotation.reflect_tc_term e ctx r.kit source sort
+              | _ -> None
+            else
+              let body = Quotation.let_body e r.token id args in
+              match Term.spine_view [] body with
+              | Term.Def member, _
+                when member < id && member = Session.copied_from e.session id ->
+                  visit body
+              | _ -> None)
+        | None -> None)
+    | _ -> None
+  in
+  try visit source
+  with
+  | Session.Error d
+  when String.starts_with ~prefix:"unsupported:" d.Session.message
+  ->
+    None
 
 (* Keep both the application at the checked result and the dependent
    endpoints of an equality parameter. Require the same unsplit clause
@@ -598,7 +624,7 @@ let written (r : Values.run) (ctx : Session.ctx) term value sort =
                     Unify.convertible core ctx.level
                       (Session.eval e ctx source)
                       value
-                  then applied_field r ctx source value sort
+                  then applied_field ~reduce:false r ctx source value sort
                   else None)
           | _ -> None)
       | Term.Meta m, _ when operator_goal r ctx p term m -> (
