@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the HoTT-Intro chapter on set quotients](history/2026_12_22_hott_intro_set_quotients/README.md) checks chapter 18 in all four evaluators.
+
 [Bound termination scans of completed applications](history/2026_12_22_completed_clause_arguments/README.md) checks quotient sets and measures six controls.
 
 [Check iterative ordinals and their importers](history/2026_12_22_type_topology_iterative_ordinals/README.md) checks four iterative roots with all evaluators.

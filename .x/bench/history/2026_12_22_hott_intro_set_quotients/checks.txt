@@ -1,0 +1,1 @@
+checked .x/fixtures/git/hott_intro_agda/book/18-set-quotients.agda (322 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/18-set-quotients.agda	322	61.15	59.68	2513879040	686072912846
+cached	.x/fixtures/git/hott_intro_agda/book/18-set-quotients.agda	322	60.32	59.63	2509258752	685999339955
+native	.x/fixtures/git/hott_intro_agda/book/18-set-quotients.agda	322	60.41	59.72	2512617472	685990014463
+projection	.x/fixtures/git/hott_intro_agda/book/18-set-quotients.agda	322	60.87	60.24	2508849152	693494584660
