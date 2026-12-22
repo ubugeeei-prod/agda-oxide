@@ -126,6 +126,39 @@ let syntax (r : Values.run) (scope : Session.ctx) id term =
   Quotation.construct kit.meta
     [ Term.Lit (Term.Metavariable id); Quotation.list kit fields ]
 
+(* Keep the checked endpoints of an equality created by checkType unknown.
+   Only expose a local spine when each argument is its original variable. *)
+let checked_source (r : Values.run) (ctx : Session.ctx) domain =
+  let e = r.e in
+  let rec variables level binders env bound =
+    Term.tick e.core;
+    match (binders, env, bound) with
+    | [], [], [] -> level = 0
+    | ( (binder : Term.binder) :: bs,
+        { Term.operand_raw = Term.VRigid (slot, []) } :: es,
+        true :: rest ) ->
+        slot = level - 1
+        && (not (binder.erased || binder.irrelevant))
+        && variables slot bs es rest
+    | _ -> false
+  in
+  if ctx.level > r.origin.level then Some domain
+  else
+    match Term.spine_view [] domain with
+    | Term.Def id, [ level; _; _; _ ]
+      when Session.builtin e "EQUALITY" = Some id
+           && ctx.env == r.origin.env && r.clause = None && r.inserted = []
+           && r.excluded = Values.No_exclusions
+           && r.kit.order = None && (not r.speculating)
+           && (not (Eval.rewriting_active e.core))
+           && variables ctx.level ctx.binders ctx.env ctx.bound ->
+        (* The checked type argument can determine an omitted universe. *)
+        (match Term.spine_view [] level with
+        | Term.Meta m, _ when not (Term.meta_solved e.core m) -> Metas.settle e
+        | _ -> ());
+        Some (Unify.instantiate_solved e.core ctx.level domain)
+    | _ -> None
+
 let local_hole (r : Values.run) ctx hole type_ source =
   let meta =
     match Term.spine_view [] hole with

@@ -318,8 +318,8 @@ let checked_hole (r : Values.run) (ctx : Session.ctx) type_ =
         (Session.eval e ctx (Session.fresh_meta e ctx), None)
     | _ ->
         let domain = fst (Terms.type_of r ctx type_) in
-        ( Session.eval e ctx domain,
-          if ctx.level > r.origin.level then Some domain else None )
+        let source = Reflection_holes.checked_source r ctx domain in
+        (Session.eval e ctx domain, source)
   in
   Reflection_holes.local_hole r ctx
     (Metas.typed_meta e ctx r.token domain)
