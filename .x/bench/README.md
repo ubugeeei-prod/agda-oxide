@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the binary systems index](history/2026_12_22_type_topology_binary_systems_index/README.md) brings the additional projects to 6,507 of 9,424.
+
 [Check the original binary system](history/2026_12_22_type_topology_binary_systems_original/README.md) brings the additional projects to 6,506 of 9,424.
 
 [Check decidable quantification over the naturals](history/2026_12_22_type_topology_decidable_natural_quantification/README.md) brings the additional projects to 6,505 of 9,424.

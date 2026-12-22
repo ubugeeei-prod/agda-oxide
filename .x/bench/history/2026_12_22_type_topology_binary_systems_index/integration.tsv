@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/BinarySystems/index.lagda	0	4.63	3.85	148996096	30815875113
+cached	.x/fixtures/git/type_topology/source/BinarySystems/index.lagda	0	5.47	3.93	147914752	30846879046
+native	.x/fixtures/git/type_topology/source/BinarySystems/index.lagda	0	8.00	3.91	147963904	30844771758
+projection	.x/fixtures/git/type_topology/source/BinarySystems/index.lagda	0	18.23	4.29	148389888	32064325581
