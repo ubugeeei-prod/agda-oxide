@@ -530,6 +530,8 @@ let register it =
       let both = pair second in
       assert_eq ~expected:(Eval.quote st 1 both) (read both);
       require (shared (read both)) "opened a rebuilt lambda twice";
+      require (shared (Eval.quote_signature st 1 both)) "reopened a signature";
+      assert_eq ~expected:(Eval.quote st 1 both) (Eval.quote_let st 1 both);
       let table = Eval.Recent.create () in
       Eval.Recent.start table;
       Eval.Recent.remember table 0 1 first body;

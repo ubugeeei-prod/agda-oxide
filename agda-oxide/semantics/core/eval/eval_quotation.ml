@@ -432,14 +432,23 @@ let quote_signature ?(unique = Unfold) (engine : Operands.engine) st level value
       unique
     else Unfold
   in
-  if calls <> Unfold && st.operand_capture = None then (
+  (* Copied signatures can reopen a proof under several binders,
+     even with no cubical primitives. Use the rotating overflow for
+     those reads without changing which calls stay folded. *)
+  let reopen =
+    st.call_inference = Term.Unique
+    && st.operand_capture = None
+    && not (Operands.rewriting_active st)
+  in
+  if reopen || (calls <> Unfold && st.operand_capture = None) then (
     let depth = st.depth in
     try
       quote_shared engine st
         {
           calls;
           remaining = Quoted.threshold;
-          table = Below_threshold Siblings;
+          table =
+            (if reopen then Below_threshold Faces else Below_threshold Siblings);
         }
         level value
     with Escaping_argument ->
