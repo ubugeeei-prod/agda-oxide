@@ -20,12 +20,28 @@ let takes_inferred_type core fn =
   | Term.Def id, args when id >= 0 -> consumes args (Term.global core id).type_
   | _ -> false
 
-(* A constant lambda returning a module parameter can supply an inferred
-   type argument. Recover the annotation and the parameter's written
-   domain before evaluating the application. *)
-let lambda_argument (e : Session.state) (ctx : Session.ctx) token arguments
+(* For quotations of an inferred product, preserve the written names
+   and applications after checking conversion to the solved type. *)
+let inferred_argument (e : Session.state) (ctx : Session.ctx) token arguments
     tactic =
   let core = e.core in
+  let apply fn inferred arg domain =
+    let source =
+      try Quotation.macro_source e token ctx.level ctx.env domain
+      with
+      | Session.Error d
+      when String.starts_with ~prefix:"unsupported:" d.Session.message
+      ->
+        None
+    in
+    match source with
+    | Some ty
+      when Unify.convertible core ctx.level
+             (Session.eval e ctx inferred)
+             (Session.eval e ctx ty) ->
+        Term.App (Term.App (fn, ty), arg)
+    | _ -> tactic
+  in
   let rec annotation (expr : Parse.expr) =
     Term.tick core;
     match expr.form with
@@ -51,6 +67,25 @@ let lambda_argument (e : Session.state) (ctx : Session.ctx) token arguments
     | _ -> None
   in
   match (arguments, tactic) with
+  | ( [ { Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ } ],
+      Term.App (Term.App (fn, inferred), (Term.Var i as arg)) )
+    when i >= 0 && i < ctx.level
+         && (not (Eval.rewriting_active core))
+         && takes_inferred_type core fn
+         && Quotation.variable_slot core ctx.level ctx.env i -> (
+      (* Use the checked domain of an unsplit clause argument. Module
+         parameters precede the exposed slots in the signature. *)
+      let slot = ctx.level - 1 - i in
+      match (Term.spine_view [] inferred, e.clause_source) with
+      | (Term.Meta m, _), This p
+        when Term.meta_solved core m && p.owner >= 0 && p.ctx.env == ctx.env
+             && slot >= p.flexible && p.boundaries = []
+             && Reflected_clauses.direct_slots p -> (
+          let signature = (Term.global core p.owner).type_ in
+          match Quotation.signature_in_context core ctx slot signature with
+          | Some (Term.Pi (_, (Term.Pi _ as ty), _)) -> apply fn inferred arg ty
+          | _ -> tactic)
+      | _ -> tactic)
   | ( [ { Operators.arg_tree = Mixfix.Leaf expr; _ } ],
       Term.App (Term.App (fn, inferred), (Term.Lam (b, Term.Var i) as arg)) )
     when i > 0 && i <= ctx.level
@@ -65,29 +100,13 @@ let lambda_argument (e : Session.state) (ctx : Session.ctx) token arguments
           annotation expr )
       with
       | (Term.Meta m, _), Some source, Some domain
-        when Term.meta_solved core m && source.env == List.tl cell -> (
+        when Term.meta_solved core m && source.env == List.tl cell ->
           let codomain =
             Quotation.map_variables ~lambda_annotations:true core
               (fun bound index -> Term.var (bound + index + i + 1))
               source.body
           in
-          let source =
-            try
-              Quotation.macro_source e token ctx.level ctx.env
-                (Term.Pi (b, domain, codomain))
-            with
-            | Session.Error d
-            when String.starts_with ~prefix:"unsupported:" d.Session.message
-            ->
-              None
-          in
-          match source with
-          | Some ty
-            when Unify.convertible core ctx.level
-                   (Session.eval e ctx inferred)
-                   (Session.eval e ctx ty) ->
-              Term.App (Term.App (fn, ty), arg)
-          | _ -> tactic)
+          apply fn inferred arg (Term.Pi (b, domain, codomain))
       | _ -> tactic)
   | _ -> tactic
 
