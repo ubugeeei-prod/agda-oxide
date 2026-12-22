@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the recursive All predicate in Equality](history/2026_12_23_recursive_all/README.md) brings the additional projects to 6,522 of 9,424.
+
 [Check parametrised equality tactics](history/2026_12_23_parametrised_tactics/README.md) brings the additional projects to 6,521 of 9,424.
 
 [Check propositional equality tactics](history/2026_12_23_propositional_tactics/README.md) brings the additional projects to 6,520 of 9,424.

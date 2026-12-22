@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/List/All/Recursive.agda	1150	49.83	49.16	633012224	550045039195
+cached	.x/fixtures/git/equality/src/List/All/Recursive.agda	1150	50.46	50.01	633225216	550333404265
+native	.x/fixtures/git/equality/src/List/All/Recursive.agda	1150	54.21	53.51	632471552	550413008928
+projection	.x/fixtures/git/equality/src/List/All/Recursive.agda	1150	56.39	55.65	631177216	572214982617

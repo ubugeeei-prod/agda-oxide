@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/List/All/Recursive.agda (1150 definitions)
