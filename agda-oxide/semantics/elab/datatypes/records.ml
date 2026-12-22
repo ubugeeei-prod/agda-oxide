@@ -342,7 +342,13 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
           (fun (_, binder, term) body -> Term.Pi (binder, term, body))
           fields target
       in
-      let closed = Context.close_hidden inner constructor_type in
+      (* Erase the record's own constructor parameters, leaving
+         enclosing modules and the field telescope unchanged. *)
+      let parameters =
+        if Options.erasure e.options then Context.erase_from ctx.level inner
+        else inner
+      in
+      let closed = Context.close_hidden parameters constructor_type in
       let display =
         match !constructor_info with
         | Some (constructor, _) -> Session.text e constructor
@@ -580,7 +586,7 @@ let record ~body:elaborate ~between (e : Session.state) ctx token name params
          Metas.finish_declaration e (Term.meta_count e.core)
            ~also:(List.map (fun (_, first, last) -> (first, last)) own));
       (* A projection normally witnesses the module's parameter types. Under
-         plain --erasure only the projection takes erased arguments. Keep the
+         plain --erasure the projection takes erased arguments. Keep the
          module's own telescope for applications and section copies. *)
       let erase_module = Options.erase_record_parameters e.options in
       let separate =

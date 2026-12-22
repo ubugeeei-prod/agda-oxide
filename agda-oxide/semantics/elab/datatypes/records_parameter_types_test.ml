@@ -1,6 +1,79 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should erase only the record parameters of its constructor" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --erasure #-}\n" in
+      let source body =
+        {|
+module Demo where
+module M (A : Set) where
+  record R (B : Set) : Set where
+    constructor box
+    field fieldA : A
+          fieldB : B
+|}
+        ^ body
+      in
+      accepts ~bare:true ~options
+        (source
+           {|
+test : {A : Set} {@0 B : Set} → A → B → M.R A B
+test {A} {B} = M.box {A} {B}
+|});
+      rejects ~bare:true ~options
+        (source
+           {|
+test : {@0 A : Set} {B : Set} → A → B → M.R A B
+test {A} {B} = M.box {A} {B}
+|})
+        "Variable A is declared erased";
+      rejects ~bare:true ~options
+        (source
+           {|
+test : {A B : Set} → A → (@0 y : B) → M.R A B
+test x y = M.box x y
+|})
+        "Variable y is declared erased");
+  it "should infer a constructor parameter under erased composition" (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --erasure #-}\n" in
+      let source body =
+        {|
+record Erased (@0 A : Set) : Set where
+  no-eta-equality
+  pattern
+  constructor [_]
+  field @0 erased : A
+data Empty : Set where
+Not : Set → Set
+Not A = A → Empty
+record DN (A : Set) : Set where
+  constructor wrap
+  field run : Not (Not A)
+_∘_ : {@0 A : Set} {@0 B : A → Set} {@0 C : {x : A} → B x → Set} →
+  (∀ {x} (y : B x) → C y) → (g : (x : A) → B x) → (x : A) → C (g x)
+f ∘ g = λ x → f (g x)
+from : {@0 A : Set} → Erased A → Not (Not A)
+from [ x ] f = absurd [ f x ]
+  where
+  absurd : Erased Empty → Empty
+  absurd [ () ]
+|}
+        ^ body
+      in
+      accepts ~bare:true ~options
+        (source {|
+test : {@0 A : Set} → Erased A → DN A
+test = wrap ∘ from
+|});
+      rejects ~bare:true ~options
+        (source
+           {|
+build : {A : Set} → Not (Not A) → DN A
+build x = wrap x
+test : {@0 A : Set} → Erased A → DN A
+test = build ∘ from
+|})
+        "unsolved metavariable");
   it "should retain instance goals until fields determine a record parameter"
     (fun () ->
       let source endpoint =
