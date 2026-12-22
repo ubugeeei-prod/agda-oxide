@@ -48,6 +48,40 @@ let equality_copies (r : Values.run) (ctx : Session.ctx) term =
       Quotation.map_variables ~expand core (fun n i -> Term.var (n + i)) term
   | _ -> term
 
+let pending_type (e : Session.state) (ctx : Session.ctx) id value =
+  let core = e.core in
+  let matching (o : Session.obligation) =
+    Term.tick core;
+    match o.obligation_meta with
+    | Term.VFlex (m, _)
+      when m = id
+           && o.obligation_ctx.env == ctx.env
+           && Term.equal_terms
+                (Session.quote e ctx value)
+                (Session.quote e ctx o.obligation_meta) ->
+        Some (Eval.force core o.obligation_type)
+    | _ -> None
+  in
+  List.find_map matching e.obligations
+
+(* A freshly supplied family can still be waiting for unification.
+   Split just its last application from the captured context. *)
+let applied_sort (r : Values.run) (ctx : Session.ctx) id index prefix =
+  let core = r.e.core in
+  if ctx.env != r.origin.env then None
+  else
+    match pending_type r.e ctx id (Term.VFlex (id, prefix)) with
+    | Some (Term.VPi (binder, _, body))
+      when binder.visibility = Term.Explicit
+           && not (binder.irrelevant || binder.erased) -> (
+        match
+          Eval.force core
+            (Eval.instantiate core body (Eval.force_operand core index))
+        with
+        | Term.VSort (Term.VUniverse _) as sort -> Some sort
+        | _ -> None)
+    | _ -> None
+
 (* A checked family can range over a carrier whose type is recorded
    by a pending obligation. Use its sort only for that exact application
    in its original context. Leave the obligation for the solver. *)
@@ -55,6 +89,10 @@ let component_sort (r : Values.run) (ctx : Session.ctx) value =
   let e = r.e and core = r.e.core in
   let fallback () = Queries.sort_of r ctx value in
   match Eval.force core value with
+  | Term.VFlex (id, Term.EApp index :: prefix) -> (
+      match applied_sort r ctx id index prefix with
+      | Some sort -> sort
+      | None -> fallback ())
   | Term.VPi (_, domain, body) when ctx.env == r.origin.env -> (
       match
         ( Eval.force core domain,
@@ -63,26 +101,12 @@ let component_sort (r : Values.run) (ctx : Session.ctx) value =
       with
       | (Term.VFlex (id, _) as carrier), Term.VSort (Term.VUniverse level)
         when not (Term.free_in 0 (Eval.quote core (ctx.level + 1) level)) -> (
-          let matching (o : Session.obligation) =
-            Term.tick core;
-            match o.obligation_meta with
-            | Term.VFlex (m, _)
-              when m = id
-                   && o.obligation_ctx.env == ctx.env
-                   && Term.equal_terms
-                        (Session.quote e ctx carrier)
-                        (Session.quote e ctx o.obligation_meta) -> (
-                match Eval.force core o.obligation_type with
-                | Term.VSort (Term.VUniverse _ as sort) -> Some sort
-                | _ -> None)
-            | _ -> None
-          in
-          match List.find_map matching e.obligations with
-          | Some sort ->
+          match pending_type e ctx id carrier with
+          | Some (Term.VSort (Term.VUniverse _ as sort)) ->
               Term.VSort
                 (Unify.pi_sort core ctx.level sort
                    (Term.VUniverse (Eval.level_successor core level)))
-          | None -> fallback ())
+          | _ -> fallback ())
       | _ -> fallback ())
   | _ -> fallback ()
 
@@ -113,6 +137,8 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
             (not (Instances.exists_meta (fun _ -> true) domain))
             ||
             match Eval.force core input with
+            | Term.VFlex (id, Term.EApp index :: prefix) ->
+                Option.is_some (applied_sort r ctx id index prefix)
             | Term.VPi (b, _, _) ->
                 b.visibility = Term.Explicit && not (b.irrelevant || b.erased)
             | Term.VRigid (slot, [ Term.EApp x ])
