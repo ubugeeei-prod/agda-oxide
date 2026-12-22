@@ -287,43 +287,108 @@ test {a} x e = transport (unit ⊑_) e %s
       check false [ { precise with right = var 2 }; total ];
       check false [ { precise with left = child (var 1) (var 2) }; total ];
       check true [ precise; total ]);
+  let level_box core =
+    let add name def =
+      Term.add_global core ~name
+        ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
+        ~type_value:Term.set_zero def
+    in
+    let field = add "field" Term.Axiom in
+    let datatype =
+      add "Box"
+        (Term.Datatype
+           {
+             parameters = 0;
+             indices = 0;
+             constructors = [||];
+             record = true;
+             eta = true;
+             projections = [| field |];
+             transport_parameters = [||];
+             irrelevant = [| false |];
+             positive = [||];
+             defined = true;
+           })
+    in
+    let box =
+      add "box"
+        (Term.Constructor
+           {
+             datatype;
+             ordinal = 0;
+             parameters = 0;
+             fields = 1;
+             index_fields = None;
+           })
+    in
+    (Term.datatype_info core datatype).constructors <- [| box |];
+    box
+  in
+  it "should require an exact record endpoint after solving the outer level"
+    (fun () ->
+      let core = Term.create () in
+      let box = level_box core in
+      core.call_inference <- Term.Lossy;
+      Term.set_origin core 10;
+      let m = Term.fresh_meta core in
+      let level = Term.VRigid (0, []) and x = Term.VRigid (2, []) in
+      let family value = Term.VFlex (m, Term.spine_of [ level; value ]) in
+      let record operand_raw = Term.VCon (box, [ { Term.operand_raw } ]) in
+      let join value = Term.VLevel (0, [ (family value, 0); (level, 0) ]) in
+      let eq : Term.postponed =
+        {
+          level = 3;
+          origin = 10;
+          inversion = 0;
+          arguments = 1;
+          guarded = false;
+          left = join x;
+          right = join (record level);
+        }
+      in
+      let alias = Term.fresh_meta core in
+      let endpoint = Term.VFlex (alias, Term.spine_of [ level ]) in
+      Unify.equate core 1 endpoint (family (record level));
+      Test.require
+        (Term.meta_solved core alias)
+        "expected a solved endpoint alias";
+      let evidence =
+        {
+          eq with
+          origin = 9;
+          level = 4;
+          arguments = 2;
+          left = endpoint;
+          right = level;
+        }
+      in
+      let probe expected (q : Term.postponed) pending =
+        core.postponed <- pending;
+        Test.assert_eq ~expected
+          (Metas.try_level_equation ~complete:true core 0 q);
+        Test.assert_eq ~expected (Term.meta_solved core m)
+      in
+      probe false eq [];
+      probe false eq [ { evidence with guarded = true } ];
+      probe false eq [ { evidence with origin = 10 } ];
+      probe false eq [ { evidence with left = join (record level) } ];
+      probe false eq [ { evidence with right = Term.VRigid (1, []) } ];
+      probe false { eq with right = join (record Term.zero_level) } [ evidence ];
+      probe false { eq with left = join (Term.VRigid (1, [])) } [ evidence ];
+      probe false eq
+        (List.init 128 (fun _ -> { evidence with guarded = true })
+        @ [ evidence ]);
+      core.call_inference <- Term.Unique;
+      probe false eq [ evidence ];
+      core.call_inference <- Term.Lossy;
+      probe true eq [ evidence ];
+      Test.assert_eq ~expected:level (Eval.force core (family x));
+      Test.assert_eq ~expected:None (Unify.retry core);
+      Test.assert_eq ~expected:[] core.postponed);
   it "should require two independent endpoint equations before solving a join"
     (fun () ->
       let core = Term.create () in
-      let add name def =
-        Term.add_global core ~name
-          ~type_:(Term.Sort (Term.Universe (Term.Def Term.level_zero)))
-          ~type_value:Term.set_zero def
-      in
-      let field = add "field" Term.Axiom in
-      let datatype =
-        add "Box"
-          (Term.Datatype
-             {
-               parameters = 0;
-               indices = 0;
-               constructors = [||];
-               record = true;
-               eta = true;
-               projections = [| field |];
-               transport_parameters = [||];
-               irrelevant = [| false |];
-               positive = [||];
-               defined = true;
-             })
-      in
-      let box =
-        add "box"
-          (Term.Constructor
-             {
-               datatype;
-               ordinal = 0;
-               parameters = 0;
-               fields = 1;
-               index_fields = None;
-             })
-      in
-      (Term.datatype_info core datatype).constructors <- [| box |];
+      let box = level_box core in
       let outer = Term.fresh_meta core in
       let section = Term.fresh_meta core in
       let level = Term.VRigid (0, []) in

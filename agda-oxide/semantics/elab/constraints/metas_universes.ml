@@ -530,9 +530,108 @@ let sealed_arguments st mark =
     && not (Eval.rewriting_active st)
   then search 64 st.postponed
 
+(* A level inside a section can still be open after its outer level
+   has been solved. Compare the generic join with its record instance
+   only when a separate equation fixes the section at that endpoint. *)
+let try_instantiated_section core first (eq : Term.postponed) =
+  let rec prefix limit level seen = function
+    | [] -> seen
+    | Term.EApp { operand_raw = Term.VRigid (i, []) } :: tail
+      when i >= 0 && i < limit ->
+        Term.tick core;
+        prefix i level (seen || i = level) tail
+    | _ -> false
+  in
+  let same xs ys =
+    List.equal
+      (fun x y ->
+        Term.tick core;
+        match (x, y) with
+        | ( Term.EApp { operand_raw = Term.VRigid (i, []) },
+            Term.EApp { operand_raw = Term.VRigid (j, []) } ) ->
+            i = j
+        | _ -> false)
+      xs ys
+  in
+  match (eq.left, eq.right) with
+  | ( Term.VLevel
+        ( 0,
+          [
+            ( (Term.VFlex
+                 (m, Term.EApp { operand_raw = Term.VRigid (x, []) } :: xs) as
+               hole),
+              0 );
+            ((Term.VRigid (a, []) as level), 0);
+          ] ),
+      Term.VLevel
+        ( 0,
+          [ (Term.VFlex (n, Term.EApp arg :: ys), 0); (Term.VRigid (b, []), 0) ]
+        ) )
+    when core.Term.call_inference = Term.Lossy
+         && core.faces.path < 0 && (not eq.guarded)
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && Term.meta_origin core m = eq.origin
+         && eq.arguments = 1 && eq.level <= 32
+         && x = eq.level - 1
+         && a = b && m = n
+         && (not
+               (Term.meta_solved core m || Term.meta_frozen core m
+              || core.metas.(m).kept))
+         && Term.meta_birth core m >= first
+         && prefix x a false xs && same xs ys ->
+      let commit (q : Term.postponed) =
+        Unify.trial ~commit:true core (fun () ->
+            Unify.resume core eq (fun () ->
+                Unify.equate core eq.level hole level;
+                if
+                  not
+                    (Term.meta_solved core m
+                    && Unify.convertible core eq.level eq.left eq.right)
+                then raise Term.Mismatch);
+            if not (Unify.convertible core q.level q.left q.right) then
+              raise Term.Mismatch)
+        = Unify.Fits
+      in
+      let endpoint (q : Term.postponed) =
+        match Eval.force core q.left with
+        | Term.VFlex (id, Term.EApp c :: tail) when id = m && same xs tail -> (
+            let value = Eval.force_operand core c in
+            match Eval.force core value with
+            | Term.VCon (k, _ :: _) ->
+                Term.eta_record core (Term.constructor_info core k).datatype
+                && Unify.convertible core q.level
+                     (Eval.force_operand core arg)
+                     value
+                && commit q
+            | _ -> false)
+        | _ -> false
+      in
+      let rec search budget = function
+        | [] -> false
+        | _ when budget = 0 -> false
+        | (q : Term.postponed) :: rest ->
+            Term.tick core;
+            let hit =
+              match (q.left, q.right) with
+              | Term.VFlex (alias, args), Term.VRigid (j, [])
+                when (not q.guarded) && q.arguments > 0 && j = a
+                     && q.origin <> eq.origin && q.level >= eq.level
+                     && Term.meta_solved core alias
+                     && Term.meta_birth core alias >= first
+                     && same xs args ->
+                  Unify.resume core q (fun () -> endpoint q)
+              | _ -> false
+            in
+            hit || search (budget - 1) rest
+      in
+      search 128 core.postponed
+  | _ -> false
+
 let try_sections ~also ~complete core first eq =
   (complete || core.Term.call_inference = Term.Lossy)
   && try_section core first eq
   || (core.call_inference = Term.Unique || core.call_inference = Term.Lossy)
      && try_nested_section core first eq
   || try_argument core first also eq
+  || try_instantiated_section core first eq
