@@ -7,6 +7,52 @@ let selection, datatype_family, naturals, addition, pair =
   Unify_fixture_test.(selection, datatype_family, naturals, addition, pair)
 
 let register it =
+  it "should reuse branch analysis while checking each capture position"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let nat, _, _ = naturals st in
+        let n = Term.Def nat in
+        let arrow result = Term.Pi (Term.explicit "x", n, result) in
+        let define name tree =
+          Unify_fixture_test.function_of st name (arrow (arrow (arrow n))) tree
+        in
+        let repeated slot fallback last =
+          let cases =
+            Iarray.init 32 (fun i ->
+                (Term.Nat i, if i = 31 then last else fallback))
+          in
+          Term.Split_literal { slot; cases; fallback }
+        in
+        let result = Term.Body (Term.Var 1) in
+        let branches =
+          [:
+            Some (0, repeated 1 result result); Some (1, Term.Body (Term.Var 2));
+          :]
+        in
+        let split =
+          Term.Split
+            { slot = 2; data = nat; branches; index_refinements = None }
+        in
+        let branch =
+          define "branch" (Term.Bind (Term.Bind (Term.Bind split)))
+        in
+        let call x y =
+          Term.Body
+            (Term.App (Term.App (Term.Def branch, Term.Var x), Term.Var y))
+        in
+        let verify expected last =
+          let tree = Term.Bind (Term.Bind (repeated 1 (call 1 0) last)) in
+          let owner = define "owner" tree in
+          let before = st.fuel in
+          equal_int ~expected (Unify.nonvariant_arguments st owner);
+          require (before - st.fuel < 220) "reanalyzed every branch"
+        in
+        verify 1 (call 1 0);
+        verify 0 (call 0 1)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should count shared applications under their own binders and slots"
     (fun () ->
       let check eval_mode =

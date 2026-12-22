@@ -1,84 +1,7 @@
-(* A projection in the hole's own spine stops neutral pruning. With
-   rewriting disabled, a constructor argument cannot become neutral
-   either. Test raw operands before reading back the proposed solution. *)
-let rec blocks_pruning st = function
-  | [] -> false
-  | (Term.EProj _ | Term.EApp { Term.operand_raw = Term.VCon _ }) :: _ -> true
-  | _ :: rest ->
-      Term.tick st;
-      blocks_pruning st rest
+let blocks_pruning, eta_prefix =
+  Unify_rigid_patterns.(blocks_pruning, eta_prefix)
 
 let max_polarity_arguments = Sys.int_size - 1
-
-(* Recover the neutral prefix of [λ x y → F i x y] for pruning. The
-   spine is reversed. Require each fresh variable exactly in its final
-   argument position, with only older variables in the retained prefix. *)
-let eta_prefix st level value =
-  let rec older = function
-    | [] -> true
-    | Term.EApp operand :: rest -> (
-        Term.tick st;
-        match Eval.force st (Eval.force_operand st operand) with
-        | Term.VRigid (slot, []) when slot < level -> older rest
-        | _ -> false)
-    | Term.EProj _ :: _ -> false
-  in
-  let rec projected = function
-    | Term.EProj _ :: _ -> true
-    | Term.EApp _ :: rest ->
-        Term.tick st;
-        projected rest
-    | [] -> false
-  in
-  let rec drop scope spine =
-    if scope = level then Some spine
-    else
-      match spine with
-      | Term.EApp operand :: rest -> (
-          Term.tick st;
-          match Eval.force st (Eval.force_operand st operand) with
-          | Term.VRigid (slot, []) when slot = scope - 1 -> drop slot rest
-          | _ -> None)
-      | _ -> None
-  in
-  let rec peel scope = function
-    | Term.VLam (binder, body) when not (binder.irrelevant || binder.erased) ->
-        Term.tick st;
-        let result = Eval.instantiate st body (Term.VRigid (scope, [])) in
-        peel (scope + 1) (Eval.force st result)
-    (* In [fun x -> (r args).f i x], the receiver or i may use x.
-       Inspect the whole prefix before moving it outside the lambda. *)
-    | Term.VRigid (head, spine) when head < level -> (
-        match drop scope spine with
-        | Some rest when projected rest ->
-            let prefix = Term.VRigid (head, rest) in
-            if Term.free_in_prefix (scope - level) (Eval.quote st scope prefix)
-            then value
-            else prefix
-        | _ -> value)
-    | Term.VDef (head, spine) -> (
-        match drop scope spine with
-        | Some rest when older rest -> Term.VDef (head, rest)
-        | _ -> value)
-    | Term.VBlocked (head, spine, blocker) when blocker = Term.rigid -> (
-        match drop scope spine with
-        | Some rest when older rest -> (
-            let arguments =
-              List.rev_map
-                (function
-                  | Term.EApp operand -> Eval.force_operand st operand
-                  | Term.EProj _ -> assert false)
-                rest
-            in
-            match Eval.force st (Eval.apply_global st head arguments) with
-            | Term.VBlocked (id, _, reason) as prefix
-              when head = id && reason = Term.rigid ->
-                prefix
-            | _ -> value)
-        | _ -> value)
-    | _ -> value
-  in
-  peel level value
 
 let rec application_head = function
   | Term.App (fn, _) -> application_head fn
@@ -210,6 +133,27 @@ let rec compute_nonvariant ~calls st id =
   match (Term.global st id).Term.definition with
   | Term.Function { Term.tree = Some tree; Term.builtin = None; _ } ->
       let used = ref 0 and patterns = ref max_int in
+      (* A solved argument can call the same lifted helper many times
+         with different arguments. Its parameter mask is fixed during
+         this walk. Reapply it to the actual arguments at each site. *)
+      let helpers = ref [||] in
+      let helper calls callee =
+        if st.Term.operand_capture <> None || Eval.rewriting_active st then
+          compute_nonvariant ~calls st callee
+        else
+          let slot = callee land 63 in
+          match if Array.length !helpers = 0 then None else !helpers.(slot) with
+          | Some (head, kind, mask) when head = callee && kind = calls ->
+              Term.tick st;
+              mask
+          | _ ->
+              let before = st.fuel in
+              let mask = compute_nonvariant ~calls st callee in
+              if before - st.fuel > 8 then (
+                if Array.length !helpers = 0 then helpers := Array.make 64 None;
+                !helpers.(slot) <- Some (callee, calls, mask));
+              mask
+      in
       let mark mask = used := !used lor mask in
       (* Every argument counts for a slot the tree does not bind. *)
       let slot slots index =
@@ -283,14 +227,12 @@ let rec compute_nonvariant ~calls st id =
             | Term.Def callee, Inspect when callee >= 0 -> (
                 match forwarding st callee call with
                 | Alias arguments ->
-                    let unused = compute_nonvariant ~calls:Stop st callee in
+                    let unused = helper Stop callee in
                     forwarded slots depth mask unused arguments
                 | Branch arguments
                   when (not (Term.global st id).Term.sealed)
                        && Term.rewrite_rules_for st id = [] ->
-                    let unused =
-                      compute_nonvariant ~calls:(Return_to id) st callee
-                    in
+                    let unused = helper (Return_to id) callee in
                     recursive slots depth mask 0 unused arguments
                 | Branch _ | Other -> mentions_spine slots depth mask call)
             | Term.Meta meta, _ when Term.meta_solved st meta ->

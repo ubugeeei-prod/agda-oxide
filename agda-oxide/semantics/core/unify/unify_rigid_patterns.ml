@@ -1,3 +1,83 @@
+(* A projection in the hole's own spine stops neutral pruning. With
+   rewriting disabled, a constructor argument cannot become neutral
+   either. Test raw operands before reading back the proposed solution. *)
+let rec blocks_pruning st = function
+  | [] -> false
+  | (Term.EProj _ | Term.EApp { Term.operand_raw = Term.VCon _ }) :: _ -> true
+  | _ :: rest ->
+      Term.tick st;
+      blocks_pruning st rest
+
+(* Recover the neutral prefix of [λ x y → F i x y] for pruning. The
+   spine is reversed. Require each fresh variable exactly in its final
+   argument position, with only older variables in the retained prefix. *)
+let eta_prefix st level value =
+  let rec older = function
+    | [] -> true
+    | Term.EApp operand :: rest -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st operand) with
+        | Term.VRigid (slot, []) when slot < level -> older rest
+        | _ -> false)
+    | Term.EProj _ :: _ -> false
+  in
+  let rec projected = function
+    | Term.EProj _ :: _ -> true
+    | Term.EApp _ :: rest ->
+        Term.tick st;
+        projected rest
+    | [] -> false
+  in
+  let rec drop scope spine =
+    if scope = level then Some spine
+    else
+      match spine with
+      | Term.EApp operand :: rest -> (
+          Term.tick st;
+          match Eval.force st (Eval.force_operand st operand) with
+          | Term.VRigid (slot, []) when slot = scope - 1 -> drop slot rest
+          | _ -> None)
+      | _ -> None
+  in
+  let rec peel scope = function
+    | Term.VLam (binder, body) when not (binder.irrelevant || binder.erased) ->
+        Term.tick st;
+        let result = Eval.instantiate st body (Term.VRigid (scope, [])) in
+        peel (scope + 1) (Eval.force st result)
+    (* In [fun x -> (r args).f i x], the receiver or i may use x.
+       Inspect the whole prefix before moving it outside the lambda. *)
+    | Term.VRigid (head, spine) when head < level -> (
+        match drop scope spine with
+        | Some rest when projected rest ->
+            let prefix = Term.VRigid (head, rest) in
+            if Term.free_in_prefix (scope - level) (Eval.quote st scope prefix)
+            then value
+            else prefix
+        | _ -> value)
+    | Term.VDef (head, spine) -> (
+        match drop scope spine with
+        | Some rest when older rest -> Term.VDef (head, rest)
+        | _ -> value)
+    | Term.VBlocked (head, spine, blocker) when blocker = Term.rigid -> (
+        match drop scope spine with
+        | Some rest when older rest -> (
+            let arguments =
+              List.rev_map
+                (function
+                  | Term.EApp operand -> Eval.force_operand st operand
+                  | Term.EProj _ -> assert false)
+                rest
+            in
+            match Eval.force st (Eval.apply_global st head arguments) with
+            | Term.VBlocked (id, _, reason) as prefix
+              when head = id && reason = Term.rigid ->
+                prefix
+            | _ -> value)
+        | _ -> value)
+    | _ -> value
+  in
+  peel level value
+
 (* [(r i).relation._≈_] has a rigid receiver. Do not descend into
    that receiver when restricting the arguments of the outer family. *)
 let projected_receiver st lookup = function
@@ -195,8 +275,7 @@ let needs_pruning ~contains st level spine value =
   st.Term.operand_capture <> None
   || Eval.rewriting_active st
   || not
-       (Unify_variance.blocks_pruning st spine
-       || covered_input ~contains st level spine value)
+       (blocks_pruning st spine || covered_input ~contains st level spine value)
 
 (* An equation [?F Γ (q x) (q y) = f (?s Γ x y)] can duplicate the
    arguments of a postulate throughout a solved proof. Keep completed
