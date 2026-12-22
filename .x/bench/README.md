@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check decidable quantification over the naturals](history/2026_12_22_type_topology_decidable_natural_quantification/README.md) brings the additional projects to 6,505 of 9,424.
+
 [Check the ordinal cumulative hierarchy addendum](history/2026_12_22_type_topology_ordinal_cumulative_hierarchy_addendum/README.md) brings the additional projects to 6,504 of 9,424.
 
 [Check the ordinal limit module](history/2026_12_22_type_topology_ordinal_limit/README.md) brings the additional projects to 6,503 of 9,424.

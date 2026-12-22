@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/ADecidableQuantificationOverTheNaturals.lagda	52	17.62	2.05	127483904	15748363897
+cached	.x/fixtures/git/type_topology/source/TypeTopology/ADecidableQuantificationOverTheNaturals.lagda	52	2.47	2.07	126844928	15733483262
+native	.x/fixtures/git/type_topology/source/TypeTopology/ADecidableQuantificationOverTheNaturals.lagda	52	2.75	2.07	126795776	15732736234
+projection	.x/fixtures/git/type_topology/source/TypeTopology/ADecidableQuantificationOverTheNaturals.lagda	52	2.50	2.13	126877696	15993722630
