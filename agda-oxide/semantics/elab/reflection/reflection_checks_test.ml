@@ -1,6 +1,37 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should read a module parameter in the preceding context" (fun () ->
+      let source index =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module ContextPrefix where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; var; pi; abs; arg; bindTC; getContext; unify; typeError; strErr)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.Unit using (⊤)
+
+record Family (x y : Nat) : Set where
+  field get : Nat
+
+macro
+  inspect : Term → TC ⊤
+  inspect h = bindTC getContext λ where
+    (_ ∷ (_ , arg _ (pi _ (abs _ (def (quote Family)
+      (arg _ (var 0 []) ∷ arg _ (var %d []) ∷ []))))) ∷ _ ∷ []) →
+        unify h (lit (nat 1))
+    _ → typeError (strErr "wrong context" ∷ [])
+
+module _ (n : Nat) (f : ∀ {m} → Family m n) (x : Nat) where
+  sample : Nat
+  sample = inspect
+|}
+          index
+      in
+      accepts ~bare:true (source 1);
+      rejects ~bare:true (source 2) "wrong context");
   it "should inspect a product while its carrier awaits unification" (fun () ->
       let source head prefix =
         Printf.sprintf

@@ -1,6 +1,23 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
 
+(* The initial hole and the clause can hold different evaluations of
+   the same goal. Only getContext reads a module parameter in the
+   prefix ending immediately before its binder. *)
+let direct_goal (r : Values.run) (ctx : Session.ctx) (p : Session.problem) slot
+    (scope : Session.ctx) =
+  let e = r.e in
+  match Session.Generated.min_binding_opt !(r.holes) with
+  | Some (_, (_, goal, original, _)) when original.env == ctx.env ->
+      if p.flexible = 0 then goal == p.target
+      else
+        slot < p.flexible && scope.level = slot
+        && Session.Ids.find_opt e.session.module_parameters p.owner
+           = Some p.flexible
+        && (not (r.speculating || Eval.rewriting_active e.core))
+        && Unify.convertible e.core ctx.level goal p.target
+  | _ -> false
+
 (* Rechecking an equality for reduce exposes applications of module
    members with their fixed arguments. Ordinary quotation still sees
    the name of the copy. *)

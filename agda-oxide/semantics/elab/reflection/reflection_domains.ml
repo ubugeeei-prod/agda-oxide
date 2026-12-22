@@ -341,12 +341,9 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
     when r.excluded = Values.No_exclusions
          && r.kit.order = None && r.clause = None && r.inserted = []
          && e.instance_obligations = []
-         && p.owner >= 0 && p.flexible = 0 && p.boundaries = []
-         && p.ctx.env == ctx.env && r.origin.env == ctx.env && slot >= 0
-         && (match Session.Generated.min_binding_opt !(r.holes) with
-            | Some (_, (_, goal, scope, _)) ->
-                scope.env == ctx.env && goal == p.target
-            | None -> false)
+         && p.owner >= 0 && p.boundaries = [] && p.ctx.env == ctx.env
+         && r.origin.env == ctx.env && slot >= 0
+         && Reflection_checks.direct_goal r ctx p slot scope
          && slot < ctx.level
          && Option.fold ~none:false
               ~some:(fun (expr : Parse.expr) -> expr.first = r.token)
@@ -357,7 +354,7 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
       let signature = (Term.global core p.owner).type_ in
       match Quotation.signature_in_context core scope slot signature with
       | Some (Term.Pi (_, domain, _))
-        when plain e domain
+        when (p.flexible > 0 || plain e domain)
              && Unify.convertible core scope.level
                   (Session.eval e scope domain)
                   value ->
