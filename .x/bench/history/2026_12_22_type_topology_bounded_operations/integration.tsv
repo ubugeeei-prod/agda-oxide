@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/BoundedOperations.lagda	530	19.67	19.49	618610688	261999375897
+cached	.x/fixtures/git/type_topology/source/Ordinals/BoundedOperations.lagda	530	19.56	19.42	618594304	262256554038
+native	.x/fixtures/git/type_topology/source/Ordinals/BoundedOperations.lagda	530	21.46	21.06	619528192	262314825642
+projection	.x/fixtures/git/type_topology/source/Ordinals/BoundedOperations.lagda	530	20.58	20.32	640188416	266469021308

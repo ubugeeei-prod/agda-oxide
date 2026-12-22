@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/BoundedOperations.lagda (530 definitions)
