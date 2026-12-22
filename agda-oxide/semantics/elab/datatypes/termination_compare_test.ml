@@ -17,6 +17,28 @@ length : {A : Set} → List A → ℕ
 length [] = 0
 length (_ ∷ xs) = suc (length xs)
 |});
+  it "should recognise a variable written as the pair of its projections"
+    (fun () ->
+      let source call =
+        {|
+record Pair : Set where
+  constructor _,_
+  field fst snd : ℕ
+open Pair
+
+last : List Pair → ℕ
+last [] = zero
+last (x ∷ []) = fst x
+last (x ∷ (y ∷ ys)) = last |}
+        ^ call ^ "\n"
+      in
+      accepts (source "((fst y , snd y) ∷ ys)");
+      rejects
+        (source "((snd y , fst y) ∷ ys)")
+        "termination checking failed for last";
+      rejects
+        (source "((fst x , snd x) ∷ (y ∷ ys))")
+        "termination checking failed for last");
   it "should count descent inside a refined eta record but not the wrapper"
     (fun () ->
       let source argument =

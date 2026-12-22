@@ -77,6 +77,33 @@ let unknown = SizeChange.unknown
 (* Agda's [supremum]: a right fold of [maxO] from unknown. *)
 let supremum orders = List.fold_right SizeChange.best orders unknown
 
+(* Whether [value] is the variable [level] under the projections [path],
+   written out by eta. Inference can solve an implicit argument [x] with
+   the pair of its projections, which is equal to [x]. *)
+let rec expanded_variable core level path value =
+  Term.tick core;
+  match Eval.force core value with
+  | Term.VRigid (found, spine) ->
+      let rec projections path spine =
+        match (path, spine) with
+        | [], [] -> true
+        | index :: path, Term.EProj (field, _) :: spine ->
+            index = field && projections path spine
+        | _ -> false
+      in
+      found = level && projections path spine
+  | Term.VCon (constructor, (_ :: _ as fields))
+    when Term.eta_record core
+           (Term.constructor_info core constructor).Term.datatype ->
+      let rec each index = function
+        | [] -> true
+        | field :: rest ->
+            expanded_variable core level (index :: path) field
+            && each (index + 1) rest
+      in
+      each 0 (Eval.rev_values core fields [])
+  | _ -> false
+
 (* Agda's [isSubTerm]: whether [term] is [pattern] or a part of it. Agda
    computes [subTerm] as an order, but only asks whether it is not an
    increase. *)
@@ -93,6 +120,8 @@ and equal context size term pattern =
   match (Eval.force context.store term, shape context pattern) with
   | (Term.VRigid (_, []) as variable), Variable (_, value) ->
       same_shape context.store size variable value
+  | (Term.VCon _ as pair), Variable (level, Term.VRigid (_, [])) ->
+      expanded_variable context.store level [] pair
   | term, Constructor (constructor, fields) -> (
       match shape context term with
       | Constructor (other, arguments) ->

@@ -53,6 +53,18 @@ recurse P step x (acc below) = step x (λ y p → recurse P step y (below y p))
 fix : (P : ℕ → Set) → (∀ x → (∀ y → y < x → P y) → P x) → ∀ x → P x
 fix P step x = recurse P step x (<-wf x)
 
+-- Eta makes a pair of projections the variable itself, so a comparison that
+-- identifies them relates equal values and keeps every proper part.
+module ExpandedVariable where
+  open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+
+  expanded : {A : Set} {B : A → Set} (x : Σ A B) → (fst x , snd x) ≡ x
+  expanded x = refl
+
+  part : {A : Set} {B : A → Set} (Part : Σ A B → Set) (x : Σ A B)
+    → Part x → Part (fst x , snd x)
+  part Part x p = p
+
 -- The analysis of whole call graphs is specified in lib/size_change. The
 -- native comparison works on values of every datatype, not only ℕ.
 
