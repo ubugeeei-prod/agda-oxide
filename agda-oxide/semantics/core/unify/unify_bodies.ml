@@ -1,3 +1,36 @@
+(* The polarity walk only needs uses outside its accumulated mask.
+   For a closed solution applied to the entire context in order,
+   a syntactic upper bound on reads suffices to rule out new uses. *)
+let covered_solution st slots mask term =
+  let rec covered bits = function
+    | [] -> bits = 0
+    | slot :: rest ->
+        (bits land 1 = 0 || slot land lnot mask = 0)
+        && covered (bits lsr 1) rest
+  in
+  let rec body n t =
+    if n = 0 then (
+      let budget = ref 64 in
+      let bits = Term.term_reads budget 0 t in
+      Term.charge st (64 - !budget);
+      bits >= 0 && covered bits slots)
+    else match t with Term.Lam (_, t) -> body (n - 1) t | _ -> false
+  in
+  let rec spine i remaining = function
+    | Term.App (fn, Term.Var k) when i = k && i < 32 -> (
+        match remaining with
+        | _ :: rest ->
+            Term.tick st;
+            spine (i + 1) rest fn
+        | [] -> false)
+    | Term.Meta m when i > 0 && remaining = [] -> (
+        match st.Term.metas.(m).solution with
+        | Some (Term.VLam (_, { env = []; body = t })) -> body (i - 1) t
+        | _ -> false)
+    | _ -> false
+  in
+  spine 0 slots term
+
 (* A sufficient test for identical syntax under the same substitution.
    Projection names, binder quantities, tactics and transport levels are
    observable here. One tick covers at most four applications and their

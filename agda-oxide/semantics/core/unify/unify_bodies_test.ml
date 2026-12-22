@@ -20,6 +20,51 @@ let forward st n target =
   eval st [] (abstract n (apply n (Term.Meta target)))
 
 let register it =
+  it "should skip a solved argument only when its reads are already counted"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let set, define = Unify_fixture_test.(set, function_of) in
+        let arrow a b = Term.Pi (Term.explicit "x", a, b) in
+        let binary = arrow set (arrow set set) in
+        let both =
+          define st "both" binary
+            (Term.Bind (Term.Bind (Term.Body (arrow (Term.Var 1) (Term.Var 1)))))
+        in
+        let ident =
+          define st "ident" (arrow set set) (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let rec large n =
+          if n = 0 then Term.Var 128
+          else
+            arrow
+              (Term.App (Term.Def ident, Term.Var (128 - n)))
+              (large (n - 1))
+        in
+        let expand =
+          define st "expand" (arrow set set) (Term.Bind (Term.Body (large 128)))
+        in
+        let verify read first second expected =
+          let m = Term.fresh_meta st in
+          let value = Term.App (Term.Def expand, Term.Var read) in
+          Unify.set_solution st m (eval st [] (abstract 2 value));
+          let arg =
+            Term.App (Term.App (Term.Meta m, Term.Var first), Term.Var second)
+          in
+          let body = Term.App (Term.App (Term.Def both, Term.Var 1), arg) in
+          let owner =
+            define st "owner" binary (Term.Bind (Term.Bind (Term.Body body)))
+          in
+          let before = st.fuel in
+          equal_int ~expected (Unify.nonvariant_arguments st owner);
+          if expected = 2 then
+            require (before - st.fuel < 100) "expanded a covered operand"
+        in
+        verify 1 1 0 2;
+        verify 0 1 0 0;
+        verify 1 0 1 0
+      in
+      List.iter check modes);
   it "should discharge copied bodies inside a captured lambda after a solve"
     (fun () ->
       let check eval_mode =

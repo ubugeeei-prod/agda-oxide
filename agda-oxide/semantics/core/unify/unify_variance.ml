@@ -267,8 +267,14 @@ let rec compute_nonvariant ~calls st id =
          each is applied to every variable in scope. Upstream instantiates
          them before it computes polarity, so their solutions count. *)
       and solved slots depth mask term =
-        mentions slots depth mask
-          (read_solution st (List.length slots + depth) term)
+        if
+          mask <> 0 && depth = 0 && st.operand_capture = None
+          && (not (Eval.rewriting_active st))
+          && Unify_bodies.covered_solution st slots mask term
+        then mask
+        else
+          mentions slots depth mask
+            (read_solution st (List.length slots + depth) term)
       and forwarded slots depth mask unused = function
         | [] -> mask
         | argument :: rest ->
@@ -278,6 +284,11 @@ let rec compute_nonvariant ~calls st id =
             in
             forwarded slots depth mask (unused lsr 1) rest
       and mentions_spine slots depth mask = function
+        (* The final operand of an application often supplies the
+           parameters of the solved implicit arguments before it. *)
+        | Term.App (fn, argument) when calls = Stop && st.operand_capture = None
+          ->
+            mentions_spine slots depth (mentions slots depth mask argument) fn
         | Term.App (fn, argument) ->
             mentions slots depth (mentions_spine slots depth mask fn) argument
         | head -> mentions slots depth mask head
