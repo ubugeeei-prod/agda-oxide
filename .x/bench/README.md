@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Queue.Bankers in Equality](history/2026_12_23_bankers_queue/README.md) brings the additional projects to 6,541 of 9,424.
+
 [Check Univalence-axiom.Incompatible in Equality](history/2026_12_23_univalence_incompatible/README.md) brings the additional projects to 6,540 of 9,424.
 
 [Check Erased.With-K in Equality](history/2026_12_23_equality_erased_with_k/README.md) brings the additional projects to 6,539 of 9,424.

@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Queue/Bankers.agda (926 definitions)
