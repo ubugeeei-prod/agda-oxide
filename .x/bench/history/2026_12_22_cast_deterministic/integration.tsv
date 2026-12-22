@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes
+reference	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastDeterministic.agda	12	1.31	1.27	199991296
+cached	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastDeterministic.agda	12	1.32	1.29	199995392
+native	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastDeterministic.agda	12	1.31	1.26	199733248
+projection	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastDeterministic.agda	12	1.33	1.30	197521408

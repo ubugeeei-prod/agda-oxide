@@ -1,0 +1,1 @@
+checked .x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastDeterministic.agda (12 definitions)
