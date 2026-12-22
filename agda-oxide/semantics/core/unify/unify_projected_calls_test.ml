@@ -37,6 +37,76 @@ let token st =
   (datatype, c)
 
 let register it =
+  it "should retry a section level applied to a record after a call trial"
+    (fun () ->
+      let check eval_mode reverse conflict =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let level = Term.Def Term.level_type in
+        let arrow domain t = Term.Pi (Term.explicit "_", domain, t) in
+        let field name = (name, false, fun _ -> level) in
+        let record, constructor =
+          Unify_fixture_test.record_fixture st ~name:"Pair" ~parameters:0 set
+            (fun data -> arrow level (arrow level (Term.Def data)))
+            [ field "fst"; field "snd" ]
+        in
+        let pair_type = Term.Def record in
+        let body =
+          Term.App (Term.App (Term.Con constructor, Term.Var 3), Term.Var 2)
+        in
+        let build =
+          function_of st "build"
+            (arrow level
+               (arrow level (arrow pair_type (arrow pair_type pair_type))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body)))))
+        in
+        let seed =
+          function_of st "seed" (arrow level pair_type)
+            (Term.Bind
+               (Term.Body
+                  (Term.App
+                     (Term.App (Term.Con constructor, Term.Var 0), Term.Var 0))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let i = variable 0 and j = variable 1 in
+        let apply id args =
+          Term.VCall
+            ( id,
+              Term.spine_of args,
+              Eval.force st (Eval.apply_global st id args) )
+        in
+        let value = apply seed [ i ] in
+        let call x y = apply build [ i; x; y; value ] in
+        let argument = call i value in
+        let fresh () =
+          Term.VFlex (Term.fresh_meta st, Term.spine_of [ i; j ])
+        in
+        let m = Term.fresh_meta st in
+        let section x = Term.VFlex (m, Term.spine_of [ i; j; x ]) in
+        let level_alias = fresh () and record_alias = fresh () in
+        Unify.equate st 2 level_alias (section argument);
+        Unify.equate st 2 record_alias (call i argument);
+        let direct = call level_alias argument in
+        let left, right =
+          if reverse then (record_alias, direct) else (direct, record_alias)
+        in
+        Unify.undo_on_error st (fun () -> Unify.equate st 2 left right);
+        assert_eq ~expected:None (Unify.retry st);
+        (match st.postponed with
+        | [ q ] -> assert_eq ~expected:true (q.left == left && q.right == right)
+        | _ -> Test.fail "expected a single postponed record equation");
+        Unify.equate st 3 (section (variable 2)) (if conflict then j else i);
+        assert_eq ~expected:conflict (Option.is_some (Unify.retry st));
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter
+        (fun mode ->
+          check mode false false;
+          check mode true false;
+          check mode false true;
+          check mode true true)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   let check_projection ~constructor eval_mode =
     let module F = Unify_fixture_test in
     let st = Term.create ~eval_mode ~max_steps:32768 () in

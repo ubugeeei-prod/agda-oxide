@@ -387,3 +387,63 @@ let repeated_join same st left right xs ys =
            (Term.spine_of
               [ Eval.force st repeated; Eval.level_maximum st pair atom ])
   | _ -> false
+
+(* A section of a binary record builder can leave its second universe
+   applied to an entire record. Wait for the independent section
+   constraint instead of traversing every proof in the result. *)
+let section_level same st op a b l r xs ys =
+  match (a, b, l, r, xs, ys) with
+  | ( Term.EApp { operand_raw = Term.VCall (f, _, _) },
+      Term.EApp { operand_raw = Term.VCall (g, _, _) },
+      Term.VFlex (alias, args),
+      Term.VRigid (slot, []),
+      Term.EApp level :: prefix,
+      Term.EApp target :: other )
+    when f = g && Term.meta_solved st alias && same st prefix other && f >= 0
+         && f < st.Term.scope.completed_globals -> (
+      match Eval.force st l with
+      | Term.VFlex
+          ( m,
+            Term.EApp { operand_raw = Term.VCall (id, _, Term.VCon _) } :: outer
+          )
+        when id = op && (not (Term.meta_solved st m)) && same st outer args -> (
+          match (Eval.force st level.operand_raw, target.operand_raw) with
+          | Term.VRigid (i, []), Term.VRigid (j, []) -> i = j && j = slot
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* A binary operation can copy a universe through an entire record.
+   When a solved alias exposes the same application except for i vs
+   i ⊔ ?m, wait for the level. Retry the original equation, since the
+   operation need not be injective in that argument. *)
+let waits_on_join same st x y =
+  let bound a b =
+    match (a, b) with
+    | ( Term.VRigid (i, []),
+        Term.VLevel (0, [ (Term.VRigid (j, []), 0); (Term.VFlex (m, _), 0) ]) )
+    | ( Term.VRigid (i, []),
+        Term.VLevel (0, [ (Term.VFlex (m, _), 0); (Term.VRigid (j, []), 0) ]) )
+      ->
+        i = j && not (Term.meta_solved st m)
+    | _ -> false
+  in
+  match (x, y) with
+  | ( Term.VCall (i, a :: b :: Term.EApp c :: xs, Term.VCon (p, _)),
+      Term.VCall (j, u :: v :: Term.EApp w :: ys, Term.VCon (q, _)) )
+    when i = j && p = q && p >= 0
+         && p < st.Term.scope.completed_globals
+         && i >= 0
+         && i < st.Term.scope.completed_globals
+         && st.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None && st.retain_calls
+         && (not (Eval.rewriting_active st))
+         && Term.eta_record st (Term.constructor_info st p).datatype ->
+      let l = c.operand_raw and r = w.operand_raw in
+      let repeated = repeated_join same st in
+      section_level same st i a u l r xs ys
+      || section_level same st i u a r l ys xs
+      || st.Term.solution_trail = None
+         && (((bound l r || bound r l) && same st (a :: b :: xs) (u :: v :: ys))
+            || repeated l r xs ys || repeated r l ys xs)
+  | _ -> false
