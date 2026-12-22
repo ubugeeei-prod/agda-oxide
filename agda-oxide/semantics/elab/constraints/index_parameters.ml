@@ -182,6 +182,41 @@ let retain (e : Session.state) id =
   && id < core.scope.completed_globals
   && not (Term.global core id).sealed
 
+(* A family parameter can be applied to a large derived structure.
+   A checked alias applied only to variables gives an upper bound on
+   its dependencies. Retain every argument, including unused ones. *)
+let rigid_alias (e : Session.state) limit = function
+  | Term.VCall (id, (_ :: _ as args), Term.VRigid (_, _ :: _)) ->
+      let core = e.core in
+      core.call_inference = Term.Lossy
+      && core.retain_calls && core.faces.path < 0
+      && core.operand_capture = None
+      && id >= 0
+      && id < Term.global_count core
+      && (not
+            ((Term.global core id).sealed || core.scope.reading_line
+           || core.scope.reading_endpoint
+            || Options.sized_types e.options
+            || Options.erasure e.options || Eval.rewriting_active core))
+      && List.compare_length_with args 32 <= 0
+      && List.for_all
+           (function
+             | Term.EApp { operand_raw = Term.VRigid (i, []) } ->
+                 Term.tick core;
+                 i >= 0 && i < limit
+             | _ -> false)
+           args
+  | _ -> false
+
+let dependency_type e level slot value =
+  if rigid_alias e slot value then Eval.quote_signature e.core level value
+  else Eval.quote e.core level value
+
+let refresh_domain (e : Session.state) (ctx : Session.ctx) value =
+  if rigid_alias e ctx.level value then
+    Eval.eval e.core ctx.env (Eval.quote_signature e.core ctx.level value)
+  else Session.refresh e ctx value
+
 (* When a map exposes a constructor, its first field can still name
    the bundle that supplied the operation. Refresh the checked arguments
    of the call before decomposing the constructor into field equations. *)

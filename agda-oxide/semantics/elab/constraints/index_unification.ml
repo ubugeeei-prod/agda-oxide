@@ -586,7 +586,8 @@ and unify_telescope ?fresh ?index_fields ~strict e ctx ~flexible data parameters
           Option.map
             (fun type_ ->
               match Eval.force e.core type_ with
-              | Term.VPi (_, domain, _) -> Session.refresh e ctx domain
+              | Term.VPi (_, domain, _) ->
+                  Index_parameters.refresh_domain e ctx domain
               | _ -> raise (Term.Internal "index telescope domain"))
             type_
         in

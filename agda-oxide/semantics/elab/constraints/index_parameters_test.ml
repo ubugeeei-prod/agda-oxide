@@ -1,6 +1,57 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should keep a rigid family alias while refining equality indices"
+    (fun () ->
+      let check eval_mode depth body =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+  later : (Nat → Tree) → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = later (λ y → fork (grow n x) (grow n x))
+data Same {A : Set} : A → A → Set where
+  refl : {x : A} → Same x x
+module _ (i : Nat) (F : Tree → Set) where
+  Alias : Set
+  Alias = F (grow %d i)
+%s
+|}
+            depth body
+        in
+        Check.run ~eval_mode ~path:"Demo.agda" ~max_steps:40_000
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let invert =
+            {|  test : (x y : Alias) → Same x y → Same y x
+  test x .x refl = refl|}
+          in
+          Test.require
+            (Result.is_ok (check mode 10 invert))
+            "expanded the derived family";
+          let reject body message =
+            let err = Result.get_error (check mode 2 body) in
+            Test.assert_eq ~expected:Check.Typing err.kind;
+            Test.require (Test.contains err.message message) err.message
+          in
+          reject
+            {|  test : (x y z : Alias) → Same x y → Same y z
+  test x .x z refl = refl|}
+            "!=<";
+          reject
+            {|  test : (x : Alias) → Same x x → Same x x
+  test x refl = refl|}
+            "without K")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep local injections in a fresh constructor index" (fun () ->
       let source body =
         {|{-# OPTIONS --safe --without-K --lossy-unification #-}

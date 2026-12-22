@@ -238,7 +238,9 @@ let depends_through_types ?(before_field = 0) ?(before_tail = 0) e
       while (not seen.(slot)) && not (Stack.is_empty pending) do
         Term.tick e.Session.core;
         let level = Stack.pop pending in
-        visit (Eval.quote e.core ctx.level types.(ctx.level - 1 - level))
+        visit
+          (Index_parameters.dependency_type e ctx.level slot
+             types.(ctx.level - 1 - level))
       done;
       seen.(slot)
 
