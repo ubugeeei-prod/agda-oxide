@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Squash.Erased-matches in Equality](history/2026_12_23_squash_erased_matches/README.md) brings the additional projects to 6,543 of 9,424.
+
 [Check Queue.Bankers.Instances in Equality](history/2026_12_23_bankers_queue_instances/README.md) brings the additional projects to 6,542 of 9,424.
 
 [Check Queue.Bankers in Equality](history/2026_12_23_bankers_queue/README.md) brings the additional projects to 6,541 of 9,424.

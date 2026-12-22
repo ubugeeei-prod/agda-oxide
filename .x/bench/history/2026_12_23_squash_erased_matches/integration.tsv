@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Squash/Erased-matches.agda	825	117.14	75.06	2811396096	690228273307
+cached	.x/fixtures/git/equality/src/Squash/Erased-matches.agda	825	130.89	74.63	2824011776	690794743413
+native	.x/fixtures/git/equality/src/Squash/Erased-matches.agda	825	72.31	71.15	2821668864	690048235776
+projection	.x/fixtures/git/equality/src/Squash/Erased-matches.agda	825	72.15	70.75	2846965760	704108218785
