@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PaperJournal.lagda	978	44.39	43.48	1124859904	559541046629
+cached	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PaperJournal.lagda	978	71.05	56.30	1133936640	560428235316
+native	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PaperJournal.lagda	978	90.32	57.03	1128136704	560928397750
+projection	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/PaperJournal.lagda	978	51.27	49.85	1101676544	564325443340
