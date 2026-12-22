@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the ordinal exponentiation index](history/2026_12_22_type_topology_exponentiation_index/README.md) brings the additional projects to 6,502 of 9,424.
+
 [Check the journal version of ordinal exponentiation](history/2026_12_22_type_topology_exponentiation_journal/README.md) brings the additional projects to 6,501 of 9,424.
 
 [Check bounded ordinal operations](history/2026_12_22_type_topology_bounded_operations/README.md) brings the additional projects to 6,500 of 9,424.

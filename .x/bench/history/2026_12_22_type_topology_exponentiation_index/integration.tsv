@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/index.lagda	0	65.38	55.59	1035239424	585602535766
+cached	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/index.lagda	0	94.18	60.57	986054656	587266335081
+native	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/index.lagda	0	51.19	49.98	982335488	586709778715
+projection	.x/fixtures/git/type_topology/source/Ordinals/Exponentiation/index.lagda	0	45.84	45.36	1069187072	590987534287

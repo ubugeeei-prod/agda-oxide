@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/Exponentiation/index.lagda (0 definitions)
