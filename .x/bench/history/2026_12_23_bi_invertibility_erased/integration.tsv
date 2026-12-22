@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Bi-invertibility/Erased.agda	1174	130.63	75.83	2711044096	678732918491
+cached	.x/fixtures/git/equality/src/Bi-invertibility/Erased.agda	1174	131.38	74.02	2720481280	678741249032
+native	.x/fixtures/git/equality/src/Bi-invertibility/Erased.agda	1174	72.20	70.90	2715893760	678099798941
+projection	.x/fixtures/git/equality/src/Bi-invertibility/Erased.agda	1174	77.86	73.90	2723610624	691516639033
