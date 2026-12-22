@@ -3,6 +3,34 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "quotation" @@ fun it ->
+  it "should retain both operands of a partially applied macro alias" (fun () ->
+      let source =
+        {|
+module Alias where
+open import Agda.Builtin.Nat
+open import Agda.Builtin.List
+open import Agda.Builtin.Equality
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Unit
+id : Nat → Nat
+id n = n
+tag : Term → Nat
+tag (def (quote id) _) = 1
+tag (lit (nat _)) = 2
+tag _ = 3
+inspect : Nat → Nat → Term → TC ⊤
+inspect x y h = bindTC (quoteTC x) λ a →
+                bindTC (quoteTC y) λ b →
+                unify h (lit (nat (tag a * 10 + tag b)))
+macro
+  ask : Nat → Term → TC ⊤
+  ask = inspect (id 4)
+answer : Nat
+answer = ask 4
+|}
+      in
+      accepts ~bare:true (source ^ "ok : answer ≡ 12\nok = refl\n");
+      rejects ~bare:true (source ^ "wrong : answer ≡ 22\nwrong = refl\n") "!=");
   it "should reflect the inferred levels of a partial application" (fun () ->
       accepts ~bare:true
         {|

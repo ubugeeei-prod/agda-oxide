@@ -467,28 +467,28 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
   let ordinary () = engine.apply st fn hole in
   match (st.Term.operand_capture, fn) with
   | Some capture, Term.VDef (id, (_ :: _ as spine)) -> (
-      let alias head =
-        match st.globals.(head).Term.definition with
-        | Term.Function
-            {
-              Term.tree = Some (Term.Body (Term.Def target));
-              Term.builtin = None;
-              _;
-            } ->
-            target = id && Term.rewrite_rules_for st head = []
-        | _ -> false
-      in
-      let rec aligned source spine tree =
+      (* A closed alias can supply a prefix of the arguments. Match the
+         complete spine before recording any syntax. Only the call site
+         supplies lexical cells and the optional replacement operand. *)
+      let rec aligned prefix source spine tree =
         match (source, spine, tree) with
         | Term.App (head, _), Term.EApp _ :: rest, Term.Bind tree ->
             Term.tick st;
-            aligned head rest tree
-        | Term.Def head, [], Term.Bind (Term.Body body)
-          when head = id || alias head ->
-            Some body
+            aligned prefix head rest tree
+        | Term.Def head, [], Term.Bind (Term.Body body) when head = id ->
+            Some (body, prefix)
+        | Term.Def head, _, _
+          when prefix = None && head >= 0 && head <> id
+               && (not st.globals.(head).Term.sealed)
+               && Term.rewrite_rules_for st head = [] -> (
+            match st.globals.(head).Term.definition with
+            | Term.Function { tree = Some (Term.Body term); builtin = None; _ }
+              ->
+                aligned (Some term) term spine tree
+            | _ -> None)
         | _ -> None
       in
-      let rec remember i source cells =
+      let rec remember env last prefix i source cells =
         match (source, cells) with
         | Term.App (head, body), _ :: rest ->
             let body =
@@ -498,21 +498,25 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
             in
             Operands.remember_operand st capture (Term.Bound_operand cells)
               { Term.env; Term.body };
-            remember (i + 1) head rest
+            remember env last prefix (i + 1) head rest
+        | Term.Def _, _ -> (
+            match prefix with
+            | Some term -> remember [] None None 0 term cells
+            | None -> ())
         | _ -> ()
       in
       match st.globals.(id).Term.definition with
       | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
         when Term.rewrite_rules_for st id = [] -> (
-          match aligned source spine tree with
+          match aligned None source spine tree with
           | None -> ordinary ()
-          | Some body ->
+          | Some (body, prefix) ->
               let cells =
                 List.map
                   (function Term.EApp x -> x | Term.EProj _ -> assert false)
                   spine
               in
-              remember 0 source cells;
+              remember env last prefix 0 source cells;
               let cells = { Term.operand_raw = hole } :: cells in
               (match last with
               | Some (body, _, _) ->
