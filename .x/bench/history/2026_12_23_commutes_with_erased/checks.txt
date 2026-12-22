@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Modality/Commutes-with-Erased.agda (1980 definitions)

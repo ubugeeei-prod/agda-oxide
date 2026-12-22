@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Commutes-with-Erased.agda	1980	136.34	78.43	3702374400	715195999366
+cached	.x/fixtures/git/equality/src/Modality/Commutes-with-Erased.agda	1980	94.60	85.59	3659071488	720427521571
+native	.x/fixtures/git/equality/src/Modality/Commutes-with-Erased.agda	1980	76.54	73.24	3656073216	715548317469
+projection	.x/fixtures/git/equality/src/Modality/Commutes-with-Erased.agda	1980	77.72	71.80	3780362240	731253992604
