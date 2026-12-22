@@ -419,12 +419,15 @@ let retry_readback (core : Term.t) ~block pending level solution =
     match solution with
     | Term.VCon (_, fields) when core.call_inference = Term.Lossy ->
         if core.faces.path < 0 then block < 0 else local_field 16 fields
-    (* Local equivalences can expose two applied maps in a pair. Retain
-       the parent on uncertainty, as for a lossy record. *)
+    (* A map can be paired with another map or a pair of proofs.
+       Retain the parent on uncertainty, as for a lossy record. *)
     | Term.VCon
         ( _,
           [
-            { Term.operand_raw = Term.VCall (_, _ :: _, Term.VRigid _) };
+            {
+              Term.operand_raw =
+                Term.VCall (_, _ :: _, Term.VRigid _) | Term.VCon (_, [ _; _ ]);
+            };
             { Term.operand_raw = Term.VCall (_, _ :: _, Term.VDef _) };
           ] ) ->
         core.call_inference = Term.Unique

@@ -37,12 +37,17 @@ let () =
         let field id value =
           { Term.operand_raw = Term.VCall (id, Term.spine_of [ outer ], value) }
         in
-        let scan ?(reverse = false) block count tail =
+        let scan ?(reverse = false) ?(nested = false) block count tail =
           let args =
             List.init count (fun i -> if i + 1 = count then tail else outer)
           in
           let first = field 1 (Term.VRigid (0, Term.spine_of args)) in
           let second = field 2 (Term.VDef (Term.erased, [])) in
+          let first =
+            if nested then
+              { Term.operand_raw = Term.VCon (0, [ first; second ]) }
+            else first
+          in
           let fields =
             if reverse then [ second; first ] else [ first; second ]
           in
@@ -54,8 +59,17 @@ let () =
         Test.assert_eq ~expected:false (scan ~reverse:true (-1) 1022 outer);
         Test.assert_eq ~expected:false (scan 0 1022 outer);
         Test.assert_eq ~expected:true (scan 0 1022 goal);
+        (* The nested pair and its extra field consume two visits. *)
+        let nested = scan ~nested:true in
+        Test.assert_eq ~expected:false (nested (-1) 1019 outer);
+        Test.assert_eq ~expected:true (nested (-1) 1020 outer);
+        Test.assert_eq ~expected:false (nested 0 1020 outer);
+        Test.assert_eq ~expected:true (nested 0 1020 goal);
+        Test.assert_eq ~expected:true (nested (-1) 1 goal);
+        Test.assert_eq ~expected:false (nested ~reverse:true (-1) 1020 outer);
         Test.assert_eq ~expected:true (scan (-1) 1 goal);
         core.metas.(hole).Term.solution <- Some outer;
+        Test.assert_eq ~expected:false (nested (-1) 1 goal);
         Test.assert_eq ~expected:false (scan (-1) 1 goal);
         Test.assert_eq ~expected:0 (Term.depth core)
       in
