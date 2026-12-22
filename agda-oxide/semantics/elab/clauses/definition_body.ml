@@ -513,11 +513,7 @@ let retry_postponed_definitions ~final e =
                       waiting.definition waiting.definition_token
                       waiting.clauses)
               in
-              if final then (
-                let outer = e.postponed_definitions in
-                e.postponed_definitions <- None;
-                Fun.protect check ~finally:(fun () ->
-                    e.postponed_definitions <- outer))
+              if final then Definition_ranges.final_attempt e check
               else check ())
             (List.rev ready))
 

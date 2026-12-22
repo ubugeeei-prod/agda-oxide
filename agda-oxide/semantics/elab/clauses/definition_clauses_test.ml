@@ -2,7 +2,10 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
   it "should settle local pattern lambdas in their opaque body" (fun () ->
-      let source value block =
+      let source ?(nested = false) value block =
+        let field, pattern =
+          if nested then ("(Pair A)", "(x , _)") else ("A", "x")
+        in
         Printf.sprintf
           {|{-# OPTIONS --safe #-}
 module Demo where
@@ -13,7 +16,7 @@ record Pair (A : Set) : Set where
   constructor _,_
   field left right : A
 
-use : {A : Set} → (Pair A → Nat) → Nat
+use : {A : Set} → (Pair %s → Nat) → Nat
 use _ = 1
 
 sample : Nat
@@ -27,11 +30,14 @@ sample = helper
     need x _ = x
 
 %s    helper : Nat
-    helper = use (λ { (x , _) → need x refl })
+    helper = use (λ { (%s , _) → need x refl })
 |}
-          value block
+          field value block pattern
       in
       accepts ~bare:true (source 0 "");
+      accepts ~bare:true (source ~nested:true 0 "");
+      rejects ~bare:true (source ~nested:true 1 "") "!=<";
+      rejects ~bare:true (source ~nested:true 0 "  opaque\n") "!=<";
       accepts ~bare:true (source 0 "  opaque\n    unfolding secret\n");
       rejects ~bare:true (source 1 "") "!=<";
       rejects ~bare:true (source 0 "  opaque\n") "!=<";

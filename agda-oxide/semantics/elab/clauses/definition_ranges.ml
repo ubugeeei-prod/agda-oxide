@@ -3,6 +3,13 @@
 let mutual_block_open e waiting =
   List.exists (fun (other, _) -> not (List.mem other waiting)) e.Session.pending
 
+(* A final attempt must compile a nested split here. Otherwise its
+   helper could enter the enclosing declaration's retry queue. *)
+let final_attempt (e : Session.state) check =
+  let pending = e.postponed_definitions in
+  e.postponed_definitions <- None;
+  Fun.protect check ~finally:(fun () -> e.postponed_definitions <- pending)
+
 (* A local body loses its unfolding permission on return. Check its
    postponed record patterns here, while the enclosing use can still
    determine indices in the signature and other implicit arguments. *)
@@ -26,7 +33,8 @@ let opaque_body (e : Session.state) check () =
         | _ -> false)
     | _ -> false
   in
-  Metas.force_lambdas ~defer:true e due
+  if e.constructor_obligations <> [] then
+    final_attempt e (fun () -> Metas.force_lambdas ~defer:true e due)
 
 let scoped_body (e : Session.state) block check =
   if e.defer_local_types && block >= 0 && e.unfolding.block <> block then
