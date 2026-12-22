@@ -7,6 +7,51 @@ let cells, set, add, install, function_ =
 let normal = Eval_fixture_test.normal
 
 let register it =
+  it "should share a nested operation in a pair and check the entire image"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let meta = Term.fresh_meta st in
+        let x = Term.VRigid (0, []) in
+        let rec proof n =
+          if n = 0 then x
+          else
+            let child = proof (n - 1) in
+            Term.VRigid (0, Term.spine_of [ child; child ])
+        in
+        let shared = proof 16 in
+        let call head left image =
+          Term.VCall (head, Term.spine_of [ left; x ], image)
+        in
+        let prefix = call 7 x shared in
+        let read first left last =
+          let image = Term.VRigid (0, Term.spine_of [ shared; shared; last ]) in
+          let pair = Term.VCon (12, cells [ call 7 left image; first ]) in
+          Eval.quote_full_solution st meta 1 pair
+        in
+        (match read x prefix x with
+        | This
+            (Term.App
+              ( Term.App (Term.Con 12, Term.Var 0),
+                Term.App (Term.App (Term.App (Term.Var 0, a), b), Term.Var 0) ))
+          ->
+            require (a == b) "duplicated the proof in the second field"
+        | _ -> fail "missing proof field");
+        let refused = function
+          | Null -> ()
+          | This _ -> fail "unexpected pair solution"
+        in
+        refused (read x prefix (Term.VFlex (meta, [])));
+        refused (read x prefix (Term.VRigid (1, [])));
+        refused (read (Term.VRigid (1, [])) prefix x);
+        refused (read x (call 8 x shared) x);
+        refused (read x x x);
+        st.call_inference <- Term.Lossy;
+        refused (read x prefix x);
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should share long blocked applications while checking the whole solution"
     (fun () ->
       let check eval_mode =
