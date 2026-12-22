@@ -78,6 +78,23 @@ Projects that are complete are omitted.
 | `type_topology` | 993 | 42 | 0 | 0 | 993 / 1,035 |
 | `x86_agda` | 5 | 0 | 0 | 5 | 5 / 5 |
 
+## Direct checks of FRP.JS
+
+The transitive audit stops 31 files at `FRP/JS/Level.agda`. In a direct
+[per-file replay](frp_js.tsv), all 33 checks fail to parse a
+`COMPILED_JS` pragma, 26 in the input and seven in an import. This
+leaves the count unchanged. Use a fresh export of `c7ccaca62` with
+standard-library at `2a5a0dec0` and run
+`agda --no-libraries -i src/agda -i ../standard_library/src "$file"`
+once per file. The project has no descriptor or manifest flags.
+
+Release `41c311222` rejected all 33 files with manifest roots and
+default limits. Reference, cached, native and projection modes
+agreed on exit status, stdout and stderr in 132 one-job checks with
+compact diagnostics. The first error was an unsupported pragma in
+32 checks per mode, sometimes in an import. The remaining file,
+`Size.agda`, required `--sized-types` at 8:1.
+
 ## Limits
 
 The recorded files were checked at many revisions, and this run did not
