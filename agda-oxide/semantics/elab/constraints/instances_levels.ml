@@ -200,6 +200,34 @@ let function_parameter st level meta args =
          | _ -> false)
        st.postponed
 
+(* A generalized signature can leave both levels of a dependent pair
+   open in a class argument. Contextual holes are still flexible when
+   applied to exactly the local telescope. Keep a waiting candidate
+   until the pair's two components have supplied their levels. *)
+let contextual_join (st : Term.t) level = function
+  | Term.VLevel (0, [ (Term.VFlex (m, xs), 0); (Term.VFlex (n, ys), 0) ])
+    when st.call_inference = Term.Lossy
+         && st.faces.path < 0 && level > 0 && level <= 64
+         && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && m <> n ->
+      let available i =
+        Term.meta_birth st i >= st.scope.completed_metas
+        && not
+             (Term.meta_frozen st i || Term.meta_solved st i
+            || st.metas.(i).kept)
+      in
+      let rec full count = function
+        | [] -> count = 0
+        | Term.EApp { operand_raw = Term.VRigid (i, []) } :: rest
+          when count > 0 && i = count - 1 ->
+            Term.tick st;
+            full i rest
+        | _ -> false
+      in
+      available m && available n && full level xs && full level ys
+  | _ -> false
+
 (* In a chain of instances, an earlier choice can leave a level
    variable inside a join. The following premises determine it. *)
 let open_family st level = function
@@ -207,14 +235,15 @@ let open_family st level = function
       match Eval.force st (Eval.force_operand st operand) with
       | Term.VFlex (m, args) ->
           List.compare_length_with args level > 0 && not (Term.meta_frozen st m)
-      | Term.VLevel (_, (_ :: _ :: _ as atoms)) ->
-          List.exists
-            (fun (atom, _) ->
-              Term.tick st;
-              match Eval.force st atom with
-              | Term.VFlex (m, []) -> not (Term.meta_frozen st m)
-              | _ -> false)
-            atoms
+      | Term.VLevel (_, (_ :: _ :: _ as atoms)) as join ->
+          contextual_join st level join
+          || List.exists
+               (fun (atom, _) ->
+                 Term.tick st;
+                 match Eval.force st atom with
+                 | Term.VFlex (m, []) -> not (Term.meta_frozen st m)
+                 | _ -> false)
+               atoms
       | Term.VSort (Term.VUniverse u) -> (
           match Eval.force st u with
           | Term.VFlex (m, args) when not (Term.meta_frozen st m) ->

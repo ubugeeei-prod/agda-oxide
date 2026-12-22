@@ -1,6 +1,50 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it
+    "should let the components of a dependent pair fix a contextual class level"
+    (fun () ->
+      let options =
+        "{-# OPTIONS --safe --without-K --lossy-unification #-}\n"
+      in
+      let claim relation =
+        {|
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record Carrier {a : Level} (A : Set (lsuc a)) : Set (lsuc a) where
+  field
+    El : A → Set a
+    R : (x : A) → El x → El x → Set a
+
+open Carrier {{...}}
+
+O : (a : Level) → Set (lsuc a)
+O a = Σ (Set a) (λ X → X → X → Set a)
+
+instance
+  base : {a : Level} → Carrier (O a)
+  base .El = fst
+  base .R = snd
+
+part : {a : Level} → (X : O a) → El X → O a
+part X x = Σ (El X) (R X x) , (λ y z → R X (fst y) (fst z))
+
+variable a : Level
+
+_×_ : ∀ {i j} → Set i → Set j → Set (i ⊔ j)
+A × B = Σ A (λ _ → B)
+
+test : (X : O a) (x : El X) (Y : O a) →
+       Y ≡ part X x →
+       (Y ≡ part X x) × (El (part X x) ≡ Σ (El X) (λ y → |}
+        ^ relation ^ {|))
+test X x Y p = p , refl
+|}
+      in
+      accepts ~options ~bare:true (claim "R X x y");
+      rejects ~options ~bare:true (claim "R X y x") "!=<");
   it "should solve a parent result before the component tactic reads its type"
     (fun () ->
       let source carrier =
