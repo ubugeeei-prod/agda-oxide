@@ -1,0 +1,21 @@
+case	build	exit	wall_s	user_s	max_rss_bytes	instructions	result
+rename	ht420b	0	0.30	0.29	21299200	2716369814	rename: 57 named cases passed
+rename	ht420n	0	0.50	0.22	21430272	1631537102	rename: 57 named cases passed
+rename	ht420n	0	0.22	0.22	21430272	1626023616	rename: 57 named cases passed
+rename	ht420b	0	0.30	0.29	21299200	2716216209	rename: 57 named cases passed
+abstract_binding_trees	ht420b	0	2.68	1.73	182222848	15482749274	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht420n	0	1.84	1.78	182484992	15385344035	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht420n	0	1.81	1.76	182272000	15384341236	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+abstract_binding_trees	ht420b	0	1.80	1.75	182304768	15384590077	checked .x/fixtures/git/abstract_binding_trees/src/Substitution.agda (154 definitions)
+equality	ht420b	0	3.18	3.12	235585536	34509497199	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht420n	0	3.16	3.11	231964672	34337803762	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht420n	0	3.17	3.11	231768064	34340165167	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+equality	ht420b	0	3.23	3.17	235470848	34519873297	checked .x/fixtures/git/equality/src/Function-universe.agda (1495 definitions)
+type_topology	ht420b	0	2.88	2.79	175128576	26578996253	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht420n	0	2.84	2.78	183713792	26577525553	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht420n	0	2.87	2.80	183713792	26581526005	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+type_topology	ht420b	0	2.85	2.81	175357952	26550721235	checked .x/fixtures/git/type_topology/source/DomainTheory/BasesAndContinuity/Bases.lagda (789 definitions)
+hott_intro_agda	ht420b	0	58.62	57.96	2598666240	693258205897	checked .x/fixtures/git/hott_intro_agda/book/21-circle.agda (44 definitions)
+hott_intro_agda	ht420n	0	52.89	52.00	3049816064	565681708584	checked .x/fixtures/git/hott_intro_agda/book/21-circle.agda (44 definitions)
+hott_intro_agda	ht420n	0	52.42	51.59	3050242048	565656236810	checked .x/fixtures/git/hott_intro_agda/book/21-circle.agda (44 definitions)
+hott_intro_agda	ht420b	0	58.79	58.05	2598567936	693281422731	checked .x/fixtures/git/hott_intro_agda/book/21-circle.agda (44 definitions)

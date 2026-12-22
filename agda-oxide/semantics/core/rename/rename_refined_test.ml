@@ -4,6 +4,16 @@ let cells, variable, spine, set_value, escapes =
   Rename_fixture_test.(cells, variable, spine, set_value, escapes)
 
 let register it =
+  it "should keep distinct shared applications with the same shallow shape"
+    (fun () ->
+      let rec weave n left right =
+        if n = 0 then Term.App (left, right)
+        else weave (n - 1) (Term.App (left, right)) (Term.App (right, left))
+      in
+      let t = weave 21 (Term.Var 1) (Term.Var 2) in
+      let other = weave 10 (Term.Var 3) (Term.Var 1) in
+      let body = Term.Pi (Term.explicit "x", Term.App (t, other), t) in
+      assert_eq ~expected:[ 3; 0; 1; 2 ] (Rename.free_variables 4 body));
   it "should recheck a partial function after pruning section parameters"
     (fun () ->
       let st = Term.create () in

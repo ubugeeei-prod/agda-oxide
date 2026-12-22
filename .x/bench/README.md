@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Exercise shared applications with colliding shapes](history/2026_12_22_shared_application_collisions/README.md) compares two bounded tables and records the rejected trial.
+
 [Verify the circle cover and finite presentations in HoTT-Intro](history/2026_12_22_hott_intro_universal_cover/README.md) checks the circle cover and an independent importer of groups.
 
 [Check the HoTT-Intro circle construction](history/2026_12_22_hott_intro_circle/README.md) checks the circle construction in all four evaluators.
