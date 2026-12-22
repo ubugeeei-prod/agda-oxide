@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/BinarySystems/TypeOriginal.lagda (194 definitions)
