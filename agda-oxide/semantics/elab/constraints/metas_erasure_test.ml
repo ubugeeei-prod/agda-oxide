@@ -163,7 +163,7 @@ test : P (Pair (|} ^ shared depth ^ ") " ^ last
         | 0 -> "Pair"
         | n -> "grow (" ^ grow (n - 1) ^ ")"
       in
-      let source last =
+      let source depth last =
         {|
 postulate
   @0 hidden : Set
@@ -176,8 +176,11 @@ grow : (Set → Set → Set) → Set → Set → Set
 grow f X Y = f (Pair X Y) (Pair Y X)
 
 test : P (Pair (|}
-        ^ grow 20 ^ " Base Other) " ^ last ^ ")\ntest = infer\n"
+        ^ grow depth ^ " Base Other) " ^ last ^ ")\ntest = infer\n"
       in
-      Source_cases.accepts ~bare:true ~options (source "Base");
-      Source_cases.rejects ~bare:true ~options (source "hidden")
-        "Cannot solve erasure constraint")
+      List.iter
+        (fun depth ->
+          Source_cases.accepts ~bare:true ~options (source depth "Base");
+          Source_cases.rejects ~bare:true ~options (source depth "hidden")
+            "Cannot solve erasure constraint")
+        [ 14; 20 ])

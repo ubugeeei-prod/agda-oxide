@@ -116,7 +116,9 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
       (* Deeply nested uses of the same constructor collide on short
          prefixes. Once a walk is large, probe up to sixteen adjacent
          slots in the same table. Every hit still checks the full key. *)
-      let width = if !visits < 65536 then 1 else 16 in
+      (* Protect completed branches from collisions before admitting
+         cheap lambda openings. The two tables have different costs. *)
+      let width = if !visits < 16384 then 1 else 16 in
       let key =
         if width = 1 then Hashtbl.hash value land (Array.length !seen - 1)
         else
