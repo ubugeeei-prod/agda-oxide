@@ -436,8 +436,9 @@ and prune st level meta spine value =
   if not st.Term.metas.(meta).Term.frozen then
     match argument_heads st [] 0 true spine with
     | Variables (arity, arguments, false) ->
-        let quote = Unify_rigid_patterns.rigid_quote st spine value in
-        let mentioned = Rename.free_variables level (quote st level value) in
+        let mentioned =
+          Unify_rigid_patterns.pruned_support ~contains st level spine value
+        in
         narrow st meta arity arguments (stack_ fun head ->
             contains st head mentioned)
         [@nontail]

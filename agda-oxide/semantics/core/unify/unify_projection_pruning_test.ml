@@ -1,9 +1,51 @@
 let equal_int, assert_eq = Test.(equal_int, assert_eq)
 let set, eval, variable = Unify_fixture_test.(set, eval, variable)
-let record_fixture = Unify_fixture_test.record_fixture
+
+let record_fixture, function_of =
+  Unify_fixture_test.(record_fixture, function_of)
+
 let naturals, addition, pair = Unify_fixture_test.(naturals, addition, pair)
 
 let register it =
+  it "should drop an input of a discarding family when that leaves a pattern"
+    (fun () ->
+      let check used eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let x = Term.explicit "x" in
+        let make, _, _ = Unify_fixture_test.pair st ~irrelevant:false in
+        let family =
+          function_of st "family"
+            (Term.Pi (x, set, Term.Pi (x, set, set)))
+            (Term.Bind (Term.Bind (Term.Body (Term.Var 1))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let image = Term.VRigid (0, Term.spine_of [ variable 1 ]) in
+        let call =
+          Term.VCall (family, Term.spine_of [ variable 2; image ], variable 2)
+        in
+        let second = if used then image else variable 2 in
+        let value =
+          Term.VCon (make, Unify_fixture_test.cells [ call; second ])
+        in
+        let spine = Term.spine_of [ variable 2; image ] in
+        let m = Term.fresh_meta st in
+        Unify.Metavariables.prune st 3 m spine value;
+        match Eval.force st (Term.VFlex (m, spine)) with
+        | Term.VFlex (n, [ Term.EApp argument ]) when n <> m ->
+            assert_eq ~expected:false used;
+            assert_eq ~expected:(variable 2) argument.operand_raw
+        | Term.VFlex (n, [ _; _ ]) ->
+            assert_eq ~expected:true used;
+            assert_eq ~expected:m n
+        | _ -> Test.fail "changed the pruned application"
+      in
+      List.iter
+        (fun mode ->
+          check false mode;
+          check true mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should drop a field application only when its argument escapes" (fun () ->
       let check reverse escaping =
         let st = Term.create () in

@@ -458,6 +458,34 @@ let rigid_quote st spine value =
       fields spine
   | _ -> Eval.quote
 
+(* Keep the parameters of the calls in a pair while the application is not
+   a pattern. If dropping the inputs that the expanded pair does not use
+   makes it a pattern, drop them and let the equation solve. *)
+let pruned_support ~contains st level spine value =
+  let support quote = Rename.free_variables level (quote st level value) in
+  let retained = support (rigid_quote st spine value) in
+  let rec pattern support seen = function
+    | [] -> true
+    | Term.EApp argument :: rest -> (
+        Term.tick st;
+        match Eval.force st (Eval.force_operand st argument) with
+        | Term.VRigid (x, eliminations) ->
+            if contains st x support then
+              eliminations = []
+              && (not (contains st x seen))
+              && pattern support (x :: seen) rest
+            else pattern support seen rest
+        | _ -> false)
+    | Term.EProj _ :: _ -> false
+  in
+  match value with
+  | Term.VCon (_, [ _; _ ])
+    when st.Term.call_inference = Term.Lossy && not (pattern retained [] spine)
+    ->
+      let expanded = support Eval.quote in
+      if pattern expanded [] spine then expanded else retained
+  | _ -> retained
+
 (* A rigid call that splits an eta pair retains its argument. If the
    first field is already in scope, the dependency on an extra local
    can only come from the second field. Follow a nested pair under the
