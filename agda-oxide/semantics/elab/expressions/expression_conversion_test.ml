@@ -20,6 +20,35 @@ postulate
   let natural = "record R : Set where\n  field value : Nat\n" in
   let opaque = "record R : Set where\n  no-eta-equality\n" in
   let accepts = accepts ~bare:true and rejects = rejects ~bare:true in
+  it "should compare singleton indices inside function type arguments"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --prop #-}\n" in
+      let test sort eta lhs rhs =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Sigma using (Σ)
+data S : %s where
+  pack : S
+record R : Set where
+%s  constructor box
+  field p : S
+module _ (x y : R) where
+  test : %s → %s
+  test pair = pair
+|}
+          sort eta lhs rhs
+      in
+      List.iter
+        (fun (lhs, rhs) ->
+          accepts ~options (test "Prop" "" lhs rhs);
+          rejects ~options (test "Set" "" lhs rhs) "!=<";
+          rejects ~options (test "Prop" "  no-eta-equality\n" lhs rhs) "!=<")
+        [
+          ("Σ (R → x ≡ x) (λ _ → R)", "Σ (R → x ≡ y) (λ _ → R)");
+          ("Σ (x ≡ x) (λ _ → R → x ≡ x)", "Σ (x ≡ y) (λ _ → R → x ≡ y)");
+          ("Σ (x ≡ x → R) (λ _ → R)", "Σ (x ≡ y → R) (λ _ → R)");
+        ]);
   it "should compare a stuck call with a variable under a postulated family"
     (fun () ->
       let test = "test : (x : R) → P (f x) → P x\ntest x p = p\n" in

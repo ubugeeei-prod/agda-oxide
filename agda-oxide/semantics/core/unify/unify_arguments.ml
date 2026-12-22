@@ -265,6 +265,10 @@ struct
       let left_value = Eval.force st left
       and right_value = Eval.force st right in
       (match (Eval.force st type_, left_value, right_value) with
+      (* A family can take a function type as a parameter. Its
+         domain and result may themselves use singleton indices. *)
+      | Term.VSort _, Term.VPi _, Term.VPi _ ->
+          equate_types st ~variable_type level left_value right_value
       | Term.VPi (binder, domain, codomain), _, _
         when binder.Term.irrelevant && st.Term.faces.is_one >= 0
              && is_one_type st domain <> None ->
@@ -550,7 +554,7 @@ struct
         | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
 
-  let at_telescope ?(rigid = -1) ?(sealed = -1) st ~(variable_type @ local)
+  and at_telescope ?(rigid = -1) ?(sealed = -1) st ~(variable_type @ local)
       level ~defer_faces type_ left right =
     match
       Eval.force st
@@ -563,8 +567,8 @@ struct
   (* After ordinary comparison fails, the result of a function type may
      still take equal elements of a singleton, or a partial element. Walk
      the common binders once so the final spine is compared at its types. *)
-  let rec equate_at_head ~under_binder st ~(variable_type @ local) level left
-      right =
+  and equate_at_head ~under_binder st ~(variable_type @ local) level left right
+      =
     match (Eval.force st left, Eval.force st right) with
     | Term.VPi (a, domain, body), Term.VPi (b, other, result)
       when a.Term.visibility = b.Term.visibility
@@ -572,7 +576,7 @@ struct
            && a.erased = b.erased ->
         Term.tick st;
         Term.enter st;
-        Conversion.equate st level domain other;
+        equate_types st ~variable_type level domain other;
         let fresh = Term.VRigid (level, []) in
         let variable_type slot =
           if slot = level then domain else variable_type slot
@@ -634,7 +638,7 @@ struct
    conversion, including solving the constructor's inferred parameters.
    A local family, a datatype, or under Cubical Agda a postulate can
    supply the argument types needed for eta comparison. *)
-  let equate_types st ~(variable_type @ local) level left right =
+  and equate_types st ~(variable_type @ local) level left right =
     match
       match (left, right) with
       | Term.VPi _, Term.VPi _ ->
