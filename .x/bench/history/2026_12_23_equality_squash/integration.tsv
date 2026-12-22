@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Squash.agda	3564	132.42	74.51	2737717248	685734183698
+cached	.x/fixtures/git/equality/src/Squash.agda	3564	72.98	71.68	2736226304	685692077869
+native	.x/fixtures/git/equality/src/Squash.agda	3564	77.29	73.55	2751922176	685946032691
+projection	.x/fixtures/git/equality/src/Squash.agda	3564	72.75	71.10	2803351552	699888480656

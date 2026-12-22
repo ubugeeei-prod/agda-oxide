@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Squash.agda (3564 definitions)
