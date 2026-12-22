@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the ordinal exponentiation paper](history/2026_12_22_type_topology_exponentiation_paper/README.md) brings the additional projects to 6,498 of 9,424.
+
 [Check ordinal exponentiation taboos](history/2026_12_22_type_topology_exponentiation_taboos/README.md) brings the additional projects to 6,497 of 9,424.
 
 [Bound the remaining HoTT-Intro roots by the W-types chapter](history/2026_12_22_hott_intro_w_types/README.md) records the rejection that also blocks its 66 importers.
