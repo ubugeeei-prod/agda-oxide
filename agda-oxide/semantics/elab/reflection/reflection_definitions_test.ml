@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should retain arguments after a projection with an opaque receiver"
+    (fun () ->
+      let source lhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module AppliedReceiver where
+open import Agda.Builtin.Reflection using
+  (Term; TC; lit; nat; def; arg; bindTC; inferType; reduce; unify; typeError; strErr; quoteTC)
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Unit using (⊤)
+
+record Rel : Set₁ where
+  field R : Nat → Nat → Set
+
+record Bundle : Set₁ where
+  field rel : Rel
+
+read : (Nat → Bundle) → Rel
+read s = Bundle.rel (s (1 + 2))
+
+module _ (s : Nat → Bundle) (proof : Rel.R (read s) (1 + 2) 3) where
+  open Rel (read s) using (R)
+
+  inspect : Term → Term → TC ⊤
+  inspect (def (quote Rel.R)
+    (_ ∷ arg _ (def (quote _+_) _) ∷ arg _ (lit (nat 3)) ∷ [])) h =
+    bindTC (quoteTC proof) (unify h)
+  inspect _ _ = typeError (strErr "wrong arguments" ∷ [])
+
+  macro
+    solve : Term → TC ⊤
+    solve h = bindTC (inferType h) λ t → bindTC (reduce t) λ v → inspect v h
+
+  test : R %s 3
+  test = solve
+|}
+          lhs
+      in
+      accepts ~bare:true (source "(1 + 2)");
+      rejects ~bare:true (source "3") "wrong arguments");
   it "should reduce an opened field receiver without normalising its operands"
     (fun () ->
       let source name lhs =

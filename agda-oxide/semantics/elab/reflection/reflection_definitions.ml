@@ -1,5 +1,40 @@
 module Values = Reflection_values
 
+(* When reduction exposes a field but loses syntax inside the record,
+   use its checked type to read just the arguments after the field. *)
+let trailing_arguments (r : Values.run) (ctx : Session.ctx) slot receiver
+    position id args =
+  let e = r.e and core = r.e.core in
+  let rec arguments acc ty = function
+    | [] ->
+        Option.map (Session.quote e ctx)
+          (Reflected_clauses.projected_receiver r ctx slot receiver id
+             (List.rev acc))
+    | arg :: rest -> (
+        Term.tick core;
+        match Eval.force core ty with
+        | Term.VPi (binder, domain, next)
+          when not (binder.irrelevant || binder.erased) -> (
+            match
+              Quotation.reflect_tc_term ~operand:true e ctx r.kit arg
+                (lazy domain)
+            with
+            | Some t ->
+                arguments
+                  (Quotation.arg r.kit binder t :: acc)
+                  (Eval.instantiate core next (Session.eval e ctx arg))
+                  rest
+            | None -> None)
+        | _ -> None)
+  in
+  let prefix = List.rev (Term.EProj (position, id) :: receiver) in
+  Option.bind
+    (Session.spine_type e
+       (Context.slot_type ctx slot)
+       (Term.VRigid (slot, []))
+       prefix)
+    (fun ty -> arguments [] ty args)
+
 (* A field on a rigid variable cannot reduce by record beta. Keep its
    trailing arguments as written, even when one is itself a redex. *)
 let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
@@ -74,6 +109,8 @@ let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
                              Term.App (f, x))
                            (Term.Proj (record, position, id))
                            tail)
+                    else if reduce then
+                      trailing_arguments r ctx slot receiver position id tail
                     else None
                 | None -> None)
             | _ -> None)
