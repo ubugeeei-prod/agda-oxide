@@ -101,6 +101,47 @@ split n (suc k) _ = box
           Test.assert_eq ~expected:Check.Typing
             (Result.get_error (check 6_500 2 "(suc n)")).kind)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should substitute completed families in a sum parameter" (fun () ->
+      let check eval_mode depth clauses =
+        let source =
+          family depth
+          ^ {|
+data Either (A B : Set) : Set where
+  left : A → Either A B
+  right : B → Either A B
+w : F zero
+w = box
+|}
+          ^ clauses
+        in
+        Check.run ~eval_mode ~max_steps:6_500 ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let shared =
+            {|split : (n : Nat) → Nat → Either (F n) Nat
+split n zero = left box
+split n (suc k) = right k
+|}
+          in
+          Test.require
+            (Result.is_ok (check mode 13 shared))
+            "expanded the sum parameter";
+          let refine rhs =
+            check mode 2
+              ({|split : (n : Nat) → Either (F n) Nat
+split zero = left w
+split (suc k) = |}
+             ^ rhs ^ "\n")
+          in
+          Test.require
+            (Result.is_ok (refine "right k"))
+            "lost the refined zero argument";
+          let err = Result.get_error (refine "left w") in
+          Test.assert_eq ~expected:Check.Typing err.kind;
+          Test.require (Test.contains err.message "!=<") err.message)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should reuse fresh field types in an unindexed argument split" (fun () ->
       let source depth rhs =
         family depth

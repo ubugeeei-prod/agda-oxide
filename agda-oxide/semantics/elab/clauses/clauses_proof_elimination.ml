@@ -472,34 +472,33 @@ let boundary_call (e : Session.state) (p : Session.problem) token data points
       | Some (id, fields, _) -> earlier id fields
       | None -> Eval.apply_global e.core p.owner args)
 
-let path_boundary slot at_zero at_one =
-  {
-    Session.interval_slot = slot;
-    Session.abstracted_at = None;
-    Session.at_zero;
-    Session.at_one;
-  }
+let path_boundary interval_slot at_zero at_one =
+  { Session.interval_slot; abstracted_at = None; at_zero; at_one }
 
-(* Substitute through the refined telescope without first expanding calls
-   in the target or either endpoint. Later arguments may still need these
-   heads for lossy inference. Signature readback checks their scope. *)
+(* Expanding a completed call in a later binder or a data parameter
+   can duplicate a large proof. Recheck its operands in the refined
+   environment, preserving ordinary readback in observable contexts. *)
 let refresh_target e ctx target =
   let core = e.Session.core in
-  (* Splitting before the last binder can specialize a type whose
-     expanded arguments duplicate a large proof. Read completed calls by
-     name in this ordinary context. The checked operands are still read
-     within the telescope and evaluated in the refined environment. *)
   let quote =
     if
       (e.nesting > 1
-      || (match target with Term.VPi _ -> true | _ -> false)
-         && e.unfolding.block < 0 && (not e.unfolding.abstract)
-         && (not e.unfolding.everything)
-         && Session.Ids.length e.session.macros = 0)
+      || e.unfolding.block < 0
+         && (not (e.unfolding.abstract || e.unfolding.everything))
+         && Session.Ids.length e.session.macros = 0
+         &&
+         match target with
+         | Term.VPi _ -> true
+         | Term.VDef (id, _ :: _)
+           when id >= 0 && id < core.scope.completed_globals -> (
+             match Session.datatype_of e id with
+             | Some { Term.record = false; indices = 0; defined = true; _ } ->
+                 true
+             | _ -> false)
+         | _ -> false)
       && core.call_inference = Term.Unique
       && core.faces.path < 0
-      && (not core.scope.reading_line)
-      && (not core.scope.reading_endpoint)
+      && (not (core.scope.reading_line || core.scope.reading_endpoint))
       && core.scope.completed_globals > 0
     then Eval.quote_let
     else Eval.quote_signature
