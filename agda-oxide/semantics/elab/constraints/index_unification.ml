@@ -43,13 +43,7 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             else neutral
         | _ -> neutral
       in
-      let neutral = function
-        | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
-        | Term.VRigid (i, [ Term.EApp _ ]) when i >= 0 && i < ctx.level ->
-            let b = Context.slot_binder ctx i in
-            not (b.Term.irrelevant || b.erased)
-        | _ -> false
-      in
+      let neutral = Index_parameters.neutral ctx in
       let #(left, right) =
         match (left, right) with
         | Term.VCon (id, fields), _ when neutral right ->
@@ -74,39 +68,44 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
           | None -> ctx
           | Some first -> bind_forced_fields e ctx first slot value
         in
-        let term = Eval.quote e.core ctx.Context.level value in
-        if Term.free_in (ctx.level - 1 - slot) term then
-          match partial_eta e ctx slot value with
-          | Some expanded ->
-              unify_indices ~strict e ctx ~flexible ((expanded, value) :: rest)
-          | None ->
-              if occurs_strongly_rigid e slot value then Session.Impossible
-              else
-                blocked
-                @@ Session.Stuck
-                     (Printf.sprintf "%s occurs in %s"
-                        (Session.show e ctx (Term.VRigid (slot, [])))
-                        (Session.show e ctx value))
-        else if depends_through_types e ctx slot term then
-          blocked
-          @@ Session.Stuck
-               (Printf.sprintf "%s depends on %s through a variable type"
-                  (Session.show e ctx value)
-                  (Session.show e ctx (Term.VRigid (slot, []))))
-        else if not (Metas.usable_index_solution e ctx slot value) then
-          blocked
-          @@ Session.Stuck
-               (Printf.sprintf "cannot use %s as a run-time solution for %s"
-                  (Session.show e ctx value)
-                  (Session.show e ctx (Term.VRigid (slot, []))))
-        else
-          let value =
-            Index_parameters.solution e ctx slot value original
-              (fun e ctx slot term -> depends_through_types e ctx slot term)
-          in
+        let depends = depends_through_types e ctx slot in
+        if Index_parameters.independent_call e ctx slot original depends then
           unify_indices ~strict e
-            (Session.refine e ctx ~flexible slot value)
+            (Session.refine e ctx ~flexible slot original)
             ~flexible rest
+        else
+          let term = Eval.quote e.core ctx.Context.level value in
+          if Term.free_in (ctx.level - 1 - slot) term then
+            match partial_eta e ctx slot value with
+            | Some expanded ->
+                unify_indices ~strict e ctx ~flexible ((expanded, value) :: rest)
+            | None ->
+                if occurs_strongly_rigid e slot value then Session.Impossible
+                else
+                  blocked
+                  @@ Session.Stuck
+                       (Printf.sprintf "%s occurs in %s"
+                          (Session.show e ctx (Term.VRigid (slot, [])))
+                          (Session.show e ctx value))
+          else if depends term then
+            blocked
+            @@ Session.Stuck
+                 (Printf.sprintf "%s depends on %s through a variable type"
+                    (Session.show e ctx value)
+                    (Session.show e ctx (Term.VRigid (slot, []))))
+          else if not (Metas.usable_index_solution e ctx slot value) then
+            blocked
+            @@ Session.Stuck
+                 (Printf.sprintf "cannot use %s as a run-time solution for %s"
+                    (Session.show e ctx value)
+                    (Session.show e ctx (Term.VRigid (slot, []))))
+          else
+            let value =
+              Index_parameters.solution e ctx slot value original depends
+            in
+            unify_indices ~strict e
+              (Session.refine e ctx ~flexible slot value)
+              ~flexible rest
       in
       let refine_record slot value =
         (* A fully determined slot is a definition for new metavariables. *)

@@ -169,6 +169,7 @@ let slot_type ctx slot = List.nth ctx.types (ctx.level - 1 - slot)
 let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
 let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
+module Aliases = Context_aliases
 module Pairs = Context_pairs
 
 (* After matching both indices, the two copied projections are already
@@ -536,11 +537,7 @@ let refine core ctx ?(keep_bound = false) ?(fresh = false) ~flexible slot value
       List.mapi
         (fun i cell ->
           if i < recent && i <> keep then
-            {
-              Term.operand_raw =
-                Eval.eval core env
-                  (Eval.quote core ctx.level (Eval.force_operand core cell));
-            }
+            Aliases.renew core ctx.level env bound ctx.binders cell
           else cell)
         env;
     types = List.mapi renew ctx.types;

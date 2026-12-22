@@ -38,7 +38,7 @@
 
 (test
  (name context_test)
- (modules context_test context_pairs_test)
+ (modules context_test context_pairs_test context_aliases_test)
  (libraries agx-semantics.term agx-semantics.context agx-test))
 
 (test

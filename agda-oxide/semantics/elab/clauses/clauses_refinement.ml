@@ -190,7 +190,18 @@ let rec normalize (e : Session.state) (p : Session.problem) bounds =
                       | _ -> #(field, binder))
                   | _ -> #(field, binder)
                 in
-                bounds := Session.quote e !ctx pattern_value :: !bounds;
+                let term =
+                  if
+                    (not
+                       (Options.sized_types e.options
+                       || Options.erasure e.options || binder.Term.erased
+                       || binder.irrelevant))
+                    && Context.Aliases.unchanged e.core slot !ctx.env !ctx.bound
+                         !ctx.binders pattern_value
+                  then Eval.quote_signature e.core slot pattern_value
+                  else Session.quote e !ctx pattern_value
+                in
+                bounds := term :: !bounds;
                 (* A field that is a pattern variable is that variable at
                    its own type. Under with-abstraction the constructor
                    telescope still names the abstracted value, but the

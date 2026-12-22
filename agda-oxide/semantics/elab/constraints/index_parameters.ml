@@ -182,31 +182,9 @@ let retain (e : Session.state) id =
   && id < core.scope.completed_globals
   && not (Term.global core id).sealed
 
-(* A family parameter can be applied to a large derived structure.
-   A checked alias applied only to variables gives an upper bound on
-   its dependencies. Retain every argument, including unused ones. *)
-let rigid_alias (e : Session.state) limit = function
-  | Term.VCall (id, (_ :: _ as args), Term.VRigid (_, _ :: _)) ->
-      let core = e.core in
-      core.call_inference = Term.Lossy
-      && core.retain_calls && core.faces.path < 0
-      && core.operand_capture = None
-      && id >= 0
-      && id < Term.global_count core
-      && (not
-            ((Term.global core id).sealed || core.scope.reading_line
-           || core.scope.reading_endpoint
-            || Options.sized_types e.options
-            || Options.erasure e.options || Eval.rewriting_active core))
-      && List.compare_length_with args 32 <= 0
-      && List.for_all
-           (function
-             | Term.EApp { operand_raw = Term.VRigid (i, []) } ->
-                 Term.tick core;
-                 i >= 0 && i < limit
-             | _ -> false)
-           args
-  | _ -> false
+let rigid_alias (e : Session.state) limit value =
+  Context.Aliases.rigid e.core limit value
+  && not (Options.sized_types e.options || Options.erasure e.options)
 
 let dependency_type e level slot value =
   if rigid_alias e slot value then Eval.quote_signature e.core level value
@@ -232,7 +210,24 @@ let refresh (e : Session.state) (ctx : Session.ctx) value =
         Term.VCon (_, [ _; _ ]) )
     when retain e id ->
       Eval.eval core ctx.env (Eval.quote_signature core ctx.level value)
-  | _ -> Session.refresh e ctx value
+  | _ -> refresh_domain e ctx value
+
+let neutral (ctx : Session.ctx) = function
+  | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
+  | Term.VRigid (i, [ Term.EApp _ ]) when i >= 0 && i < ctx.level ->
+      let b = Context.slot_binder ctx i in
+      not (b.Term.irrelevant || b.erased)
+  | _ -> false
+
+(* Check the entire call before using it as a solution. A discarded
+   argument can still refer to the slot through its type. *)
+let independent_call (e : Session.state) (ctx : Session.ctx) slot call depends =
+  (not (Options.sized_types e.options || Options.erasure e.options))
+  && Context.Aliases.unchanged e.core ctx.level ctx.env ctx.bound ctx.binders
+       call
+  && (let term = Eval.quote_signature e.core ctx.level call in
+      not (Term.free_in (ctx.level - 1 - slot) term || depends term))
+  && Metas.usable_index_solution e ctx slot call
 
 (* Ordinary index checks use the reduct. A call can mention additional
    variables. Require the whole application to be independent of the slot. *)
@@ -261,9 +256,8 @@ let solution (e : Session.state) (ctx : Session.ctx) slot value call depends =
             let b = Context.slot_binder ctx level in
             if b.Term.erased || b.irrelevant then earlier := false)
         term;
-      if
-        !earlier && not (Session.term_has_meta e term || depends e ctx slot term)
-      then call
+      if !earlier && not (Session.term_has_meta e term || depends term) then
+        call
       else value
   | _ -> value
 
