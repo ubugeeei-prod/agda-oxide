@@ -1,5 +1,36 @@
 module Values = Reflection_values
 
+(* Reduction unfolds module copies, including any fixed arguments added
+   by a public opening. Leave the member itself and its operands intact. *)
+let rec member_source (r : Values.run) term =
+  let e = r.e in
+  Term.tick e.core;
+  match Term.spine_view [] term with
+  | Term.Def id, args when id >= 0 -> (
+      let member = Session.copied_from e.session id in
+      if
+        member < 0 || member >= id || (Term.global e.core id).sealed
+        || Session.Ids.mem e.session.field_names id
+      then term
+      else
+        let body = Quotation.let_body e r.token id args in
+        match Term.spine_view [] body with
+        | Term.Def target, _ when target = member -> member_source r body
+        | _ -> term)
+  | _ -> term
+
+let operand (r : Values.run) (ctx : Session.ctx) arg domain =
+  let term = member_source r arg in
+  let source =
+    if term == arg then Some arg
+    else
+      Option.map
+        (Quotation.eta_contract r.e)
+        (Quotation.macro_source r.e r.token ctx.level ctx.env term)
+  in
+  Option.bind source (fun t ->
+      Quotation.reflect_tc_term ~operand:true r.e ctx r.kit t domain)
+
 (* When reduction exposes a field but loses syntax inside the record,
    use its checked type to read just the arguments after the field. *)
 let trailing_arguments (r : Values.run) (ctx : Session.ctx) slot receiver
@@ -15,10 +46,7 @@ let trailing_arguments (r : Values.run) (ctx : Session.ctx) slot receiver
         match Eval.force core ty with
         | Term.VPi (binder, domain, next)
           when not (binder.irrelevant || binder.erased) -> (
-            match
-              Quotation.reflect_tc_term ~operand:true e ctx r.kit arg
-                (lazy domain)
-            with
+            match operand r ctx arg (lazy domain) with
             | Some t ->
                 arguments
                   (Quotation.arg r.kit binder t :: acc)
