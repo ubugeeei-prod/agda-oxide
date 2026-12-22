@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Erased/With-K.agda	838	75.49	73.20	2765602816	686710565148
+cached	.x/fixtures/git/equality/src/Erased/With-K.agda	838	73.73	72.26	2746613760	686734598836
+native	.x/fixtures/git/equality/src/Erased/With-K.agda	838	76.96	72.67	2758459392	686504381297
+projection	.x/fixtures/git/equality/src/Erased/With-K.agda	838	64.41	63.65	2727657472	696188429271

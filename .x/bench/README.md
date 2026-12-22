@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Erased.With-K in Equality](history/2026_12_23_equality_erased_with_k/README.md) brings the additional projects to 6,539 of 9,424.
+
 [Check Squash in Equality](history/2026_12_23_equality_squash/README.md) brings the additional projects to 6,538 of 9,424.
 
 [Check Bi-invertibility.Erased in Equality](history/2026_12_23_bi_invertibility_erased/README.md) brings the additional projects to 6,537 of 9,424.

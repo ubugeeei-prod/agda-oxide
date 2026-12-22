@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Erased/With-K.agda (838 definitions)
