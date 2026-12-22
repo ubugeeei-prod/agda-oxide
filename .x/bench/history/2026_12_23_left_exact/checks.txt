@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Modality/Left-exact.agda (1348 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Modality/Left-exact.agda	1348	41.92	24.03	675069952	211788582873
+cached	.x/fixtures/git/equality/src/Modality/Left-exact.agda	1348	73.28	23.82	667533312	212005204008
+native	.x/fixtures/git/equality/src/Modality/Left-exact.agda	1348	29.57	22.62	689340416	211706085589
+projection	.x/fixtures/git/equality/src/Modality/Left-exact.agda	1348	22.59	22.29	681754624	216345580821

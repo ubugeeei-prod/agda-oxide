@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check left exactness in Equality](history/2026_12_23_left_exact/README.md) brings the additional projects to 6,524 of 9,424.
+
 [Check the structure identity application in Equality](history/2026_12_23_structure_identity/README.md) brings the additional projects to 6,523 of 9,424.
 
 [Check the recursive All predicate in Equality](history/2026_12_23_recursive_all/README.md) brings the additional projects to 6,522 of 9,424.
