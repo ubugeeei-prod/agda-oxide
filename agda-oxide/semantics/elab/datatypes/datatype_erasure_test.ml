@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should preserve indexed constructor parameters without K" (fun () ->
+      let ordinary = "{-# OPTIONS --safe --erasure --without-K #-}\n" in
+      let with_k = "{-# OPTIONS --safe --erasure --with-K #-}\n" in
+      let indexed =
+        {|
+data Tag : Set where
+  t : Tag
+data D (A : Set) : Tag → Set where
+  box : A → D A t
+test : {@0 A : Set} → A → D A t
+test {A} = box {A}
+|}
+      in
+      accepts ~bare:true ~options:with_k indexed;
+      rejects ~bare:true ~options:ordinary indexed
+        "Variable A is declared erased");
+  it "should erase parameters of plain constructors while checking their fields"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --erasure --without-K #-}\n" in
+      let data = {|
+data D (A : Set) : Set where
+  box : A → D A
+|} in
+      accepts ~bare:true ~options
+        (data
+       ^ {|
+test : {@0 A : Set} → A → D A
+test {A} = box {A}
+inferred : {@0 A : Set} → A → D A
+inferred = box
+|}
+        );
+      rejects ~bare:true ~options
+        (data ^ {|
+test : {@0 A : Set} → (@0 x : A) → D A
+test x = box x
+|})
+        "Variable x is declared erased");
   it "should select a hidden parameter by its signature label" (fun () ->
       let tagged label =
         "data D {A : Set} {B : Set} (x : A) : Set\ndata D {" ^ label

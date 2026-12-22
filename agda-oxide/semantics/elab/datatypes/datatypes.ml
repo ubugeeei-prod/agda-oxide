@@ -87,6 +87,15 @@ let data (e : Session.state) ctx token name params signature constructors =
       if info.Term.record then
         Session.fail e name "a record cannot be defined as a datatype";
       let sort = data_sort e inner id in
+      (* Indexed constructors without K keep the parameters' declared
+         quantities. In all cases preserve the enclosing module. *)
+      let parameters =
+        if
+          Options.erasure e.options
+          && (info.indices = 0 || not (Options.without_k e.options))
+        then Context.erase_from ctx.level inner
+        else inner
+      in
       let pending_sorts = ref [] in
       let check_constructor_sort ~defer origin constructor_sort =
         if not (Unify.sort_leq e.core inner.Context.level constructor_sort sort)
@@ -496,8 +505,8 @@ let data (e : Session.state) ctx token name params signature constructors =
                   let index_fields =
                     linear_index_fields e id info fields type_
                   in
-                  let closed = Context.close_hidden inner type_ in
-                  let signature = Context.close_hidden inner term in
+                  let closed = Context.close_hidden parameters type_ in
+                  let signature = Context.close_hidden parameters term in
                   written := (signature, locals) :: !written;
                   let constructor =
                     Term.add_global e.core
