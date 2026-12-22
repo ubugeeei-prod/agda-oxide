@@ -1,0 +1,9 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/hott_intro_agda/book/26-descent.agda	98	21.49	21.13	1363673088	217565723081
+cached	.x/fixtures/git/hott_intro_agda/book/26-descent.agda	98	21.35	21.01	1363427328	217635665513
+native	.x/fixtures/git/hott_intro_agda/book/26-descent.agda	98	21.36	21.03	1363427328	217638653496
+projection	.x/fixtures/git/hott_intro_agda/book/26-descent.agda	98	21.89	21.61	1361264640	225690569660
+reference	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/homotopy-finiteness.agda	122	18.24	17.94	1266434048	184446337546
+cached	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/homotopy-finiteness.agda	122	18.28	17.97	1266122752	184528137507
+native	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/homotopy-finiteness.agda	122	18.31	18.01	1266286592	184521731025
+projection	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/homotopy-finiteness.agda	122	18.85	18.56	1264533504	192943089182

@@ -1,0 +1,2 @@
+checked .x/fixtures/git/hott_intro_agda/book/26-descent.agda (98 definitions)
+checked .x/fixtures/git/hott_intro_agda/univalent-combinatorics/homotopy-finiteness.agda (122 definitions)

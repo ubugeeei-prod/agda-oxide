@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Verify descent and homotopy finiteness in HoTT-Intro](history/2026_12_22_hott_intro_descent/README.md) adds two roots and records an interrupted check.
+
 [Check HoTT-Intro pullbacks, pushouts and cubical diagrams](history/2026_12_22_hott_intro_cubical_diagrams/README.md) checks chapters 23 to 25 and their imports.
 
 [Retain completed arguments under repeated projections](history/2026_12_22_repeated_projection_arguments/README.md) measures the circle and three other controls.
