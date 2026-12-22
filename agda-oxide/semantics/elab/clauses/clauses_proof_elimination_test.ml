@@ -142,6 +142,48 @@ split (suc k) = |}
           Test.assert_eq ~expected:Check.Typing err.kind;
           Test.require (Test.contains err.message "!=<") err.message)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should recheck both indices of a relation after a split" (fun () ->
+      let check eval_mode depth clauses =
+        let source =
+          family depth
+          ^ {|
+data Same : Set → Set → Set₁ where
+  here : {A : Set} → Same A A
+w : Same (F zero) (F zero)
+w = here {F zero}
+|}
+          ^ clauses
+        in
+        Check.run ~eval_mode ~max_steps:6_500 ~path:"Demo.agda"
+          (Source.of_string source)
+      in
+      let shared =
+        {|split : (n : Nat) → Nat → Same (F n) (F n)
+split n zero = here {F n}
+split n (suc k) = here {F n}
+|}
+      in
+      let mismatch left right =
+        Printf.sprintf
+          {|split : (n : Nat) → Same (F %s) (F %s)
+split zero = w
+split (suc k) = w
+|}
+          left right
+      in
+      List.iter
+        (fun mode ->
+          Test.require
+            (Result.is_ok (check mode 12 shared))
+            "expanded the completed family inside both indices";
+          let reject left right =
+            let error = Result.get_error (check mode 2 (mismatch left right)) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message "!=<") error.message
+          in
+          reject "n" "zero";
+          reject "zero" "n")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should reuse fresh field types in an unindexed argument split" (fun () ->
       let source depth rhs =
         family depth

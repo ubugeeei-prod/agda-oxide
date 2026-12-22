@@ -475,9 +475,8 @@ let boundary_call (e : Session.state) (p : Session.problem) token data points
 let path_boundary interval_slot at_zero at_one =
   { Session.interval_slot; abstracted_at = None; at_zero; at_one }
 
-(* Expanding a completed call in a later binder or a data parameter
-   can duplicate a large proof. Recheck its operands in the refined
-   environment, preserving ordinary readback in observable contexts. *)
+(* Recheck completed calls in the refined environment. Expanding them
+   inside a binder, data parameter or equality index can duplicate proofs. *)
 let refresh_target e ctx target =
   let core = e.Session.core in
   let quote =
@@ -492,8 +491,11 @@ let refresh_target e ctx target =
          | Term.VDef (id, _ :: _)
            when id >= 0 && id < core.scope.completed_globals -> (
              match Session.datatype_of e id with
-             | Some { Term.record = false; indices = 0; defined = true; _ } ->
-                 true
+             | Some ({ Term.record = false; defined = true; _ } as data) -> (
+                 match (data.indices, data.constructors) with
+                 | 0, _ -> true
+                 | 2, [| c |] -> (Session.constructor_of e c).Term.fields = 1
+                 | _ -> false)
              | _ -> false)
          | _ -> false)
       && core.call_inference = Term.Unique
