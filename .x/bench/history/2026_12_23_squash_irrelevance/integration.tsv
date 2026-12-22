@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Squash/Irrelevance.agda	1486	132.56	71.35	2726019072	679447920634
+cached	.x/fixtures/git/equality/src/Squash/Irrelevance.agda	1486	65.01	64.00	2729869312	678993600900
+native	.x/fixtures/git/equality/src/Squash/Irrelevance.agda	1486	60.55	59.89	2724184064	678801008963
+projection	.x/fixtures/git/equality/src/Squash/Irrelevance.agda	1486	96.78	66.33	2731737088	691558133768

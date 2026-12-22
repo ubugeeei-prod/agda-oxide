@@ -1,0 +1,1 @@
+checked .x/fixtures/git/equality/src/Squash/Irrelevance.agda (1486 definitions)
