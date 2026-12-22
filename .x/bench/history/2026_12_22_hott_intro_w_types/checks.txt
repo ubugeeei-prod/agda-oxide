@@ -6,3 +6,5 @@ revision	mode	file	exit	diagnostic
 11336d6fc	reference	.x/fixtures/git/hott_intro_agda/book.agda	1	book/W-types.agda:545:1: typing: termination checking failed for map-hom-𝕎-Alg: a recursive call does not decrease any argument
 9db2df6b3	reference	.x/fixtures/git/hott_intro_agda/book/W-types.agda	1	545:1: typing: termination checking failed for map-hom-𝕎-Alg: a recursive call does not decrease any argument
 11336d6fc	reference	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/OEIS-A000001.agda	stopped	no verdict after 19 minutes
+4ca4d0fc0	reference	.x/fixtures/git/hott_intro_agda/book/W-types.agda	1	545:1: typing: termination checking failed for map-hom-𝕎-Alg: a recursive call does not decrease any argument
+4ca4d0fc0	reference	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/OEIS-A000001.agda	stopped	no verdict, stopped after observing 7,068,944 KiB RSS

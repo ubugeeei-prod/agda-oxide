@@ -8,3 +8,9 @@ its 66 importers as semantic gaps. Treat `OEIS-A000001` as the
 only remaining HoTT-Intro root, and check it only with observable
 memory and an upstream verdict. See the
 [measurements](../bench/history/2026_12_22_hott_intro_w_types/README.md).
+
+A fresh pinned Agda run reproduced both the termination failure and the
+dependent equality failure. Record one import edge per dependent module
+so the bound can be checked against the sources. Keep all 67 inputs in
+the denominator. The independent OEIS check was stopped at a sampled
+RSS of 7,068,944 KiB without a verdict.

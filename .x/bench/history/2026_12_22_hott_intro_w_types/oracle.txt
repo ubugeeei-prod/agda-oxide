@@ -1,0 +1,16 @@
+book/W-types.agda:541.1-546.76: error: [TerminationIssue]
+Termination checking failed for the following functions:
+  map-hom-𝕎-Alg
+Problematic calls:
+  map-hom-𝕎-Alg X
+    (at book/W-types.agda:546.55-68)
+
+book/W-types.agda:554.36-40: error: [UnequalTerms]
+map-hom-𝕎-Alg X (structure-𝕎-Alg (pair x α)) !=
+pr2 X (map-polynomial-endofunctor A B (map-hom-𝕎-Alg X) (pair x α))
+of type pr1 X
+when checking that the expression refl has type
+Id ((map-hom-𝕎-Alg X ∘ structure-𝕎-Alg) (pair x α))
+((structure-algebra-polynomial-endofunctor X ∘
+  map-polynomial-endofunctor A B (map-hom-𝕎-Alg X))
+ (pair x α))

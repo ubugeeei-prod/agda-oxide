@@ -4,8 +4,8 @@
 
 `book/W-types.agda` is rejected, so the coverage does not change.
 HoTT-Intro stays at **33 of 101** and the
-[cumulative inventory](../2026_12_22_hott_intro_sequences/README.md#pinned-inventory)
-stays at 8,457 of 12,343.
+[cumulative inventory](../2026_12_22_type_topology_grayson/README.md#pinned-inventory)
+stays at 8,458 of 12,343.
 
 The releases at `11336d6fc` and `9db2df6b3` checked the
 [pinned source](sources.sha256) at revision `58adeebc`. Both stopped at the
@@ -38,8 +38,12 @@ recursive map and at the equation on line 554, which needs that map to
 reduce. The pinned agda-unimath `trees/w-types.lagda.md` writes the same
 call as `λ y → map-hom-𝕎-Alg X (α y)`.
 
-Upstream Agda was not rerun in this session. The rejection is agreement with
-the earlier upstream record, not a new upstream run.
+A fresh export of `58adeebcba674ec5babf2d7790ad9b348f5c03a3` reproduced
+[both errors](oracle.txt). Agda 2.8.0-3d04bac ran
+`agda --no-default-libraries book/W-types.agda` with the project descriptor
+and no prebuilt interfaces. It exited 42 after 149.11 s with peak RSS
+of 1,954,054,144 bytes. The ag2o reference check at `4ca4d0fc0` gave
+the same termination diagnostic as the earlier ag2o runs.
 
 ## Consequences for the remaining roots
 
@@ -47,7 +51,11 @@ the earlier upstream record, not a new upstream run.
 The other unchecked modules import `book` directly or through `extra`,
 `algebra`, `type-theories`, `wild-algebra` or the index modules. Under the
 pinned source and compiler, W-types and its 66 importers, 67 of the 68
-unchecked modules, therefore cannot succeed. They are not candidates for semantic work.
+unchecked modules, therefore cannot succeed. The [import paths](imports.tsv)
+give one direct import and its line number for each dependent module.
+Following the imports decreases the distance by one at every step.
+These 67 paths alone limit the whole pinned inventory to at most
+12,276 of 12,343 successes (99.46%). Other rejections can lower that bound.
 
 The only independent unchecked root is
 `univalent-combinatorics/OEIS-A000001.agda`, a 14,000-line module that
