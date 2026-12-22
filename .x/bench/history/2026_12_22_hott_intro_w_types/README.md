@@ -67,3 +67,17 @@ without a result. Peak memory could not be observed in that session. The
 earlier upstream Agda run in the local scratch area was terminated after 216
 seconds at 3.2 GB without a verdict. Neither run counts as a pass or a
 failure.
+
+## Check without the library descriptor
+
+On another clean export of the same pin, Agda 2.8.0 ran
+`agda --no-libraries -i . book/W-types.agda` with no prebuilt interfaces.
+This covers both explicit configurations in the
+[coverage goal](../../../fixtures/README.md#coverage-goal) because the
+manifest lists only the project root and no flags. The process exited
+42 after 277.22 s with peak RSS of 1,940,471,808 bytes. It again reported
+`TerminationIssue` at 541.1–546.76 and `UnequalTerms` at 554.36–40.
+
+The full rate is **33/101 (32.67%)**. Removing W-types and exactly the
+66 importers above gives **33/34 (97.06%)** provisionally. The remaining
+file, OEIS-A000001, has no upstream verdict.
