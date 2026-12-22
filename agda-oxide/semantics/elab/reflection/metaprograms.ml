@@ -451,8 +451,8 @@ let macro e ctx token entity trees expected =
       ~apply:Expression.apply_arguments e ctx token head head_type arguments
       (Session.eval e ctx (Quotation.tactic_type e token))
   in
-  (* Callback projections need their instances before the tactic runs.
-     A resolved instance can also disambiguate a constructor argument.
+  let tactic = Reflection_holes.lambda_argument e ctx token arguments tactic in
+  (* Resolve instances for callback projections and constructor arguments.
      Replay only queues started by the macro application. *)
   if
     fresh

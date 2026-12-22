@@ -1,5 +1,96 @@
 module Values = Reflection_values
 
+(* A macro's last explicit argument can determine the immediately
+   preceding hidden type. Require this dependency in its signature. *)
+let takes_inferred_type core fn =
+  let rec consumes args signature =
+    Term.tick core;
+    match (args, signature) with
+    | ( [],
+        Term.Pi
+          ( { visibility = Term.Implicit; _ },
+            _,
+            Term.Pi ({ visibility = Term.Explicit; _ }, Term.Var 0, Term.Pi _)
+          ) ) ->
+        true
+    | _ :: rest, Term.Pi (_, _, body) -> consumes rest body
+    | _ -> false
+  in
+  match Term.spine_view [] fn with
+  | Term.Def id, args when id >= 0 -> consumes args (Term.global core id).type_
+  | _ -> false
+
+(* A constant lambda returning a module parameter can supply an inferred
+   type argument. Recover the annotation and the parameter's written
+   domain before evaluating the application. *)
+let lambda_argument (e : Session.state) (ctx : Session.ctx) token arguments
+    tactic =
+  let core = e.core in
+  let rec annotation (expr : Parse.expr) =
+    Term.tick core;
+    match expr.form with
+    | Parse.Paren inner -> annotation inner
+    | Parse.Lambda
+        ( [
+            {
+              type_ = Some ({ form = Parse.Ident; _ } as name);
+              pattern = None;
+              visibility = Explicit;
+              _;
+            };
+          ],
+          _ )
+      when name.first = name.last
+           && Context.lookup ctx (Session.text e name.first) < 0 -> (
+        match Session.find_entity e name with
+        | Some (Session.Global { id; _ }) when id >= 0 -> (
+            match (Term.global core id).type_ with
+            | Term.Sort _ -> Some (Term.Def id)
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  match (arguments, tactic) with
+  | ( [ { Operators.arg_tree = Mixfix.Leaf expr; _ } ],
+      Term.App (Term.App (fn, inferred), (Term.Lam (b, Term.Var i) as arg)) )
+    when i > 0 && i <= ctx.level
+         && b.visibility = Term.Explicit
+         && (not (Eval.rewriting_active core))
+         && takes_inferred_type core fn
+         && Quotation.variable_slot core ctx.level ctx.env (i - 1) -> (
+      let cell = Context.drop (i - 1) ctx.env in
+      match
+        ( Term.spine_view [] inferred,
+          List.assq_opt cell e.parameter_domains,
+          annotation expr )
+      with
+      | (Term.Meta m, _), Some source, Some domain
+        when Term.meta_solved core m && source.env == List.tl cell -> (
+          let codomain =
+            Quotation.map_variables ~lambda_annotations:true core
+              (fun bound index -> Term.var (bound + index + i + 1))
+              source.body
+          in
+          let source =
+            try
+              Quotation.macro_source e token ctx.level ctx.env
+                (Term.Pi (b, domain, codomain))
+            with
+            | Session.Error d
+            when String.starts_with ~prefix:"unsupported:" d.Session.message
+            ->
+              None
+          in
+          match source with
+          | Some ty
+            when Unify.convertible core ctx.level
+                   (Session.eval e ctx inferred)
+                   (Session.eval e ctx ty) ->
+              Term.App (Term.App (fn, ty), arg)
+          | _ -> tactic)
+      | _ -> tactic)
+  | _ -> tactic
+
 let declared_type core = function
   | Term.Def id when id >= 0 ->
       Some (Unify.instantiate_solved core 0 (Term.global core id).type_)
