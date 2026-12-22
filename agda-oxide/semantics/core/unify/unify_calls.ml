@@ -396,7 +396,7 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
            && st.faces.path < 0 && st.operand_capture = None
            && not (Eval.rewriting_active st) ->
         relation_call st f a b w
-    | _ -> Null
+    | _ -> Unify_projected_calls.selected_family st v w
   in
   let trial a b =
     let #(ok, _, _) = compare_calls engine st level a b in

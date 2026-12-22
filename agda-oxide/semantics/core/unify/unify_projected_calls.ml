@@ -192,6 +192,37 @@ let pair_alias st wrapper args image target =
       read 0 t
   | _ -> Null
 
+(* A selector may have replaced the name of a family by its record
+   image. Recover the original call only when the first field returned
+   that very image. The caller still checks both spines and reducts. *)
+let selected_family st left right =
+  match (left, right) with
+  | ( Term.VCall
+        ( f,
+          Term.EApp
+            { operand_raw = Term.VCall (_, _, Term.VCon (_, [ _; field ])) }
+          :: _,
+          (Term.VDef (d, _ :: _) as image) ),
+      Term.VCall
+        ( g,
+          Term.EApp { operand_raw = Term.VFlex (n, _) }
+          :: Term.EApp { operand_raw = Term.VFlex (m, _) }
+          :: _,
+          Term.VDef (e, _ :: _) ) )
+    when f <> g && d = e && d >= 0 && g >= 0
+         && st.Term.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && g < st.scope.completed_globals
+         && d < st.scope.completed_globals
+         && (not (Term.meta_solved st m || Term.meta_solved st n))
+         && Term.eta_record st d -> (
+      match field.operand_raw with
+      | Term.VCall (h, _, v) as call when h = g && v == image ->
+          This (call, right)
+      | _ -> Null)
+  | _ -> Null
+
 (* Read one checked non-pattern clause with the original operands.
    Keep this speculative work bounded independently of the telescope. *)
 let call_body st id args =

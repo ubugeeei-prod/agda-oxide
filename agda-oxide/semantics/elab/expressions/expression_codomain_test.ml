@@ -1,4 +1,51 @@
 let register it =
+  it "should recover both record arguments of a projected list family"
+    (fun () ->
+      let check eval_mode option rhs =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K %s #-}
+module Demo where
+open import Agda.Primitive using (Level; lsuc; _⊔_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+open import Agda.Builtin.List using (List)
+O : (a : Level) → Set (lsuc a)
+O a = Σ (Set a) (λ X → X → X → Set a)
+
+mul : ∀ {a b} → O a → O b → O (a ⊔ b)
+mul x y = Σ (fst x) (λ _ → fst y) , (λ _ _ → Σ (fst x) (λ _ → fst y))
+module _ {a b : Level} (x : O a) (y : O b) where
+  Good : List (fst (mul x y)) → Set b
+  Good xs = fst y
+  Seq : Set (a ⊔ b)
+  Seq = Σ (List (fst (mul x y))) Good
+  first : Seq → List (fst (mul x y))
+  first = fst
+pow : ∀ {a b} → O a → O b → O (a ⊔ b)
+pow x y = Seq x y , (λ _ _ → Seq x y)
+test : ∀ {a} (x y : O a) (n : fst (pow x y)) →
+       first _ _ n ≡ first %s n
+test x y n = refl
+|}
+            option rhs
+        in
+        Check.run ~eval_mode ~path:"Demo.agda" (Source.of_string source)
+      in
+      List.iter
+        (fun mode ->
+          let lossy = "--lossy-unification" in
+          Test.require
+            (Result.is_ok (check mode lossy "_ _"))
+            "lost the relation fields";
+          let reject option args message =
+            let error = Result.get_error (check mode option args) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message message) error.message
+          in
+          reject "" "_ _" "unsolved";
+          reject lossy "y x" "!=<")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep mapped record endpoints while a nested signature is open"
     (fun () ->
       let check eval_mode max_steps depth witness =
