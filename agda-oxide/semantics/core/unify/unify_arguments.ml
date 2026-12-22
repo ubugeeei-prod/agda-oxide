@@ -239,6 +239,12 @@ struct
         true
     | _ -> false
 
+  let neutral level = function
+    | Term.VRigid (variable, _) -> variable >= 0 && variable < level
+    | Term.VDef (id, _) -> id >= 0
+    | Term.VBlocked (id, _, blocker) -> id >= 0 && blocker = Term.rigid
+    | _ -> false
+
   (* Compare already checked arguments at their common type. Constructor
    parameters come from that type, and arguments determine the types of
    later fields. As upstream's [compareElims], two applications of the
@@ -397,28 +403,11 @@ struct
         in
         ignore
           (Conversion.try_equate st level (proof left_value) (proof right_value))
-    | Term.VRigid (left, _), Term.VRigid (right, _)
-      when left >= 0 && left < level && right >= 0 && right < level
-           && eta_unit_type st level type_ ->
-        ()
-    (* A neutral transport or a call stuck on a variable also inhabits
-     the unique element. Keep calls waiting for a meta on the retry path. *)
-    | Term.VRigid (variable, _), Term.VDef (id, _)
-    | Term.VDef (id, _), Term.VRigid (variable, _)
-      when id >= 0 && variable >= 0 && variable < level
-           && eta_unit_type st level type_ ->
-        ()
-    | Term.VRigid (variable, _), Term.VBlocked (_, _, blocker)
-    | Term.VBlocked (_, _, blocker), Term.VRigid (variable, _)
-      when blocker = Term.rigid && variable >= 0 && variable < level
-           && eta_unit_type st level type_ ->
-        ()
-    (* Distinct functions can both be stuck on the fresh variable of
-       the function comparison. Check their instantiated result type,
-       retaining equations blocked on actual metavariables. *)
-    | Term.VBlocked (head, _, left), Term.VBlocked (other, _, right)
-      when head <> other && head >= 0 && other >= 0 && left = Term.rigid
-           && right = Term.rigid
+    (* As upstream's [compareTerm] at a singleton record, two neutral
+       values are equal whatever their heads. Keep calls waiting for a
+       metavariable on the retry path. *)
+    | _
+      when neutral level left_value && neutral level right_value
            && eta_unit_type st level type_ ->
         ()
     | Term.VBlocked (head, _, a), Term.VBlocked (other, _, b)
@@ -571,15 +560,14 @@ struct
     | Term.VSort _ -> ()
     | _ -> raise Term.Mismatch
 
-  (* After ordinary comparison fails, a Cubical family may take a partial
-     element in the result of a function. Walk the common binders once so
-     the final spine can compare that element on its face. *)
+  (* After ordinary comparison fails, the result of a function type may
+     still take equal elements of a singleton, or a partial element. Walk
+     the common binders once so the final spine is compared at its types. *)
   let rec equate_at_head ~under_binder st ~(variable_type @ local) level left
       right =
     match (Eval.force st left, Eval.force st right) with
     | Term.VPi (a, domain, body), Term.VPi (b, other, result)
-      when st.Term.faces.is_one >= 0
-           && a.Term.visibility = b.Term.visibility
+      when a.Term.visibility = b.Term.visibility
            && a.irrelevant = b.irrelevant
            && a.erased = b.erased ->
         Term.tick st;
@@ -621,7 +609,10 @@ struct
         (* Under Cubical Agda, a postulated type former such as [Sub]
            or [PathP] can take partial elements, which only the types
            compare where their faces hold. *)
-        | Term.Axiom when st.faces.is_one >= 0 ->
+        | Term.Axiom when st.faces.is_one < 0 ->
+            at_telescope st ~variable_type level ~defer_faces:false
+              entry.type_value left right
+        | Term.Axiom ->
             (* The failed comparison under the binders was rolled back.
                Recover ordinary parameters such as Sub's carrier before
                comparing the final partial argument on its face. *)
@@ -646,7 +637,7 @@ struct
   let equate_types st ~(variable_type @ local) level left right =
     match
       match (left, right) with
-      | Term.VPi _, Term.VPi _ when st.Term.faces.is_one >= 0 ->
+      | Term.VPi _, Term.VPi _ ->
           (* An eta comparison can postpone a field at a generic proof
              before a sibling fails. The typed retry must own the queue. *)
           Unify_trials.undo_on_error st (fun () ->

@@ -187,6 +187,7 @@
   expression_systems_test
   expression_relations_test
   expression_erasure_and_conversion_test
+  expression_conversion_test
   expression_binders_and_do_test
   expression_codomain_test
   expression_arguments_test

@@ -99,3 +99,17 @@ module RigidCalls where
 
   same : left ≡ right
   same = refl
+
+-- Neutral values of a singleton record are equal whatever their heads.
+-- The type supplies the evidence, also under a neutral family.
+module SingletonNeutrals where
+  record Unit : Set where
+
+  heads : (f g : Unit → Unit) (P : Unit → Set) (x : Unit) → P (f x) → P (g x)
+  heads f g P x p = p
+
+  variable-head : (f : Unit → Unit) (P : Unit → Set) (x : Unit) → P (f x) → P x
+  variable-head f P x p = p
+
+  functions : (f g : Unit → Unit) (Q : (Unit → Unit) → Set) → Q f → Q g
+  functions f g Q q = q
