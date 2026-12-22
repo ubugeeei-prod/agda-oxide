@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Tactic/By/Propositional.agda	236	19.21	7.35	433618944	61484120601
+cached	.x/fixtures/git/equality/src/Tactic/By/Propositional.agda	236	10.33	7.18	433700864	61480854018
+native	.x/fixtures/git/equality/src/Tactic/By/Propositional.agda	236	14.59	7.16	434405376	61482082695
+projection	.x/fixtures/git/equality/src/Tactic/By/Propositional.agda	236	26.79	7.48	434864128	62495285515
