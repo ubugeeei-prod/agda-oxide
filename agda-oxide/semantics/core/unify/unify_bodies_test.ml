@@ -20,6 +20,38 @@ let forward st n target =
   eval st [] (abstract n (apply n (Term.Meta target)))
 
 let register it =
+  it "should compare copied code and every argument after a local solve"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        let hole = Term.fresh_meta st in
+        let binder = Term.explicit "x" in
+        let call n slot index =
+          let body = apply_many 12 (Term.Var index) in
+          let fn = Term.VLam (binder, close body [ variable slot ]) in
+          let args =
+            List.init n (fun i -> if i = 0 then fn else variable (i land 1))
+          in
+          Term.VCall (1, Term.spine_of args, variable slot)
+        in
+        let probe n slot index =
+          Unify.same_call st (call n 0 1) (call n slot index)
+        in
+        Eval.with_record_lines st (fun () ->
+            assert_eq ~expected:false (probe 2 0 1);
+            Unify.set_solution st hole set_value;
+            assert_eq ~expected:true (probe 300 0 1);
+            assert_eq ~expected:false (probe 300 1 1);
+            assert_eq ~expected:false (probe 300 0 0);
+            let left = call 1025 0 1 and right = call 1025 0 1 in
+            let before = st.fuel in
+            assert_eq ~expected:false (Unify.same_call st left right);
+            equal_int ~expected:1024 (before - st.fuel));
+        assert_eq ~expected:false (probe 2 0 1);
+        equal_int ~expected:0 st.depth
+      in
+      List.iter check modes);
   it "should skip a solved argument only when its reads are already counted"
     (fun () ->
       let check eval_mode =

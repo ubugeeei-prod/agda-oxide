@@ -10,6 +10,10 @@ let budget = 256
 
 let same_arguments st s t =
   let start = st.Term.fuel in
+  (* After a local solve, two copies of a proof can differ only in
+     the identity of the syntax in their closures. Share the larger
+     probe between the code and the captured arguments. *)
+  let budget = if Unify_bodies.can_compare_copies st then 1024 else budget in
   let step () =
     if start - st.Term.fuel >= budget then false
     else (
@@ -70,7 +74,10 @@ let same_arguments st s t =
         i = k && j = l && spine xs ys
     | _ -> false
   and closure (c : Term.closure) d =
-    c.Term.body == d.Term.body && cells c.env d.env
+    Unify_bodies.same_body st ~project:true ~depth:64
+      ~remaining:(budget - (start - st.fuel))
+      c.Term.body d.Term.body
+    && cells c.env d.env
   in
   st.Term.operand_capture = None && spine s t
 
