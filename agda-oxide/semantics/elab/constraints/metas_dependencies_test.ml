@@ -1,4 +1,51 @@
 let register it =
+  it "should bound a map with paired proofs inside its enclosing pair"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Unique;
+        core.retain_calls <- true;
+        let hole = Term.fresh_meta core in
+        let x = Term.VRigid (0, []) and goal = Term.VFlex (hole, []) in
+        let pair a b =
+          Term.VCon (0, [ { Term.operand_raw = a }; { Term.operand_raw = b } ])
+        in
+        let identity =
+          Term.VLam (Term.explicit "x", { env = []; body = Term.Var 0 })
+        in
+        let pending ?(block = -1) value =
+          Metas.retry_readback core ~block (( = ) hole) 1 value
+        in
+        let test map =
+          let proof count tail =
+            let args = Term.spine_of (List.init count (fun _ -> x)) in
+            pair (map args) (pair x tail)
+          in
+          let whole n tail = pair (proof n tail) identity in
+          (* Two constructors, the head and two proof fields cost five
+             visits. The outer pair, lambda and body add three more. *)
+          Test.assert_eq ~expected:false (pending (proof 1019 x));
+          Test.assert_eq ~expected:true (pending (proof 1020 x));
+          Test.assert_eq ~expected:false (pending (whole 1016 x));
+          Test.assert_eq ~expected:true (pending (whole 1017 x));
+          Test.assert_eq ~expected:false (pending ~block:0 (whole 1017 x));
+          Test.assert_eq ~expected:true (pending ~block:0 (whole 1017 goal));
+          Test.assert_eq ~expected:false
+            (pending (pair identity (proof 1020 x)));
+          Test.assert_eq ~expected:true (pending (whole 1 goal));
+          whole 1 goal
+        in
+        let rigid = test (fun args -> Term.VRigid (0, args)) in
+        let blocked =
+          test (fun args -> Term.VBlocked (Term.erased, args, Term.rigid))
+        in
+        core.metas.(hole).Term.solution <- Some x;
+        Test.assert_eq ~expected:false (pending rigid);
+        Test.assert_eq ~expected:false (pending blocked);
+        Test.assert_eq ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should observe a pending level before opening a record family" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

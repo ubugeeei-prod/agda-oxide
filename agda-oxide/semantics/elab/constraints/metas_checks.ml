@@ -419,21 +419,12 @@ let retry_readback (core : Term.t) ~block pending level solution =
     match solution with
     | Term.VCon (_, fields) when core.call_inference = Term.Lossy ->
         if core.faces.path < 0 then block < 0 else local_field 16 fields
-    (* A map can be paired with another map or a pair of proofs.
-       Retain the parent on uncertainty, as for a lossy record. *)
-    | Term.VCon
-        ( _,
-          [
-            {
-              Term.operand_raw =
-                Term.VCall (_, _ :: _, Term.VRigid _) | Term.VCon (_, [ _; _ ]);
-            };
-            { Term.operand_raw = Term.VCall (_, _ :: _, Term.VDef _) };
-          ] ) ->
+    | Term.VCon (_, [ _; _ ]) ->
         core.call_inference = Term.Unique
         && core.faces.path < 0 && block < 0 && core.retain_calls
         && (not core.scope.reading_line)
-        && not core.scope.reading_endpoint
+        && (not core.scope.reading_endpoint)
+        && Metas_dependencies.bounded_map solution
     | _ -> false
   in
   if bounded then

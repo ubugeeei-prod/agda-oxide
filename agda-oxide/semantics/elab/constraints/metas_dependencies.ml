@@ -211,6 +211,40 @@ let costly_map (core : Term.t) ~block solution =
       pruned_map core env body
   | _ -> false
 
+(* The applied map may have exposed a variable or a blocked call.
+   Its proofs and the enclosing lambda can repeat the same large
+   arguments. Inspect the shape without forcing either operand. *)
+let paired_map = function
+  | Term.VCon
+      ( _,
+        [
+          {
+            Term.operand_raw =
+              ( Term.VRigid (_, Term.EApp _ :: _)
+              | Term.VBlocked (_, Term.EApp _ :: _, _) );
+          };
+          { Term.operand_raw = Term.VCon (_, [ _; _ ]) };
+        ] ) ->
+      true
+  | _ -> false
+
+let bounded_map = function
+  | Term.VCon
+      ( _,
+        [
+          {
+            Term.operand_raw =
+              Term.VCall (_, _ :: _, Term.VRigid _) | Term.VCon (_, [ _; _ ]);
+          };
+          { Term.operand_raw = Term.VCall (_, _ :: _, Term.VDef _) };
+        ] ) ->
+      true
+  | Term.VCon
+      (_, [ { Term.operand_raw = pair }; { Term.operand_raw = Term.VLam _ } ])
+    ->
+      paired_map pair
+  | pair -> paired_map pair
+
 let closed_record core ~block pending solution =
   match solution with
   | Term.VCon
