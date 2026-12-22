@@ -89,12 +89,14 @@ and notation = {
 
 (* A pattern synonym: the pattern it stands for, resolved where it was
    declared, with a variable for each parameter. A hidden parameter may be
-   left out where the synonym is used. *)
+   left out where the synonym is used. [copies] holds its constructors that
+   an application of their module fixed there. *)
 and synonym = {
   synonym_warning_id : int;
   synonym_name : string;
   parameters : (string * Term.visibility) list;
   stands_for : pattern;
+  copies : scoped_constructor list;
 }
 
 (* The plan index of a notation binder written [_]. *)

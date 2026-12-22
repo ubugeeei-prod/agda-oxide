@@ -4,6 +4,55 @@
    means everywhere, and is kept as a pattern with a variable for each
    parameter. *)
 
+(* An importer refers to a constructor by the copy it had at the synonym's
+   declaration. Two different copies of one constructor leave it to be
+   inferred. *)
+let distinct_copies uses =
+  List.fold_left
+    (fun kept (use : Session.scoped_constructor) ->
+      let same (other : Session.scoped_constructor) =
+        other.constructor = use.constructor
+      in
+      match List.partition same kept with
+      | [], _ -> use :: kept
+      | others, _ when List.for_all (( = ) use) others -> kept
+      | _, rest -> { use with fixed = None } :: rest)
+    [] uses
+  |> List.filter (fun use -> use.Session.fixed <> None)
+
+(* The copies written in a pattern where it is declared. A copy that takes
+   arguments from the declaring context has no meaning outside it. *)
+let copies e pattern =
+  let closed (use : Session.scoped_constructor) =
+    match use.fixed with
+    | Some (Session.Global { prefix = 0; _ }) -> true
+    | _ -> false
+  in
+  let rec collect found = function
+    | Session.P_con (_, arguments, origin)
+    | Session.P_forced (_, arguments, origin) ->
+        Term.tick e.Session.core;
+        let uses =
+          Option.value ~default:[]
+            (Hashtbl.find_opt e.fixed_constructors origin)
+        in
+        List.fold_left
+          (fun found (argument : Session.arg_pattern) ->
+            collect found argument.pattern)
+          (List.filter closed uses @ found)
+          arguments
+    | Session.P_as (_, _, pattern) -> collect found pattern
+    | Session.P_var _ | Session.P_wild | Session.P_literal _ | Session.P_dot _
+    | Session.P_absurd _ ->
+        found
+  in
+  distinct_copies (collect [] pattern)
+
+(* A use as a term checks its constructors at the token of the synonym. *)
+let install_copies e token (synonym : Session.synonym) =
+  if synonym.copies <> [] then
+    Hashtbl.replace e.Session.fixed_constructors token synonym.copies
+
 (* The shape ignores constructor names and compares parameters by position.
    Merge constructor candidates at each corresponding position. *)
 let resolve e token = function
@@ -68,6 +117,7 @@ let resolve e token = function
         {
           synonym with
           Session.stands_for = patterns synonym.stands_for candidate.stands_for;
+          Session.copies = distinct_copies (synonym.copies @ candidate.copies);
         }
       in
       List.fold_left merge first alternatives

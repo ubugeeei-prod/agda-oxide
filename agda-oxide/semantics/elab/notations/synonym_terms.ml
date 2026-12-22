@@ -1,3 +1,10 @@
+(* The names and visibilities that a declaration gives its parameters. *)
+let parameters e written =
+  List.map
+    (fun (parameter, visibility) ->
+      (Session.text e parameter, Operators.visibility_of visibility))
+    written
+
 (* A pattern synonym in an expression is the pattern it stands for, read as a
    term: constructors applied to what the synonym was applied to. A hidden
    parameter that was left out, and a wildcard, are to be inferred. [place]
@@ -84,6 +91,7 @@ let aligned e place (synonym : Session.synonym)
 let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
     ~reference (synonym : Session.synonym) arguments expected =
   let token = Operators.tree_token e place in
+  Synonyms.install_copies e token synonym;
   let given, missing = aligned e place synonym arguments in
   let rec under (ctx : Session.ctx) given missing expected =
     Term.tick e.Session.core;
@@ -200,6 +208,7 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
 let infer_synonym ~apply ~check e ctx place ~reference
     (synonym : Session.synonym) arguments =
   let token = Operators.tree_token e place in
+  Synonyms.install_copies e token synonym;
   match (aligned e place synonym arguments, synonym.Session.stands_for) with
   | (given, []), Session.P_con (([ id ] as ids), operands, _) ->
       let operands =

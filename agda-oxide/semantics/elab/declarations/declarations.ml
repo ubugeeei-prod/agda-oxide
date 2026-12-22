@@ -175,16 +175,14 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       Session.fresh e name spelling Session.Pattern_synonym;
       let synonym_warning_id = e.session.next_synonym_warning_id in
       e.session.next_synonym_warning_id <- synonym_warning_id - 1;
+      let stands_for = Patterns.pattern_of e ctx body in
       let synonym =
         {
           Session.synonym_warning_id;
           Session.synonym_name = spelling;
-          Session.parameters =
-            List.map
-              (fun (parameter, visibility) ->
-                (Session.text e parameter, Operators.visibility_of visibility))
-              parameters;
-          Session.stands_for = Patterns.pattern_of e ctx body;
+          Session.parameters = Synonym_terms.parameters e parameters;
+          Session.stands_for;
+          Session.copies = Synonyms.copies e stands_for;
         }
       in
       Synonyms.validate e token synonym;

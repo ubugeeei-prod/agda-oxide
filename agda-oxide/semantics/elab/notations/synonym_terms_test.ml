@@ -351,4 +351,26 @@ v = refl
       rejects
         (decisions
        ^ "pattern both a b = b because ofʸ a\nbad : Dec ℕ\nbad = both\n")
-        "the pattern synonym both needs 2 more arguments to have the type")
+        "the pattern synonym both needs 2 more arguments to have the type");
+  it "should keep a copied constructor's module arguments" (fun () ->
+      let source proof =
+        {|
+module Tree (Op : Set) (arity : Op → Set) where
+  data T : Set where
+    leaf : Op → T
+    node : (o : Op) → (arity o → T) → T
+module Use where
+  open Tree ℕ (λ _ → Bool) public
+  pattern zeroth M = node 0 M
+  pattern end = leaf 0
+open Use
+injective : ∀ {M N} → zeroth M ≡ zeroth N → M ≡ N
+injective refl = refl
+closed : end ≡ |}
+        ^ proof ^ {|
+closed = refl
+|}
+      in
+      accepts (source "end");
+      accepts (source "leaf 0");
+      rejects (source "leaf 1") "!=<")
