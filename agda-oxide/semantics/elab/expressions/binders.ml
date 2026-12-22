@@ -278,6 +278,37 @@ let mapped_records core = function
       && Term.eta_record core (Term.constructor_info core c).datatype
   | _ -> false
 
+(* Inverting a proof can leave both indices behind solved variables.
+   Inspect one solution on each side. Preserve the two applications
+   separately, even when they build the same record in different ways. *)
+let solved_records core = function
+  | Term.VDef
+      ( id,
+        Term.EApp { operand_raw = Term.VFlex (i, _) as x }
+        :: Term.EApp { operand_raw = Term.VFlex (j, _) as y }
+        :: rest )
+    when core.Term.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && Term.meta_solved core i && Term.meta_solved core j -> (
+      let ready f =
+        f >= 0
+        && f < core.scope.completed_globals
+        && not (Term.global core f).sealed
+      in
+      match (Eval.expose_solution core x, Eval.expose_solution core y) with
+      | ( (Term.VCall (f, _, Term.VCon (c, _)) as a),
+          (Term.VCall (g, _, Term.VCon (d, _)) as b) )
+        when ready f && ready g && c = d && c >= 0
+             && Term.eta_record core (Term.constructor_info core c).datatype ->
+          Some
+            (Term.VDef
+               ( id,
+                 Term.EApp { operand_raw = a }
+                 :: Term.EApp { operand_raw = b }
+                 :: rest ))
+      | _ -> None)
+  | _ -> None
+
 (* Keep checked calls in generated let signatures and inferred where
    types lifted over clause variables. Unfolding the proof fields here
    makes the enclosing clause compare their normal forms to the original
@@ -293,11 +324,14 @@ let local_type e (ctx : Session.ctx) type_ =
     && (not e.shadowing) && e.nesting > 1 && e.unfolding.block < 0
     && not core.scope.reading_endpoint
   then
-    if core.solution_trail <> None then
-      if mapped_records core type_ && indexed_relation e type_ then
+    if indexed_relation e type_ then
+      if core.solution_trail = None || mapped_records core type_ then
         Eval.quote_let core ctx.level type_
-      else Session.quote e ctx type_
-    else if indexed_relation e type_ then Eval.quote_let core ctx.level type_
+      else
+        match solved_records core type_ with
+        | Some relation -> Eval.quote_let core ctx.level relation
+        | None -> Session.quote e ctx type_
+    else if core.solution_trail <> None then Session.quote e ctx type_
     else
       match type_ with
       (* Once the function type is exposed, preserve the predicates

@@ -1,7 +1,7 @@
 let register it =
   it "should keep mapped record endpoints while a nested signature is open"
     (fun () ->
-      let check eval_mode depth witness =
+      let check eval_mode max_steps depth witness =
         let source =
           Printf.sprintf
             {|{-# OPTIONS --safe --without-K --lossy-unification #-}
@@ -22,27 +22,33 @@ build : Nat → Σ Nat (λ _ → Tree)
 build n = n , grow %d n
 make : (n : Nat) → Same (build n) (build n)
 make n = refl
+inv : {A : Set} {x y : A} → Same x y → Same y x
+inv refl = refl
 test : (n : Nat) → Same (build n) (build n)
 test n = aux n
   where
     aux : (k : _) → Same (build n) (build n)
     aux k = step
       where
-        step = make %s
+        step = %s
 |}
             depth witness
         in
-        Check.run ~eval_mode ~max_steps:10_000 ~path:"Demo.agda"
+        Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
           (Source.of_string source)
       in
       List.iter
         (fun mode ->
-          Test.require
-            (Result.is_ok (check mode 8 "n"))
-            "expanded both fields of the local proof";
-          let error = Result.get_error (check mode 2 "k") in
-          Test.assert_eq ~expected:Check.Typing error.kind;
-          Test.require (Test.contains error.message "!=<") error.message)
+          let verify steps good bad =
+            Test.require
+              (Result.is_ok (check mode steps 8 good))
+              "expanded both fields of the local proof";
+            let error = Result.get_error (check mode steps 2 bad) in
+            Test.assert_eq ~expected:Check.Typing error.kind;
+            Test.require (Test.contains error.message "!=<") error.message
+          in
+          verify 10_000 "make n" "make k";
+          verify 24_000 "inv (make n)" "inv (make k)")
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should retain the indices of an inferred function and its pointwise proof"
     (fun () ->
