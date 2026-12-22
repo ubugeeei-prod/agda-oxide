@@ -5,8 +5,18 @@ let () =
   describe "quotation" @@ fun it ->
   it "should keep fixed and caller operands in order across tactic aliases"
     (fun () ->
-      let source =
-        {|{-# OPTIONS --safe #-}
+      let source count =
+        let name i = if i = 0 then "relay" else "step" ^ string_of_int i in
+        let aliases =
+          List.init count (fun i ->
+              Printf.sprintf "%s : Nat → Nat → Term → TC ⊤\n%s = %s\n"
+                (name (i + 1))
+                (name (i + 1))
+                (name i))
+          |> String.concat ""
+        in
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
 module AliasChain where
 open import Agda.Builtin.Nat using (Nat; _*_; _+_)
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -27,15 +37,20 @@ fixed : Nat → Nat → Term → TC ⊤
 fixed = inspect (id 4)
 relay : Nat → Nat → Term → TC ⊤
 relay = fixed
-macro
+%smacro
   ask : Nat → Term → TC ⊤
-  ask = relay 4
+  ask = %s 4
 answer : Nat
 answer = ask (id 4)
 |}
+          aliases (name count)
       in
-      accepts ~bare:true (source ^ "ok : answer ≡ 121\nok = refl\n");
-      rejects ~bare:true (source ^ "bad : answer ≡ 211\nbad = refl\n") "!=");
+      List.iter
+        (fun count ->
+          let program = source count in
+          accepts ~bare:true (program ^ "ok : answer ≡ 121\nok = refl\n");
+          rejects ~bare:true (program ^ "bad : answer ≡ 211\nbad = refl\n") "!=")
+        [ 0; 5; 6 ]);
   it "should retain both operands of a partially applied macro alias" (fun () ->
       let source =
         {|

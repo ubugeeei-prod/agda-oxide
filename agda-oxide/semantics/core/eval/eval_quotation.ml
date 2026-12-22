@@ -542,12 +542,21 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
         | Term.Def head, [], Term.Bind (Term.Body body) when head = id ->
             Some (body, [])
         | Term.Def head, _, _
-          when remaining > 0 && head >= 0 && head <> id
+          when head >= 0 && head <> id
                && (not st.globals.(head).Term.sealed)
                && Term.rewrite_rules_for st head = [] -> (
             match st.globals.(head).Term.definition with
+            | Term.Function
+                {
+                  tree = Some (Term.Body (Term.Def _ as target));
+                  builtin = None;
+                  _;
+                } ->
+                (* A renaming adds no operands and needs no retained prefix. *)
+                Term.tick st;
+                aligned remaining target spine tree
             | Term.Function { tree = Some (Term.Body term); builtin = None; _ }
-              -> (
+              when remaining > 0 -> (
                 Term.tick st;
                 match aligned (remaining - 1) term spine tree with
                 | Some (body, prefixes) -> Some (body, term :: prefixes)
