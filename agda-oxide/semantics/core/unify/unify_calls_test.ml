@@ -57,18 +57,17 @@ let register it =
       let capture callee i =
         { Term.body; env = [ { Term.operand_raw = image callee i } ] }
       in
-      let same id other arg =
-        Unify.same_captures st (capture id 0) (capture other arg)
+      (* Captures leave distinct pending cells to ordinary conversion. *)
+      let defers inference =
+        st.call_inference <- inference;
+        assert_eq ~expected:false
+          (Unify.same_captures st (capture f 0) (capture f 0));
+        assert_eq ~expected:false
+          (Unify.matching_captures st 256 (capture f 0) (capture f 0));
+        let shared = capture f 0 in
+        assert_eq ~expected:true (Unify.same_captures st shared shared)
       in
-      st.call_inference <- Term.Unique;
-      assert_eq ~expected:true (same f f 0);
-      assert_eq ~expected:false (same f f 1);
-      assert_eq ~expected:false (same f g 0);
-      assert_eq ~expected:false (same late late 0);
-      assert_eq ~expected:false
-        (Unify.matching_captures st 256 (capture f 0) (capture f 0));
-      st.call_inference <- Term.Lossy;
-      assert_eq ~expected:false (same f f 0));
+      List.iter defers [ Term.Unique; Term.Lossy ]);
   it "should reuse large comparisons before solving and drop them on assignment"
     (fun () ->
       let module Transport = Unify.Transport in

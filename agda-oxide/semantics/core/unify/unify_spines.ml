@@ -162,9 +162,11 @@ let matching_graph st ~project budget (pair @ local) =
         && spine depth s t
     | Term.VCall (i, s, x), Term.VCall (j, t, y) ->
         i = j && spine depth s t && same depth x y
-    (* Direct capture checks and equation keys can compare completed
-       calls by their original arguments, ignoring the reduct cache. *)
-    | Term.VPending p, Term.VPending q when retain = Compared || project ->
+    (* The reduct cache belongs to the evaluator. A deferred application
+       is determined by its completed function and original arguments.
+       Only equation keys pay for this walk. In captures, failed pairs
+       would repeat it at every enclosing comparison. *)
+    | Term.VPending p, Term.VPending q when retain = Compared ->
         p.callee = q.callee && p.callee >= 0
         && p.callee < scope.completed_globals
         && spine depth p.arguments q.arguments
