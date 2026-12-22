@@ -606,11 +606,14 @@ let expose_solution engine st value =
 (* A closed telescope with a syntactic Pi at each application needs no
    reduction to expose its intermediate binders. Those domains were checked
    at declaration time. Open the result under exactly the consumed arguments. *)
-let telescope_body st type_ count =
+let telescope_body ?(local_signature = false) st type_ count =
   match type_ with
   | Term.VPi (_, _, { Term.env = []; body })
     when count >= 2 && count <= 64
-         && st.Term.call_inference = Term.Unique
+         && (st.Term.call_inference = Term.Unique
+            || local_signature
+               && st.call_inference = Term.Lossy
+               && st.retain_calls)
          && st.faces.path < 0 && st.operand_capture = None
          && (not st.scope.reading_line)
          && (not st.scope.reading_endpoint)

@@ -304,7 +304,8 @@ let capture_let_value e id =
 let instantiate_prefix e ctx prefix type_value =
   let body =
     if e.nesting > 0 then
-      Eval.Application.telescope_body e.core type_value prefix
+      Eval.Application.telescope_body ~local_signature:true e.core type_value
+        prefix
     else Null
   in
   match body with
