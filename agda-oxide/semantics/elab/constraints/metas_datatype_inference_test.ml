@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer a binary function from independence and its diagonal"
+    (fun () ->
+      let source equation argument expected =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module Demo where
+
+open import Agda.Builtin.Nat using (Nat; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+use : (f : Nat → Nat → Nat) →
+      ((x y : Nat) → %s) →
+      ((x : Nat) → f x x ≡ suc x) → Nat
+use f _ _ = f 0 1
+
+sample : Nat
+sample = use %s (λ x y → refl) (λ x → refl)
+
+check : sample ≡ %d
+check = refl
+|}
+          equation argument expected
+      in
+      let direct = source "f x y ≡ f y y" in
+      accepts ~bare:true (direct "_" 2);
+      accepts ~bare:true (source "f y y ≡ f x y" "_" 2);
+      rejects ~bare:true (direct "_" 1) "!=<";
+      rejects ~bare:true (direct "(λ x y → suc x)" 2) "!=<";
+      rejects ~bare:true
+        {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+use : (f : Nat → Nat → Nat) → ((x y : Nat) → f x y ≡ f y y) → Nat
+use f _ = f 0 1
+
+sample : Nat
+sample = use _ (λ x y → refl)
+|}
+        "unsolved metavariable");
   it "should compare complete pair calls through a field map" (fun () ->
       let source index image witness =
         Printf.sprintf
