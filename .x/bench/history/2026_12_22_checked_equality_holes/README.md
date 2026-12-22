@@ -1,6 +1,6 @@
 # Preserve checked equality endpoints for fresh macro holes
 
-Release A (700b3f040) and B (the [change](../../../decisions/3605_checked_equality_holes.md))
+Release A (700b3f040) and B (the [change](../../../decisions/3608_checked_equality_holes.md))
 checked the pinned Abstract Binding Trees module `src/Substitution.agda`
 with both manifest roots, reference mode, compact diagnostics and one job.
 All eight fresh processes produced identical output. The
