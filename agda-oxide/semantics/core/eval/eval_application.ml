@@ -315,7 +315,33 @@ and apply_resuming resume (engine : Operands.engine) (st : Term.t) fn argument =
                (Term.EApp { Term.operand_raw = argument } :: spine))
       | _ -> Term.VDef (id, Term.EApp { Term.operand_raw = argument } :: spine))
   | Term.VFlex _ | Term.VBlocked _ -> (
-      match force engine st fn with
+      (* In [f x], the solution of [f] can be [run ?bundle].
+         Keep that checked call for lossy comparison with [run b y].
+         Forcing the projection first would discard the other fields. *)
+      let head =
+        match (fn, argument) with
+        | Term.VFlex (meta, spine), Term.VFlex _
+          when st.call_inference = Term.Lossy
+               && st.faces.path < 0 && st.operand_capture = None
+               && st.retain_calls
+               && (not (Operands.rewriting_active st))
+               && Term.meta_solved st meta
+               && st.metas.(meta).instance = None -> (
+            let solution = Option.get st.metas.(meta).solution in
+            match solve_spine engine st fn meta solution spine with
+            | Term.VCall
+                ( id,
+                  Term.EApp { operand_raw = Term.VFlex (receiver, _) } :: _,
+                  Term.VFlex (field, Term.EProj (0, _) :: _) ) as call
+              when receiver = field
+                   && (not (Term.meta_solved st field))
+                   && id >= 0
+                   && id < st.scope.completed_globals ->
+                call
+            | value -> force engine st value)
+        | _ -> force engine st fn
+      in
+      match head with
       | Term.VFlex (meta, spine) ->
           Term.VFlex (meta, Term.EApp { Term.operand_raw = argument } :: spine)
       | Term.VBlocked (id, spine, blocker)

@@ -3,6 +3,32 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head records" @@ fun it ->
+  it "should infer the whole bundle when applying a solved projection"
+    (fun () ->
+      let options = "{-# OPTIONS --without-K --lossy-unification #-}\n" in
+      let source goal evidence =
+        Printf.sprintf
+          {|open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma using (Σ; _,_; snd)
+postulate Law : (Nat → Nat) → Set
+Bundle = Σ (Nat → Nat) Law
+run : Bundle → Nat → Nat
+run (f , p) = f
+evidence : (e : Bundle) → Law (run e)
+evidence = snd
+postulate cancel : (f : Nat → Nat) → Law f → {x y : Nat} → f x ≡ f y → x ≡ y
+recover : (e : Bundle) (x y : Nat) → run e x ≡ run e y → %s
+recover e x y r = cancel _ %s r
+|}
+          goal evidence
+      in
+      let infer = source "x ≡ y" "(evidence _)" in
+      accepts ~options infer;
+      rejects ~options:"{-# OPTIONS --without-K #-}\n" infer
+        "unsolved metavariable";
+      rejects ~options (source "y ≡ x" "(evidence _)") "!=<";
+      rejects ~options (source "x ≡ y" "_") "unsolved metavariable");
   it "should check each written record field at its own quantity" (fun () ->
       let source proof live =
         Printf.sprintf
