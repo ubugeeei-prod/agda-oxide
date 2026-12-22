@@ -82,6 +82,18 @@ let applied_sort (r : Values.run) (ctx : Session.ctx) id index prefix =
         | _ -> None)
     | _ -> None
 
+(* The pending obligation can describe the carrier itself rather than
+   a family applied to one more argument. Keep the exact context spine. *)
+let pending_sort (r : Values.run) (ctx : Session.ctx) id spine =
+  if ctx.env != r.origin.env then None
+  else
+    match pending_type r.e ctx id (Term.VFlex (id, spine)) with
+    | Some (Term.VSort (Term.VUniverse _) as sort) -> Some sort
+    | _ -> (
+        match spine with
+        | Term.EApp index :: prefix -> applied_sort r ctx id index prefix
+        | _ -> None)
+
 (* A checked family can range over a carrier whose type is recorded
    by a pending obligation. Use its sort only for that exact application
    in its original context. Leave the obligation for the solver. *)
@@ -89,8 +101,8 @@ let component_sort (r : Values.run) (ctx : Session.ctx) value =
   let e = r.e and core = r.e.core in
   let fallback () = Queries.sort_of r ctx value in
   match Eval.force core value with
-  | Term.VFlex (id, Term.EApp index :: prefix) -> (
-      match applied_sort r ctx id index prefix with
+  | Term.VFlex (id, spine) -> (
+      match pending_sort r ctx id spine with
       | Some sort -> sort
       | None -> fallback ())
   | Term.VPi (_, domain, body) when ctx.env == r.origin.env -> (
@@ -137,8 +149,8 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
             (not (Instances.exists_meta (fun _ -> true) domain))
             ||
             match Eval.force core input with
-            | Term.VFlex (id, Term.EApp index :: prefix) ->
-                Option.is_some (applied_sort r ctx id index prefix)
+            | Term.VFlex (id, spine) ->
+                Option.is_some (pending_sort r ctx id spine)
             | Term.VPi (b, _, _) ->
                 b.visibility = Term.Explicit && not (b.irrelevant || b.erased)
             | Term.VRigid (slot, [ Term.EApp x ])

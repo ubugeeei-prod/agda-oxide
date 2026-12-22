@@ -1,6 +1,47 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should inspect a product while its carrier awaits unification" (fun () ->
+      let source head prefix =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module PendingCarrier where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Unit using (⊤; tt)
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.List using (_∷_; [])
+open import Agda.Builtin.Reflection using
+  (Term; TC; pi; abs; def; inferType; quoteTC; unify; bindTC; returnTC; reduce;
+   extendContext; strErr; typeError)
+
+check : Term → TC ⊤
+check (def (quote %s) _) = returnTC tt
+check _ = typeError (strErr "wrong result" ∷ [])
+
+inspect : Term → TC ⊤
+inspect (pi a (abs x body)) = %s (bindTC (reduce body) check)
+inspect _ = typeError (strErr "missing product" ∷ [])
+
+helper : ∀ {a} {A : Set a} → A → Term → TC ⊤
+helper {A = A} f h = bindTC (inferType h) λ _ →
+                  bindTC (quoteTC A) λ t →
+                  bindTC (reduce t) λ v →
+                  bindTC (inspect v) λ _ →
+                  bindTC (quoteTC f) λ u → unify h u
+
+macro
+  solve : ∀ {a} {A : Set a} → A → Term → TC ⊤
+  solve f h = helper f h
+
+test : (hyp : {A : Set} → (x : A) → x ≡ x) → (x : Nat) → x ≡ x
+test hyp = solve hyp
+|}
+          head prefix
+      in
+      let extend = "extendContext x a" in
+      accepts ~bare:true (source "_≡_" extend);
+      rejects ~bare:true (source "Nat" extend) "wrong result";
+      rejects ~bare:true (source "_≡_" "") "outside its binder");
   it "should expose the receiver of an opened field on reduction" (fun () ->
       let source field prefix inspect =
         Printf.sprintf
