@@ -564,6 +564,34 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
             | _ -> None)
         | _ -> None
       in
+      (* A wrapper may drop or permute fixed arguments. Evaluate just the
+         closed head to check where the caller's arguments start. In this
+         case we have no source correspondence for the fixed prefix. *)
+      let rec fixed args spine tree =
+        Term.tick st;
+        match (args, spine, tree) with
+        | Term.EApp _ :: xs, Term.EApp _ :: ys, Term.Bind rest ->
+            fixed xs ys rest
+        | [], [], Term.Bind (Term.Body body) -> Some (body, [])
+        | _ -> None
+      in
+      let rec caller source spine tree =
+        Term.tick st;
+        match (source, spine, tree) with
+        | Term.App (head, _), Term.EApp _ :: rest, Term.Bind tree ->
+            caller head rest tree
+        | Term.Def head, _ :: _, _
+          when head >= 0 && head <> id && not st.globals.(head).Term.sealed -> (
+            match st.globals.(head).Term.definition with
+            | Term.Function { tree = Some (Term.Body _); builtin = None; _ }
+              -> (
+                match engine.eval st [] source with
+                | Term.VDef (target, args) when target = id ->
+                    fixed args spine tree
+                | _ -> None)
+            | _ -> None)
+        | _ -> None
+      in
       let rec remember env last prefix i source cells =
         match (source, cells) with
         | Term.App (head, body), _ :: rest ->
@@ -584,7 +612,14 @@ let apply_tactic ?last (engine : Operands.engine) st env source hole =
       match st.globals.(id).Term.definition with
       | Term.Function { Term.tree = Some tree; Term.builtin = None; _ }
         when Term.rewrite_rules_for st id = [] -> (
-          match aligned 8 source spine tree with
+          let matched =
+            match (aligned 8 source spine tree, source) with
+            | None, Term.App _
+              when st.demand_depth = 0 && not (Operands.rewriting_active st) ->
+                caller source spine tree
+            | result, _ -> result
+          in
+          match matched with
           | None -> ordinary ()
           | Some (body, prefix) ->
               let cells =

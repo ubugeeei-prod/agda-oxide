@@ -51,6 +51,39 @@ answer = ask (id 4)
           accepts ~bare:true (program ^ "ok : answer ≡ 121\nok = refl\n");
           rejects ~bare:true (program ^ "bad : answer ≡ 211\nbad = refl\n") "!=")
         [ 0; 5; 6 ]);
+  it "should keep the caller's syntax when a tactic drops a fixed argument"
+    (fun () ->
+      let source =
+        {|{-# OPTIONS --safe #-}
+module Dropped where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; lit; nat; bindTC; quoteTC; unify)
+open import Agda.Builtin.Unit using (⊤)
+id : Nat → Nat
+id n = n
+tag : Term → Nat
+tag (def (quote id) _) = 1
+tag (lit (nat _)) = 2
+tag _ = 3
+inspect : Nat → Nat → Term → TC ⊤
+inspect x y h = bindTC (quoteTC y) λ a → unify h (lit (nat (tag a)))
+wrapper : Nat → Nat → Nat → Term → TC ⊤
+wrapper x y = inspect y
+macro
+  ask : Nat → Term → TC ⊤
+  ask = wrapper 4 (id 4)
+|}
+      in
+      let program arg expected =
+        source
+        ^ Printf.sprintf
+            "answer : Nat\nanswer = ask %s\nok : answer ≡ %d\nok = refl\n" arg
+            expected
+      in
+      accepts ~bare:true (program "(id 4)" 1);
+      accepts ~bare:true (program "4" 2);
+      rejects ~bare:true (program "(id 4)" 2) "!=");
   it "should retain both operands of a partially applied macro alias" (fun () ->
       let source =
         {|
