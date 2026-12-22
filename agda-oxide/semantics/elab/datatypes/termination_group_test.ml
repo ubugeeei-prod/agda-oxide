@@ -247,6 +247,36 @@ unbox {t} _ = t
   let rec tree n =
     if n = 0 then "x" else "((λ (z : Tree) → node z z) " ^ tree (n - 1) ^ ")"
   in
+  it "should find calls behind two inferred arguments of a local consumer"
+    (fun () ->
+      let source depth last =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Grove where
+data Tree : Set where
+  leaf : Tree
+  node : Tree → Tree → Tree
+data Box : Tree → Set where
+  box : (t : Tree) → Box t
+Consumer : Set
+Consumer = {a b : Tree} → Box a → Box b → Tree
+example : Tree → Consumer → Tree
+example x k = k (box %s) (box %s)
+|}
+          (tree depth) last
+      in
+      let check eval_mode =
+        match
+          Check.run ~eval_mode ~max_steps:5700 ~path:"Grove.agda"
+            (Source.of_string (source 17 "x"))
+        with
+        | Ok checked -> Test.assert_eq ~expected:7 (Check.declarations checked)
+        | Error diagnostic -> Test.failf "%s" diagnostic.message
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ];
+      rejects ~bare:true (source 3 "(example x k)")
+        "termination checking failed for example");
   it "should retain a recursive solution after an ordinary instance scan"
     (fun () ->
       let source argument =

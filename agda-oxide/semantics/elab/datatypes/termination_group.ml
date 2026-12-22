@@ -120,6 +120,16 @@ let rec completed_application core arity = function
       arity >= 5 && id >= 0 && id < core.Term.scope.completed_globals
   | _ -> false
 
+(* A local consumer may receive the same proof in two inferred indices
+   and again in its explicit arguments. The variable itself cannot be
+   a group member. Still scan every argument for calls. *)
+let local_consumer = function
+  | Term.App
+      (Term.App (Term.App (Term.App (Term.Var _, Term.App _), Term.App _), _), _)
+    ->
+      true
+  | _ -> false
+
 let create e group =
   let core = e.Session.core in
   let functions =
@@ -203,7 +213,7 @@ let create e group =
         && (Session.Ids.length e.session.instance_terms > 0
            || core.call_inference = Term.Unique
               && (not core.retain_calls)
-              && completed_application core 0 term)
+              && (completed_application core 0 term || local_consumer term))
         && core.operand_capture = None
         && not (Eval.rewriting_active core)
       then
