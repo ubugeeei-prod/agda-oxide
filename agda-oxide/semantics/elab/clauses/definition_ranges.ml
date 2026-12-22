@@ -3,6 +3,36 @@
 let mutual_block_open e waiting =
   List.exists (fun (other, _) -> not (List.mem other waiting)) e.Session.pending
 
+(* A local body loses its unfolding permission on return. Check its
+   postponed record patterns here, while the enclosing use can still
+   determine indices in the signature and other implicit arguments. *)
+let opaque_body (e : Session.state) check () =
+  let mark = Term.meta_count e.core in
+  check ();
+  let due (o : Session.constructor_obligation) =
+    o.constructor_meta >= mark
+    &&
+    match o.constructor_operands with
+    | Session.Postponed_lambda { lambda = { form = Parse.Ext_lambda _; _ }; _ }
+      -> (
+        match Eval.force e.core o.constructor_type with
+        | Term.VPi ({ visibility = Term.Explicit; _ }, domain, _) -> (
+            match Eval.force e.core domain with
+            | Term.VDef (id, _) when id >= 0 -> (
+                match Session.datatype_of e id with
+                | Some { Term.record = true; defined = true; _ } -> true
+                | _ -> false)
+            | _ -> false)
+        | _ -> false)
+    | _ -> false
+  in
+  Metas.force_lambdas ~defer:true e due
+
+let scoped_body (e : Session.state) block check =
+  if e.defer_local_types && block >= 0 && e.unfolding.block <> block then
+    opaque_body e check
+  else check
+
 (* A synthetic signature shares its token with the clause. Its implicit
    arguments can depend on the type of a later bare definition. A later
    proof whose type is this definition can also constrain its body.

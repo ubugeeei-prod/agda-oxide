@@ -38,6 +38,7 @@ let checking_body e id check =
       in
       let outer = e.sealing in
       let marked = e.non_terminating_body in
+      let check = Definition_ranges.scoped_body e unfolding.block check in
       e.non_terminating_body <- seal.owner = Session.Non_terminating;
       e.sealing <- sealing;
       Fun.protect

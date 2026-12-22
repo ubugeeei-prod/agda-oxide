@@ -345,6 +345,22 @@ let default_levels e first due =
       | _ -> ())
     e.obligations
 
+(* Check the oldest due lambda first. Its solution may settle the rest. *)
+let rec force_lambdas ~defer (e : Session.state) due =
+  let pending o =
+    match o.Session.constructor_operands with
+    | Session.Postponed_lambda _ -> due o
+    | Session.Postponed_record _ | Session.Postponed_projection _
+    | Session.Bare_constructor _ | Session.Written_constructor _ ->
+        false
+  in
+  match List.find_opt pending (List.rev e.constructor_obligations) with
+  | Some obligation ->
+      ambiguous_constructor e obligation;
+      settle_pending ~defer e;
+      force_lambdas ~defer e due
+  | None -> ()
+
 (* Finish a declaration: settle type obligations, retry postponed equations,
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
@@ -396,28 +412,7 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
     if generalizing then finish_search ();
     (* Ranges left open by an earlier signature are due now as well. *)
     let due_obligation o = in_range o.Session.constructor_meta in
-    (* A postponed lambda is checked as it stands, and what it solves can
-       settle the rest. *)
-    let rec force_lambdas () =
-      match
-        List.find_opt
-          (fun obligation ->
-            due_obligation obligation
-            &&
-            match obligation.Session.constructor_operands with
-            | Session.Postponed_lambda _ -> true
-            | Session.Postponed_record _ | Session.Postponed_projection _
-            | Session.Bare_constructor _ | Session.Written_constructor _ ->
-                false)
-          (List.rev e.constructor_obligations)
-      with
-      | Some obligation ->
-          ambiguous_constructor e obligation;
-          settle_and_retry ();
-          force_lambdas ()
-      | None -> ()
-    in
-    force_lambdas ();
+    force_lambdas ~defer e due_obligation;
     (* Forcing a nested lambda can expose a pending motive. The enclosing
        body checks its range. A prior signature must still finish here. *)
     if owner >= 0 && e.nesting > 0 && also = [] && pending_motive e owner then

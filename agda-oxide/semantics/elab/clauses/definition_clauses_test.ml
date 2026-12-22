@@ -1,6 +1,43 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should settle local pattern lambdas in their opaque body" (fun () ->
+      let source value block =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+record Pair (A : Set) : Set where
+  constructor _,_
+  field left right : A
+
+use : {A : Set} → (Pair A → Nat) → Nat
+use _ = 1
+
+sample : Nat
+sample = helper
+  where
+  opaque
+    secret : Nat
+    secret = %d
+
+    need : Nat → secret ≡ 0 → Nat
+    need x _ = x
+
+%s    helper : Nat
+    helper = use (λ { (x , _) → need x refl })
+|}
+          value block
+      in
+      accepts ~bare:true (source 0 "");
+      accepts ~bare:true (source 0 "  opaque\n    unfolding secret\n");
+      rejects ~bare:true (source 1 "") "!=<";
+      rejects ~bare:true (source 0 "  opaque\n") "!=<";
+      rejects ~bare:true
+        (source 0 "" ^ "  leak : secret ≡ 0\n  leak = refl\n")
+        "!=<");
   it "should let the enclosing use determine a nested local split" (fun () ->
       let source pattern result =
         Printf.sprintf
