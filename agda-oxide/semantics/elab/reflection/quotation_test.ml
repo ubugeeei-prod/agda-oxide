@@ -3,6 +3,64 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "quotation" @@ fun it ->
+  it "should keep imported arguments under a shared module name prefix"
+    (fun () ->
+      let modules =
+        [
+          ( "Parent",
+            {|{-# OPTIONS --safe #-}
+open import Agda.Builtin.Nat using (Nat)
+module Parent (n : Nat) where
+
+get : Nat
+get = n
+|}
+          );
+        ]
+      in
+      let source arity rhs =
+        Printf.sprintf
+          {|{-# OPTIONS --safe #-}
+open import Agda.Builtin.Nat using (Nat)
+module Parent.Child (n : Nat) where
+import Parent
+open import Agda.Builtin.Reflection using (Term; def; arg; var; TC; unify; bindTC; inferType)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Unit using (⊤)
+
+count : Term → Nat
+count (def (quote Parent.get) (arg _ (var 0 []) ∷ [])) = 1
+count (def (quote Parent.get) []) = 0
+count _ = 2
+
+arity : count (quoteTerm (Parent.get n)) ≡ %d
+arity = refl
+
+macro
+  replay : Term → Term → TC ⊤
+  replay t h = bindTC (inferType t) λ _ → unify h t
+
+test : replay (Parent.get 3) ≡ %s
+test = refl
+|}
+          arity rhs
+      in
+      accepts ~bare:true ~modules (source 1 "3");
+      rejects ~bare:true ~modules (source 0 "3") "!=<";
+      rejects ~bare:true ~modules (source 1 "n") "!=<";
+      let missing =
+        source 1 "3"
+        ^ {|
+macro
+  missing : Term → TC ⊤
+  missing h = unify h (def (quote Parent.get) [])
+
+value : Nat
+value = missing
+|}
+      in
+      rejects ~bare:true ~modules missing "!=<");
   it "should keep fixed and caller operands in order across tactic aliases"
     (fun () ->
       let source count =

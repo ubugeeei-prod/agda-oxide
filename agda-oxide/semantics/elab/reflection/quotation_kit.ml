@@ -181,10 +181,15 @@ let free_parameters e kit id =
       let name = (Term.global e.core id).Term.name in
       let inside =
         match String.rindex_opt name '.' with
-        | Some dot ->
+        | Some dot -> (
             let module_ = String.sub name 0 dot in
-            String.equal e.qualifier module_
-            || String.starts_with ~prefix:(module_ ^ ".") e.qualifier
+            Session.within ~module_ e.qualifier
+            &&
+            (* A separately loaded Parent is not an enclosing section
+               of Parent.Child. Open modules are recorded on exit. *)
+            match Hashtbl.find_opt e.session.module_sections module_ with
+            | Some ((section, _) :: _) -> List.mem_assoc section e.sections
+            | _ -> true)
         | None -> false
       in
       if not inside then 0
