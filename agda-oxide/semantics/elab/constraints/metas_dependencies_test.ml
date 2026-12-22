@@ -1,4 +1,41 @@
 let register it =
+  it "should bound a blocked pair before and after exposing its witness"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Unique;
+        core.retain_calls <- true;
+        let x = Term.VRigid (0, []) in
+        let blocked args =
+          Term.VBlocked (Term.erased, Term.spine_of args, Term.rigid)
+        in
+        let witness value = Term.VCon (1, [ { Term.operand_raw = value } ]) in
+        let test make =
+          let hole = Term.fresh_meta core in
+          let goal = Term.VFlex (hole, []) in
+          let scan ?(block = -1) count tail =
+            let first = blocked (List.init count (fun _ -> x)) in
+            let fields =
+              [ { Term.operand_raw = first }; { Term.operand_raw = make tail } ]
+            in
+            Metas.retry_readback core ~block (( = ) hole) 1
+              (Term.VCon (0, fields))
+          in
+          (* The pair, two field heads and last operand cost four visits. *)
+          Test.assert_eq ~expected:false (scan 1020 x);
+          Test.assert_eq ~expected:true (scan 1021 x);
+          Test.assert_eq ~expected:false (scan ~block:0 1021 x);
+          Test.assert_eq ~expected:true (scan ~block:0 1021 goal);
+          Test.assert_eq ~expected:true (scan 1 goal);
+          core.metas.(hole).Term.solution <- Some x;
+          Test.assert_eq ~expected:false (scan 1 goal);
+          Test.assert_eq ~expected:0 (Term.depth core)
+        in
+        test (fun value -> blocked [ value ]);
+        test witness
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should keep a blocked field pending beside a point or a paired result"
     (fun () ->
       let check eval_mode =
