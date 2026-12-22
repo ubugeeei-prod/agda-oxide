@@ -253,10 +253,9 @@ struct
    [compareTerm], values of a function type are compared applied to a fresh
    variable, and a constructor of a record type with eta is compared with a
    neutral value field by field. [variable_type] gives the type of a
-   variable in scope. Otherwise this path does not
-   assign metavariables, except as upstream's [compareIrrelevant]: two
-   proofs of a proposition are equal, and a metavariable among them is
-   solved when it can be. *)
+   variable in scope. A typed retry can recover an inferred map.
+   As in upstream's [compareIrrelevant], two proofs of a proposition
+   are equal, and a metavariable among them is solved when possible. *)
   let rec equate_argument ?(defer_faces = false) st ~(variable_type @ local)
       level type_ left right =
     if not (Conversion.same st level left right) then (
@@ -407,6 +406,13 @@ struct
         in
         ignore
           (Conversion.try_equate st level (proof left_value) (proof right_value))
+    (* Singleton indices may have stopped ordinary conversion before
+       an inferred map met its rigid application. Require a complete
+       solution here, with no new delayed constraints. *)
+    | Term.VFlex (_, Term.EApp _ :: _), Term.VRigid (_, Term.EApp _ :: _)
+    | Term.VRigid (_, Term.EApp _ :: _), Term.VFlex (_, Term.EApp _ :: _)
+      when Conversion.try_equate st level left_value right_value ->
+        ()
     (* As upstream's [compareTerm] at a singleton record, two neutral
        values are equal whatever their heads. Keep calls waiting for a
        metavariable on the retry path. *)

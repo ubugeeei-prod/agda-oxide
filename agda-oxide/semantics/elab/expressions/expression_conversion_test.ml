@@ -20,6 +20,37 @@ postulate
   let natural = "record R : Set where\n  field value : Nat\n" in
   let opaque = "record R : Set where\n  no-eta-equality\n" in
   let accepts = accepts ~bare:true and rejects = rejects ~bare:true in
+  it "should recover an inferred map after comparing singleton indices"
+    (fun () ->
+      let options = "{-# OPTIONS --safe --without-K --prop #-}\n" in
+      let example input =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Equality using (_≡_)
+open import Agda.Builtin.Sigma using (Σ)
+data S : Prop where
+  pack : S
+record R : Set where
+  constructor box
+  field p : S
+data N : Set where
+  z s : N
+record J : Set₁ where
+  field P : R → R → Set
+        cong : (x y : R) → P x y → N
+module _ (j : J) (x y : R) where
+  open J j using (P; cong)
+  T : (a b : R) → (P a b → N) → Set
+  T a b f = Σ (N → P a b) (λ g → (z : P a b) → f z ≡ f (g (f z)))
+  pass : {f : P x x → N} → T x x f → T x x f
+  pass t = t
+  test : T x x (%s) → T x y (cong x y)
+  test t = pass t
+|}
+          input
+      in
+      accepts ~options (example "cong x y");
+      rejects ~options (example "λ _ → s") "!=<");
   it "should compare singleton indices inside function type arguments"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K --prop #-}\n" in
