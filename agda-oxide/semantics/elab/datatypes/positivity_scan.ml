@@ -285,11 +285,20 @@ and ordinary_spine e g owner ctx size at head terms extra =
 and definition e g owner ctx size at id arguments =
   let member = Hashtbl.mem g.members id in
   let guard = Graph.guarding e id in
+  (* The scan of a member function reads only the arguments its type names.
+     One beyond them has no edge in the graph, which must not count as
+     unused: a body can take it through a type that computes. *)
+  let known =
+    if member && arguments <> [] && Session.datatype_of e id = None then
+      arity e id
+    else max_int
+  in
   List.iteri
     (fun i a ->
       let at =
         if id = g.infinity && i = 1 then
           factor at Session.Guard_pos Graph.Under_inf
+        else if member && i >= known then mixed at (Graph.Def_arg (id, i))
         else if member then
           Graph.retarget at (node g (id, i)) guard (Graph.Def_arg (id, i))
         else

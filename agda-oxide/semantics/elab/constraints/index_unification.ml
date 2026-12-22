@@ -80,7 +80,8 @@ let rec unify_indices ?domain ?fresh ~strict (e : Session.state) ctx ~flexible
             | Some expanded ->
                 unify_indices ~strict e ctx ~flexible ((expanded, value) :: rest)
             | None ->
-                if occurs_strongly_rigid e slot value then Session.Impossible
+                if Index_cycles.occurs_strongly_rigid e slot value then
+                  Session.Impossible
                 else
                   blocked
                   @@ Session.Stuck

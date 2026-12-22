@@ -57,6 +57,10 @@ let register it =
       accepts ~bare:true
         (sigma "record"
            "  constructor _,_\n  field\n    fst : A\n    snd : B fst\n");
+      (* Agda issue 8453: primStringUncons would build an ill-typed pair. *)
+      rejects ~bare:true
+        (sigma "record" "  constructor _,_\n  field\n    fst : A\n    snd : A\n")
+        "SIGMA needs a record type with two fields";
       List.iter
         (fun builtin ->
           let pragma = "{-# BUILTIN " ^ builtin ^ " C #-}\n" in

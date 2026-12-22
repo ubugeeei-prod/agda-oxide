@@ -207,6 +207,7 @@
  (name indices_test)
  (modules
   indices_test
+  index_cycles_test
   index_fields_test
   index_parameters_test
   index_unification_test

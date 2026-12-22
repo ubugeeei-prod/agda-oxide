@@ -546,4 +546,28 @@ data T : Set where
       accepts (literal "List D");
       rejects (literal "D → ℕ")
         "D is not strictly positive, because it occurs to the left of an arrow \
-         in the definition of F")
+         in the definition of F");
+  it "should reject an argument that a mutual function hides in its type"
+    (fun () ->
+      (* Agda issue 8564: the type of P names one argument, and its body
+         takes a second one through a type that computes. *)
+      let hidden result =
+        "data One : Set where\n\
+        \  one : One\n\
+         pick : ∀ {ℓ} {A : Set ℓ} → One → A → A\n\
+         pick one x = x\n\
+         Use : (x : One) → pick x (Set → Set)\n\
+         Use one X = " ^ result
+        ^ "\n\
+           mutual\n\
+          \  P : (x : One) → pick x (Set → Set)\n\
+          \  P = Use\n\
+          \  data Fix : Set where\n\
+          \    wrap : P one Fix → Fix\n"
+      in
+      rejects (hidden "X → ⊥")
+        "Fix is not strictly positive, because it occurs in the second \
+         argument of P";
+      rejects (hidden "X")
+        "Fix is not strictly positive, because it occurs in the second \
+         argument of P")

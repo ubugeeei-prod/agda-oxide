@@ -338,11 +338,29 @@ let bind_builtin e token builtin name =
                               ( Term.App (Term.Def Term.level_max, Term.Var 3),
                                 Term.Var 2 ))) ) )))
       in
+      (* The fields must be the pair that [primStringUncons] builds. *)
+      let pair_type id =
+        let sigma =
+          List.fold_left
+            (fun fn index -> Term.App (fn, Term.Var index))
+            (Term.Def id) [ 5; 4; 3; 2 ]
+        in
+        hidden "a" level
+          (hidden "b" level
+             (hidden "A" (set 1)
+                (hidden "B"
+                   (arrow (Term.Var 0) (set 2))
+                   (Term.Pi
+                      ( Term.explicit "x",
+                        Term.Var 1,
+                        arrow (Term.App (Term.Var 1, Term.Var 0)) sigma )))))
+      in
       (match info.Term.constructors with
       | [| pair |]
         when info.record && info.parameters = 4 && info.indices = 0
              && (Session.constructor_of e pair).Term.fields = 2
-             && has_type id sigma_type ->
+             && has_type id sigma_type
+             && has_type pair (pair_type id) ->
           ()
       | _ ->
           Session.fail e token

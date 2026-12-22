@@ -148,36 +148,6 @@ let partial_eta (e : Session.state) (ctx : Session.ctx) slot value =
         project (Array.length info.projections - 1) false false [] fields
   | _ -> None
 
-(* A rigid cycle under full inductive constructors has no solution.
-   Do not descend into records, stuck calls, projections or metas:
-   [n = suc (pred n)] holds at [n = 1]. Force before testing as in
-   Agda's [forceNotFree]. See [Occurs.rigid?] and [decided-cycle]
-   in indices.agda. *)
-let occurs_strongly_rigid (e : Session.state) slot value =
-  let under_constructor value =
-    match Eval.force e.core value with
-    | Term.VCon (id, fields) -> (
-        let info = Session.constructor_of e id in
-        match Session.datatype_of e info.Term.datatype with
-        | Some { Term.record = false; _ } when List.length fields = info.fields
-          ->
-            Some fields
-        | _ -> None)
-    | _ -> None
-  in
-  let rec rigid value =
-    Term.tick e.core;
-    match Eval.force e.core value with
-    | Term.VRigid (x, []) -> x = slot
-    | value -> (
-        match under_constructor value with
-        | Some fields -> Eval.exists_value e.core rigid fields
-        | None -> false)
-  in
-  match under_constructor value with
-  | Some fields -> Eval.exists_value e.core rigid fields
-  | None -> false
-
 (* A parameterless eta product with independent global field types
    allows replacement by a different projection. Check all binders. *)
 let product_field e ctx slot field projection =
