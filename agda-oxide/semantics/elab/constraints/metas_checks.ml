@@ -438,6 +438,8 @@ let retry_readback (core : Term.t) ~block pending level solution =
         Eval.readback_occurs core query visit level value)
     in
     visit level solution
+  else if Metas_dependencies.distinct_blocked core ~block solution then
+    Metas_dependencies.blocked_readback core pending level solution
   else Eval.readback_has_meta core level pending solution
 
 let retry_solution e level solution =

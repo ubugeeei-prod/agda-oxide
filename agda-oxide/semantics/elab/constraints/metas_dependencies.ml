@@ -261,7 +261,7 @@ let bounded_map = function
       paired_map pair
   | pair -> paired_map pair
 
-let closed_record core ~block pending solution =
+let distinct_blocked core ~block solution =
   match solution with
   (* A dependent pair can repeat a transport proof in both fields.
      Check completed, distinct blocked heads before opening their
@@ -283,7 +283,32 @@ let closed_record core ~block pending solution =
          && f < core.scope.completed_globals
          && g >= 0
          && g < core.scope.completed_globals ->
-      closed ~observed:true core pending solution
+      true
+  | _ -> false
+
+(* Even when an open argument prevents certifying the entire solution,
+   a sibling pair can carry a large closed proof. Follow the ordinary
+   readback order through the two blocked calls. Limit only the extra
+   probes. Every unproved subtree gets the full pending query. *)
+let blocked_readback core pending level solution =
+  let query = Eval.Readback.Pending pending in
+  let left = ref 16 in
+  let rec visit depth level value =
+    let full () = Eval.readback_has_meta core level pending value in
+    if !left = 0 then full ()
+    else (
+      decr left;
+      match value with
+      | Term.VBlocked (_, _, blocker) when depth < 2 && blocker = Term.rigid ->
+          Eval.readback_occurs core query (visit (depth + 1)) level value
+      | Term.VCon (_, [ _; _ ]) ->
+          (not (closed ~observed:true core pending value)) && full ()
+      | _ -> full ())
+  in
+  Eval.readback_occurs core query (visit 0) level solution
+
+let closed_record core ~block pending solution =
+  match solution with
   | Term.VCon
       ( _,
         ({ Term.operand_raw = Term.VLam _ }
@@ -304,7 +329,9 @@ let closed_record core ~block pending solution =
                 | _ -> false)
               fields ->
       closed core pending solution
-  | _ -> false
+  | _ ->
+      distinct_blocked core ~block solution
+      && closed ~observed:true core pending solution
 
 let ordinary_retries (e : Session.state) =
   e.core.faces.path < 0
