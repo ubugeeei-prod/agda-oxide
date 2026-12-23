@@ -8,6 +8,17 @@ let depends_on_input core level closure =
   let result = Eval.instantiate core closure (Term.VRigid (level, [])) in
   let expanded () = Term.free_in 0 (Eval.quote core (level + 1) result) in
   match result with
+  (* An indexed result can contain a large proof in an endpoint. In
+     unique inference, first read its completed calls by name. Absence
+     suffices, but a supplied argument can disappear on reduction. *)
+  | Term.VDef (id, Term.EApp _ :: Term.EApp _ :: Term.EApp _ :: Term.EApp _ :: _)
+    when core.call_inference = Term.Unique
+         && core.faces.path < 0 && id >= 0
+         && id < core.scope.completed_globals
+         && core.retain_calls
+         && core.operand_capture = None
+         && not (Eval.rewriting_active core) ->
+      Term.free_in 0 (Eval.quote_let core (level + 1) result) && expanded ()
   | Term.VCall _
     when core.call_inference = Term.Lossy
          && core.operand_capture = None

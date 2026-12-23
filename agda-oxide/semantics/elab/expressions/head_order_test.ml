@@ -3,6 +3,36 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  it "should use both equality endpoints before checking an independent input"
+    (fun () ->
+      let source target argument =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero)
+open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+data Empty : Set where
+Input : Bool → Set
+Input true = Empty → Nat
+Input false = Nat
+keep : Bool → Bool
+keep b = b
+law : {b : Bool} → Input b → keep b ≡ b
+law _ = refl
+sample : %s
+sample = law %s|}
+          target argument
+      in
+      accepts ~bare:true (source "true ≡ true" "(λ ())");
+      accepts ~bare:true (source "false ≡ false" "zero");
+      let reject target argument =
+        rejects ~bare:true (source target argument)
+      in
+      reject "true ≡ false" "(λ ())" "!=<";
+      reject "false ≡ false" "(λ ())" "remaining type is Nat";
+      reject "true ≡ true" "_" "unsolved metavariable");
   it "should infer the hidden input of a callback in a local pair map"
     (fun () ->
       let source mapper operand pair value =
