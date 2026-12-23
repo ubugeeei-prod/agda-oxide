@@ -1,5 +1,7 @@
 module Plan = Nat_jit.Plan
 module State = Nat_erased_state
+module Calls = Nat_erased_calls
+module Strides = Nat_erased_strides
 
 type lower_statement =
   State.state -> State.loop option -> State.env -> Erase.stmt -> State.value
@@ -14,23 +16,12 @@ let branch, split, merge, under, suspend, guarded, empty =
   State.(branch, split, merge, under, suspend, guarded, empty)
 
 let take_calls, prepend = State.(take_calls, prepend)
+let changed, distance, decrease = Strides.(changed, distance, decrease)
 
-let ( changed,
-      update,
-      single,
-      statement_calls,
-      statement_calls_of,
-      first_step_call,
-      in_order ) =
-  State.
-    ( changed,
-      update,
-      single,
-      statement_calls,
-      statement_calls_of,
-      first_step_call,
-      in_order )
+let statement_calls, statement_arguments, single =
+  Calls.(statement_calls, statement_arguments, single)
 
+let in_order = State.in_order
 let empty_env, max_loops, max_state = State.(empty_env, max_loops, max_state)
 
 (* {1 Loop bodies}
@@ -192,45 +183,13 @@ let natural_arms arms =
 
 (* How the step changes each parameter, read off its first call. *)
 let strides fold successor =
-  let name = fold.definition.agda_name and arguments = fold.arguments in
-  let arity = Array.length arguments in
-  let strides = Array.make arity State.Unchanged in
-  (match
-     if arity = 1 then None else first_step_call fold.definition.id successor
-   with
-  | None -> ()
-  | Some args ->
-      (* A stride given by a local is fixed when the call passes that
-         local unchanged at another position. *)
-      let fixed local =
-        let rec from i = function
-          | [] -> None
-          | (Erase.Local l : Erase.expr) :: _
-            when l = local && i <> fold.position ->
-              Some (word arguments.(i))
-          | _ :: rest -> from (i - 1) rest
-        in
-        from (arity - 1) (List.rev args)
-      in
-      List.iteri
-        (fun i (arg : Erase.expr) ->
-          match arg with
-          | Local _
-          | Construct (Boolean_constructor _, [])
-          | Literal (Boolean _) ->
-              ()
-          | _ when i = fold.position -> refuse (changed name)
-          | _ -> strides.(i) <- snd (update ~spend:ignore name fixed arg))
-        args);
-  strides
-
-let distance st product step depth =
-  match step with Plan.Literal 1 -> depth | _ -> emit st product step depth
-
-(* Recover a decreasing parameter from its original value. Once
-   subtraction reaches zero the terminal value alone loses the distance. *)
-let decrease st start step depth =
-  emit st Minus start (distance st Capped_product step depth)
+  let { definition = d; position; arguments; _ } = fold in
+  let unchanged = Array.map (fun _ -> State.Unchanged) arguments in
+  if Array.length arguments = 1 then unchanged
+  else
+    match Calls.first_arguments d.id successor with
+    | None -> unchanged
+    | Some args -> Strides.of_call d.agda_name ~position ~arguments args
 
 (* The parameters in the zero clause. Check the total distance before adding
    it to the parameter. Even a discarded seed checks both operations on the
@@ -376,7 +335,7 @@ let history fold ~pred ~second step =
             (older, true)
         | _ -> mismatch ())
       (false, false)
-      (statement_calls_of fold.definition.id step)
+      (statement_arguments fold.definition.id step)
   in
   match (older, recent) with
   | true, true -> Both
@@ -416,7 +375,74 @@ let two_seed_state st caller fold history ~at_zero ~at_one =
       if history = Older then [| emit st Difference n start; start; seed |]
       else [| emit st Minus n (Plan.Literal 1); Plan.Literal 0; seed |]
 
-let two_seeds st fold ~zero ~pred ~one ~second ~step =
+(* The clauses for zero, for one, and for the successor of [second], which is
+   itself the predecessor of [pred]. *)
+type two_seeds = {
+  zero : Erase.stmt;
+  pred : int;
+  one : Erase.stmt;
+  second : int;
+  step : Erase.stmt;
+}
+
+let at_zero st fold { zero; _ } =
+  let locals = locals fold (Plan.Literal 0) fold.arguments in
+  word (fold.statement st None { empty_env with locals } zero)
+
+let at_one st fold { pred; one; _ } =
+  let index = Plan.Literal 0 and current = Plan.Literal 1 in
+  word
+    (fold.statement st None
+       {
+         empty_env with
+         locals = (pred, State.Word index) :: locals fold current fold.arguments;
+         successors = [ (index, current) ];
+       }
+       one)
+
+(* One iteration from the state at [base]. The answer holds f(index) for an
+   older-only step and f(index + 1) otherwise. Only a step that reads both
+   also carries f(index). *)
+let two_seed_step st fold history { pred; second; step; _ } ~base =
+  let test = Plan.Register base
+  and index = Plan.Register (base + 1)
+  and answer = Plan.Register (base + 2) in
+  let older = if history = Both then Plan.Register (base + 3) else answer in
+  let stride = if history = Older then 2 else 1 in
+  let rest = emit st Difference test (Plan.Literal stride) in
+  let next = emit st Index_sum index (Plan.Literal 1) in
+  let current = emit st Index_sum next (Plan.Literal 1) in
+  let recurrence : State.recurrence =
+    {
+      fold = fold.definition.id;
+      expected = at fold index fold.arguments;
+      strides = Array.map (fun _ -> State.Unchanged) fold.arguments;
+      answer = State.Word older;
+      recent = Some (fold.position, next, answer);
+    }
+  in
+  let env : State.env =
+    {
+      locals =
+        (second, State.Word index) :: (pred, State.Word next)
+        :: locals fold current fold.arguments;
+      successors = [ (index, next); (next, current) ];
+      known = [];
+    }
+  in
+  let value =
+    with_recurrence st recurrence (fun () ->
+        word (fold.statement st None env step))
+  in
+  let args =
+    match history with
+    | Both -> [| rest; next; value; answer |]
+    | Recent -> [| rest; next; value |]
+    | Older -> [| rest; current; value |]
+  in
+  assign st (fun dst -> Plan.Repeat { dst; base; args })
+
+let two_seeds st fold ({ pred; one; second; step; _ } as clauses) =
   let d = fold.definition in
   if statement_calls d.id one then
     refuse_fold fold " calls itself in its clause for one";
@@ -424,69 +450,17 @@ let two_seeds st fold ~zero ~pred ~one ~second ~step =
   let history = history fold ~pred ~second step in
   reserve_loop st;
   let caller = enter st d in
-  let locals current = locals fold current fold.arguments in
-  let at_zero () =
-    word
-      (fold.statement st None
-         { empty_env with locals = locals (Plan.Literal 0) }
-         zero)
+  let state =
+    two_seed_state st caller fold history
+      ~at_zero:(fun () -> at_zero st fold clauses)
+      ~at_one:(fun () -> at_one st fold clauses)
   in
-  let at_one () =
-    word
-      (fold.statement st None
-         {
-           empty_env with
-           locals =
-             (pred, State.Word (Plan.Literal 0)) :: locals (Plan.Literal 1);
-           successors = [ (Plan.Literal 0, Plan.Literal 1) ];
-         }
-         one)
-  in
-  let state = two_seed_state st caller fold history ~at_zero ~at_one in
   let body = open_body st caller state in
   let base = body.base in
-  (* The answer holds f(index) for an older-only step and f(index + 1)
-     otherwise. Only a step that reads both also carries f(index). *)
-  let test = Plan.Register base
-  and index = Plan.Register (base + 1)
-  and answer = Plan.Register (base + 2) in
-  let older = if history = Both then Plan.Register (base + 3) else answer in
-  let step () =
-    let rest =
-      emit st Difference test (Plan.Literal (if history = Older then 2 else 1))
-    in
-    let next = emit st Index_sum index (Plan.Literal 1) in
-    let current = emit st Index_sum next (Plan.Literal 1) in
-    let value =
-      with_recurrence st
-        {
-          fold = d.id;
-          expected = at fold index fold.arguments;
-          strides = Array.map (fun _ -> State.Unchanged) fold.arguments;
-          answer = State.Word older;
-          recent = Some (fold.position, next, answer);
-        }
-        (fun () ->
-          word
-            (fold.statement st None
-               {
-                 locals =
-                   (second, State.Word index) :: (pred, State.Word next)
-                   :: locals current;
-                 successors = [ (index, next); (next, current) ];
-                 known = [];
-               }
-               step))
-    in
-    let args =
-      match history with
-      | Both -> [| rest; next; value; answer |]
-      | Recent -> [| rest; next; value |]
-      | Older -> [| rest; current; value |]
-    in
-    assign st (fun dst -> Plan.Repeat { dst; base; args })
+  let test = Plan.Register base and answer = Plan.Register (base + 2) in
+  let repeat =
+    branch st test false (fun () -> two_seed_step st fold history clauses ~base)
   in
-  let repeat = branch st test false step in
   let first = split st test (empty, answer) repeat in
   close_body st body ~first ~answer:(State.Word answer)
 
@@ -536,7 +510,7 @@ let fold ~statement st (d : Erase.definition) (values : State.value list) =
         when scrutinee = pred -> (
           match natural_arms arms with
           | Some (one, second, step) ->
-              two_seeds st fold ~zero ~pred ~one ~second ~step
+              two_seeds st fold { zero; pred; one; second; step }
           | None -> refuse " lacks a one or successor clause")
       | _ -> one_seed st fold ~zero ~pred ~successor)
   | _ ->

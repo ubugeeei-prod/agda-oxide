@@ -8,6 +8,8 @@ module NatJit = Nat_jit
 module Plan = NatJit.Plan
 module Loop = Nat_erased_loop
 module State = Nat_erased_state
+module Calls = Nat_erased_calls
+module Strides = Nat_erased_strides
 
 type front_end = NatJit.front_end
 
@@ -17,14 +19,15 @@ let refuse, visit, assign, emit, finish, unreachable =
 let word, flatten, same_shape, branch, split, merge, empty =
   State.(word, flatten, same_shape, branch, split, merge, empty)
 
-let take_calls, assemble, calls_itself =
-  State.(take_calls, assemble, calls_itself)
+let take_calls, assemble = State.(take_calls, assemble)
+let calls_itself = Calls.calls_itself
 
 let natural, primitive_name, lookup, bind, divide =
   State.(natural, primitive_name, lookup, bind, divide)
 
-let changed, update, in_order, empty_env =
-  State.(changed, update, in_order, empty_env)
+let in_order, empty_env = State.(in_order, empty_env)
+let changed, update = Strides.(changed, update)
+let find_arm arms tag = List.find_opt (fun (a : Erase.arm) -> a.tag = tag) arms
 
 (* The tag of a constructor is an odd word itself, or the header of a cell
    when some constructor has fields. *)
@@ -242,80 +245,91 @@ and statement st loop env (s : Erase.stmt) =
   | Switch { scrutinee; kind; arms; default; _ } ->
       switch st loop env (lookup env scrutinee) kind arms default
   | Literal_switch { scrutinee; arms; default } ->
-      let value = word (lookup env scrutinee) in
-      let rec chain = function
-        | [] -> statement st loop env default
-        | (Erase.Natural digits, body) :: rest ->
-            let test = emit st Equal value (Plan.Literal (natural digits)) in
-            let zero = branch st test true (fun () -> chain rest) in
-            let successor =
-              branch st test false (fun () -> statement st loop env body)
-            in
-            merge st test zero successor
-        | _ -> refuse "a literal split on a value other than a natural"
+      literal_switch st loop env (word (lookup env scrutinee)) arms default
+
+and literal_switch st loop env value arms default =
+  match arms with
+  | [] -> statement st loop env default
+  | (Erase.Natural digits, body) :: rest ->
+      let test = emit st Equal value (Plan.Literal (natural digits)) in
+      let zero =
+        branch st test true (fun () ->
+            literal_switch st loop env value rest default)
       in
-      chain arms
+      let successor =
+        branch st test false (fun () -> statement st loop env body)
+      in
+      merge st test zero successor
+  | _ -> refuse "a literal split on a value other than a natural"
 
 and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
-  let arm tag = List.find_opt (fun (a : Erase.arm) -> a.tag = tag) arms in
   let fallback () =
     match default with
     | Some s -> statement st loop env s
     | None -> State.Any (unreachable st)
   in
-  let enter env = function
-    | Some (a : Erase.arm) -> statement st loop env a.body
-    | None -> fallback ()
-  in
   match kind with
-  | Natural_switch ->
-      let test = word scrutinee in
-      let zero = branch st test true (fun () -> enter env (arm 0)) in
-      let successor =
-        branch st test false (fun () ->
-            match arm 1 with
-            | None -> fallback ()
-            | Some a ->
-                let pred = emit st Difference test (Plan.Literal 1) in
-                let env =
-                  match a.binds with
-                  | [ (local, _) ] ->
-                      {
-                        env with
-                        locals = (local, State.Word pred) :: env.locals;
-                        successors = (pred, test) :: env.successors;
-                      }
-                  | [] -> env
-                  | _ -> refuse "a successor arm with several fields"
-                in
-                statement st loop env a.body)
-      in
-      merge st test zero successor
-  | Boolean_switch ->
-      let test = word scrutinee in
-      let within word = { env with known = (test, word) :: env.known } in
-      let zero = branch st test true (fun () -> enter (within 0) (arm 0)) in
-      let successor =
-        branch st test false (fun () -> enter (within 1) (arm 1))
-      in
-      merge st test zero successor
-  | Record_split -> (
-      match (scrutinee, arms) with
-      | State.Tuple fields, [ (a : Erase.arm) ]
-        when List.length a.binds = Array.length fields ->
-          let env =
-            List.fold_left2
-              (fun env (local, _) value -> bind env local value)
-              env a.binds (Array.to_list fields)
-          in
-          statement st loop env a.body
-      | _ -> refuse "expected a split of a record value")
+  | Natural_switch -> natural_switch st loop env (word scrutinee) arms ~fallback
+  | Boolean_switch -> boolean_switch st loop env (word scrutinee) arms ~fallback
+  | Record_split -> record_split st loop env scrutinee arms
   | Tagged_switch ->
       tagged_switch st loop env (word scrutinee) arms ~fallback
         ~exhaustive:
           (match default with
           | None | Some Unreachable -> true
           | Some _ -> false)
+
+and natural_switch st loop env test arms ~fallback =
+  let zero =
+    branch st test true (fun () ->
+        match find_arm arms 0 with
+        | Some arm -> statement st loop env arm.body
+        | None -> fallback ())
+  in
+  let successor =
+    branch st test false (fun () ->
+        match find_arm arms 1 with
+        | Some arm -> successor_arm st loop env test arm
+        | None -> fallback ())
+  in
+  merge st test zero successor
+
+(* The arm for the successor [test] of the predecessor it may bind. *)
+and successor_arm st loop env test (arm : Erase.arm) =
+  let pred = emit st Difference test (Plan.Literal 1) in
+  let env : State.env =
+    match arm.binds with
+    | [ (local, _) ] ->
+        let env = bind env local (State.Word pred) in
+        { env with successors = (pred, test) :: env.successors }
+    | [] -> env
+    | _ -> refuse "a successor arm with several fields"
+  in
+  statement st loop env arm.body
+
+and boolean_switch st loop env test arms ~fallback =
+  let enter tag () =
+    match find_arm arms tag with
+    | Some arm ->
+        let known = (test, tag) :: env.State.known in
+        statement st loop { env with known } arm.body
+    | None -> fallback ()
+  in
+  let zero = branch st test true (enter 0) in
+  let successor = branch st test false (enter 1) in
+  merge st test zero successor
+
+and record_split st loop env record arms =
+  match (record, arms) with
+  | State.Tuple fields, [ (arm : Erase.arm) ]
+    when List.length arm.binds = Array.length fields ->
+      let env =
+        List.fold_left2
+          (fun env (local, _) value -> bind env local value)
+          env arm.binds (Array.to_list fields)
+      in
+      statement st loop env arm.body
+  | _ -> refuse "expected a split of a record value"
 
 (* Test each present arm's tag in turn. When the arms are exhaustive, the
    last takes every remaining tag, since absurd arms never occur. An arm with

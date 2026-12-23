@@ -153,4 +153,6 @@ let run () =
 let () =
   run ();
   Nat_erased_loop_test.run ();
-  Nat_erased_state_test.run ()
+  Nat_erased_state_test.run ();
+  Nat_erased_calls_test.run ();
+  Nat_erased_strides_test.run ()

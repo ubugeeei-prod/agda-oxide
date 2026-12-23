@@ -33,7 +33,9 @@
   nat_jit_words.agda
   nat_erased.agda
   nat_erased_loop.agda
-  nat_erased_state.agda))
+  nat_erased_state.agda
+  nat_erased_calls.agda
+  nat_erased_strides.agda))
 
 (test
  (name nonempty_test)
@@ -57,8 +59,17 @@
 (library
  (name nat_erased)
  (public_name agx-jit.runtime.erased)
- (modules nat_erased nat_erased_loop nat_erased_state)
- (private_modules nat_erased_loop nat_erased_state)
+ (modules
+  nat_erased
+  nat_erased_loop
+  nat_erased_state
+  nat_erased_calls
+  nat_erased_strides)
+ (private_modules
+  nat_erased_loop
+  nat_erased_state
+  nat_erased_calls
+  nat_erased_strides)
  (modes native)
  (libraries
   agx-jit.runtime.natural
@@ -74,7 +85,9 @@
   nat_erased_test
   nat_erased_support_test
   nat_erased_loop_test
-  nat_erased_state_test)
+  nat_erased_state_test
+  nat_erased_calls_test
+  nat_erased_strides_test)
  (libraries
   agx-jit.runtime.erased
   agx-jit.runtime.natural
