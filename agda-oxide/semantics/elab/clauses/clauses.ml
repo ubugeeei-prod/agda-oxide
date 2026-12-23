@@ -1,3 +1,5 @@
+module Refined = Clauses_refined
+
 let normalize = Clauses_normalization.normalize
 
 let select_literal, absurd_shadowing, absurd_index =
@@ -240,50 +242,6 @@ let check_forced e (p : Session.problem) (row : Session.row) =
     if not node.used then
       Session.fail e node.token "the dotted constructor is impossible")
 
-(* Whether a split that [earlier] causes can reach [later] while [later]
-   has a variable there. Constructors that tell the rows apart stop the
-   comparison of their fields. When the positions of the two rows cannot
-   be aligned, assume that it can. *)
-let may_refine e (earlier : Session.row) (later : Session.row) =
-  let rec pattern earlier later =
-    Term.tick e.Session.core;
-    match (earlier, later) with
-    | Session.P_as (_, _, earlier), _ -> pattern earlier later
-    | _, Session.P_as (_, _, later) -> pattern earlier later
-    | ( (Session.P_con _ | Session.P_forced _ | Session.P_literal _),
-        (Session.P_var _ | Session.P_wild | Session.P_dot _) ) ->
-        true
-    | ( ( Session.P_con (left, left_fields, _)
-        | Session.P_forced (left, left_fields, _) ),
-        ( Session.P_con (right, right_fields, _)
-        | Session.P_forced (right, right_fields, _) ) ) ->
-        List.exists (fun id -> List.mem id right) left
-        && arguments left_fields right_fields
-    | _ -> false
-  and arguments earlier later =
-    match (earlier, later) with
-    | [], [] -> false
-    | ( (left : Session.arg_pattern) :: earlier,
-        (right : Session.arg_pattern) :: later )
-      when left.Session.visibility = right.Session.visibility
-           && Option.equal String.equal left.argument right.argument ->
-        pattern left.pattern right.pattern || arguments earlier later
-    | _ -> true
-  in
-  List.exists
-    (fun (left, slot) ->
-      match
-        List.find_opt (fun (_, other) -> other = slot) later.Session.active
-      with
-      | Some (right, _) -> pattern left right
-      | None -> (
-          match left with
-          | Session.P_var _ | Session.P_wild | Session.P_dot _ -> false
-          | _ -> true))
-    earlier.Session.active
-  || (earlier.rest <> [] || later.rest <> [])
-     && arguments earlier.rest later.rest
-
 (* Whether the clause mode already decides how the body of a clause of [owner]
    is checked. *)
 let has_own_mode e owner (node : Session.node) =
@@ -388,19 +346,12 @@ let check_alone e (p : Session.problem) (row : Session.row) =
       restore ();
       raise error
 
-(* How many clauses there are up to the last one that an earlier clause may
-   refine. *)
 let count_refined e rows =
-  let rec count index found earlier = function
-    | [] -> found
-    | row :: rest ->
-        let is_refined =
-          List.exists (fun before -> may_refine e before row) earlier
-        in
-        let found = if is_refined then index + 1 else found in
-        count (index + 1) found (row :: earlier) rest
-  in
-  count 0 0 [] rows
+  Refined.count e.Session.core
+    (List.map
+       (fun (row : Session.row) ->
+         { Refined.active = row.active; written = row.rest })
+       rows)
 
 (* Agda checks each clause under its own patterns before it builds the
    case tree ([checkClause] before [coverageCheck]). Check each clause's

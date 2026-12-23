@@ -299,6 +299,7 @@
  (modules
   clauses
   clauses_refinement
+  clauses_refined
   clauses_normalization
   clauses_index_refinements
   clauses_proof_elimination

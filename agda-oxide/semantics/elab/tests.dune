@@ -189,6 +189,7 @@
  (modules
   clauses_test
   clauses_refinement_test
+  clauses_refined_test
   clauses_branches_test
   clauses_normalization_test
   clauses_coverage_test
