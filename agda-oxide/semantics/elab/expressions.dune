@@ -406,7 +406,7 @@
 (library
  (name patterns)
  (public_name agx-semantics.patterns)
- (modules patterns patterns_arguments)
+ (modules patterns patterns_arguments patterns_heads)
  (libraries
   agx-mixfix
   agx-syntax.lex

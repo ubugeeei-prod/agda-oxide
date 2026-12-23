@@ -1,6 +1,9 @@
 let pattern_of, pattern_of_tree, argument_pattern =
   Patterns_arguments.(pattern_of, pattern_of_tree, argument_pattern)
 
+let operator_fields, pending_notation, lhs_tree =
+  Patterns_heads.(operator_fields, pending_notation, lhs_tree)
+
 let matches_argument, pattern_operator, notation_patterns =
   Patterns_arguments.(matches_argument, pattern_operator, notation_patterns)
 
@@ -115,191 +118,6 @@ let clause_projects e ctx (clause : Parse.lam_clause) =
       | _ -> false)
     clause.patterns
 
-let operator_fields e ctx name origin =
-  match Operators.operator_entry e ctx name origin with
-  | Some { entity; _ } -> Session.fields_of_entity e (Some entity)
-  | None -> []
-
-(* The function a tree would define as a clause head. *)
-let rec defined e (tree : Parse.expr Mixfix.tree) =
-  match tree with
-  | Mixfix.Operator (name, _, _) -> Some name
-  | Mixfix.Apply (head, _) -> defined e head
-  | Mixfix.Leaf ({ form = Parse.Ident; _ } as atom) when atom.first = atom.last
-    ->
-      Some (Session.text e atom.first)
-  | _ -> None
-
-(* An imported notation can retain the spelling of a different function.
-   Only the pending global captured at the syntax declaration can be defined. *)
-let pending_notation e (notation : Session.notation) =
-  match
-    (notation.Session.target, Scope.find e.Session.scope notation.target_name)
-  with
-  | ( Session.Global { id; _ },
-      Some { entity = Session.Global { id = current; _ }; _ } ) ->
-      id = current && Session.is_pending e id
-  | _ -> false
-
-let awaited e name =
-  match Scope.find e.Session.scope name with
-  | Some { entity = Session.Global { id; _ }; _ } -> Session.is_pending e id
-  | Some { entity = Session.Notation notation; _ } ->
-      pending_notation e notation
-  | _ -> false
-
-let rec needs_constructor_reading (e : Session.state) = function
-  | Mixfix.Operator (name, origin, arguments) -> (
-      Term.tick e.core;
-      match pattern_operator e origin name with
-      | Some
-          {
-            entity =
-              ( Session.Constructors _ | Session.Synonym _
-              | Session.Notation { target = Session.Constructors _; _ } );
-            _;
-          } ->
-          List.exists (needs_constructor_reading e) arguments
-      | _ -> true)
-  | Mixfix.Apply (head, arguments) ->
-      Term.tick e.core;
-      needs_constructor_reading e head
-      || List.exists (needs_constructor_reading e) arguments
-  | _ -> false
-
-(* A clause head defines a function whose signature is waiting. When a name
-   in it is also a part of an operator, the reading that does so is the one
-   meant: with a constructor [+] in scope, [a + b = …] still defines [_+_]. *)
-let lhs_tree e ctx (expr : Parse.expr) =
-  let pending tree =
-    match defined e tree with Some name -> awaited e name | None -> false
-  in
-  let pattern_tree () =
-    Operators.tree_of ~sections:false ~constructors:true e ctx expr
-  in
-  (* A part of an ordinary operator can bind a pattern variable in the
-     arguments of a prefix function awaiting its clauses. The pattern
-     grammar retains constructor operators. Reserve field names for
-     copatterns too, even if a projection lacks an operand. *)
-  let pending_prefix = function
-    | Mixfix.Apply (head, arguments) when pending head ->
-        let reserved atom (notation : Mixfix.notation) =
-          Term.tick e.Session.core;
-          Scope.is_conflicting notation.fixity
-          || operator_fields e ctx notation.name atom <> []
-        in
-        List.for_all
-          (function
-            | Mixfix.Leaf ({ Parse.form = Parse.Ident; _ } as atom)
-              when atom.first = atom.last ->
-                not
-                  (List.exists (reserved atom)
-                     (Scope.notations e.scope (Session.text e atom.first)))
-            | _ -> true)
-          arguments
-    | _ -> false
-  in
-  (* A mixfix head needs its own delimiters even in the pattern
-     grammar. A part of another ordinary definition, such as [is] in
-     [Reveal_·_is_], can bind a variable if its opening is absent.
-     Keep constructors, fields and pending notation on this retry. *)
-  let pending_mixfix error =
-    match expr.form with
-    | Parse.Raw_app atoms
-      when not (List.exists Operators.qualified_operator atoms) -> (
-        let tails = Session.Spellings.of_list [] in
-        let written =
-          List.fold_left
-            (fun names (atom : Parse.expr) ->
-              Term.tick e.Session.core;
-              match atom.form with
-              | Parse.Ident ->
-                  Session.Spellings.add (Session.text e atom.first) names
-              | _ -> names)
-            tails atoms
-        in
-        let changed = ref false in
-        let classify atom =
-          Term.tick e.Session.core;
-          let ordinary (notation : Mixfix.notation) =
-            Term.tick e.core;
-            (not (Session.Spellings.mem notation.parts.(0) written))
-            &&
-            match Scope.find e.scope notation.name with
-            | Some { entity = Session.Global { id; _ }; _ } ->
-                (not
-                   (Session.is_pending e id
-                   || Scope.is_conflicting notation.fixity))
-                && operator_fields e ctx notation.name atom = []
-            | _ -> false
-          in
-          match Operators.classify ~tails ~sections:false e ctx atom with
-          | Mixfix.Part (_, _, candidates) when List.for_all ordinary candidates
-            ->
-              changed := true;
-              Mixfix.Atom atom
-          | token -> token
-        in
-        let tokens = Array.of_list (List.map classify atoms) in
-        if not !changed then raise error;
-        match Mixfix.resolve tokens with
-        | Ok (Mixfix.Operator (name, _, _) as tree) when awaited e name -> tree
-        | _ -> raise error
-        | exception Mixfix.Resource_exhausted ->
-            raise (Term.Resource_exhausted Term.Steps))
-    | _ -> raise error
-  in
-  let tree =
-    (* A clause head can name the function it defines by an operator. When
-       no reading succeeds, a let can still bind a constructor pattern, where
-       a part of another operator such as [_↭_] is a variable:
-       [let ps , ↭ = …]. *)
-    try Operators.tree_of ~sections:false e ctx expr
-    with Session.Error _ as error -> (
-      let constructor name =
-        match Scope.find e.scope name with
-        | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
-            true
-        | _ -> false
-      in
-      match pattern_tree () with
-      | tree when pending_prefix tree -> tree
-      | Mixfix.Operator (name, origin, _) as tree
-        when (not (Operators.qualified_operator origin)) && constructor name ->
-          tree
-      | _ | (exception Session.Error _) -> pending_mixfix error)
-  in
-  match (defined e tree, expr.form) with
-  | Some name, Parse.Raw_app atoms when not (awaited e name) -> (
-      match
-        List.filter pending (Operators.readings ~sections:false e ctx atoms)
-      with
-      | [ reading ] -> reading
-      | []
-        when match tree with
-             | Mixfix.Operator (_, origin, _) ->
-                 (not (Operators.qualified_operator origin))
-                 && operator_fields e ctx name origin = []
-             | _ -> false -> (
-          match pattern_tree () with
-          | reading when pending_prefix reading -> reading
-          | _ | (exception Session.Error _) -> tree)
-      | _ -> tree)
-  | Some name, Parse.Raw_app _ -> (
-      match tree with
-      | Mixfix.Apply (_, arguments)
-        when List.exists (needs_constructor_reading e) arguments -> (
-          (* An ordinary operator can hide a constructor pattern in an
-             argument, as [[_,_]] hides the constructor [[_]] applied to
-             a pair. Keep the defining head when trying the pattern grammar. *)
-          match pattern_tree () with
-          | reading when defined e reading = Some name && pending_prefix reading
-            ->
-              reading
-          | _ | (exception Session.Error _) -> tree)
-      | _ -> tree)
-  | _ -> tree
-
 let rec lhs_of_tree e ctx (tree : Parse.expr Mixfix.tree) =
   match tree with
   | Mixfix.Leaf { form = Parse.Ellipsis; _ } -> Lhs_ellipsis
@@ -389,70 +207,80 @@ let with_argument (expr : Parse.expr) =
   | Parse.Double_braces inner -> (Term.Instance, irrelevant, inner)
   | _ -> (Term.Explicit, irrelevant, expr)
 
+(* The patterns of a clause, and the with patterns it takes over from its
+   [parent] when an ellipsis stands for both. *)
+let clause_patterns e ctx name token lhs parent =
+  match (lhs, parent) with
+  | Lhs_ellipsis, Some (parent : Session.node) ->
+      (parent.patterns, parent.with_patterns)
+  | Lhs_ellipsis, None ->
+      Session.fail e token "an ellipsis needs a preceding with clause"
+  | Lhs_name (found, head, arguments), _ ->
+      if not (String.equal found name) then
+        Session.fail e head ("this clause does not define " ^ name);
+      (List.map (argument_pattern e ctx) arguments, [])
+  | Lhs_field (_, _, field, _), _ ->
+      Session.fail e field.first ("this projection does not define " ^ name)
+
+let node_of token (clause : Parse.clause) patterns with_patterns =
+  {
+    Session.token;
+    Session.catchall =
+      (match clause.catchall with
+      | None -> Session.Unmarked
+      | Some pragma -> Session.Marked pragma);
+    Session.patterns;
+    Session.with_patterns;
+    Session.rewrites = clause.rewrites;
+    Session.using_ = clause.using_;
+    Session.withs = clause.withs;
+    Session.body = clause.rhs;
+    Session.where_ = clause.where_;
+    Session.children = [];
+    Session.used = false;
+  }
+
 (* Only visible ordinary with-expressions require written patterns. Hidden
    ones alone can still introduce an ellipsis clause. *)
+let is_visible_with (item : Parse.with_expr) =
+  Option.is_none item.inversion
+  &&
+  let visibility, _, _ = with_argument item.expression in
+  visibility = Term.Explicit
+
+(* The clauses below a with that has [visible] visible expressions, after the
+   [inherited] with patterns, and the clauses that follow them. *)
+let split_children ~inherited ~visible rest =
+  let belongs ((_, clause, lhs) : int * Parse.clause * lhs) =
+    lhs = Lhs_ellipsis
+    || (visible > 0 && List.length clause.with_patterns >= inherited + visible)
+  in
+  let rec split children = function
+    | clause :: rest when belongs clause -> split (clause :: children) rest
+    | rest -> (List.rev children, rest)
+  in
+  split [] rest
+
 let rec build_nodes ~allow_named e ctx name
     (clauses : (int * Parse.clause * lhs) list) parent =
   match clauses with
   | [] -> []
   | (token, clause, lhs) :: rest ->
-      let patterns, inherited =
-        match (lhs, parent) with
-        | Lhs_ellipsis, Some (parent : Session.node) ->
-            (parent.Session.patterns, parent.with_patterns)
-        | Lhs_ellipsis, None ->
-            Session.fail e token "an ellipsis needs a preceding with clause"
-        | Lhs_name (found, head, arguments), _ ->
-            if not (String.equal found name) then
-              Session.fail e head ("this clause does not define " ^ name);
-            (List.map (argument_pattern e ctx) arguments, [])
-        | Lhs_field (_, _, field, _), _ ->
-            Session.fail e field.first
-              ("this projection does not define " ^ name)
-      in
+      let patterns, inherited = clause_patterns e ctx name token lhs parent in
       if Option.is_none parent && clause.with_patterns <> [] then
         Session.fail e token "[UnexpectedWithPatterns] Unexpected with patterns";
       let with_patterns =
         inherited @ List.map (pattern_of e ctx) clause.with_patterns
       in
       (match clause.where_ with
-      | Some (Parse.Named_where module_) ->
-          if
-            (not allow_named) || with_patterns <> [] || clause.withs <> []
-            || clause.rewrites <> [] || clause.using_ <> []
-          then
-            Session.unsupported e module_.module_token
-              "a named where module in a with, rewrite, using, or auxiliary \
-               clause"
+      | Some (Parse.Named_where module_)
+        when (not allow_named) || with_patterns <> [] || clause.withs <> []
+             || clause.rewrites <> [] || clause.using_ <> [] ->
+          Session.unsupported e module_.module_token
+            "a named where module in a with, rewrite, using, or auxiliary \
+             clause"
       | _ -> ());
-      let node =
-        {
-          Session.token;
-          Session.catchall =
-            (match clause.catchall with
-            | None -> Session.Unmarked
-            | Some pragma -> Session.Marked pragma);
-          Session.patterns;
-          Session.with_patterns;
-          Session.rewrites = clause.rewrites;
-          Session.using_ = clause.using_;
-          Session.withs = clause.withs;
-          Session.body = clause.rhs;
-          Session.where_ = clause.where_;
-          Session.children = [];
-          Session.used = false;
-        }
-      in
-      let ordinary =
-        List.fold_left
-          (fun count (item : Parse.with_expr) ->
-            match item.inversion with
-            | Some _ -> count
-            | None ->
-                let visibility, _, _ = with_argument item.expression in
-                if visibility = Term.Explicit then count + 1 else count)
-          0 clause.withs
-      in
+      let node = node_of token clause patterns with_patterns in
       if
         List.for_all
           (fun (item : Parse.with_expr) -> Option.is_some item.inversion)
@@ -466,16 +294,12 @@ let rec build_nodes ~allow_named e ctx name
         | _ -> ());
         node :: build_nodes ~allow_named e ctx name rest parent)
       else
-        let wanted = List.length with_patterns + ordinary in
-        let rec split children = function
-          | ((_, (child : Parse.clause), child_lhs) as entry) :: rest
-            when child_lhs = Lhs_ellipsis
-                 || (ordinary > 0 && List.length child.with_patterns >= wanted)
-            ->
-              split (entry :: children) rest
-          | rest -> (List.rev children, rest)
+        let children, rest =
+          split_children
+            ~inherited:(List.length with_patterns)
+            ~visible:(List.length (List.filter is_visible_with clause.withs))
+            rest
         in
-        let children, rest = split [] rest in
         (* Agda's scope checker requires clauses below an ordinary with,
            even when the abstracted type is empty. *)
         if children = [] then
