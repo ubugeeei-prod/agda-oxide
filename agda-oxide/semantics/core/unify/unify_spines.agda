@@ -191,6 +191,44 @@ module SpineReplay (State : Set) where
   replay-unnecessary : ∀ w s → inspect w ≡ just true → run true w s ≡ just s
   replay-unnecessary w s = independent true w s true
 
+  -- Charge one unit per visited node. After checking the condition,
+  -- only the remaining allowance is available to the chosen branch.
+  -- Both a query and an exhausted allowance leave the decision open.
+  data Progress : Set where
+    retry : Progress
+    finished : Bool → ℕ → Progress
+
+  bounded : ℕ → Walk → Progress
+  bounded zero _ = retry
+  bounded (suc n) (done b) = finished b n
+  bounded (suc n) (query f) = retry
+  bounded (suc n) (branch c yes no) with bounded n c
+  ... | retry = retry
+  ... | finished true k = bounded k yes
+  ... | finished false k = bounded k no
+
+  finished-inspection : ∀ n w b k →
+    bounded n w ≡ finished b k → inspect w ≡ just b
+  finished-inspection zero w b k ()
+  finished-inspection (suc n) (done b) .b .n refl = refl
+  finished-inspection (suc n) (query f) b k ()
+  finished-inspection (suc n) (branch c yes no) b k ok with bounded n c in seen
+  ... | retry = impossible ok
+    where
+    impossible : ∀ {b k} {A : Set} → retry ≡ finished b k → A
+    impossible ()
+  ... | finished true r rewrite finished-inspection n c true r seen =
+    finished-inspection r yes b k ok
+  ... | finished false r rewrite finished-inspection n c false r seen =
+    finished-inspection r no b k ok
+
+  -- Only success can replace ordinary comparison. A call may ignore
+  -- an argument, so a negative answer still requires comparing results.
+  bounded-success : ∀ n w s k →
+    bounded n w ≡ finished true k → run true w s ≡ just s
+  bounded-success n w s k ok =
+    replay-unnecessary w s (finished-inspection n w true k ok)
+
   -- Assume the key identifies the same ordered walk at the same state.
   -- A completed read can replace a later occurrence during inspection.
   -- If a query has been observed, the original walk is still required
