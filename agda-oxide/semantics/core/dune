@@ -89,6 +89,7 @@
   unify_singleton_types
   unify_singletons
   unify_calls
+  unify_result_heads
   unify_clause_heads
   unify_clause_results
   unify_clause_inversion
@@ -242,6 +243,7 @@
   unify_intersection_test
   unify_clause_inversion_test
   unify_injectivity_test
+  unify_result_heads_test
   unify_clause_heads_test
   unify_clause_results_test
   unify_relations_test
@@ -336,6 +338,7 @@
   unify/unify_singleton_types.agda
   unify/unify_singletons.agda
   unify/unify_calls.agda
+  unify/unify_result_heads.agda
   unify/unify_clause_heads.agda
   unify/unify_clause_results.agda
   unify/unify_conversion.agda
