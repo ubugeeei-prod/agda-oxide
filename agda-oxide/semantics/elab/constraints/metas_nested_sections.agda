@@ -24,5 +24,8 @@ candidate i j point =
 -- The witness for the inner level already fixes the outer one.
 outer-level : ∀ {X : Set} {i j : Level} {point : X} (s : Section i j point) →
               outer s ≡ (i ⊔ j)
-outer-level {point = point} s with inner s point | exact s | join s point
-... | _ | refl | refl = refl
+outer-level {i = i} {j = j} {point = point} s =
+  finish (exact s) (join s point)
+  where
+  finish : ∀ {k l : Level} → k ≡ i → (k ⊔ i ⊔ j) ≡ l → l ≡ (i ⊔ j)
+  finish refl refl = refl
