@@ -193,223 +193,319 @@ let relation_domain e (ctx : Session.ctx) body type_ =
       | _ -> None)
   | _ -> None
 
+(* What the telescope of a module, a datatype or a record allows. *)
+type telescope = {
+  patterns : bool;
+  local : (Session.ctx -> Parse.telescope_declaration -> Session.ctx) option;
+      (** Elaborates a declaration among the parameters of a module. *)
+  checks_instances : bool;
+      (** Whether to warn when instance search cannot use a parameter. *)
+}
+
+(* Agda's [TacticAttributeNotAllowed], after ignoring a tactic on
+   an explicit or instance parameter. *)
+let refuse_tactic e (binding : Parse.binding) =
+  match
+    Metas.hidden_tactic e
+      (Operators.visibility_of binding.visibility)
+      binding.tactic
+  with
+  | None -> ()
+  | Some (tactic : Parse.expr) ->
+      Session.fail e tactic.first "The @tactic attribute is not allowed here"
+
+let bind_name ?written (e : Session.state) ctx (binding : Parse.binding)
+    spelling type_ =
+  let label =
+    match binding.pattern with
+    | Some { form = Parse.Named (label, _); _ } -> Session.text e label
+    | _ -> spelling
+  in
+  Context.bind ?written e.core ctx
+    (if spelling = "_" then "" else spelling)
+    {
+      (Term.explicit label) with
+      visibility = Operators.visibility_of binding.visibility;
+      irrelevant = binding.irrelevant;
+      erased = Parse.is_erased binding.erasure;
+    }
+    type_
+
+(* The type of a parameter. [shared] is the annotation of the previous
+   binding with its value. *)
+let parameter_type telescope (e : Session.state) ctx shared
+    (binding : Parse.binding) origin =
+  Term.set_origin e.core origin;
+  match binding.type_ with
+  | Some type_ -> (
+      match shared with
+      | Some (previous, value) when previous == type_ -> value
+      (* In a module, a later parameter or the body may force the
+         shared hole to Level. Leave it due at module close. *)
+      | _
+        when e.core.level_universe
+             && Option.is_some telescope.local
+             && type_.form = Parse.Underscore ->
+          Term.set_origin e.core type_.first;
+          Session.eval e ctx (Context.fresh_meta e.core ctx)
+      | _ -> Expression.annotation_type e ctx type_)
+  | None -> Session.eval e ctx (Context.fresh_meta e.core ctx)
+
+(* Keep the domain of a module parameter as it was written. *)
+let remember_domain (e : Session.state) (ctx : Session.ctx)
+    (inner : Session.ctx) body =
+  e.parameter_domains <-
+    (inner.env, { Term.env = ctx.env; body }) :: e.parameter_domains
+
+(* [((a , b) : T)] and [(p@(a , b) : T)]: one parameter, and names
+   for its parts that are definitions inside the module. *)
+let bind_pattern (e : Session.state) ctx (binding : Parse.binding) pattern type_
+    =
+  let spelling =
+    match binding.names with
+    | name :: _ -> Operators.binder_spelling e name
+    | [] -> "_"
+  in
+  let inner = bind_name e ctx binding spelling type_ in
+  let private_ = e.private_ and defined = e.defined in
+  e.private_ <- true;
+  e.defined <- [];
+  Binders.bind_pattern e inner
+    (Operators.tree_of ~sections:false e inner pattern)
+    (Term.Var 0) type_;
+  let inner = Context.hide e.defined inner in
+  e.private_ <- private_;
+  e.defined <- defined;
+  inner
+
+(* A module parameter whose annotation belongs to it alone. *)
+let bind_annotated (e : Session.state) ctx (binding : Parse.binding)
+    (annotation : Parse.expr) name =
+  Term.set_origin e.core name;
+  let body, type_ =
+    Session.erased_position e true (fun () ->
+        let body, _ = Expression.check_type e ctx annotation in
+        (body, Session.eval e ctx body))
+  in
+  let written =
+    if
+      Option.is_some (Session.builtin e "AGDATCMINFERTYPE")
+      || Option.is_some e.generalizing
+      || binding.visibility <> Parse.Explicit
+      || e.core.call_inference <> Term.Unique
+    then None
+    else
+      match annotation.form with
+      | Parse.Ident | Parse.Raw_app _ -> relation_domain e ctx body type_
+      | _ -> None
+  in
+  let inner =
+    bind_name ?written e ctx binding (Operators.binder_spelling e name) type_
+  in
+  (* Reflection may be imported after the module header. *)
+  remember_domain e ctx inner body;
+  (inner, type_)
+
+(* An inferred domain is a type. Like a written
+   annotation it can depend on erased parameters. *)
+let bind_untyped telescope (e : Session.state) (binding : Parse.binding) ctx
+    name =
+  Term.set_origin e.core name;
+  let body = Context.fresh_meta e.core ctx in
+  let type_ = Session.eval e ctx body in
+  let inner =
+    bind_name e ctx binding (Operators.binder_spelling e name) type_
+  in
+  if Option.is_some telescope.local then remember_domain e ctx inner body;
+  inner
+
+(* Bind the names of one binding. Also return the type of its annotation,
+   which the next binding may share. *)
+let bind_one telescope (e : Session.state) ctx shared (binding : Parse.binding)
+    =
+  let parameter_type = parameter_type telescope e ctx shared binding in
+  match (binding.local, binding.pattern, binding.type_, binding.names) with
+  | Some declaration, _, _, _ -> (
+      match telescope.local with
+      | Some elaborate -> (elaborate ctx declaration, None)
+      | None ->
+          let token =
+            match declaration with
+            | Local_open { token; _ } | Local_let (token, _) -> token
+          in
+          Session.unsupported e token "a declaration in this telescope")
+  | None, Some { form = Parse.Named (_, inner); _ }, _, _ ->
+      let type_ = parameter_type inner.first in
+      let spelling = Operators.binder_spelling e inner.first in
+      (bind_name e ctx binding spelling type_, Some type_)
+  | None, Some pattern, _, _ ->
+      if not telescope.patterns then
+        Session.unsupported e pattern.first "a pattern in a parameter telescope";
+      let type_ = parameter_type pattern.first in
+      (bind_pattern e ctx binding pattern type_, Some type_)
+  | None, None, Some annotation, [ name ]
+    when Option.is_some telescope.local
+         && Option.is_none shared
+         && (annotation.form <> Parse.Underscore
+            || (not e.core.level_universe)
+            || Option.is_some (Session.builtin e "AGDATCMINFERTYPE")) ->
+      let inner, type_ = bind_annotated e ctx binding annotation name in
+      (inner, Some type_)
+  | None, None, Some _, first :: _ ->
+      let type_ = parameter_type first in
+      let bind ctx name =
+        bind_name e ctx binding (Operators.binder_spelling e name) type_
+      in
+      (List.fold_left bind ctx binding.names, Some type_)
+  | None, None, _, names ->
+      (List.fold_left (bind_untyped telescope e binding) ctx names, None)
+
+let rec bind_bindings telescope e ctx shared = function
+  | [] -> ctx
+  | (binding : Parse.binding) :: rest ->
+      refuse_tactic e binding;
+      let inner, type_ = bind_one telescope e ctx shared binding in
+      (* Each shared domain is checked once, in the context before
+         the parameter enters scope. *)
+      (match (binding.type_, type_) with
+      | Some annotation, Some type_
+        when binding.visibility = Parse.Instance
+             && telescope.checks_instances && Option.is_none shared ->
+          Expression.parameter_instance_domain e ctx annotation type_
+      | _ -> ());
+      let shared =
+        match (binding.type_, type_, rest) with
+        | Some previous, Some type_, { Parse.type_ = Some next; _ } :: _
+          when previous == next ->
+            Some (previous, type_)
+        | _ -> None
+      in
+      bind_bindings telescope e inner shared rest
+
+(* The generalizable variables that the parameters mention, in order. *)
+let mentioned_variables e ctx (params : Parse.binding list) signature =
+  let mentioned bound type_ found =
+    match type_ with
+    | Some type_ -> Generalization.generalized e ctx bound type_ found
+    | None -> found
+  in
+  let bound, found =
+    List.fold_left
+      (fun (bound, found) (binding : Parse.binding) ->
+        let found = mentioned bound binding.type_ found in
+        (List.map (Session.text e) binding.names @ bound, found))
+      ([], []) params
+  in
+  (* A record has no indices: what its sort mentions is a parameter too. *)
+  List.rev (mentioned bound signature found)
+
+(* A trailing pattern needs its projections in the final telescope.
+   When all generalized variables already occur in the typed prefix,
+   infer that prefix first and bind the pattern in the resulting scope. *)
+let split_trailing_pattern e ctx (params : Parse.binding list) =
+  match List.rev params with
+  | ({ Parse.pattern = Some _; type_ = Some type_; local = None; _ } as last)
+    :: (_ :: _ as reversed) ->
+      let bound =
+        List.concat_map
+          (fun (binding : Parse.binding) ->
+            List.map (Session.text e) binding.names)
+          reversed
+      in
+      if Generalization.generalized e ctx bound type_ [] = [] then
+        (List.rev reversed, [ last ])
+      else (params, [])
+  | _ -> (params, [])
+
+(* Quantify [tail] over the parameters of [inner] that [ctx] lacks. *)
+let close_parameters (e : Session.state) (ctx : Session.ctx)
+    (inner : Session.ctx) tail =
+  let rec close level binders types tail =
+    if level = ctx.level then tail
+    else
+      match (binders, types) with
+      | binder :: binders, type_ :: types ->
+          Term.tick e.core;
+          let level = level - 1 in
+          (* Generalization exposes the parameter's head. Keep family
+             applications below it, such as the predicate of a Sigma,
+             available to lossy comparison under the binder. *)
+          let domain =
+            if e.core.call_inference = Term.Lossy then
+              Eval.quote_signature e.core level (Eval.force e.core type_)
+            else Eval.quote e.core level type_
+          in
+          close level binders types (Term.Pi (binder, domain, tail))
+      | _ -> raise (Term.Internal "module parameter telescope")
+  in
+  close inner.level inner.binders inner.types tail
+
+let rec open_parameters (e : Session.state) (ctx : Session.ctx) type_ =
+  Term.tick e.core;
+  match Eval.force e.core type_ with
+  | Term.VPi (binder, domain, body) ->
+      let spelling = if binder.Term.name = "_" then "" else binder.name in
+      let inner = Session.bind e ctx spelling binder domain in
+      open_parameters e inner
+        (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
+  | Term.VSort _ -> ctx
+  | _ -> raise (Term.Internal "generalized parameter telescope")
+
+(* A parameter such as [Reflexive R] can equate the types of the
+   arguments of [R] before they become module parameters. Infer all
+   of [params] together, then generalize what they leave open. *)
+let bind_inferred telescope (e : Session.state) ctx ~aliases token params
+    signature =
+  let mark = Term.meta_count e.core in
+  let scope =
+    Generalization.new_scope ~telescope_aliases:aliases ~mark ctx token
+  in
+  let previous = e.generalizing in
+  e.generalizing <- Some scope;
+  let inner = bind_bindings telescope e ctx None params in
+  let tail =
+    match signature with
+    | Some type_ -> fst (Expression.check_type e inner type_)
+    | None -> Term.Sort (Term.Omega 0)
+  in
+  Metas.finish_declaration ~defer:true e mark;
+  e.generalizing <- previous;
+  let closed = close_parameters e ctx inner tail in
+  let generalized, _ = Generalization.generalize e ctx scope closed in
+  open_parameters e ctx (Session.eval e ctx generalized)
+
 (* Bind the parameters of a module or a datatype. With [generalize], the
    generalizable variables that the parameters' types mention become hidden
    parameters before all of them, as they would become hidden arguments of a
    signature. A name that an earlier parameter binds is that parameter. *)
 let bind_parameters ?(generalize = false) ?(infer_generalized = false)
-    ?(data_parameters = false) ?(patterns = false) ?local ?signature e
-    (ctx : Session.ctx) (params : Parse.binding list) =
+    ?(data_parameters = false) ?(patterns = false) ?local ?signature
+    (e : Session.state) (ctx : Session.ctx) (params : Parse.binding list) =
   Session.note_binders e params;
+  let telescope =
+    {
+      patterns;
+      local;
+      checks_instances =
+        Option.is_some local || data_parameters || Option.is_some signature;
+    }
+  in
+  let variable index = e.session.generalizables.(index) in
   let found =
-    if not generalize then []
-    else
-      let bound, found =
-        List.fold_left
-          (fun (bound, found) (binding : Parse.binding) ->
-            let found =
-              match binding.type_ with
-              | Some type_ -> Generalization.generalized e ctx bound type_ found
-              | None -> found
-            in
-            (List.map (Session.text e) binding.names @ bound, found))
-          ([], []) params
-      in
-      (* A record has no indices: what its sort mentions is a parameter too. *)
-      let found =
-        match signature with
-        | Some type_ -> Generalization.generalized e ctx bound type_ found
-        | None -> found
-      in
-      List.rev found
+    if generalize then mentioned_variables e ctx params signature else []
   in
   (* Resolve renamings by declaration identity. Two imports may have
      declared different variables with the same original spelling. *)
   let aliases =
     List.filter
-      (fun (index, spelling) ->
-        spelling <> e.Session.session.generalizables.(index).Session.variable)
+      (fun (index, spelling) -> spelling <> (variable index).Session.variable)
       found
-  in
-  let rec bind_group ctx shared = function
-    | [] -> ctx
-    | (binding : Parse.binding) :: rest -> (
-        (* Agda's [TacticAttributeNotAllowed], after ignoring a tactic on
-           an explicit or instance parameter. *)
-        Option.iter
-          (fun (tactic : Parse.expr) ->
-            Session.fail e tactic.first
-              "The @tactic attribute is not allowed here")
-          (Metas.hidden_tactic e
-             (Operators.visibility_of binding.visibility)
-             binding.tactic);
-        let bind_one ?written ctx spelling type_ =
-          Context.bind ?written e.core ctx
-            (if spelling = "_" then "" else spelling)
-            {
-              Term.name =
-                (match binding.pattern with
-                | Some { form = Parse.Named (label, _); _ } ->
-                    Session.text e label
-                | _ -> spelling);
-              visibility = Operators.visibility_of binding.visibility;
-              irrelevant = binding.irrelevant;
-              erased = Parse.is_erased binding.erasure;
-              tactic = None;
-              transport_levels = Term.Unknown_levels;
-            }
-            type_
-        in
-        let annotation origin =
-          Term.set_origin e.core origin;
-          match binding.type_ with
-          | Some type_ -> (
-              match shared with
-              | Some (previous, value) when previous == type_ -> value
-              (* In a module, a later parameter or the body may force the
-                 shared hole to Level. Leave it due at module close. *)
-              | _
-                when e.core.level_universe && Option.is_some local
-                     && type_.form = Parse.Underscore ->
-                  Term.set_origin e.core type_.first;
-                  Session.eval e ctx (Context.fresh_meta e.core ctx)
-              | _ -> Expression.annotation_type e ctx type_)
-          | None -> Session.eval e ctx (Context.fresh_meta e.core ctx)
-        in
-        let continue_with_type inner type_ =
-          (* Each shared domain is checked once, in the context before
-             the parameter enters scope. *)
-          (match binding.type_ with
-          | Some annotation
-            when binding.visibility = Parse.Instance
-                 && (Option.is_some local || data_parameters
-                   || Option.is_some signature)
-                 && Option.is_none shared ->
-              Expression.parameter_instance_domain e ctx annotation type_
-          | _ -> ());
-          let shared =
-            match (binding.type_, rest) with
-            | Some previous, { Parse.type_ = Some next; _ } :: _
-              when previous == next ->
-                Some (previous, type_)
-            | _ -> None
-          in
-          bind_group inner shared rest
-        in
-        match (binding.local, binding.pattern) with
-        | Some declaration, _ -> (
-            match local with
-            | Some elaborate -> bind_group (elaborate ctx declaration) None rest
-            | None ->
-                let token =
-                  match declaration with
-                  | Local_open { token; _ } | Local_let (token, _) -> token
-                in
-                Session.unsupported e token "a declaration in this telescope")
-        | None, Some { form = Parse.Named (_, inner); _ } ->
-            let type_ = annotation inner.first in
-            continue_with_type
-              (bind_one ctx (Operators.binder_spelling e inner.first) type_)
-              type_
-        | None, Some pattern when not patterns ->
-            Session.unsupported e pattern.first
-              "a pattern in a parameter telescope"
-        | None, Some pattern ->
-            (* [((a , b) : T)] and [(p@(a , b) : T)]: one parameter, and names
-             for its parts that are definitions inside the module. *)
-            let type_ = annotation pattern.first in
-            let inner =
-              bind_one ctx
-                (match binding.names with
-                | name :: _ -> Operators.binder_spelling e name
-                | [] -> "_")
-                type_
-            in
-            let private_ = e.private_ and defined = e.defined in
-            e.private_ <- true;
-            e.defined <- [];
-            Binders.bind_pattern e inner
-              (Operators.tree_of ~sections:false e inner pattern)
-              (Term.Var 0) type_;
-            let inner = Context.hide e.defined inner in
-            e.private_ <- private_;
-            e.defined <- defined;
-            continue_with_type inner type_
-        | None, None -> (
-            match (binding.type_, binding.names) with
-            | Some annotation, [ name ]
-              when Option.is_some local && Option.is_none shared
-                   && (annotation.form <> Parse.Underscore
-                      || (not e.core.level_universe)
-                      || Option.is_some (Session.builtin e "AGDATCMINFERTYPE"))
-              ->
-                Term.set_origin e.core name;
-                let body, type_ =
-                  Session.erased_position e true (fun () ->
-                      let body, _ = Expression.check_type e ctx annotation in
-                      (body, Session.eval e ctx body))
-                in
-                let reflect =
-                  Option.is_some (Session.builtin e "AGDATCMINFERTYPE")
-                in
-                let written =
-                  if
-                    reflect
-                    || Option.is_some e.generalizing
-                    || binding.visibility <> Parse.Explicit
-                    || e.core.call_inference <> Term.Unique
-                  then None
-                  else
-                    match annotation.form with
-                    | Parse.Ident | Parse.Raw_app _ ->
-                        relation_domain e ctx body type_
-                    | _ -> None
-                in
-                let inner =
-                  bind_one ?written ctx (Operators.binder_spelling e name) type_
-                in
-                (* Reflection may be imported after the module header. *)
-                e.parameter_domains <-
-                  (inner.env, { Term.env = ctx.env; body })
-                  :: e.parameter_domains;
-                continue_with_type inner type_
-            | Some _, first :: _ ->
-                let type_ = annotation first in
-                let inner =
-                  List.fold_left
-                    (fun ctx name ->
-                      bind_one ctx (Operators.binder_spelling e name) type_)
-                    ctx binding.names
-                in
-                continue_with_type inner type_
-            | None, _ ->
-                let inner =
-                  List.fold_left
-                    (fun ctx name ->
-                      Term.set_origin e.core name;
-                      (* An inferred domain is a type. Like a written
-                         annotation it can depend on erased parameters. *)
-                      let body = Context.fresh_meta e.core ctx in
-                      let type_ = Session.eval e ctx body in
-                      let inner =
-                        bind_one ctx (Operators.binder_spelling e name) type_
-                      in
-                      if Option.is_some local then
-                        e.parameter_domains <-
-                          (inner.env, { Term.env = ctx.env; body })
-                          :: e.parameter_domains;
-                      inner)
-                    ctx binding.names
-                in
-                bind_group inner None rest
-            | Some _, [] -> bind_group ctx None rest))
   in
   (* Keep direct binding for simple datatype parameters such as [n : Nat].
      Applied domains such as [c : C _ _] need the constraints from the
      whole parameter list before choosing their hidden arguments. *)
   let needs_inference (index, _) =
-    let variable = e.session.generalizables.(index) in
-    match variable.Session.variable_type.form with
+    match (variable index).Session.variable_type.form with
     | Parse.Ident -> false
     | _ -> true
   in
@@ -422,32 +518,16 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       (Option.is_some signature
       && List.exists
            (fun ((index, _) as entry) ->
-             needs_inference entry
-             || dependencies e ctx e.session.generalizables.(index) <> [])
+             needs_inference entry || dependencies e ctx (variable index) <> [])
            found)
   in
-  (* A trailing pattern needs its projections in the final telescope.
-     When all generalized variables already occur in the typed prefix,
-     infer that prefix first and bind the pattern in the resulting scope. *)
   let prefix, trailing =
     if infer_generalized && patterns && found <> [] && Option.is_none signature
-    then
-      match List.rev params with
-      | ({ Parse.pattern = Some _; type_ = Some ty; local = None; _ } as last)
-        :: (_ :: _ as reversed) ->
-          let bound =
-            List.concat_map
-              (fun (p : Parse.binding) -> List.map (Session.text e) p.names)
-              reversed
-          in
-          if Generalization.generalized e ctx bound ty [] = [] then
-            (List.rev reversed, [ last ])
-          else (params, [])
-      | _ -> (params, [])
+    then split_trailing_pattern e ctx params
     else (params, [])
   in
   match (found, prefix) with
-  | [], _ -> bind_group ctx None params
+  | [], _ -> bind_bindings telescope e ctx None params
   | _, { names = token :: _; _ } :: _
     when (infer_generalized || Option.is_some signature
          || (data_parameters && List.exists needs_inference found))
@@ -456,62 +536,15 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
                 binding.local = None && binding.pattern = None
                 && (binding.type_ <> None || Lazy.force infer_mixed))
               prefix ->
-      (* A parameter such as [Reflexive R] can equate the types of the
-         arguments of [R] before they become module parameters. *)
-      let mark = Term.meta_count e.core in
-      let scope =
-        Generalization.new_scope ~telescope_aliases:aliases ~mark ctx token
+      let inner =
+        bind_inferred telescope e ctx ~aliases token prefix signature
       in
-      let previous = e.generalizing in
-      e.generalizing <- Some scope;
-      let inner = bind_group ctx None prefix in
-      let tail =
-        match signature with
-        | Some type_ -> fst (Expression.check_type e inner type_)
-        | None -> Term.Sort (Term.Omega 0)
-      in
-      Metas.finish_declaration ~defer:true e mark;
-      e.generalizing <- previous;
-      let rec wrap level binders types tail =
-        if level = ctx.level then tail
-        else
-          match (binders, types) with
-          | binder :: binders, type_ :: types ->
-              Term.tick e.core;
-              let level = level - 1 in
-              (* Generalization exposes the parameter's head. Keep family
-                 applications below it, such as the predicate of a Sigma,
-                 available to lossy comparison under the binder. *)
-              let domain =
-                if e.core.call_inference = Term.Lossy then
-                  Eval.quote_signature e.core level (Eval.force e.core type_)
-                else Eval.quote e.core level type_
-              in
-              wrap level binders types (Term.Pi (binder, domain, tail))
-          | _ -> raise (Term.Internal "module parameter telescope")
-      in
-      let telescope = wrap inner.Context.level inner.binders inner.types tail in
-      let telescope, _ = Generalization.generalize e ctx scope telescope in
-      let rec bind_telescope (ctx : Session.ctx) telescope =
-        Term.tick e.core;
-        match Eval.force e.core telescope with
-        | Term.VPi (binder, domain, body) ->
-            let spelling = if binder.Term.name = "_" then "" else binder.name in
-            let inner = Session.bind e ctx spelling binder domain in
-            let rest =
-              Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
-            in
-            bind_telescope inner rest
-        | Term.VSort _ -> ctx
-        | _ -> raise (Term.Internal "generalized parameter telescope")
-      in
-      let inner = bind_telescope ctx (Session.eval e ctx telescope) in
-      bind_group inner None trailing
-  | _, _ ->
+      bind_bindings telescope e inner None trailing
+  | _ ->
       let bound = ref [] in
       let outer =
         List.fold_left
           (fun ctx (index, _) -> bind_generalized e ctx aliases bound index)
           ctx found
       in
-      bind_group outer None params
+      bind_bindings telescope e outer None params
