@@ -405,6 +405,19 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name intrinsic_bindings_test)
+ (modules
+  intrinsic_bindings_test
+  intrinsic_request_test
+  intrinsic_shapes_test
+  text_primitives_test
+  float_primitives_test
+  interval_primitives_test
+  glue_primitives_test
+  reflection_primitives_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
  (name rewriting_test)
  (modules
   rewriting_test
