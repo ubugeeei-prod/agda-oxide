@@ -535,7 +535,9 @@
   copatterns
   copatterns_mixed_heads
   copatterns_path_fields
-  copatterns_face_fields)
+  copatterns_face_fields
+  copatterns_projected_clauses
+  copatterns_plan)
  (libraries
   agx-mixfix
   agx-syntax.lex

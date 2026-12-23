@@ -153,7 +153,7 @@ let rec define_group ?(let_clause = false) ?(allow_named = true)
 and define_fields ~allow_named ~defer_metas ~path_field ?field_modules
     (e : Session.state) ctx id name head mine =
   let mark = Term.meta_count e.core in
-  let missing, boundaries, parts =
+  let { Copatterns.missing; boundaries; parts } =
     Copatterns.plan ~path_field e ctx id name head mine
   in
   (* A later field can determine an implicit argument of an earlier field, as

@@ -405,17 +405,6 @@ b = refl
       rejects ~options:guarded
         (stream ^ "f : Stream ℕ → ℕ\nf record { hd = h ; tl = t } = h\n")
         "pattern matching on coinductive types is not allowed");
-  it "should reject an ellipsis among copattern clauses without a with"
-    (fun () ->
-      let pair =
-        "record P : Set where\n  field\n    fst : ℕ\n    snd : ℕ\nopen P\n"
-      in
-      rejects
-        (pair ^ "p : P\n... | x = 0\np .fst = 0\np .snd = 1\n")
-        "an ellipsis needs a preceding with clause";
-      rejects
-        (pair ^ "p : P\np .fst = 0\n... | x = 0\np .snd = 1\n")
-        "an ellipsis needs a preceding with clause");
   it "should ensure that a copattern can project a closed operator" (fun () ->
       accepts ~options:guarded
         (stream ^ "⟦_⟧ : ℕ → Stream ℕ\nhd ⟦ n ⟧ = n\ntl ⟦ n ⟧ = ⟦ suc n ⟧\n"))

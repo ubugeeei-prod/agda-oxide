@@ -308,42 +308,6 @@ point n x = refl
         (source ~extra:"  ⟨_⟩ : Nat → Choice" "snd (pair n ⟨ x ⟩) = n")
         "no clause defines the field snd");
   let options = Copatterns_sources_test.safe in
-  let box =
-    {|
-record Box : Set where
-  field run : ℕ → ℕ
-        other : ℕ
-open Box
-|}
-  in
-  it "should distinguish supplied, inferred and missing record fields"
-    (fun () ->
-      let source clauses =
-        {|
-record Evidence : Set where
-  field
-    value : ℕ
-    {{flag}} : Bool
-open Evidence
-instance
-  fallback : Bool
-  fallback = false
-
-given : Evidence
-|}
-        ^ clauses
-      in
-      accepts
-        (source
-           "given .value = 1\n\
-            given .flag = true\n\
-            explicit : flag given ≡ true\n\
-            explicit = refl\n");
-      accepts
-        (source
-           "given .value = 1\ninferred : flag given ≡ false\ninferred = refl\n");
-      rejects (source "given .flag = true\n") "no clause defines the field";
-      rejects (source "given .value = 1\ngiven .flag = 0\n") "!=<");
   it "should compare shared arguments used by a sibling copattern" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let source other argument endpoint =
@@ -375,6 +339,14 @@ goal n x = refl {run (build %s) x}
       reject (source "n" "n" "1") "!=<";
       reject (source "zero" "_" "n") "unsolved metavariable";
       reject (source "skip n" "_" "n") "unsolved metavariable");
+  let box =
+    {|
+record Box : Set where
+  field run : ℕ → ℕ
+        other : ℕ
+open Box
+|}
+  in
   it "should respect source order across interleaved field helpers" (fun () ->
       accepts ~options
         (box

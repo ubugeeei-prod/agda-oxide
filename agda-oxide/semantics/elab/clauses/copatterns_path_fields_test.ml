@@ -108,33 +108,6 @@ line i .fst n .fst = |}
       rejects ~options
         (program "n" "line i .fst n .snd")
         "termination checking failed");
-  it "should ensure that a function is defined by the fields of its result"
-    (fun () ->
-      (* Written before the function or after it, the projection is the same. *)
-      accepts
-        (pair
-       ^ {|
-before : ℕ → ℕ × Bool
-fst (before n) = suc n
-snd (before n) = true
-after : ℕ → ℕ × Bool
-after n .fst = suc n
-after n .snd = true
-a : fst (before 2) ≡ 3
-a = refl
-b : after 2 .snd ≡ true
-b = refl
-c : ∀ n → before n ≡ (suc n , true)
-c n = refl
-d : ∀ n → before n ≡ after n
-d n = refl
-constant : ℕ × Bool
-fst constant = 0
-snd constant = false
-e : constant ≡ (0 , false)
-e = refl
-|}
-        ));
   it "should refute a missing field only at impossible indices" (fun () ->
       let options extra =
         "{-# OPTIONS --safe --erasure --erased-cubical -Werror \
@@ -198,20 +171,6 @@ s .A = Pair ℕ ⊥
       rejects
         (record_ ^ "r : R\nr .A = ℕ\n")
         "incomplete pattern matching: no clause defines the field f of r");
-  it "should ensure that a qualified projection copy names its projection"
-    (fun () ->
-      (* [R.x] after [open M ℕ] is a copy that still projects. *)
-      accepts
-        {|
-module M (A : Set) where
-  record R : Set where
-    field x : A
-open M ℕ
-r : R
-r .R.x = 3
-t : R.x r ≡ 3
-t = refl
-|});
   it "should ensure that fields match, recurse, and use with" (fun () ->
       accepts
         (pair
