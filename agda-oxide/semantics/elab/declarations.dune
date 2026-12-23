@@ -56,8 +56,15 @@
 (library
  (name datatypes)
  (public_name agx-semantics.datatypes)
- (modules datatype_headers datatype_faces datatypes)
+ (modules
+  datatype_headers
+  datatype_faces
+  datatype_targets
+  datatype_constructors
+  datatypes)
  (libraries
+  agx-semantics.sizes
+  agx-semantics.options
   agx-mixfix
   agx-syntax.lex
   agx-syntax.parse
