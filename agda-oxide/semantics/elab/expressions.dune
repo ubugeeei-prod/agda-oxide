@@ -340,6 +340,7 @@
   expression_binders
   expression_codomain
   expression_arguments
+  expression_heads
   expression_relations
   expression_trees
   expression_records)

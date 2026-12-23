@@ -62,6 +62,7 @@
   (expressions/expression_arguments.agda as expression_arguments.agda)
   (expressions/expression_binders.agda as expression_binders.agda)
   (expressions/expression_context.agda as expression_context.agda)
+  (expressions/expression_heads.agda as expression_heads.agda)
   (expressions/expression_records.agda as expression_records.agda)
   (expressions/expression_relations.agda as expression_relations.agda)
   (expressions/expression_subject.agda as expression_subject.agda)

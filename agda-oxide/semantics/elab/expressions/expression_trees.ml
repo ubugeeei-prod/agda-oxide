@@ -123,10 +123,9 @@ and infer_tree rules ?(defer_constructor = false) e ctx tree =
   infer_tree_now rules ~defer_constructor e ctx tree
 
 and infer_tree_now rules ~defer_constructor e ctx tree =
-  let module Arguments = Expression_arguments in
   let module SynonymTerms = Synonym_terms in
   let token = Operators.tree_token e tree in
-  let head, arguments = Arguments.head_of_tree rules e ctx tree in
+  let head, arguments = Expression_heads.head_of_tree rules e ctx tree in
   match head with
   | Heads.Head_term (Term.Def id, _) when is_sharp e id ->
       Session.unsupported e token "♯ where the type ∞ A is not known yet"
@@ -294,7 +293,6 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
       | None -> check_ordinary_tree rules ~as_operand e ctx tree expected)
 
 and check_ordinary_tree rules ~as_operand e ctx tree expected =
-  let module Arguments = Expression_arguments in
   match tree with
   | Mixfix.Leaf
       ({
@@ -504,7 +502,9 @@ and check_ordinary_tree rules ~as_operand e ctx tree expected =
       | reduced -> (
           let tree = grouped_application e ctx tree reduced in
           let token = Operators.tree_token e tree in
-          let head, arguments = Arguments.head_of_tree rules e ctx tree in
+          let head, arguments =
+            Expression_heads.head_of_tree rules e ctx tree
+          in
           let expected =
             match head with
             | Heads.Head_term _ -> Heads.comparison_family e expected reduced
