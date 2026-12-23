@@ -177,6 +177,16 @@ let same_partial core depth inner left right =
               Term.tick core;
               if n = 0 then not (binder.irrelevant || binder.erased)
               else domain (n - 1) body
+          (* A section can name its result type. Open that alias under
+             the declaration's binders, without specialising a split
+             to either argument under comparison. *)
+          | (Term.Def _ | Term.App _) as result when n = 0 -> (
+              Term.charge core count;
+              let env = Eval.Identity_environment.make count in
+              match Eval.force core (Eval.eval core env result) with
+              | Term.VPi (binder, _, _) ->
+                  not (binder.irrelevant || binder.erased)
+              | _ -> false)
           | _ -> false
         in
         let global = Term.global core id in

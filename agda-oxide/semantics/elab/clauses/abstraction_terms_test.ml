@@ -3,7 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let register it =
   it "should expose recursive calls under the last binder of a rewrite goal"
     (fun () ->
-      let source goal index =
+      let source =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; zero; suc)
@@ -17,7 +17,6 @@ postulate law : ∀ n → f n ≡ (λ x → x)
 test : ∀ n (m : Nat) → %s
 test n m rewrite law %s = refl
 |}
-          goal index
       in
       accepts ~bare:true (source "f (suc n) ≡ suc" "n");
       accepts ~bare:true (source "suc ≡ f (suc n)" "n");
@@ -424,7 +423,7 @@ test a p = helper
         (Abstraction.free_levels 0 (Term.Lam (bound, Term.Var 0))));
   it "should compare partial arguments across shared and intervening binders"
     (fun () ->
-      let source argument =
+      let source =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; suc)
@@ -440,13 +439,12 @@ postulate
 test : ∀ (n : Nat) → (λ x → suc (F (λ {k} → const %s) x)) ≡ suc
 test n rewrite law n = refl
 |}
-          argument
       in
       accepts ~bare:true (source "n");
       rejects ~bare:true (source "k") "!=<";
       rejects ~bare:true (source "x") "!=<");
   it "should compare a partial environment operation with a variable" (fun () ->
-      let source offset =
+      let source =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; zero; suc)
@@ -466,32 +464,36 @@ postulate
 test : ∀ ρ a → act (drop (extend ρ a)) ≡ zero
 test ρ a rewrite law ρ = refl
 |}
-          offset
       in
       accepts ~bare:true (source "(suc n)");
       rejects ~bare:true (source "(suc (suc n))") "!=<");
-  it "should compare a partial function that splits before its final argument"
+  it "should compare a split function with a direct or named result type"
     (fun () ->
-      let source n =
-        {|
+      let source =
+        Printf.sprintf
+          {|
 open import Agda.Builtin.Nat using (Nat; zero; suc)
 open import Agda.Builtin.Equality using (_≡_; refl)
-repeat : (Nat → Nat) → Nat → Nat → Nat
+Endo : Set → Set
+Endo A = A → A
+repeat : (Nat → Nat) → Nat → %s
 repeat f zero x = x
 repeat f (suc n) x = f (repeat f n x)
 postulate
   F : (Nat → Nat) → Nat
   law : F (λ x → x) ≡ zero
-test : F (repeat suc |}
-        ^ n ^ {|) ≡ zero
+test : F (repeat suc %s) ≡ zero
 test rewrite law = refl
 |}
       in
-      accepts ~bare:true (source "zero");
-      rejects ~bare:true (source "(suc zero)") "!=<");
+      List.iter
+        (fun result ->
+          accepts ~bare:true (source result "zero");
+          rejects ~bare:true (source result "(suc zero)") "!=<")
+        [ "Nat → Nat"; "Endo Nat" ]);
   it "should compare partial arguments on a fresh variable before rewriting"
     (fun () ->
-      let source offset =
+      let source =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
@@ -509,13 +511,12 @@ postulate
 test : ∀ n → act (wrap (shift %s)) n ≡ n
 test n rewrite unit n = refl
 |}
-          offset
       in
       accepts ~bare:true (source "zero");
       rejects ~bare:true (source "(suc zero)") "!=<");
   it "should rewrite through the ordered projections of one eta record"
     (fun () ->
-      let source eta lhs rhs =
+      let source =
         Printf.sprintf
           {|
 open import Agda.Builtin.Nat using (Nat; zero)
@@ -534,7 +535,6 @@ postulate
 test : (r s : R) → Nat → f %s ≡ zero
 test r s rewrite lemma r = λ _ → refl
 |}
-          eta lhs rhs
       in
       let expanded = "(pair (a r) (b r))" in
       accepts ~bare:true (source "" "r" expanded);
