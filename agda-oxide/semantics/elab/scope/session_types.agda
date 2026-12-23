@@ -60,8 +60,11 @@ module Reader
     typed : List Entry → Type → Nat
     typed read (base level) = suc level
     typed read (a ⇒ b) =
-      join (component read a)
-        (component (entry a (component read a) (component-sort read a) ∷ read) b)
+      join (component read a) (component (remember read a) b)
+
+    -- The domains read so far, with [a] and its sort.
+    remember : List Entry → Type → List Entry
+    remember read a = entry a (component read a) (component-sort read a) ∷ read
 
     component : List Entry → Type → Nat
     component read a with find a read
@@ -72,7 +75,7 @@ module Reader
     typed-sort : ∀ read a → typed read a ≡ sort a
     typed-sort read (base level) = refl
     typed-sort read (a ⇒ b) =
-      cong₂ join (component-sort read a) (component-sort _ b)
+      cong₂ join (component-sort read a) (component-sort (remember read a) b)
 
     component-sort : ∀ read a → component read a ≡ sort a
     component-sort read a with find a read
