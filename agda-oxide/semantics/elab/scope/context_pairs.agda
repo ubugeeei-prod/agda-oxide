@@ -2,42 +2,40 @@
 
 module context_pairs where
 
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.List using (List; []; _∷_)
-open import Agda.Builtin.Maybe using (Maybe; just; nothing)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
 
--- After checking ownership, relevance and eta, only a chain of the
--- selected second field can stand for the surviving parameter tail.
-data Step : Set where
-  second other : Step
+_×_ : Set → Set → Set
+A × B = Σ A (λ _ → B)
 
-data Path : Set where
-  root : Path
-  project : Path → Path
+-- A split fixed one component of a pair. A function of the whole pair becomes
+-- a function of the projections that are still free, and agrees with it on
+-- every pair the split allows.
+module Head {A B C : Set} (whole : A × B → C) (head : A) where
 
-select : Path → Nat → List Step → Maybe Path
-select p zero [] = just p
-select p (suc n) (second ∷ xs) = select (project p) n xs
-select _ _ _ = nothing
+  from-tail : B → C
+  from-tail tail = whole (head , tail)
 
-chain : Nat → List Step
-chain zero = []
-chain (suc n) = second ∷ chain n
+  agrees : (pair : A × B) → fst pair ≡ head →
+           from-tail (snd pair) ≡ whole pair
+  agrees pair refl = refl
 
-tail : Path → Nat → Path
-tail p zero = p
-tail p (suc n) = tail (project p) n
+module Middle {A B C D : Set} (whole : A × (B × C) → D) (middle : B) where
 
-exact : ∀ p n → select p n (chain n) ≡ just (tail p n)
-exact p zero = refl
-exact p (suc n) = exact (project p) n
+  from-ends : A → C → D
+  from-ends head tail = whole (head , (middle , tail))
 
-only-chain : ∀ p n xs q → select p n xs ≡ just q → xs ≡ chain n
-only-chain p zero [] q eq = refl
-only-chain p zero (_ ∷ xs) q ()
-only-chain p (suc n) [] q ()
-only-chain p (suc n) (other ∷ xs) q ()
-only-chain p (suc n) (second ∷ xs) q eq
-  with only-chain (project p) n xs q eq
-... | refl = refl
+  agrees : (pair : A × (B × C)) → fst (snd pair) ≡ middle →
+           from-ends (fst pair) (snd (snd pair)) ≡ whole pair
+  agrees pair refl = refl
+
+-- Both indices of a nested pair can be fixed.
+module Indices {A B C D : Set} (whole : A × (B × C) → D)
+               (first : A) (second : B) where
+
+  from-rest : C → D
+  from-rest rest = whole (first , (second , rest))
+
+  agrees : (pair : A × (B × C)) → fst pair ≡ first → fst (snd pair) ≡ second →
+           from-rest (snd (snd pair)) ≡ whole pair
+  agrees pair refl refl = refl

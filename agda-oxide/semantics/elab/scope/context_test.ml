@@ -292,6 +292,9 @@ let () =
         (fresh (pair_with 2 (Term.VRigid (1, []))) = whole)
         "a variable was treated as a call");
   Context_aliases_test.register ~three ~set it;
+  Pair_slots_test.register ~three ~set it;
+  Pair_tails_test.register ~three ~set it;
+  Indexed_pairs_test.register ~three ~set it;
   Context_pairs_test.register ~three ~set it;
   it "should renew types that refer to newer fields through an earlier split"
     (fun () ->

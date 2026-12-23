@@ -170,217 +170,32 @@ let slot_binder ctx slot = List.nth ctx.binders (ctx.level - 1 - slot)
 let slot_bound ctx slot = List.nth ctx.bound (ctx.level - 1 - slot)
 
 module Aliases = Context_aliases
-module Pairs = Context_pairs
-
-(* After matching both indices, the two copied projections are already
-   available through the earlier argument. Only the remaining evidence
-   needs an argument of its own. Both pairs have been checked for eta. *)
-let fixed_indices core ctx owner constructor second nested outer inner =
-  match (outer, inner) with
-  | (Term.VCon _ | Term.VLit _), (Term.VCon _ | Term.VLit _) -> true
-  | ( Term.VRigid (x, [ Term.EProj (0, first) ]),
-      Term.VRigid (y, [ Term.EProj (0, next); Term.EProj (1, parent) ]) ) ->
-      let head id =
-        let data = (Term.constructor_info core id).Term.datatype in
-        (Term.datatype_info core data).Term.projections.(0)
-      in
-      x = y && x >= 0 && x < owner && parent = second
-      && first = head constructor
-      && next = head nested
-      && slot_bound ctx x
-  | _ -> false
-
-(* Neither captured operands nor rewriting can change what a slot reads. *)
-let is_plain (core : Term.t) =
-  core.operand_capture = None && not (Eval.rewriting_active core)
-
-(* Apply a new metavariable to the slot of [variable], whose value is
-   [cell]. After refining an eta pair, the first projection can be
-   the only free part of this slot. Passing the computed
-   second component would make the spine a non-pattern. This
-   includes a constructor fixed by the split or a local call such
-   as [f x] after matching a point-preservation proof on refl. *)
-let apply_to_slot core ~split_pairs ctx fn ~slot variable cell =
-  match Eval.observed core (Eval.force_operand core cell) with
-  | Term.VCon
-      ( constructor,
-        ([
-           {
-             Term.operand_raw =
-               ( Term.VBlocked _ | Term.VLit _ | Term.VDef _ | Term.VCon _
-               | Term.VRigid (_, Term.EApp _ :: _) );
-           };
-           {
-             Term.operand_raw =
-               Term.VRigid (owner, [ Term.EProj (0, projection) ]);
-           };
-         ] as fields) )
-    when owner = slot
-         && Rename.refined_eta_source core constructor fields = Null ->
-      if split_pairs then
-        Pairs.apply core ~level:ctx.level ~env:ctx.env ~bound:ctx.bound fn
-          variable owner constructor projection fields
-      else Term.App (fn, Term.Proj (variable, 0, projection))
-  (* A constructor with fields or a local application such as
-                   [f (inl x)] fixes the first field. Its arguments are in
-                   the refined context, while the second projection remains
-                   free. *)
-  | Term.VCon
-      ( _,
-        [
-          {
-            Term.operand_raw =
-              Term.VRigid (owner, [ Term.EProj (1, projection) ]);
-          };
-          {
-            Term.operand_raw =
-              Term.VCon (_, _ :: _) | Term.VRigid (_, Term.EApp _ :: _);
-          };
-        ] )
-    when owner = slot ->
-      Term.App (fn, Term.Proj (variable, 1, projection))
-  | Term.VCon
-      ( constructor,
-        [
-          {
-            Term.operand_raw = Term.VRigid (source, [ Term.EProj (1, second) ]);
-          };
-          { Term.operand_raw = Term.VCon (nested, ([ _; _ ] as fields)) };
-        ] )
-    when split_pairs && source < slot ->
-      let arg =
-        Pairs.copied_suffix core ~level:ctx.level ~bound:ctx.bound ~env:ctx.env
-          variable slot constructor nested source second fields
-      in
-      Term.App (fn, arg)
-  | Term.VCon
-      ( constructor,
-        [
-          { Term.operand_raw = right };
-          { Term.operand_raw = Term.VRigid (source, []) };
-        ] )
-    when split_pairs ->
-      let arg =
-        match
-          Pairs.parameter_tail core ~level:ctx.level ~env:ctx.env
-            ~bound:ctx.bound variable slot constructor 1 source right
-        with
-        | Null -> variable
-        | This tail -> tail
-      in
-      Term.App (fn, arg)
-  (* Two refined pairs can share a head. If it is already an
-                 argument in its own right, only the second pair's tail
-                 is independent. Never change an existing meta's spine. *)
-  | Term.VCon
-      ( constructor,
-        [
-          { Term.operand_raw = Term.VRigid (owner, [ Term.EProj (1, second) ]) };
-          { Term.operand_raw = Term.VRigid (source, [ Term.EProj (0, first) ]) };
-        ] )
-    when split_pairs && owner = slot && source >= 0 && source < owner
-         && is_plain core
-         && Pairs.pair_first core constructor second = Some first ->
-      let arg =
-        if Pairs.supplied_head core (ctx.level - 1 - source) first fn then
-          Term.Proj (variable, 1, second)
-        else variable
-      in
-      Term.App (fn, arg)
-  (* A rigid blocked call or a newly split nullary head
-                 fixes the first field. For a constant function require
-                 a literal constructor body, so no field is captured. *)
-  | Term.VCon
-      ( constructor,
-        [
-          {
-            Term.operand_raw =
-              Term.VRigid (owner, [ Term.EProj (1, projection) ]);
-          };
-          { Term.operand_raw = head };
-        ] )
-    when owner = slot
-         && (match head with
-            | Term.VBlocked (_, _, blocker) -> blocker = Term.rigid
-            | Term.VCon (_, [])
-            | Term.VLam
-                ( {
-                    visibility = Term.Explicit;
-                    erased = false;
-                    irrelevant = false;
-                    tactic = None;
-                    transport_levels =
-                      Term.Unknown_levels | Term.Closed_levels _;
-                    _;
-                  },
-                  { body = Term.Con _; _ } ) ->
-                split_pairs && is_plain core
-            | _ -> false)
-         && Pairs.eta_pair core constructor projection ->
-      Term.App (fn, Term.Proj (variable, 1, projection))
-  (* A split can fix both first fields of a nested pair, as
-                 in [(rflₙ , (rflₙ , p.snd.snd))]. Only the innermost
-                 second projection remains free. *)
-  | Term.VCon
-      ( constructor,
-        [
-          {
-            Term.operand_raw =
-              Term.VCon
-                ( nested,
-                  [
-                    {
-                      Term.operand_raw =
-                        Term.VRigid
-                          ( owner,
-                            [ Term.EProj (1, tail); Term.EProj (1, second) ] );
-                    };
-                    { Term.operand_raw = inner };
-                  ] );
-          };
-          { Term.operand_raw = outer };
-        ] )
-    when owner = slot && is_plain core
-         && Pairs.eta_pair core constructor second
-         && Pairs.eta_pair core nested tail
-         && fixed_indices core ctx owner constructor second nested outer inner
-    ->
-      Term.App (fn, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
-  | Term.VCon
-      ( constructor,
-        [
-          { Term.operand_raw = Term.VCon _ as tail };
-          { Term.operand_raw = Term.VCon (_, (_ :: _ as args)) };
-        ] )
-    when split_pairs ->
-      Pairs.indexed_tail core ~level:ctx.level ~bound:ctx.bound fn variable slot
-        constructor args tail
-  | value when split_pairs ->
-      Pairs.copied_heads core ~level:ctx.level ~bound:ctx.bound ~env:ctx.env fn
-        variable slot value
-  | _ -> Term.App (fn, variable)
 
 (* A metavariable is applied to the accessible variables in scope, oldest
    first. Defined slots are not arguments. A new metavariable may take a
    projection of a refined slot instead, which reads the slot's value
    through [fresh]. *)
 let applied_meta ~split_pairs (fresh : Term.t or_null) ctx id =
-  let rec go index bound env =
+  let rec apply argument index bound env =
     match (bound, env) with
     | [], [] -> Term.Meta id
-    | accessible :: rest, cell :: cells -> (
-        let fn = go (index + 1) rest cells in
-        if not accessible then fn
-        else
-          let variable = Term.var index in
-          match fresh with
-          | Null -> Term.App (fn, variable)
-          | This core ->
-              let slot = ctx.level - 1 - index in
-              apply_to_slot core ~split_pairs ctx fn ~slot variable cell)
+    | accessible :: bound, cell :: env ->
+        let fn = apply argument (index + 1) bound env in
+        if accessible then argument fn index cell else fn
     | _ -> raise (Term.Internal "metavariable context")
   in
-  go 0 ctx.bound ctx.env
+  let argument =
+    match fresh with
+    | Null -> fun fn index _ -> Term.App (fn, Term.var index)
+    | This core ->
+        let { level; env; bound; _ } = ctx in
+        let scope = { Pair_slots.core; level; env; bound } in
+        fun fn index cell ->
+          Context_pairs.apply_to_slot scope ~split_pairs fn
+            ~slot:(level - 1 - index)
+            (Term.var index) cell
+  in
+  apply argument 0 ctx.bound ctx.env
 
 let meta_term ctx id = applied_meta ~split_pairs:false Null ctx id
 
@@ -395,8 +210,6 @@ let[@inline never] fresh_typed_meta core ctx =
 let[@inline never] fresh_meta core ctx =
   fresh_meta_term core ctx (Term.fresh_meta core)
 
-(* The same context with its erased variables out of the scope of new
-   metavariables. *)
 (* The same context with the slots from [level] on erased. *)
 let erase_from level ctx =
   let rec mark slot = function
@@ -407,6 +220,8 @@ let erase_from level ctx =
   in
   { ctx with binders = mark (ctx.level - 1) ctx.binders }
 
+(* The same context with its erased variables out of the scope of new
+   metavariables. *)
 let without_erased ctx =
   if List.exists (fun (binder : Term.binder) -> binder.Term.erased) ctx.binders
   then

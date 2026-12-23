@@ -1,585 +1,306 @@
-(* Find the first relevant projection paired with [second] under eta. *)
-let pair_first core id second =
-  let data = (Term.constructor_info core id).Term.datatype in
-  match (Term.global core data).Term.definition with
-  | Term.Datatype
-      {
-        record = true;
-        eta = true;
-        defined = true;
-        projections = [| first; last |];
-        irrelevant = [| false; false |];
-        _;
-      }
-    when last = second ->
-      Some first
-  | _ -> None
+(* Choose the arguments of a new metavariable for a slot that a split has
+   refined to a pair. Pass the projections that are still free: the computed
+   components would make the spine a non-pattern. *)
 
-let eta_pair core id second = Option.is_some (pair_first core id second)
+type scope = Pair_slots.scope
+type pair = Pair_slots.pair
 
-(* Only a separate argument for the exact projection can supply
-   a copied head. Passing its owner does not establish this. *)
-let rec supplied_head core index first = function
-  | Term.App (f, arg) ->
-      Term.tick core;
-      (match arg with
-      | Term.Proj (Term.Var x, 0, p) -> x = index && p = first
-      | _ -> false)
-      || supplied_head core index first f
-  | _ -> false
+let head, tail, is_plain, is_pair, eta_pair =
+  Pair_slots.(head, tail, is_plain, is_pair, eta_pair)
 
-(* A match on the last two components of [(x , y) , z] copies
-   both from one earlier pair. That pair is already a parameter.
-   Pass only the independent first projection to a fresh typed meta. *)
-let copied_suffix core ~level ~bound ~env variable owner constructor nested
-    source second fields =
+let tail_path, supplied_head = Pair_slots.(tail_path, supplied_head)
+
+(* {2 Pairs whose first component is free} *)
+
+(* A witness for the first free index can follow a sequence of
+   independent heads. Keep those heads and the remaining tail. *)
+let apply_before_witness (scope : scope) (pair : pair) path heads constructor
+    fields =
+  let { Indexed_pairs.first; second } = path in
+  let rec walk depth applied prefix constructor (fields : Term.operand list) =
+    Term.tick scope.core;
+    if constructor <> pair.constructor then heads
+    else
+      match fields with
+      | [
+       { operand_raw = VCon (next, rest) };
+       { operand_raw = VRigid (slot, EProj (0, field) :: spine) };
+      ]
+        when depth < 7 && slot = pair.slot && field = first
+             && tail_path scope.core second depth spine ->
+          walk (depth + 1)
+            (Term.App (applied, head first prefix))
+            (tail second prefix) next rest
+      | _
+        when Indexed_pairs.is_projected_witness scope pair path ~index:0
+               ~depth:(depth + 1) fields ->
+          Term.App (applied, tail second prefix)
+      | _ -> heads
+  in
+  walk 2 heads (tail second (tail second pair.variable)) constructor fields
+
+(* Both [p.fst] and [p.snd.fst] are free, and [constructor] with [fields] has
+   replaced [p.snd.snd]. [heads] is applied to the two. *)
+let apply_after_heads (scope : scope) (pair : pair) path heads constructor
+    (fields : Term.operand list) =
+  let { Indexed_pairs.first; second } = path in
+  let parameter_tail = Pair_tails.parameter_tail scope pair in
   match fields with
+  (* A copied field of an earlier bound parameter is already available
+     through that parameter. Keep only the original free suffix. *)
+  | [
+      ({ operand_raw = VRigid _ } as right);
+      { operand_raw = VRigid (source, [ EProj _ ]) };
+    ]
+  | [ right; { operand_raw = VRigid (source, []) } ]
+    when constructor = pair.constructor -> (
+      match parameter_tail ~depth:3 ~source right.operand_raw with
+      | Null -> heads
+      | This suffix -> Term.App (heads, suffix))
+  (* After matching the fourth head, the next index can be
+     inferred through the remaining tail. Keep its three
+     independent predecessors in order. *)
   | [
    {
-     Term.operand_raw =
-       Term.VRigid (slot, [ Term.EProj (1, snd); Term.EProj (0, fst) ]);
+     operand_raw =
+       VCon (nested, [ right; { operand_raw = VRigid (source, []) } ]);
    };
    {
-     Term.operand_raw =
-       Term.VRigid (self, [ Term.EProj (0, inner); Term.EProj (0, outer) ]);
+     operand_raw =
+       VRigid (slot, [ EProj (0, field); EProj (1, middle); EProj (1, root) ]);
    };
   ]
-    when owner = self && slot = source && source >= 0 && source < owner
-         && fst = outer
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair_first core constructor second = Some outer
-         && pair_first core nested snd = Some inner -> (
-      Term.charge core (level - source);
-      let i = level - 1 - source in
-      match (List.nth env i).Term.operand_raw with
-      | Term.VRigid (x, []) when x = source && List.nth bound i ->
-          Term.Proj (Term.Proj (variable, 0, outer), 0, inner)
-      | _ -> variable)
-  | _ -> variable
-
-(* A later split of [(p , q , refl , refl , rest)] may leave a
-   prefix of arguments and the final field bound. Every newer argument
-   must be an unchanged variable in that very tuple, in order. An
-   additional binder or a repeated field keeps the original spine. *)
-let split_fields core ~level ~env ~bound owner constructor =
-  let width = level - 1 - owner in
-  if
-    width < 2 || width > 24
-    || core.Term.operand_capture <> None
-    || Eval.rewriting_active core
-  then false
-  else
-    let bit x = 1 lsl (level - 1 - x) in
-    let rec fields depth previous slots value =
-      Term.tick core;
-      match value with
-      | Term.VCon (pair, [ tail; { Term.operand_raw = Term.VRigid (x, []) } ])
-        when depth < 4 && pair = constructor && previous < x && x < level
-             && slots land bit x <> 0 ->
-          fields (depth + 1) x (slots lxor bit x) tail.Term.operand_raw
-      | Term.VCon
-          ( pair,
-            [
-              {
-                Term.operand_raw =
-                  Term.VCon
-                    ( nested,
-                      [
-                        { Term.operand_raw = Term.VRigid (x, []) };
-                        { Term.operand_raw = Term.VCon (p, []) };
-                      ] );
-              };
-              { Term.operand_raw = Term.VCon (q, []) };
-            ] ) -> (
-          pair = constructor && nested = constructor && p = q && previous < x
-          && x < level
-          && slots = bit x
-          && p >= 0 && p < core.global_count
-          &&
-          match (Term.global core p).Term.definition with
-          | Term.Constructor { fields = 0; _ } -> true
-          | _ -> false)
-      | _ -> false
-    in
-    let rec collect slot slots bound env =
-      Term.tick core;
-      match (bound, env) with
-      | false :: _, cell :: _ when slot = owner + 1 ->
-          fields 0 slot slots cell.Term.operand_raw
-      | false :: rest, _ :: tail when slot > owner + 1 ->
-          collect (slot - 1) slots rest tail
-      | true :: rest, { Term.operand_raw = Term.VRigid (x, []) } :: tail
-        when slot > owner + 1 && x = slot ->
-          collect (slot - 1) (slots lor bit x) rest tail
-      | _ -> false
-    in
-    collect (level - 1) 0 bound env
-
-(* A copied parameter and further constructor splits fix consecutive
-   pair heads. Preserve the canonical free tail in the typed spine. *)
-let parameter_tail core ~level ~env ~bound variable owner constructor depth
-    source right : Term.term or_null =
-  let copied x =
-    x >= 0 && x < owner
-    &&
-    (Term.charge core (level - x);
-     List.nth bound (level - 1 - x)
-     &&
-     match (List.nth env (level - 1 - x)).Term.operand_raw with
-     | Term.VRigid (slot, []) -> slot = x
-     | _ -> false)
-  in
-  (* A split can define later slots, such as both proofs of equality.
-     Keep the whole pair under a new binder, including a hidden
-     argument inserted for a projected function. *)
-  let rec last_bound remaining slots =
-    if remaining = 0 then true
-    else
-      match slots with
-      | false :: rest ->
-          Term.tick core;
-          last_bound (remaining - 1) rest
-      | _ -> false
-  in
-  let rec follow depth = function
-    | Term.VCon
-        ( nested,
-          [
-            { Term.operand_raw = Term.VRigid (_, [ _; _ ]) as tail };
-            { Term.operand_raw = Term.VRigid (x, []) };
-          ] )
-      when depth = 1 && nested = constructor && x <> source
-           && (last_bound (level - 1 - owner) bound
-              || split_fields core ~level ~env ~bound owner constructor)
-           && copied x ->
-        follow 2 tail
-    | Term.VCon (nested, [ tail; { Term.operand_raw = Term.VCon _ } ])
-      when depth < 4 && nested = constructor ->
-        follow (depth + 1) tail.Term.operand_raw
-    | Term.VRigid (slot, Term.EProj (1, second) :: rest)
-      when slot = owner
-           && core.Term.operand_capture = None
-           && (not (Eval.rewriting_active core))
-           && eta_pair core constructor second
-           && copied source ->
-        let rec select term count = function
-          | [] when count = 0 -> (This term : Term.term or_null)
-          | Term.EProj (1, field) :: rest when count > 0 && field = second ->
-              select (Term.Proj (term, 1, field)) (count - 1) rest
-          | _ -> Null
-        in
-        select (Term.Proj (variable, 1, second)) (depth - 1) rest
-    | _ -> Null
-  in
-  follow depth right
-
-let rec tail_path core second count = function
-  | [] -> count = 0
-  | Term.EProj (1, p) :: rest when p = second && count > 0 ->
-      Term.tick core;
-      tail_path core second (count - 1) rest
-  | _ -> false
-
-(* When matching copied indices of two pairs, the source already
-   supplies the fixed heads. Keep the exact free suffix of the second
-   argument. A masked or refined source cannot supply the original pair. *)
-let copied_heads core ~level ~bound ~env fn variable owner value =
-  let ordinary () = Term.App (fn, variable) in
-  match value with
-  | Term.VCon
-      ( constructor,
-        [
-          {
-            Term.operand_raw =
-              Term.VCon
-                ( _,
-                  [
-                    _;
-                    {
-                      Term.operand_raw =
-                        Term.VRigid (_, [ _; Term.EProj (1, second) ]);
-                    };
-                  ] );
-          };
-          { Term.operand_raw = Term.VRigid (source, [ Term.EProj (0, first) ]) };
-        ] )
-    when source >= 0 && source < owner
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair_first core constructor second = Some first -> (
-      let rec walk depth suffix = function
-        | Term.VCon
-            ( nested,
-              [
-                right;
-                {
-                  Term.operand_raw =
-                    Term.VRigid (slot, Term.EProj (0, p) :: rest);
-                };
-              ] )
-          when nested = constructor && slot = source && p = first && depth < 8
-               && tail_path core second depth rest ->
-            Term.tick core;
-            walk (depth + 1)
-              (Term.Proj (suffix, 1, second))
-              right.Term.operand_raw
-        | Term.VRigid (slot, rest)
-          when owner = slot && depth >= 3 && tail_path core second depth rest ->
-            Term.App (fn, suffix)
-        | _ -> ordinary ()
-      in
-      Term.charge core (level - source);
-      let index = level - 1 - source in
-      match (List.nth env index).Term.operand_raw with
-      | Term.VRigid (x, []) when x = source && List.nth bound index ->
-          walk 0 variable value
-      | _ -> ordinary ())
-  | _ -> ordinary ()
-
-(* The index of a witness may be an earlier projection already passed
-   to the meta. Its other argument must be a fresh bound variable.
-   Only drop the witness if the exact free suffix follows it. *)
-let projected_argument core ~level ~bound owner first second index = function
-  | Term.VCon
-      ( _,
-        [
-          { Term.operand_raw = Term.VRigid (x, []) };
-          { Term.operand_raw = Term.VRigid (source, Term.EProj (0, p) :: rest) };
-        ] )
-    when source = owner && p = first && x > owner && x < level
-         && tail_path core second index rest ->
-      Term.charge core (level - x);
-      List.nth bound (level - 1 - x)
-  | _ -> false
-
-let projected_witness core ~level ~bound owner first second index depth =
-  function
-  | [ { Term.operand_raw = Term.VRigid (slot, suffix) }; left ] ->
-      slot = owner
-      && tail_path core second depth suffix
-      && projected_argument core ~level ~bound owner first second index
-           left.Term.operand_raw
-  | _ -> false
-
-(* Splitting [View t u] in [(a , t , u , rest)] can fix both
-   indices to the same constructor applied to fresh variables, with
-   an optional shared outer index. Only pass the original projection
-   of [rest]. The caller handles [a] separately. *)
-let view_tail core ~level ~bound variable owner constructor tail =
-  let bound_slot x =
-    x >= 0 && x < level
-    &&
-    (Term.charge core (level - x);
-     List.nth bound (level - 1 - x))
-  in
-  let index (cell : Term.operand) =
-    match cell.operand_raw with
-    | Term.VCon (id, { Term.operand_raw = Term.VRigid (x, []) } :: rest)
-      when x > owner && bound_slot x -> (
-        match rest with
-        | [] -> Some (id, x, None)
-        | [ { Term.operand_raw = Term.VRigid (k, []) } ]
-          when k < owner && bound_slot k ->
-            Some (id, x, Some k)
-        | _ -> None)
-    | _ -> None
-  in
-  match tail with
-  | Term.VCon (nested, [ right; left ])
-    when nested = constructor
-         && core.Term.operand_capture = None
-         && not (Eval.rewriting_active core) -> (
-      match right.Term.operand_raw with
-      | Term.VCon
-          ( pair,
-            [
-              {
-                Term.operand_raw =
-                  Term.VRigid (slot, Term.EProj (1, second) :: rest);
-              };
-              next;
-            ] )
-        when pair = constructor && slot = owner
-             && eta_pair core constructor second
-             && tail_path core second 2 rest -> (
-          match (index left, index next) with
-          | Some (id, x, a), Some (other, y, b)
-            when id = other && x <> y && a = b ->
-              let tail term = Term.Proj (term, 1, second) in
-              Some (second, tail (tail (tail variable)))
-          | _ -> None)
-      | _ -> None)
-  | _ -> None
-
-(* An indexed split can fix the first head and a later witness
-   with constructors over the other bound variables. Keep the free
-   projections between them and the exact suffix after the witness.
-   Abandon the entire decomposition on an unfamiliar component. *)
-let indexed_tail core ~level ~bound fn variable owner constructor args tail =
-  let ordinary () = Term.App (fn, variable) in
-  let rigid (arg : Term.operand) =
-    Term.tick core;
-    match arg.operand_raw with
-    (* An equality split can have replaced an index by a closed tag. *)
-    | Term.VCon (_, []) -> true
-    | Term.VRigid (x, []) when x >= 0 && x < level && x <> owner ->
-        Term.charge core (level - x);
-        List.nth bound (level - 1 - x)
-    | _ -> false
-  in
-  let nested_indices () =
-    List.for_all
-      (fun (arg : Term.operand) ->
-        Term.tick core;
-        match arg.operand_raw with
-        | Term.VCon (_, (_ :: _ as fields)) -> List.for_all rigid fields
-        | _ -> false)
-      args
-  in
-  (* Count the leading indices up to the first free field. Each
-     index must have a corresponding constructor after the free run. *)
-  let rec indices depth = function
-    | Term.VCon (id, [ right; left ]) when depth < 8 && id = constructor -> (
-        Term.tick core;
-        match left.Term.operand_raw with
-        | Term.VRigid
-            (slot, Term.EProj (0, first) :: Term.EProj (1, second) :: _)
-          when slot = owner && pair_first core constructor second = Some first
-          ->
-            Some (depth, first, second)
-        | Term.VCon _ -> indices (depth + 1) right.Term.operand_raw
-        | _ -> None)
-    | _ -> None
-  in
-  if core.Term.operand_capture <> None || Eval.rewriting_active core then
-    ordinary ()
-  else
-    match indices 1 tail with
-    | Some (count, first, second) when List.for_all rigid args ->
-        let rec walk depth remaining acc prefix = function
-          | Term.VCon (id, [ right; left ]) when id = constructor && depth < 8
-            -> (
-              Term.tick core;
-              let next = Term.Proj (prefix, 1, second) in
-              match left.Term.operand_raw with
-              | Term.VRigid (slot, Term.EProj (0, p) :: rest)
-                when remaining = count && slot = owner && p = first
-                     && tail_path core second depth rest ->
-                  walk (depth + 1) remaining
-                    (Term.App (acc, Term.Proj (prefix, 0, first)))
-                    next right.Term.operand_raw
-              | Term.VCon (_, (_ :: _ as fields)) when List.for_all rigid fields
-                -> (
-                  let remaining =
-                    if depth < count then remaining else remaining - 1
-                  in
-                  if remaining > 0 then
-                    walk (depth + 1) remaining acc next right.Term.operand_raw
-                  else
-                    match right.Term.operand_raw with
-                    | Term.VRigid (slot, rest)
-                      when slot = owner
-                           && tail_path core second (depth + 1) rest ->
-                        Term.App (acc, next)
-                    | Term.VCon (nested, fields)
-                      when depth + 2 <= 8
-                           && nested = constructor && depth > count
-                           && projected_witness core ~level ~bound owner first
-                                second count (depth + 2) fields ->
-                        Term.App (acc, Term.Proj (next, 1, second))
-                    | _ -> ordinary ())
-              | _ -> ordinary ())
-          | _ -> ordinary ()
-        in
-        walk 1 count fn (Term.Proj (variable, 1, second)) tail
-    | Some (1, first, second) when nested_indices () ->
-        (* Splitting a view of two endpoints can fix both witnesses
-          while leaving the endpoints and the intervening fields free. *)
-        let rec free depth acc prefix = function
-          | Term.VCon (id, [ right; left ]) when id = constructor && depth <= 6
-            -> (
-              Term.tick core;
-              let next = Term.Proj (prefix, 1, second) in
-              match (left.Term.operand_raw, right.Term.operand_raw) with
-              | Term.VRigid (slot, Term.EProj (0, p) :: rest), tail
-                when slot = owner && p = first
-                     && tail_path core second depth rest ->
-                  free (depth + 1)
-                    (Term.App (acc, Term.Proj (prefix, 0, first)))
-                    next tail
-              | witness, Term.VCon (nested, fields)
-                when depth > 2 && nested = constructor
-                     && projected_argument core ~level ~bound owner first second
-                          1 witness
-                     && projected_witness core ~level ~bound owner first second
-                          2 (depth + 2) fields ->
-                  Term.App (acc, Term.Proj (next, 1, second))
-              | _ -> ordinary ())
-          | _ -> ordinary ()
-        in
-        free 1 fn (Term.Proj (variable, 1, second)) tail
-    | _ -> (
-        match view_tail core ~level ~bound variable owner constructor tail with
-        | Some (_, suffix) when nested_indices () -> Term.App (fn, suffix)
-        | _ -> ordinary ())
+    when constructor = pair.constructor
+         && nested = pair.constructor && slot = pair.slot && field = first
+         && middle = second && root = second -> (
+      match parameter_tail ~depth:4 ~source right.operand_raw with
+      | Null -> heads
+      | This suffix ->
+          let third = head first (tail second (tail second pair.variable)) in
+          Term.App (Term.App (heads, third), suffix))
+  | _ -> apply_before_witness scope pair path heads constructor fields
 
 (* A refinement can leave [p.fst] and either head or tail of [p.snd]
-   independent. Pass the surviving heads and any free tail after a copied index.
-   Existing metas retain their original argument list. *)
-let apply core ~level ~env ~bound fn variable owner constructor first fields =
-  let head = Term.App (fn, Term.Proj (variable, 0, first)) in
+   independent. Pass the surviving heads and any free tail after a copied
+   index. Existing metas retain their original argument list. *)
+let apply_from_head (scope : scope) (pair : pair) ~first fn
+    (fields : Term.operand list) =
+  let core = scope.core in
+  let applied = Term.App (fn, head first pair.variable) in
+  let is_pair_with second = is_pair core pair.constructor ~first ~second in
   match fields with
   | [
    {
-     Term.operand_raw =
-       Term.VCon
+     operand_raw =
+       VCon
          ( nested,
            [
              {
-               Term.operand_raw =
-                 Term.VRigid
-                   (slot, [ Term.EProj (1, tail); Term.EProj (1, second) ]);
+               operand_raw =
+                 VRigid (slot, [ EProj (1, last); EProj (1, second) ]);
              };
-             { Term.operand_raw = Term.VLam _ };
+             { operand_raw = VLam _ };
            ] );
    };
    _;
   ]
-    when slot = owner
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair_first core constructor second = Some first
-         && eta_pair core nested tail ->
-      Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 1, tail))
+    when slot = pair.slot && is_plain core && is_pair_with second
+         && eta_pair core nested last ->
+      Term.App (applied, tail last (tail second pair.variable))
   | [
    {
-     Term.operand_raw =
-       Term.VCon
+     operand_raw =
+       VCon
          ( nested,
            [
-             { Term.operand_raw = Term.VCon (third, args) };
+             { operand_raw = VCon (constructor, rest) };
              {
-               Term.operand_raw =
-                 Term.VRigid
-                   (slot, [ Term.EProj (0, next); Term.EProj (1, second) ]);
+               operand_raw =
+                 VRigid (slot, [ EProj (0, field); EProj (1, second) ]);
              };
            ] );
    };
    _;
   ]
-    when slot = owner && nested = constructor && next = first
-         && core.Term.operand_capture = None
-         && (not (Eval.rewriting_active core))
-         && pair_first core constructor second = Some first -> (
-      let heads =
-        Term.App (head, Term.Proj (Term.Proj (variable, 1, second), 0, first))
-      in
-      match args with
-      (* A copied field of an earlier bound parameter is already available
-         through that parameter. Keep only the original free suffix. *)
-      | [
-          ({ Term.operand_raw = Term.VRigid _ } as right);
-          { Term.operand_raw = Term.VRigid (source, [ Term.EProj _ ]) };
-        ]
-      | [ right; { Term.operand_raw = Term.VRigid (source, []) } ]
-        when third = constructor -> (
-          let tail =
-            parameter_tail core ~level ~env ~bound variable owner constructor 3
-              source right.Term.operand_raw
-          in
-          match tail with Null -> heads | This tail -> Term.App (heads, tail))
-      | [
-       {
-         Term.operand_raw =
-           Term.VCon
-             (fourth, [ right; { Term.operand_raw = Term.VRigid (source, []) } ]);
-       };
-       {
-         Term.operand_raw =
-           Term.VRigid
-             ( slot,
-               [
-                 Term.EProj (0, left);
-                 Term.EProj (1, middle);
-                 Term.EProj (1, root);
-               ] );
-       };
-      ]
-        when third = constructor && fourth = constructor && owner = slot
-             && left = first && middle = second && root = second -> (
-          (* After matching the fourth head, the next index can be
-             inferred through the remaining tail. Keep its three
-             independent predecessors in order. *)
-          match
-            parameter_tail core ~level ~env ~bound variable owner constructor 4
-              source right.Term.operand_raw
-          with
-          | Null -> heads
-          | This tail ->
-              let prefix =
-                Term.Proj (Term.Proj (variable, 1, second), 1, second)
-              in
-              Term.App (Term.App (heads, Term.Proj (prefix, 0, first)), tail))
-      | _ ->
-          (* A witness for the first free index can follow a sequence of
-             independent heads. Keep those heads and the remaining tail. *)
-          let rec walk depth acc prefix id fields =
-            Term.tick core;
-            match fields with
-            | [
-             { Term.operand_raw = Term.VCon (id', args') };
-             {
-               Term.operand_raw = Term.VRigid (slot, Term.EProj (0, p) :: rest);
-             };
-            ]
-              when id = constructor && depth < 7 && owner = slot && first = p
-                   && tail_path core second depth rest ->
-                walk (depth + 1)
-                  (Term.App (acc, Term.Proj (prefix, 0, first)))
-                  (Term.Proj (prefix, 1, second))
-                  id' args'
-            | _
-              when id = constructor
-                   && projected_witness core ~level ~bound owner first second 0
-                        (depth + 1) fields ->
-                Term.App (acc, Term.Proj (prefix, 1, second))
-            | _ -> heads
-          in
-          let prefix = Term.Proj (Term.Proj (variable, 1, second), 1, second) in
-          walk 2 heads prefix third args)
+    when slot = pair.slot && nested = pair.constructor && field = first
+         && is_plain core && is_pair_with second ->
+      let heads = Term.App (applied, head first (tail second pair.variable)) in
+      apply_after_heads scope pair { first; second } heads constructor rest
   (* After [refl] fixes [t] in [(a , t , rest)], solving the
      next equality can still require a projection of [rest]. *)
   | [
    {
-     Term.operand_raw =
-       Term.VCon
+     operand_raw =
+       VCon
          ( nested,
            [
-             {
-               Term.operand_raw =
-                 Term.VRigid (_, Term.EProj (1, second) :: _) as tail;
-             };
-             { Term.operand_raw = Term.VRigid (source, []) };
+             { operand_raw = VRigid (_, EProj (1, second) :: _) as right };
+             { operand_raw = VRigid (source, []) };
            ] );
    };
    _;
   ]
-    when nested = constructor && pair_first core constructor second = Some first
-    -> (
-      match
-        parameter_tail core ~level ~env ~bound variable owner constructor 2
-          source tail
-      with
-      | This suffix -> Term.App (head, suffix)
-      | Null -> head)
+    when nested = pair.constructor && is_pair_with second -> (
+      match Pair_tails.parameter_tail scope pair ~depth:2 ~source right with
+      | Null -> applied
+      | This suffix -> Term.App (applied, suffix))
   | [ right; _ ] -> (
+      match Indexed_pairs.view_tail scope pair right.operand_raw with
+      | Some (second, suffix) when is_pair_with second ->
+          Term.App (applied, suffix)
+      | _ -> applied)
+  | _ -> applied
+
+(* {2 Pairs whose first component is fixed} *)
+
+(* A rigid blocked call or a newly split nullary head
+   fixes the first field. For a constant function require
+   a literal constructor body, so no field is captured. *)
+let is_fixed_head core ~split_pairs (value : Term.value) =
+  match value with
+  | VBlocked (_, _, blocker) -> blocker = Term.rigid
+  | VCon (_, [])
+  | VLam
+      ( {
+          visibility = Explicit;
+          erased = false;
+          irrelevant = false;
+          tactic = None;
+          transport_levels = Unknown_levels | Closed_levels _;
+          _;
+        },
+        { body = Con _; _ } ) ->
+      split_pairs && is_plain core
+  | _ -> false
+
+(* After matching both indices, the two copied projections are already
+   available through the earlier argument. Only the remaining evidence
+   needs an argument of its own. Both pairs have been checked for eta. *)
+let are_fixed_indices (scope : scope) (pair : pair) ~second ~nested
+    (outer : Term.value) (inner : Term.value) =
+  let first_projection constructor =
+    let data = (Term.constructor_info scope.core constructor).datatype in
+    (Term.datatype_info scope.core data).projections.(0)
+  in
+  match (outer, inner) with
+  | (VCon _ | VLit _), (VCon _ | VLit _) -> true
+  | ( VRigid (source, [ EProj (0, first) ]),
+      VRigid (other, [ EProj (0, next); EProj (1, parent) ]) ) ->
+      source = other && source >= 0 && source < pair.slot && parent = second
+      && first = first_projection pair.constructor
+      && next = first_projection nested
+      && List.nth scope.bound (scope.level - 1 - source)
+  | _ -> false
+
+(* The projection of [pair] that is free when its components are [fields], or
+   the whole pair. Two pairs are split only if [split_pairs]. *)
+let free_projection (scope : scope) (pair : pair) ~split_pairs fn
+    (fields : Term.operand list) : Term.term or_null =
+  let core = scope.core in
+  let constructor = pair.constructor and variable = pair.variable in
+  match fields with
+  (* A constructor with fields or a local application such as
+     [f (inl x)] fixes the first field. Its arguments are in
+     the refined context, while the second projection remains
+     free. *)
+  | [
+   { operand_raw = VRigid (owner, [ EProj (1, second) ]) };
+   { operand_raw = VCon (_, _ :: _) | VRigid (_, EApp _ :: _) };
+  ]
+    when owner = pair.slot ->
+      This (tail second variable)
+  | [
+   { operand_raw = VRigid (source, [ EProj (1, second) ]) };
+   { operand_raw = VCon (nested, ([ _; _ ] as fields)) };
+  ]
+    when split_pairs && source < pair.slot ->
+      This (Pair_tails.copied_suffix scope pair ~nested ~source ~second fields)
+  | [ right; { operand_raw = VRigid (source, []) } ] when split_pairs -> (
       match
-        view_tail core ~level ~bound variable owner constructor
-          right.Term.operand_raw
+        Pair_tails.parameter_tail scope pair ~depth:1 ~source right.operand_raw
       with
-      | Some (second, suffix)
-        when pair_first core constructor second = Some first ->
-          Term.App (head, suffix)
-      | _ -> head)
-  | _ -> head
+      | Null -> This variable
+      | This suffix -> This suffix)
+  (* Two refined pairs can share a head. If it is already an
+     argument in its own right, only the second pair's tail
+     is independent. Never change an existing meta's spine. *)
+  | [
+   { operand_raw = VRigid (owner, [ EProj (1, second) ]) };
+   { operand_raw = VRigid (source, [ EProj (0, first) ]) };
+  ]
+    when split_pairs && owner = pair.slot && source >= 0 && source < owner
+         && is_plain core
+         && is_pair core constructor ~first ~second ->
+      if supplied_head core (scope.level - 1 - source) first fn then
+        This (tail second variable)
+      else This variable
+  | [ { operand_raw = VRigid (owner, [ EProj (1, second) ]) }; first ]
+    when owner = pair.slot
+         && is_fixed_head core ~split_pairs first.operand_raw
+         && eta_pair core constructor second ->
+      This (tail second variable)
+  (* A split can fix both first fields of a nested pair, as
+     in [(rflₙ , (rflₙ , p.snd.snd))]. Only the innermost
+     second projection remains free. *)
+  | [
+   {
+     operand_raw =
+       VCon
+         ( nested,
+           [
+             {
+               operand_raw =
+                 VRigid (owner, [ EProj (1, last); EProj (1, second) ]);
+             };
+             inner;
+           ] );
+   };
+   outer;
+  ]
+    when owner = pair.slot && is_plain core
+         && eta_pair core constructor second
+         && eta_pair core nested last
+         && are_fixed_indices scope pair ~second ~nested outer.operand_raw
+              inner.operand_raw ->
+      This (tail last (tail second variable))
+  | _ -> Null
+
+(* {2 Slots} *)
+
+(* Whether matching has replaced the second component of a pair. *)
+let is_refined (value : Term.value) =
+  match value with
+  | VBlocked _ | VLit _ | VDef _ | VCon _ | VRigid (_, EApp _ :: _) -> true
+  | _ -> false
+
+(* Apply the new metavariable [fn] to [variable], which stands for [slot] and
+   has the value [cell]. After refining an eta pair, the first projection can
+   be the only free part of this slot. This includes a constructor fixed by
+   the split or a local call such as [f x] after matching a
+   point-preservation proof on refl. With [split_pairs], a slot can supply
+   several projections. *)
+let apply_to_slot (scope : scope) ~split_pairs fn ~slot variable cell =
+  let core = scope.core in
+  match Eval.observed core (Eval.force_operand core cell) with
+  | VCon (constructor, fields) as value -> (
+      let pair = { Pair_slots.slot; variable; constructor } in
+      match fields with
+      | [ second; { operand_raw = VRigid (owner, [ EProj (0, first) ]) } ]
+        when owner = slot
+             && is_refined second.operand_raw
+             && Rename.refined_eta_source core constructor fields = Null ->
+          if split_pairs then apply_from_head scope pair ~first fn fields
+          else Term.App (fn, head first variable)
+      | _ -> (
+          match free_projection scope pair ~split_pairs fn fields with
+          | This argument -> Term.App (fn, argument)
+          | Null when not split_pairs -> Term.App (fn, variable)
+          | Null -> (
+              match fields with
+              | [
+               { operand_raw = VCon _ as rest };
+               { operand_raw = VCon (_, (_ :: _ as arguments)) };
+              ] ->
+                  Indexed_pairs.apply scope pair fn arguments rest
+              | _ -> Pair_tails.copied_heads scope pair fn value)))
+  | _ -> Term.App (fn, variable)

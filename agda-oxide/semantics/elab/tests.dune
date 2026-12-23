@@ -42,7 +42,13 @@
 
 (test
  (name context_test)
- (modules context_test context_pairs_test context_aliases_test)
+ (modules
+  context_test
+  context_pairs_test
+  context_aliases_test
+  pair_slots_test
+  pair_tails_test
+  indexed_pairs_test)
  (libraries agx-semantics.term agx-semantics.context agx-test))
 
 (test

@@ -1,7 +1,13 @@
 (library
  (name context)
  (public_name agx-semantics.context)
- (modules context context_pairs context_aliases)
+ (modules
+  context
+  context_pairs
+  context_aliases
+  pair_slots
+  pair_tails
+  indexed_pairs)
  (libraries
   agx-semantics.term
   agx-semantics.eval
