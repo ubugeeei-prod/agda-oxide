@@ -99,6 +99,160 @@ type boundary = {
 let root_steps (e : Session.state) =
   e.core.max_steps - Term.remaining_steps e.core
 
+(* The state in which the check of a file starts. *)
+let initial_state session ~hooks ~root ~navigation ~path ~name tokens
+    (file : Parse.t) : Session.state =
+  {
+    session;
+    hooks;
+    core = session.Session.core;
+    path;
+    tokens;
+    has_imports_or_pragmas = file.has_imports_or_pragmas;
+    binder_tokens = Session.Binder_tokens.of_list [];
+    binder_count = 0;
+    instance_positions = Session.Instance_positions.of_list [];
+    scope = Scope.empty ();
+    exports = Scope.empty ();
+    file_scope = true;
+    file_aliases = Scope.no_names ();
+    fixities = Scope.no_names ();
+    polarity_pragmas = Scope.no_names ();
+    delayed_syntax = [];
+    field_notations = [];
+    pending = [];
+    active_copatterns = [];
+    group = [];
+    cumulative_mutual = None;
+    mutual_sorts = None;
+    termination_captures = [];
+    where_prefix = 0;
+    coinductive_faces = [];
+    defined = [];
+    declared = Session.Spellings.of_list [];
+    private_ = false;
+    options = session.default_options;
+    leading_options = [];
+    warnings = [];
+    user_warning_sites = None;
+    deferred_usages = [];
+    source_scans = [];
+    qualifier = name;
+    sections = [];
+    fixed_constructors = Hashtbl.create 8;
+    nesting = 0;
+    auxiliaries = 0;
+    quoted_patterns = None;
+    parameter_domains = [];
+    clause_source = Null;
+    operand_goal = None;
+    with_parents = Session.Ids.create 8;
+    point_split = None;
+    obligations = [];
+    size_constraints = ref [];
+    size_domain_checks = ref [];
+    constructor_obligations = [];
+    scoped_instances = [];
+    instance_obligations = [];
+    instance_postponing = 0;
+    instance_block = None;
+    instance_declared = [];
+    unquoted = [];
+    generated = Session.Generated.of_list [];
+    macro_block = None;
+    erasing = 0;
+    compile_time = 0;
+    irrelevant_body = false;
+    captured_patterns = 0;
+    deferred = [];
+    postponed_definitions = None;
+    clause_modules = [];
+    clause_mode = Session.Complete;
+    checked_clauses = [];
+    defer_local_types = false;
+    headers = [];
+    positivity_start = Term.global_count session.core;
+    positivity_group = [];
+    positivity_hold = 0;
+    shadowing = false;
+    let_outer = Scope.empty ();
+    field_record = None;
+    sorts_unused = false;
+    generalizing = None;
+    first_tokens = [||];
+    infix_pairs = [];
+    sealing = Session.Transparent;
+    non_terminating_body = false;
+    unfolding = Session.concrete;
+    root;
+    navigation =
+      Option.map
+        (fun recorder ->
+          let header =
+            Option.map
+              (fun ((name : Parse.expr), _) -> (name.first, name.last))
+              (Parse.header file)
+          in
+          Resolutions.module_ recorder ~root ~path ~name ~header tokens)
+        navigation;
+  }
+
+(* The implicit open gives access to the full qualified module and only
+   opens [Set], under --prop [Prop], and under --two-level [SSet]. *)
+let import_sorts (e : Session.state) =
+  let session = e.session in
+  let scope = add_set session.set_id e.scope in
+  let scope =
+    if Options.prop e.options then add_sort "Prop" Session.Prop_name scope
+    else scope
+  in
+  let scope =
+    if Options.two_level e.options then
+      add_sort "SSet" Session.Strict_name scope
+    else scope
+  in
+  e.scope <- Scope.add_module scope [ "Agda"; "Primitive" ] session.primitives
+
+let apply_options (e : Session.state) ~root ~library file =
+  (* Reject conflicting invocation flags before a file can override them. *)
+  if root && Options.rewriting e.options && Options.safe e.options then
+    Option.iter (Session.fail e 0) (Options.unsafe e.options);
+  Pragmas.file_options e ~library file;
+  e.core.level_universe <- Options.level_universe e.options;
+  e.core.omega_in_omega <- Options.omega_in_omega e.options;
+  Session.update_call_inference e;
+  e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
+  if Options.import_sorts e.options then import_sorts e;
+  (* Agda's [AttributeKindNotEnabled]: erasure annotations need --erasure. *)
+  match Parse.first_erasure file with
+  | Some token when not (Options.erasure e.options) ->
+      raise
+        (source_error e.path e.tokens token
+           "[AttributeKindNotEnabled] The `@0` annotation is only accepted \
+            with the --erasure option.")
+  | Some _ | None -> ()
+
+(* The context of the parameters in the header of a file. *)
+let bind_header (e : Session.state) file =
+  match Parse.header file with
+  | Some (_, params) ->
+      let mark = Term.meta_count e.core in
+      let ctx =
+        Telescopes.bind_parameters ~generalize:true ~infer_generalized:true
+          ~patterns:true
+          ~local:(Declarations.telescope_declaration e)
+          e (Context.empty ()) params
+      in
+      (* A parameter written without a type, as [{o ℓ e}], may get its
+         type from the body: what the telescope leaves open is due when
+         the module ends, as for a module declared inside a file. *)
+      Metas.finish_declaration ~defer:true e mark;
+      let limit = Term.meta_count e.core in
+      if limit > mark then
+        e.deferred <- (-(mark + 2), mark, limit) :: e.deferred;
+      ctx
+  | None -> Context.empty ()
+
 (* The stages that earlier stages reach indirectly: local blocks,
    pattern-matching lambdas, with and rewrite, and loading of imported
    modules. *)
@@ -137,158 +291,16 @@ and check_source ?boundary ~entered session ~load ~solve ~interact ~observe
     ~navigation ~root ~library ~path ~name tokens (file : Parse.t) =
   let hooks = source_hooks ~load ~solve ~interact ~observe ~navigation file in
   let e =
-    {
-      Session.session;
-      Session.hooks;
-      Session.core = session.Session.core;
-      Session.path;
-      Session.tokens;
-      Session.has_imports_or_pragmas = file.has_imports_or_pragmas;
-      Session.binder_tokens = Session.Binder_tokens.of_list [];
-      Session.binder_count = 0;
-      Session.instance_positions = Session.Instance_positions.of_list [];
-      Session.scope = Scope.empty ();
-      Session.exports = Scope.empty ();
-      Session.file_scope = true;
-      Session.file_aliases = Scope.no_names ();
-      Session.fixities = Scope.no_names ();
-      Session.polarity_pragmas = Scope.no_names ();
-      Session.delayed_syntax = [];
-      Session.field_notations = [];
-      Session.pending = [];
-      Session.active_copatterns = [];
-      Session.group = [];
-      cumulative_mutual = None;
-      mutual_sorts = None;
-      termination_captures = [];
-      where_prefix = 0;
-      Session.coinductive_faces = [];
-      Session.defined = [];
-      Session.declared = Session.Spellings.of_list [];
-      Session.private_ = false;
-      Session.options = session.default_options;
-      Session.leading_options = [];
-      Session.warnings = [];
-      Session.user_warning_sites = None;
-      Session.deferred_usages = [];
-      Session.source_scans = [];
-      Session.qualifier = name;
-      Session.sections = [];
-      Session.fixed_constructors = Hashtbl.create 8;
-      Session.nesting = 0;
-      Session.auxiliaries = 0;
-      Session.quoted_patterns = None;
-      Session.parameter_domains = [];
-      clause_source = Null;
-      operand_goal = None;
-      Session.with_parents = Session.Ids.create 8;
-      Session.point_split = None;
-      Session.obligations = [];
-      Session.size_constraints = ref [];
-      Session.size_domain_checks = ref [];
-      Session.constructor_obligations = [];
-      Session.scoped_instances = [];
-      Session.instance_obligations = [];
-      Session.instance_postponing = 0;
-      Session.instance_block = None;
-      Session.instance_declared = [];
-      Session.unquoted = [];
-      Session.generated = Session.Generated.of_list [];
-      Session.macro_block = None;
-      Session.erasing = 0;
-      Session.compile_time = 0;
-      Session.irrelevant_body = false;
-      Session.captured_patterns = 0;
-      Session.deferred = [];
-      Session.postponed_definitions = None;
-      Session.clause_modules = [];
-      Session.clause_mode = Session.Complete;
-      Session.checked_clauses = [];
-      Session.defer_local_types = false;
-      Session.headers = [];
-      Session.positivity_start = Term.global_count session.core;
-      Session.positivity_group = [];
-      Session.positivity_hold = 0;
-      Session.shadowing = false;
-      Session.let_outer = Scope.empty ();
-      Session.field_record = None;
-      Session.sorts_unused = false;
-      Session.generalizing = None;
-      Session.first_tokens = [||];
-      Session.infix_pairs = [];
-      Session.sealing = Session.Transparent;
-      Session.non_terminating_body = false;
-      Session.unfolding = Session.concrete;
-      Session.root;
-      Session.navigation =
-        Option.map
-          (fun recorder ->
-            let header =
-              Option.map
-                (fun ((name : Parse.expr), _) -> (name.first, name.last))
-                (Parse.header file)
-            in
-            Resolutions.module_ recorder ~root ~path ~name ~header tokens)
-          navigation;
-    }
+    initial_state session ~hooks ~root ~navigation ~path ~name tokens file
   in
-  (* Reject conflicting invocation flags before a file can override them. *)
-  if root && Options.rewriting e.options && Options.safe e.options then
-    Option.iter (Session.fail e 0) (Options.unsafe e.options);
-  Pragmas.file_options e ~library file;
-  e.Session.core.level_universe <- Options.level_universe e.options;
-  e.core.omega_in_omega <- Options.omega_in_omega e.options;
-  Session.update_call_inference e;
-  e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
-  (if Options.import_sorts e.options then
-     (* The implicit open gives access to the full qualified module and only
-       opens [Set], under --prop [Prop], and under --two-level [SSet]. *)
-     let scope = add_set session.set_id e.scope in
-     let scope =
-       if Options.prop e.options then add_sort "Prop" Session.Prop_name scope
-       else scope
-     in
-     let scope =
-       if Options.two_level e.options then
-         add_sort "SSet" Session.Strict_name scope
-       else scope
-     in
-     e.scope <-
-       Scope.add_module scope [ "Agda"; "Primitive" ] session.primitives);
-  (* Agda's [AttributeKindNotEnabled]: erasure annotations need --erasure. *)
-  (match Parse.first_erasure file with
-  | Some token when not (Options.erasure e.options) ->
-      raise
-        (source_error path tokens token
-           "[AttributeKindNotEnabled] The `@0` annotation is only accepted \
-            with the --erasure option.")
-  | Some _ | None -> ());
+  apply_options e ~root ~library file;
   let module DeclWarnings = Declaration_warnings in
   let before_pass = e.warnings in
   DeclWarnings.check e file;
   let options = e.options and after_pass = e.warnings in
   ignore (Declarations.declarations e (Context.empty ()) (Parse.preamble file));
   e.declared <- Session.Spellings.of_list [];
-  let ctx =
-    match Parse.header file with
-    | Some (_, params) ->
-        let mark = Term.meta_count e.core in
-        let ctx =
-          Telescopes.bind_parameters ~generalize:true ~infer_generalized:true
-            ~patterns:true
-            ~local:(Declarations.telescope_declaration e)
-            e (Context.empty ()) params
-        in
-        (* A parameter written without a type, as [{o ℓ e}], may get its
-           type from the body: what the telescope leaves open is due when
-           the module ends, as for a module declared inside a file. *)
-        Metas.finish_declaration ~defer:true e mark;
-        let limit = Term.meta_count e.core in
-        if limit > mark then
-          e.deferred <- (-(mark + 2), mark, limit) :: e.deferred;
-        ctx
-    | None -> Context.empty ()
-  in
+  let ctx = bind_header e file in
   e.session.section_count <- e.session.section_count + 1;
   e.sections <- [ (e.session.section_count, ctx.Context.level) ];
   let boundary =
