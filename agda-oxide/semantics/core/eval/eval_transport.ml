@@ -4,6 +4,7 @@ module Function = Eval_function
 module Glue = Eval_glue
 module Interval = Eval_interval
 module Limits = Eval_limits
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Paths = Eval_paths
 module PointTransport = Eval_point_transport
@@ -603,7 +604,7 @@ and transport_box (engine : Operands.engine) st id comp (names : Term.kan_names)
 and transport_path (engine : Operands.engine) st id (names : Term.kan_names)
     size level family x y face base j rest =
   Term.charge st size;
-  let close = Function.abstract_line engine st size in
+  let close = Lines.abstract_line engine st size in
   let b = Build.create () in
   let cap = Build.capture b in
   let x = cap (close x) and y = cap (close y) and family = cap (close family) in

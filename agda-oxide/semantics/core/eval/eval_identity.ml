@@ -1,6 +1,7 @@
 module Function = Eval_function
 module Interval = Eval_interval
 module Limits = Eval_limits
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Readback = Eval_readback
 module Build = Operands.Build
@@ -215,7 +216,7 @@ and identity_index (engine : Operands.engine) st (names : Term.kan_names) data
               let make = identity_line engine st names level carrier x in
               Some
                 ( make,
-                  make (`Correct (Function.abstract_line engine st size y)),
+                  make (`Correct (Lines.abstract_line engine st size y)),
                   0,
                   carrier )
           | _ -> None)

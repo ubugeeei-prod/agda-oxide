@@ -2,6 +2,7 @@ module Fields = Eval_fields
 module Function = Eval_function
 module Interval = Eval_interval
 module Limits = Eval_limits
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Quotation = Eval_quotation
 module Readback = Eval_readback
@@ -169,8 +170,8 @@ let rec transport_universe (engine : Operands.engine) st id
     if Quotation.cubical_read st then Quotation.quote_faces else Readback.quote
   in
   let line =
-    Function.close_transport_line engine st size
-      (Function.abstract_line ~quote engine st size)
+    Lines.close_transport_line engine st size
+      (Lines.abstract_line ~quote engine st size)
   in
   let zero = Term.VDef (names.Term.endpoints.zero, []) in
   let one = Term.VDef (names.endpoints.one, []) in
@@ -228,8 +229,8 @@ and uniform_universe (engine : Operands.engine) st id (names : Term.kan_names)
     let zero = Term.VDef (names.endpoints.zero, []) in
     let one = Term.VDef (names.endpoints.one, []) in
     let line =
-      Function.close_transport_line engine st size
-        (Function.abstract_line engine st size)
+      Lines.close_transport_line engine st size
+        (Lines.abstract_line engine st size)
     in
     let phi = line face in
     let total point =
@@ -317,7 +318,7 @@ and transport_uniform_glue (engine : Operands.engine) st
     let zero = Term.VDef (names.Term.endpoints.zero, []) in
     let one = Term.VDef (names.endpoints.one, []) in
     let erased = Term.VDef (Term.erased, []) in
-    let line = Function.abstract_line engine st size in
+    let line = Lines.abstract_line engine st size in
     let finish value = engine.force st (engine.apply st (line value) one) in
     let at value = engine.force st (engine.apply st value erased) in
     let uniform =
@@ -460,7 +461,7 @@ and transport_uniform_glue (engine : Operands.engine) st
                 cap uniform;
                 cap opp;
                 branch (cap target);
-                branch (cap (Function.abstract_line engine st level wall) <@> k);
+                branch (cap (Lines.abstract_line engine st level wall) <@> k);
                 branch (cap centre);
               ])
           0
@@ -473,8 +474,8 @@ and transport_uniform_glue (engine : Operands.engine) st
    point, captures and solutions fixed for the whole read. *)
 and abstract_glue_line (engine : Operands.engine) st size =
   if st.Term.call_inference = Term.Unique && Quotation.cubical_read st then
-    Function.abstract_line ~quote:Quotation.quote_faces engine st size
-  else Function.abstract_line engine st size
+    Lines.abstract_line ~quote:Quotation.quote_faces engine st size
+  else Lines.abstract_line engine st size
 
 (* On the two endpoint faces the uniform part of the system is empty.
    At extent zero, Agda's gcomp is ordinary transport and equivProof

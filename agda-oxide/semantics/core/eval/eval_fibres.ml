@@ -1,5 +1,5 @@
-module Function = Eval_function
 module Interval = Eval_interval
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Build = Operands.Build
 
@@ -109,7 +109,7 @@ let computes_universe (engine : Operands.engine) st id ~eliminate carrier extent
   || Interval.adjacent_transport engine st id extent base
   || (match engine.force st carrier with
      | Term.VDef (_, [ _; _; _; Term.EApp source; _; _ ]) as domain
-       when Function.glue_domain st domain
+       when Lines.glue_domain st domain
             && constant_data engine st (Operands.force_operand st source) -> (
          adjacent st id extent base false
          ||
@@ -349,8 +349,8 @@ let transport (engine : Operands.engine) st id (names : Term.kan_names) size
         | Universe -> Eval_readback.quote
         | Glue _ -> Eval_quotation.quote_faces
       in
-      Function.close_transport_line engine st size
-        (Function.abstract_line ~quote engine st size)
+      Lines.close_transport_line engine st size
+        (Lines.abstract_line ~quote engine st size)
     in
     let face = abstract face in
     let total i =

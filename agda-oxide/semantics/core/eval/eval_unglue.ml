@@ -2,6 +2,7 @@
 
 module Fibres = Eval_fibres
 module Interval = Eval_interval
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Transport = Eval_transport
 
@@ -51,7 +52,7 @@ let unglue (engine : Operands.engine) st id names ~equiv_fun ~glue ~la ~lt ~base
           (h, [ Term.EApp x; Term.EApp u; Term.EApp psi; Term.EApp ty; _ ])
         when h = st.Term.faces.hcomp && h >= 0 && plain_evaluation st
              && Interval.path_transport_ready st names
-             && Eval_function.glue_domain st
+             && Lines.glue_domain st
                   (engine.force st (Operands.force_operand st ty)) ->
           let force x = Operands.force_operand st x in
           let result =

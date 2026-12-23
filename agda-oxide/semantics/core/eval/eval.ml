@@ -41,6 +41,7 @@ module Projection = Eval_projection
 module Quotation = Eval_quotation
 module Readback = Eval_readback
 module Compositions = Eval_compositions
+module Lines = Eval_lines
 module Repeats = Eval_repeats
 module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
@@ -408,12 +409,12 @@ let project_transport_line st ~defer id spine family face base field projection
     base field projection
 
 let transport_field st id size face level arg field =
-  Function.transport_field engine st id size face level arg field
+  Lines.transport_field engine st id size face level arg field
 
-let abstract_line st size = Function.abstract_line engine st size
+let abstract_line st size = Lines.abstract_line engine st size
 
 let close_transport_line st size ordinary value =
-  Function.close_transport_line engine st size ordinary value
+  Lines.close_transport_line engine st size ordinary value
 
 let endpoint_faces st size face = Function.endpoint_faces engine st size face
 

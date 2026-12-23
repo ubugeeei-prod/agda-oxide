@@ -1,7 +1,7 @@
 module Fields = Eval_fields
-module Function = Eval_function
 module Interval = Eval_interval
 module Limits = Eval_limits
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Readback = Eval_readback
 
@@ -56,8 +56,8 @@ let project_parameter (engine : Operands.engine) st id family face base field
                 let arg = engine.project st base field projection in
                 Term.charge st size;
                 let height =
-                  Function.abstract_line ~quote:Readback.quote_line engine st
-                    size level
+                  Lines.abstract_line ~quote:Readback.quote_line engine st size
+                    level
                 in
                 let line =
                   Term.VLam (Term.explicit "i", { c with Term.body })
@@ -95,7 +95,7 @@ let transport_second (engine : Operands.engine) st id (names : Term.kan_names)
         { Term.env; Term.body = Readback.quote_line engine st (size + 1) value }
       )
   in
-  let line = Function.close_dependent_line engine st size ordinary in
+  let line = Lines.close_dependent_line engine st size ordinary in
   let point =
     Term.App
       (Term.App (Term.Def names.Term.endpoints.min, Term.Var 1), Term.Var 0)
@@ -163,7 +163,7 @@ let move_field p type_ arg =
           (fun base (i, q) -> engine.project st base i q)
           p.base p.parents
       in
-      Function.transport_field engine st p.id p.size p.face level arg
+      Lines.transport_field engine st p.id p.size p.face level arg
         { Term.operand_raw = engine.project st base p.field p.projection }
   | _ -> stuck p
 

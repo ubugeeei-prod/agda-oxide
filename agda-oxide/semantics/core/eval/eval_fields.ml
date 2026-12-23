@@ -1,5 +1,5 @@
-module Function = Eval_function
 module Limits = Eval_limits
+module Lines = Eval_lines
 module Operands = Eval_operands
 
 (* A path elimination supplies its level, family and two endpoints before
@@ -46,7 +46,7 @@ let constant_line value =
    Bound the syntax walk before using the head or selecting a prefix. *)
 let rec record_head st arity = function
   | Term.App (fn, _) when arity < 32 -> record_head st (arity + 1) fn
-  | Term.Def id when Function.applied_record st id arity -> id
+  | Term.Def id when Lines.applied_record st id arity -> id
   | _ -> -1
 
 (* An applied record has no head reduction for transport. Follow only
@@ -64,7 +64,7 @@ let applied_record_family st family =
   | Term.VLam (_, { Term.env = [ cell ]; body = Term.Var 1 }) -> (
       (* [record_head] rejects the body [Var 1]. *)
       match Operands.force_operand st cell with
-      | Term.VDef (id, spine) -> Function.record_spine st id 32 spine
+      | Term.VDef (id, spine) -> Lines.record_spine st id 32 spine
       | _ -> false)
   | Term.VLam (_, closure) -> record_head st 0 closure.body >= 0
   | Term.VDef (id, spine) when id >= 0 && id < st.global_count -> (

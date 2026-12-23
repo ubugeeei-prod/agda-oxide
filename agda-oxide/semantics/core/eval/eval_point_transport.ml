@@ -1,6 +1,7 @@
 module Fields = Eval_fields
 module Function = Eval_function
 module Interval = Eval_interval
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Readback = Eval_readback
 module Build = Operands.Build
@@ -35,8 +36,7 @@ let unobserved st =
 let rebuild m fields = Term.VCon (m.constructor, fields)
 
 let transport_field m level arg field =
-  Function.transport_field m.engine m.st m.transport m.size m.face level arg
-    field
+  Lines.transport_field m.engine m.st m.transport m.size m.face level arg field
 
 (* The type of the constructor below its datatype parameters. *)
 let field_telescope m =

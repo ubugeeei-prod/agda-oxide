@@ -1,6 +1,6 @@
-module Function = Eval_function
 module Interval = Eval_interval
 module Limits = Eval_limits
+module Lines = Eval_lines
 module Operands = Eval_operands
 module Specialization = Eval_specialization
 module Build = Operands.Build
@@ -148,8 +148,8 @@ let product (engine : Operands.engine) st head params face sides base =
     require (size < 512);
     let endpoints = st.Term.faces.endpoints in
     let line =
-      Function.close_transport_line engine st size
-        (Function.abstract_line engine st size)
+      Lines.close_transport_line engine st size
+        (Lines.abstract_line engine st size)
     in
     let wall high =
       wall_fields engine st ~line size constructor sides ends.slot
