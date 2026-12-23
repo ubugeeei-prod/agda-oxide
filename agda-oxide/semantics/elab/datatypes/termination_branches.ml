@@ -154,6 +154,19 @@ let usable_size_variables t caller parameters =
   in
   found
 
+(* Only an identity substitution can leave the remaining telescope
+   untouched. Check every slot, including restored module captures. *)
+let unchanged_environment core branch =
+  let rec check size = function
+    | [] -> size = 0
+    | { Term.operand_raw = Term.VRigid (level, []) } :: rest
+      when size > 0 && level = size - 1 ->
+        Term.tick core;
+        check level rest
+    | _ -> false
+  in
+  check branch.size branch.env
+
 (* Agda eta-expands a clause over the rest of its type before checking it
    ([etaExpandClause]): the body is applied to new parameters. *)
 let eta_expand t branch term =
@@ -196,6 +209,15 @@ let eta_expand t branch term =
          head. A remaining path or datatype need not be normalized only to
          find that nothing is expanded. *)
       match Eval.force core remaining with
+      (* Reapplying the identity would normalize every proof in each
+         domain. Still open the full telescope and inspect the body. *)
+      | Term.VPi _ as type_
+        when core.call_inference = Term.Lossy
+             && (not t.matrix.sized) && core.faces.path < 0
+             && core.operand_capture = None
+             && (not (Eval.rewriting_active core))
+             && unchanged_environment core branch ->
+          expand 0 type_ branch
       | Term.VPi _ ->
           let type_ = Eval.quote core branch.size remaining in
           expand 0 (Eval.eval core branch.env type_) branch

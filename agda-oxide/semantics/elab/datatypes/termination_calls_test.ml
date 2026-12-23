@@ -82,7 +82,23 @@ mutual
         reject (source "Nat" "g x = f x")
       in
       check "{-# OPTIONS --safe --cubical #-}\n";
+      check "{-# OPTIONS --safe --without-K --lossy-unification #-}\n";
       check "{-# OPTIONS --safe --without-K #-}\n");
+  it "should preserve refined parameters when a lossy clause returns a function"
+    (fun () ->
+      let source argument =
+        {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+mutual
+  f : Nat → Nat → Nat
+  f zero = suc
+  f (suc x) = g x
+  g : Nat → Nat → Nat
+  g x = f |}
+        ^ argument ^ "\n"
+      in
+      accepts ~bare:true (source "x");
+      rejects ~bare:true (source "(suc x)") "termination checking failed");
   it "should eta-expand a clause over the rest of its type" (fun () ->
       (* Agda's [etaExpandClause]: [f x = g x] is checked as
          [f x y = g x y], so the call from [g] decreases [f]'s second
