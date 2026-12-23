@@ -228,8 +228,7 @@ let watch_response session value =
 
 let open_document session value = snd (Wire.document session.workspace value)
 
-type method_kind =
-  | Initialize
+type notification =
   | Initialized
   | Exit
   | Ignore
@@ -237,7 +236,10 @@ type method_kind =
   | Change
   | Close
   | Watched_files
-  | Shutdown_request
+  | Configuration
+
+(* The requests about one open document. *)
+type document_request =
   | Format
   | Range_format
   | Symbols
@@ -249,50 +251,45 @@ type method_kind =
   | Definition
   | Document_links
   | Document_highlight
-  | Virtual_document
-  | Interaction
   | Semantic_tokens
   | Semantic_tokens_range
-  | Configuration
+
+type method_kind =
+  | Initialize
+  | Shutdown_request
+  | Notification of notification
+  | Document of document_request
+  | Virtual_document
+  | Interaction
   | Unknown
 
 let method_kind = function
   | "initialize" -> Initialize
-  | "exit" -> Exit
-  | "initialized" -> Initialized
-  | "$/cancelRequest" | "$/setTrace" -> Ignore
-  | "textDocument/didOpen" -> Open
-  | "textDocument/didChange" -> Change
-  | "textDocument/didClose" -> Close
-  | "workspace/didChangeWatchedFiles" -> Watched_files
-  | "workspace/didChangeConfiguration" -> Configuration
   | "shutdown" -> Shutdown_request
-  | "textDocument/formatting" -> Format
-  | "textDocument/rangeFormatting" -> Range_format
-  | "textDocument/documentSymbol" -> Symbols
-  | "textDocument/foldingRange" -> Folding_ranges
-  | "textDocument/selectionRange" -> Selection_ranges
-  | "textDocument/codeAction" -> Actions
-  | "textDocument/completion" -> Completion
-  | "textDocument/hover" -> Hover
-  | "textDocument/definition" -> Definition
-  | "textDocument/documentLink" -> Document_links
-  | "textDocument/documentHighlight" -> Document_highlight
-  | "textDocument/semanticTokens/full" -> Semantic_tokens
-  | "textDocument/semanticTokens/range" -> Semantic_tokens_range
+  | "exit" -> Notification Exit
+  | "initialized" -> Notification Initialized
+  | "$/cancelRequest" | "$/setTrace" -> Notification Ignore
+  | "textDocument/didOpen" -> Notification Open
+  | "textDocument/didChange" -> Notification Change
+  | "textDocument/didClose" -> Notification Close
+  | "workspace/didChangeWatchedFiles" -> Notification Watched_files
+  | "workspace/didChangeConfiguration" -> Notification Configuration
+  | "textDocument/formatting" -> Document Format
+  | "textDocument/rangeFormatting" -> Document Range_format
+  | "textDocument/documentSymbol" -> Document Symbols
+  | "textDocument/foldingRange" -> Document Folding_ranges
+  | "textDocument/selectionRange" -> Document Selection_ranges
+  | "textDocument/codeAction" -> Document Actions
+  | "textDocument/completion" -> Document Completion
+  | "textDocument/hover" -> Document Hover
+  | "textDocument/definition" -> Document Definition
+  | "textDocument/documentLink" -> Document Document_links
+  | "textDocument/documentHighlight" -> Document Document_highlight
+  | "textDocument/semanticTokens/full" -> Document Semantic_tokens
+  | "textDocument/semanticTokens/range" -> Document Semantic_tokens_range
   | name when String.equal name virtual_document_method -> Virtual_document
   | name when Interaction_session.serves name -> Interaction
   | _ -> Unknown
-
-let is_notification = function
-  | Initialized | Exit | Ignore | Open | Change | Close | Watched_files
-  | Configuration ->
-      true
-  | Initialize | Shutdown_request | Format | Range_format | Symbols
-  | Folding_ranges | Selection_ranges | Actions | Completion | Hover
-  | Definition | Document_links | Document_highlight | Virtual_document
-  | Interaction | Semantic_tokens | Semantic_tokens_range | Unknown ->
-      false
 
 (* The response, or for a notification the log message, that reports a
    handler failure. Unexpected exceptions propagate. *)
@@ -321,143 +318,142 @@ let valid_request_id = function
       | None -> false)
   | Some _ -> false
 
-(* Serve one message between initialization and shutdown. *)
-let serve ?(provider @ local) session (files @ local)
-    (request : Json_rpc.request) method_ ~reply ~reject =
-  let notification = request.id = None in
-  if is_notification method_ && not notification then
-    raise (Wire.Request_error (-32600, "method requires a notification"));
-  match method_ with
+let notify session (files @ local) (message : Json_rpc.request) = function
   | Initialized -> register_watcher session
-  | Ignore -> []
+  | Exit | Ignore -> []
   | Open ->
-      Sync.did_open session.sync files (Sync.parse_open (Wire.params request))
+      Sync.did_open session.sync files (Sync.parse_open (Wire.params message))
   | Change ->
       Sync.did_change ~defer:session.defer_change session.sync files
-        (Wire.params request)
+        (Wire.params message)
   | Close ->
-      let document = open_document session (Wire.params request) in
-      Hashtbl.remove session.highlighted (Workspace.uri document);
-      Synthesize.forget
-        (Interaction_session.synthesis session.interaction)
-        ~uri:(Workspace.uri document);
+      let document = open_document session (Wire.params message) in
+      let uri = Workspace.uri document in
+      Hashtbl.remove session.highlighted uri;
+      Synthesize.forget (Interaction_session.synthesis session.interaction) ~uri;
       Sync.did_close session.sync files document
   | Watched_files ->
-      Sync.did_change_watched_files session.sync files (Wire.params request)
+      Sync.did_change_watched_files session.sync files (Wire.params message)
   | Configuration ->
-      Interaction_session.configure_hints session.interaction
-        (Option.bind request.params (fun params ->
-             match params with
-             | Json.Object fields -> Json.object_member fields "settings"
-             | _ -> None));
+      let settings =
+        match message.params with
+        | Some (Json.Object fields) -> Json.object_member fields "settings"
+        | _ -> None
+      in
+      Interaction_session.configure_hints session.interaction settings;
       []
-  | Shutdown_request when not notification ->
+
+(* The whole-document proof fix, followed by the fills of the goal the range
+   touches. *)
+let code_actions session (files @ local) document params =
+  let proofs =
+    Edits.proof_actions
+      ~prove:(Sync.prove session.sync files)
+      document
+      (Edits.parse_code_actions params)
+  in
+  let fills =
+    Synthesize.code_actions
+      (Interaction_session.synthesis session.interaction)
+      session.sync files document params
+  in
+  match (proofs, fills) with
+  | _, [] -> proofs
+  | Json.Array actions, _ -> Json.array (actions @ fills)
+  | _ -> Json.array fills
+
+let hover session (files @ local) document params =
+  let location site =
+    Navigate.location
+      ~file_uri:(Sync.uri_for_path session.sync)
+      session.workspace document site
+  in
+  Navigate.hover ~format:session.hover_format ~location
+    ~commands:session.hover_commands
+    (Sync.navigation session.sync files document)
+    document params
+
+let document_links session (files @ local) document =
+  let resolutions = Sync.resolutions session.sync files document in
+  let file_uri = Sync.uri_for_path session.sync in
+  Outline.document_links document ~target:(fun ~start ~length ->
+      Navigate.import_target ~file_uri resolutions ~start ~length)
+
+let semantic_tokens session (files @ local) ?range document =
+  match range with
+  | Some (start, stop) when start = stop -> Highlight.empty
+  | _ ->
+      let uri = Workspace.uri document in
+      let tokens, classes =
+        Highlight.tokens ?range
+          ?previous:(Hashtbl.find_opt session.highlighted uri)
+          document
+          (Check.navigation_highlights
+             (Sync.resolutions session.sync files document))
+      in
+      Hashtbl.replace session.highlighted uri classes;
+      tokens
+
+let answer session (files @ local) params request =
+  let document = open_document session params in
+  match request with
+  | Format -> Edits.formatting (Edits.formatting_document document params)
+  | Range_format ->
+      Edits.range_formatting (Edits.formatting_document document params) params
+  | Symbols -> Outline.symbols document
+  | Folding_ranges ->
+      Outline.folding_ranges ~limit:session.folding_limit document
+  | Selection_ranges ->
+      Outline.selection_ranges document (Wire.required params "positions")
+  | Actions -> code_actions session files document params
+  | Completion ->
+      Synthesize.completion
+        (Interaction_session.synthesis session.interaction)
+        session.sync files document params
+  | Document_links -> document_links session files document
+  | Hover -> hover session files document params
+  | Definition ->
+      Navigate.definition
+        ~file_uri:(Sync.uri_for_path session.sync)
+        session.workspace
+        (Sync.navigation session.sync files document)
+        document params
+  | Document_highlight ->
+      Navigate.document_highlight
+        (Sync.navigation session.sync files document)
+        document params
+  | Semantic_tokens -> semantic_tokens session files document
+  | Semantic_tokens_range ->
+      let selection = Edits.selected_range (Wire.required params "range") in
+      let range =
+        Edits.selection_offsets document selection
+          ~error:"invalid UTF-16 semantic token position"
+      in
+      semantic_tokens session files ~range document
+
+(* Serve one message between initialization and shutdown. A request sent
+   without an ID has nobody to answer. *)
+let serve ?(provider @ local) session (files @ local)
+    (message : Json_rpc.request) method_ ~reply ~reject =
+  match (method_, message.id) with
+  | Initialize, _ -> reject (-32600) "server is already initialized"
+  | Notification _, Some _ ->
+      raise (Wire.Request_error (-32600, "method requires a notification"))
+  | Notification notification, None -> notify session files message notification
+  | _, None -> []
+  | Shutdown_request, Some _ ->
       session.phase <- Shutdown;
       reply Json.null
-  | (Format | Range_format) when not notification ->
-      let value = Wire.params request in
-      let document =
-        Edits.formatting_document (open_document session value) value
-      in
-      reply
-        (if method_ = Range_format then Edits.range_formatting document value
-         else Edits.formatting document)
-  | Symbols when not notification ->
-      reply (Outline.symbols (open_document session (Wire.params request)))
-  | Folding_ranges when not notification ->
-      reply
-        (Outline.folding_ranges ~limit:session.folding_limit
-           (open_document session (Wire.params request)))
-  | Selection_ranges when not notification ->
-      let value = Wire.params request in
-      reply
-        (Outline.selection_ranges
-           (open_document session value)
-           (Wire.required value "positions"))
-  | Actions when (not notification) && session.proof_actions ->
-      let value = Wire.params request in
-      let document = open_document session value in
-      let proofs =
-        Edits.proof_actions
-          ~prove:(Sync.prove session.sync files)
-          document
-          (Edits.parse_code_actions value)
-      in
-      let fills =
-        Synthesize.code_actions
-          (Interaction_session.synthesis session.interaction)
-          session.sync files document value
-      in
-      reply
-        (match (proofs, fills) with
-        | _, [] -> proofs
-        | Json.Array actions, _ -> Json.array (actions @ fills)
-        | _ -> Json.array fills)
-  | Completion when not notification ->
-      let value = Wire.params request in
-      reply
-        (Synthesize.completion
-           (Interaction_session.synthesis session.interaction)
-           session.sync files
-           (open_document session value)
-           value)
-  | Document_links when not notification ->
-      let document = open_document session (Wire.params request) in
-      let resolutions = Sync.resolutions session.sync files document in
-      let file_uri = Sync.uri_for_path session.sync in
-      reply
-        (Outline.document_links document ~target:(fun ~start ~length ->
-             Navigate.import_target ~file_uri resolutions ~start ~length))
-  | (Hover | Definition | Document_highlight) when not notification ->
-      let value = Wire.params request in
-      let document = open_document session value in
-      let index = Sync.navigation session.sync files document in
-      reply
-        (if method_ = Hover then
-           Navigate.hover ~format:session.hover_format
-             ~location:(fun site ->
-               Navigate.location
-                 ~file_uri:(Sync.uri_for_path session.sync)
-                 session.workspace document site)
-             ~commands:session.hover_commands index document value
-         else if method_ = Definition then
-           Navigate.definition
-             ~file_uri:(Sync.uri_for_path session.sync)
-             session.workspace index document value
-         else Navigate.document_highlight index document value)
-  | (Semantic_tokens | Semantic_tokens_range) when not notification -> (
-      let value = Wire.params request in
-      let document = open_document session value in
-      let range =
-        if method_ = Semantic_tokens then None
-        else
-          let selection = Edits.selected_range (Wire.required value "range") in
-          Some
-            (Edits.selection_offsets document selection
-               ~error:"invalid UTF-16 semantic token position")
-      in
-      match range with
-      | Some (start, stop) when start = stop -> reply Highlight.empty
-      | _ ->
-          let uri = Workspace.uri document in
-          let tokens, classes =
-            Highlight.tokens ?range
-              ?previous:(Hashtbl.find_opt session.highlighted uri)
-              document
-              (Check.navigation_highlights
-                 (Sync.resolutions session.sync files document))
-          in
-          Hashtbl.replace session.highlighted uri classes;
-          reply tokens)
-  | Virtual_document when not notification ->
-      reply (Navigate.virtual_document (Wire.params request))
-  | Interaction when not notification ->
+  | Document Actions, Some _ when not session.proof_actions ->
+      reject (-32601) "method is not implemented"
+  | Document request, Some _ ->
+      reply (answer session files (Wire.params message) request)
+  | Virtual_document, Some _ ->
+      reply (Navigate.virtual_document (Wire.params message))
+  | Interaction, Some id ->
       Interaction_session.serve ?provider session.interaction session.sync files
-        session.workspace ~method_:request.method_ ~id:(Option.get request.id)
-        request
-  | Initialize -> reject (-32600) "server is already initialized"
-  | _ ->
-      if notification then [] else reject (-32601) "method is not implemented"
+        session.workspace ~method_:message.method_ ~id message
+  | Unknown, Some _ -> reject (-32601) "method is not implemented"
 
 let dispatch ?(provider @ local) session (files @ local)
     (request : Json_rpc.request) =
@@ -475,25 +471,19 @@ let dispatch ?(provider @ local) session (files @ local)
   try
     if not (valid_request_id request.id) then
       raise (Wire.Request_error (-32600, "invalid LSP request ID"));
-    let method_ = method_kind request.method_ in
-    if method_ = Exit && notification then (
-      let code = if session.phase = Shutdown then 0 else 1 in
-      session.phase <- Exited code;
-      [])
-    else
-      match session.phase with
-      | Exited _ -> []
-      | Created ->
-          if method_ = Initialize && not notification then
-            let watch_files =
-              match files with Some _ -> true | None -> false
-            in
-            reply (initialize session ~watch_files request)
-          else if notification then []
-          else reject (-32002) "server is not initialized"
-      | Shutdown ->
-          if notification then [] else reject (-32600) "server is shut down"
-      | Running -> serve ?provider session files request method_ ~reply ~reject
+    match (session.phase, method_kind request.method_) with
+    | phase, Notification Exit when notification ->
+        session.phase <- Exited (if phase = Shutdown then 0 else 1);
+        []
+    | Exited _, _ -> []
+    | Running, method_ ->
+        serve ?provider session files request method_ ~reply ~reject
+    | (Created | Shutdown), _ when notification -> []
+    | Created, Initialize ->
+        let watch_files = match files with Some _ -> true | None -> false in
+        reply (initialize session ~watch_files request)
+    | Created, _ -> reject (-32002) "server is not initialized"
+    | Shutdown, _ -> reject (-32600) "server is shut down"
   with error -> report session ~reject error
 
 let dispatch ?(provider @ local) session (files @ local) request =

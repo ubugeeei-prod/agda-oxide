@@ -39,50 +39,19 @@ let create () =
   }
 
 let synthesis session = session.synthesis
-let abbreviations_method = "ag2o/abbreviations"
-let goals_method = "ag2o/goals"
-let infoview_method = "ag2o/infoview"
-let hover_info_method = "ag2o/hoverInfo"
-let explore_method = "ag2o/explore"
-let execute_method = "workspace/executeCommand"
 
-(* Standard requests answered from the same checks, with their server
-   capabilities. *)
-let standard =
-  [
-    ("textDocument/references", "referencesProvider", Json.bool true);
-    ( "textDocument/rename",
-      "renameProvider",
-      Wire.object_ [ ("prepareProvider", Json.bool true) ] );
-    ("workspace/symbol", "workspaceSymbolProvider", Json.bool true);
-    ("textDocument/inlayHint", "inlayHintProvider", Json.bool true);
-    ( "textDocument/signatureHelp",
-      "signatureHelpProvider",
-      Wire.object_ [ ("triggerCharacters", Json.array [ Json.string " " ]) ] );
-    ( "textDocument/codeLens",
-      "codeLensProvider",
-      Wire.object_ [ ("resolveProvider", Json.bool false) ] );
-  ]
-
+(* The server capabilities of the standard requests in [handlers]. *)
 let standard_capabilities () =
-  List.map (fun (_, name, value) -> (name, value)) standard
-
-let methods =
   [
-    abbreviations_method;
-    goals_method;
-    infoview_method;
-    hover_info_method;
-    explore_method;
-    execute_method;
-    Synthesize.fills_method;
-    Assist.suggest_method;
-    Assist.explain_method;
-    "textDocument/prepareRename";
+    ("referencesProvider", Json.bool true);
+    ("renameProvider", Wire.object_ [ ("prepareProvider", Json.bool true) ]);
+    ("workspaceSymbolProvider", Json.bool true);
+    ("inlayHintProvider", Json.bool true);
+    ( "signatureHelpProvider",
+      Wire.object_ [ ("triggerCharacters", Json.array [ Json.string " " ]) ] );
+    ("codeLensProvider", Wire.object_ [ ("resolveProvider", Json.bool false) ]);
   ]
-  @ List.map (fun (method_, _, _) -> method_) standard
 
-let serves name = List.mem name methods
 let command_names = Commands.names @ Synthesize.commands
 let commands () = Json.array (List.map Json.string command_names)
 
@@ -113,8 +82,6 @@ let configure session capabilities =
          (Wire.object_path capabilities [ "experimental" ])
          "ag2o")
 
-let open_document workspace value = snd (Wire.document workspace value)
-
 (* The open documents: those whose diagnostics were published. *)
 let documents session workspace =
   Hashtbl.fold
@@ -138,37 +105,6 @@ let holes document =
             Some (token.#start, token.#length)
           else None)
         (List.init (Lex.count tokens) Fun.id)
-
-(* References, rename, workspace symbols, inlay hints and code lenses. *)
-let serve_standard session sync (files @ local) workspace ~method_ params =
-  let document () = open_document workspace params in
-  let documents () = documents session workspace in
-  if method_ = "textDocument/references" then
-    References.references ~documents:(documents ()) sync files (document ())
-      params
-  else if method_ = "textDocument/prepareRename" then
-    References.prepare_rename sync files (document ()) params
-  else if method_ = "textDocument/rename" then
-    References.rename ~documents:(documents ()) sync files (document ()) params
-  else if method_ = "workspace/symbol" then
-    References.workspace_symbols (documents ()) params
-  else if method_ = "textDocument/signatureHelp" then
-    let document = document () in
-    Signatures.signature_help
-      (Sync.navigation sync files document)
-      document params
-  else if method_ = "textDocument/inlayHint" then
-    let document = document () in
-    Hints.inlay_hints ~options:session.hint_options
-      (Sync.navigation sync files document)
-      document params
-  else
-    let document = document () in
-    Hints.code_lenses document
-      ~published:
-        (Option.value ~default:[]
-           (Hashtbl.find_opt session.published (Workspace.uri document)))
-      ~goals:(holes document)
 
 (* Send the edit for the client to apply and answer the command once it
    replies, or return the edit unapplied to a client that cannot. *)
@@ -226,101 +162,187 @@ let handles session document =
   in
   string_of_int number ^ ":" ^ string_of_int (Workspace.version document)
 
+let published session document =
+  Option.value ~default:[]
+    (Hashtbl.find_opt session.published (Workspace.uri document))
+
+(* {1 Requests} *)
+
+(* A request with what the session and the host lend for its answer. *)
+type request = {
+  session : t @@ global;
+  sync : Sync.t @@ global;
+  workspace : Workspace.t @@ global;
+  files : Sync.files option;
+  provider : Suggest.provider option;
+  params : (string * Json.t) list @@ global;
+}
+
+let document (request @ local) =
+  snd (Wire.document request.workspace request.params)
+
+let locate (request @ local) document =
+  locator request.sync request.workspace document
+
+let navigation (request @ local) document =
+  Sync.navigation request.sync request.files document
+
+let references (request @ local) =
+  References.references
+    ~documents:(documents request.session request.workspace)
+    request.sync request.files (document request) request.params
+
+let prepare_rename (request @ local) =
+  References.prepare_rename request.sync request.files (document request)
+    request.params
+
+let rename (request @ local) =
+  References.rename
+    ~documents:(documents request.session request.workspace)
+    request.sync request.files (document request) request.params
+
+let workspace_symbols (request @ local) =
+  References.workspace_symbols
+    (documents request.session request.workspace)
+    request.params
+
+let signature_help (request @ local) =
+  let document = document request in
+  Signatures.signature_help
+    (navigation request document)
+    document request.params
+
+let inlay_hints (request @ local) =
+  let document = document request in
+  Hints.inlay_hints ~options:request.session.hint_options
+    (navigation request document)
+    document request.params
+
+let code_lenses (request @ local) =
+  let document = document request in
+  Hints.code_lenses document
+    ~published:(published request.session document)
+    ~goals:(holes document)
+
+let goals (request @ local) =
+  let document = document request in
+  Interaction.goals ~location:(locate request document)
+    ~handles:(handles request.session document)
+    ?previous:(Sync.previous_goals request.sync document)
+    (Sync.goals request.sync request.files document)
+    document
+
+let infoview (request @ local) =
+  let document = document request in
+  Interaction.infoview ~location:(locate request document)
+    ~handles:(handles request.session document)
+    ~result:(Sync.goals request.sync request.files document)
+    ~navigation:(fun () -> navigation request document)
+    ~published:(published request.session document)
+    document request.params [@nontail]
+
+let hover_info (request @ local) =
+  let document = document request in
+  Navigate.hover_info ~location:(locate request document)
+    (navigation request document)
+    document request.params
+
+let suggest (request @ local) =
+  Assist.suggest request.session.assist ~provider:request.provider request.sync
+    request.files (document request) request.params
+
+let explain (request @ local) =
+  let document = document request in
+  Assist.explain request.session.assist ~provider:request.provider request.sync
+    request.files
+    ~published:(published request.session document)
+    document request.params
+
+let fills (request @ local) =
+  Synthesize.fills request.session.synthesis request.sync request.files
+    (document request) request.params
+
+(* The goals a handle's document number and version name. *)
+let explored (request @ local) number version =
+  let { session; workspace; _ } = request in
+  let uri = Hashtbl.find_opt session.numbered number in
+  match Option.bind uri (fun uri -> Workspace.find workspace ~uri) with
+  | None -> raise Workspace.Closed_document
+  | Some document ->
+      if Workspace.version document <> version then
+        raise Workspace.Stale_version;
+      (Sync.goals request.sync request.files document, locate request document)
+
+let explore (request @ local) =
+  Interaction.explore
+    ~resolve:(fun number version -> explored request number version)
+    request.params [@nontail]
+
+let handlers : (string * (request @ local -> Json.t)) list =
+  [
+    ("textDocument/references", references);
+    ("textDocument/prepareRename", prepare_rename);
+    ("textDocument/rename", rename);
+    ("workspace/symbol", workspace_symbols);
+    ("textDocument/signatureHelp", signature_help);
+    ("textDocument/inlayHint", inlay_hints);
+    ("textDocument/codeLens", code_lenses);
+    ("ag2o/goals", goals);
+    ("ag2o/infoview", infoview);
+    ("ag2o/hoverInfo", hover_info);
+    ("ag2o/explore", explore);
+    (Synthesize.fills_method, fills);
+    (Assist.suggest_method, suggest);
+    (Assist.explain_method, explain);
+  ]
+
+let abbreviations_method = "ag2o/abbreviations"
+let execute_method = "workspace/executeCommand"
+
+let serves name =
+  name = abbreviations_method
+  || name = execute_method
+  || List.mem_assoc name handlers
+
+(* Run a command, whose answer waits for the client when it is an edit. *)
+let execute (request @ local) ~id ~reply =
+  let { session; sync; workspace; files; params; _ } = request in
+  let command = Wire.text (Wire.required params "command") in
+  if not (List.mem command command_names) then
+    Wire.invalid ("unknown command: " ^ Wire.bounded_text command);
+  let arguments = Json.object_member params "arguments" in
+  let document, outcome =
+    if List.mem command Synthesize.commands then
+      Synthesize.execute session.synthesis sync files workspace command
+        arguments
+    else Commands.execute sync files workspace command arguments
+  in
+  match outcome with
+  | Commands.Display shown ->
+      let location = locator sync workspace document in
+      reply (Wire.object_ [ ("result", Interaction.display ~location shown) ])
+  | Commands.Edit { start; length; text } ->
+      edit session ~id ~reply command document ~start ~length text
+
 let serve ?(provider @ local) session sync (files @ local) workspace ~method_
-    ~id request =
+    ~id message =
   let reply value = [ Json_rpc.response ~id value ] in
   if method_ = abbreviations_method then reply (Input.json ())
   else
-    let params = Wire.params request in
-    if
-      method_ = "textDocument/prepareRename"
-      || List.exists (fun (name, _, _) -> name = method_) standard
-    then reply (serve_standard session sync files workspace ~method_ params)
-    else if method_ = goals_method then
-      let document = open_document workspace params in
-      reply
-        (Interaction.goals
-           ~location:(locator sync workspace document)
-           ~handles:(handles session document)
-           ?previous:(Sync.previous_goals sync document)
-           (Sync.goals sync files document)
-           document)
-    else if method_ = infoview_method then
-      let document = open_document workspace params in
-      reply
-        (Interaction.infoview
-           ~location:(locator sync workspace document)
-           ~handles:(handles session document)
-           ~result:(Sync.goals sync files document)
-           ~navigation:(fun () -> Sync.navigation sync files document)
-           ~published:
-             (Option.value ~default:[]
-                (Hashtbl.find_opt session.published (Workspace.uri document)))
-           document params)
-    else if method_ = Assist.suggest_method then
-      reply
-        (Assist.suggest session.assist ~provider sync files
-           (open_document workspace params)
-           params)
-    else if method_ = Assist.explain_method then
-      let document = open_document workspace params in
-      reply
-        (Assist.explain session.assist ~provider sync files
-           ~published:
-             (Option.value ~default:[]
-                (Hashtbl.find_opt session.published (Workspace.uri document)))
-           document params)
-    else if method_ = explore_method then
-      reply
-        (Interaction.explore
-           ~resolve:(fun number version ->
-             let document =
-               match
-                 Option.bind (Hashtbl.find_opt session.numbered number)
-                   (fun uri -> Workspace.find workspace ~uri)
-               with
-               | Some document -> document
-               | None -> raise Workspace.Closed_document
-             in
-             if Workspace.version document <> version then
-               raise Workspace.Stale_version;
-             (Sync.goals sync files document, locator sync workspace document))
-           params)
-    else if method_ = hover_info_method then
-      let document = open_document workspace params in
-      reply
-        (Navigate.hover_info
-           ~location:(locator sync workspace document)
-           (Sync.navigation sync files document)
-           document params)
-    else if method_ = Synthesize.fills_method then
-      reply
-        (Synthesize.fills session.synthesis sync files
-           (open_document workspace params)
-           params)
-    else
-      let command = Wire.text (Wire.required params "command") in
-      if not (List.mem command command_names) then
-        Wire.invalid ("unknown command: " ^ Wire.bounded_text command);
-      let arguments = Json.object_member params "arguments" in
-      let document, outcome =
-        if List.mem command Synthesize.commands then
-          Synthesize.execute session.synthesis sync files workspace command
-            arguments
-        else Commands.execute sync files workspace command arguments
-      in
-      match outcome with
-      | Commands.Display shown ->
-          reply
-            (Wire.object_
-               [
-                 ( "result",
-                   Interaction.display
-                     ~location:(locator sync workspace document)
-                     shown );
-               ])
-      | Commands.Edit { start; length; text } ->
-          edit session ~id ~reply command document ~start ~length text
+    let request =
+      stack_
+        {
+          session;
+          sync;
+          workspace;
+          files;
+          provider;
+          params = Wire.params message;
+        }
+    in
+    match List.assoc_opt method_ handlers with
+    | Some answer -> reply (answer request)
+    | None -> execute request ~id ~reply [@nontail]
 
 (* The client's answer to [workspace/applyEdit] completes the command that
    asked for it. *)
