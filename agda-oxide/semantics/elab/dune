@@ -159,6 +159,12 @@
   (reflection/reflection_datatypes.agda as reflection_datatypes.agda)
   (reflection/reflection_definitions.agda as reflection_definitions.agda)
   (reflection/reflection_domains.agda as reflection_domains.agda)
+  (reflection/resolved_arguments.agda as resolved_arguments.agda)
+  (reflection/reconstructed_constructors.agda
+   as
+   reconstructed_constructors.agda)
+  (reflection/reflected_context.agda as reflected_context.agda)
+  (reflection/reduced_heads.agda as reduced_heads.agda)
   (reflection/reflection_holes.agda as reflection_holes.agda)
   (reflection/clause_goals.agda as clause_goals.agda)
   (reflection/reflection_queries.agda as reflection_queries.agda)

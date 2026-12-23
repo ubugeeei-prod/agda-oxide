@@ -89,9 +89,7 @@ let is_plain_attempt (r : Tc_run.t) (ctx : Context.t) =
   && (not !(r.normalising))
   && (not (Options.two_level r.e.options))
   && Options.cubical r.e.options = `None
-  && r.excluded = Tc_run.No_exclusions
-  && r.clause = None && r.inserted = [] && r.kit.order = None
-  && ctx.env == r.origin.env
+  && Tc_run.unrestricted r && Tc_run.plain_numbering r && Tc_run.at_origin r ctx
   && not (Eval.rewriting_active r.e.core)
 
 (* A constructor with fields of a finished, transparent and inductive

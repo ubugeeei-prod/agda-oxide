@@ -2,6 +2,10 @@
  (names
   metaprograms_test
   tc_run_test
+  resolved_arguments_test
+  reconstructed_constructors_test
+  reflected_context_test
+  reduced_heads_test
   generated_projections_test
   path_applications_test
   numbered_variables_test
@@ -9,6 +13,10 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  resolved_arguments_test
+  reconstructed_constructors_test
+  reflected_context_test
+  reduced_heads_test
   generated_projections_test
   path_applications_test
   numbered_variables_test

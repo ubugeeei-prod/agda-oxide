@@ -113,10 +113,8 @@ let applied_field ~reduce (r : Tc_run.t) (ctx : Session.ctx) source value sort =
   let rec visit source =
     match Term.spine_view [] source with
     | Term.Def id, args
-      when id >= 0
-           && r.excluded = Tc_run.No_exclusions
-           && ctx.env == r.origin.env && r.kit.order = None && r.clause = None
-           && r.inserted = []
+      when id >= 0 && Tc_run.unrestricted r && Tc_run.at_origin r ctx
+           && Tc_run.plain_numbering r
            && not (r.speculating || Eval.rewriting_active core) -> (
         match Session.Ids.find_opt e.session.fields id with
         | Some (record, _) -> (
@@ -196,8 +194,7 @@ let projection (r : Tc_run.t) (ctx : Session.ctx) id =
         },
       Term.Pi (binder, (Term.Def record as domain), result) )
     when ctx.level = 0 && (not entry.sealed) && (not !(r.normalising))
-         && r.excluded = Tc_run.No_exclusions
-         && record >= 0
+         && Tc_run.unrestricted r && record >= 0
          && (not (Session.Ids.mem e.session.fields id))
          && Session.Ids.find_opt e.session.module_parameters id = Some 1
          && Quotation.free_parameters e kit id = 0
@@ -249,8 +246,7 @@ let definition (r : Tc_run.t) (ctx : Session.ctx) id =
   let fallback () = projection r ctx id in
   match entry.definition with
   | Term.Function { tree = Some (Term.Body body); builtin = None; _ }
-    when (not entry.sealed) && (not !(r.normalising))
-         && r.excluded = Tc_run.No_exclusions
+    when (not entry.sealed) && (not !(r.normalising)) && Tc_run.unrestricted r
          && (not (Session.Ids.mem e.session.seals id))
          && (not (Session.Ids.mem e.session.copattern_fields id))
          && (not (Session.Ids.mem e.session.module_parameters id))
@@ -349,7 +345,7 @@ let reduce (r : Tc_run.t) ctx options computation =
   | Term.VCon (pair, [ flag; names ])
     when pair = Reflection_declarations.sigma_pair r
          && Reflection_queries.boolean r (Eval.force_operand e.core flag) -> (
-      if r.excluded <> Tc_run.No_exclusions || !(r.normalising) then refuse ();
+      if (not (Tc_run.unrestricted r)) || !(r.normalising) then refuse ();
       match Values.view r (Eval.force_operand e.core names) with
       | Term.VCon (cons, [ item; tail ]) when cons = r.kit.cons -> (
           match Values.view r (Eval.force_operand e.core tail) with

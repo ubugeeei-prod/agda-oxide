@@ -218,6 +218,10 @@
   reflection_queries
   clause_goals
   reflection_domains
+  resolved_arguments
+  reconstructed_constructors
+  reflected_context
+  reduced_heads
   reflection_definitions
   split_inquiries
   reflection_checks
@@ -243,6 +247,10 @@
   reflection_queries
   clause_goals
   reflection_domains
+  resolved_arguments
+  reconstructed_constructors
+  reflected_context
+  reduced_heads
   reflection_definitions
   split_inquiries
   reflection_checks

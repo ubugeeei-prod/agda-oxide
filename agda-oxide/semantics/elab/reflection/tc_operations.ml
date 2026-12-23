@@ -16,10 +16,8 @@ let is_unknown (r : Tc_run.t) term =
 
 (* No option or enclosing operation changes how a term is reflected. *)
 let plain_speculation (r : Tc_run.t) (ctx : Session.ctx) =
-  r.speculating && (not !(r.normalising))
-  && r.excluded = Tc_run.No_exclusions
-  && r.kit.order = None && r.inserted = [] && r.clause = None
-  && ctx.env == r.origin.env
+  r.speculating && (not !(r.normalising)) && Tc_run.unrestricted r
+  && Tc_run.plain_numbering r && Tc_run.at_origin r ctx
 
 let reflect_operand ?domain (r : Tc_run.t) ctx operand type_ =
   let e = r.e in
@@ -85,7 +83,7 @@ let evaluate_term evaluation (r : Tc_run.t) ctx source =
       let normalising = evaluation = Normalise && Queries.can_reflect r value in
       let reduced =
         match evaluation with
-        | Reduce -> Domains.reduce r ctx source term value (lazy type_)
+        | Reduce -> Reduced_heads.reduce r ctx source term value (lazy type_)
         | Normalise -> None
       in
       match reduced with
@@ -236,7 +234,8 @@ let perform (r : Tc_run.t) ctx ~computation operation arguments =
       Declarations.debug_print r ctx key level parts;
       unit ()
   (* Queries *)
-  | "AGDATCMGETCONTEXT", [] -> Some (Session.eval e ctx (Domains.context r ctx))
+  | "AGDATCMGETCONTEXT", [] ->
+      Some (Session.eval e ctx (Reflected_context.context r ctx))
   | "AGDATCMINFERTYPE", [ term ]
     when plain_speculation r ctx && is_unknown r term ->
       Some (Trials.inferred_unknown r ctx term)
@@ -265,7 +264,7 @@ let perform (r : Tc_run.t) ctx ~computation operation arguments =
   | "AGDATCMASKNORMALISATION", [] ->
       Some (Queries.bool_value r !(r.normalising))
   | "AGDATCMWITHRECONSTRUCTED", [ _; _; flag; computation ] ->
-      Some (Domains.reconstruct r ctx flag computation)
+      Some (Reconstructed_constructors.reconstruct r ctx flag computation)
   (* Agda's NeedOptionAllowExec is recoverable through catchTC. *)
   | "AGDATCMEXEC", [ _; _; _ ] ->
       raise

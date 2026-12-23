@@ -33,44 +33,6 @@ use A x = app x
       accepts ~bare:true (source "tag" "blockOnMeta m");
       rejects ~bare:true (source "Tag" "blockOnMeta m") "wrong instance";
       rejects ~bare:true (source "tag" "typeError []") "withheld reflection");
-  it "should replay an opaque instance body only under its checked binder"
-    (fun () ->
-      let source solution domain value =
-        Printf.sprintf
-          {|{-# OPTIONS --safe --erased-cubical #-}
-module test where
-open import Agda.Builtin.Nat using (Nat; zero)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.List
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Primitive.Cubical using (I)
-open import Agda.Builtin.Cubical.Path renaming (_≡_ to _==_)
-record Tag (P : I → Set) : Set₁ where
-  field val : Nat
-instance
-  tag : {F : {i : I} → Set} → Tag (λ i → F {i})
-  tag .Tag.val = zero
-see : Term → Term → TC ⊤
-see t@(def (quote tag) (arg _ (lam hidden (abs _ body)) ∷ [])) h = unify h %s
-see (meta m _) _ = blockOnMeta m
-see _ _ = typeError (strErr "wrong witness" ∷ [])
-solve : {P : I → Set} → Tag P → Term → TC ⊤
-solve i h = bindTC (quoteTC i) λ t → see t h
-app : {P : I → Set} → ⦃ i : Tag P ⦄ → Nat → {@(tactic solve i) k : %s} → Nat
-app x {k} = %s
-use : zero == zero → Nat
-use p = app {λ i → p i ≡ zero} 0
-|}
-          solution domain value
-      in
-      let accepts, rejects = Source_cases.(accepts, rejects) in
-      accepts ~bare:true (source "t" "Tag P" "Tag.val k");
-      let outside = "an instance body outside its binder" in
-      rejects ~bare:true (source "body" "Tag P" "Tag.val k") outside;
-      rejects ~bare:true
-        (source {|(lam visible (abs "n" body))|} "Nat → Set" "x")
-        outside);
   it "should use the result path when an omitted tactic blocks on its instance"
     (fun () ->
       let source witness endpoint =

@@ -32,12 +32,12 @@ let partial_type (r : Tc_run.t) ctx written type_ sort =
          r ctx type_ sort)
   in
   match (r.excluded, Term.spine_view [] written) with
-  | Tc_run.Functions ids, (Term.Pi (_, _, body), [])
-    when ctx.Context.env == r.origin.env ->
+  | Tc_run.Functions ids, (Term.Pi (_, _, body), []) when Tc_run.at_origin r ctx
+    ->
       Option.map (keep sort)
         (Reflected_clauses.open_product r ctx ids written body sort)
   | Tc_run.Functions ids, (Term.Def id, args)
-    when List.mem id ids && ctx.Context.env == r.origin.env ->
+    when List.mem id ids && Tc_run.at_origin r ctx ->
       (* Reading back the reduced goal loses the checked sort if
          the parameters of the written family are still open. *)
       let sort =
@@ -67,7 +67,7 @@ let restricted_application (r : Tc_run.t) ctx source ids =
   let e = r.e in
   match Values.view r source with
   | Term.VDef (id, [ Term.EApp key ])
-    when id = Term.erased && ctx.Context.env == r.origin.env -> (
+    when id = Term.erased && Tc_run.at_origin r ctx -> (
       match Eval.force_operand e.core key with
       | Term.VLit (Term.Metavariable key) -> (
           match Hashtbl.find_opt r.stand_ins key with
@@ -137,7 +137,7 @@ let withheld_term (r : Tc_run.t) (ctx : Session.ctx) key expected =
   let value = at term in
   match (origin, Eval.force e.core expected) with
   | Tc_run.Inferred_hole, (Term.VSort _ as sort)
-    when ctx.env == r.origin.env && is_hole value ->
+    when Tc_run.at_origin r ctx && is_hole value ->
       (* An inferred macro result need not have a known sort yet.
          Use the sort checked on the other side, including Setω,
          and check the solution just like a typed hole. *)
@@ -296,7 +296,7 @@ and replayed_term (r : Tc_run.t) (ctx : Session.ctx) key expected =
   match (r.clause, Hashtbl.find_opt r.stand_ins key) with
   | ( Some { slots = [||]; _ },
       Some (term, type_, _, (Tc_run.Original_context | Tc_run.Inferred_hole)) )
-    when ctx.env == r.origin.env -> (
+    when Tc_run.at_origin r ctx -> (
       let type_ = lazy (Session.eval e ctx (Lazy.force type_)) in
       match reflect term type_ with
       | Some reflected ->

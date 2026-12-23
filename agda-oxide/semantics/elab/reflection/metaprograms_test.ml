@@ -134,43 +134,6 @@ proof = refl
       rejects ~bare:true
         (source "Nat → Nat → Nat" "_ x" argument)
         "Nat → Nat !=<");
-  it "should unquote a blocked instance argument without exposing its numeral"
-    (fun () ->
-      let source pattern rhs expected =
-        Printf.sprintf
-          {|{-# OPTIONS --safe --erased-cubical #-}
-module test where
-open import Agda.Builtin.Nat using (Nat; suc; zero)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.List
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Equality using (_≡_; refl)
-record Tag (n : Nat) : Set where
-  field val : Nat
-instance
-  tag : {n : Nat} → Tag n
-  tag {n} .Tag.val = n
-see : Term → Term → TC ⊤
-see (def (quote tag) (arg _ %s ∷ [])) h = unify h %s
-see (meta m _) _ = blockOnMeta m
-see _ _ = typeError (strErr "wrong instance" ∷ [])
-solve : {n : Nat} → Tag n → Term → TC ⊤
-solve i h = bindTC (quoteTC i) λ t → see t h
-app : {n : Nat} → ⦃ i : Tag n ⦄ → Nat → {@(tactic solve i) k : Nat} → Nat
-app x {k} = k
-use : Nat
-use = app {suc zero} 0
-proof : use ≡ %d
-proof = refl
-|}
-          pattern rhs expected
-      in
-      let accepts, rejects = Source_cases.(accepts, rejects) in
-      accepts ~bare:true (source "t" "t" 1);
-      rejects ~bare:true (source "t" "t" 2) "1 ≡ 1 !=< 1 ≡ 2";
-      rejects ~bare:true
-        (source "(lit (nat 1))" "(lit (nat 1))" 1)
-        "withheld reflection");
   Split_inquiries_test.register it;
   Reflection_checks_test.register it;
   Reflection_domains_test.register it;

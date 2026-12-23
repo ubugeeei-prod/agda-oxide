@@ -253,9 +253,8 @@ let checked_source (r : Tc_run.t) (ctx : Session.ctx) domain =
     match Term.spine_view [] domain with
     | Term.Def id, [ level; _; _; _ ]
       when Session.builtin e "EQUALITY" = Some id
-           && ctx.env == r.origin.env && r.clause = None && r.inserted = []
-           && r.excluded = Tc_run.No_exclusions
-           && r.kit.order = None && (not r.speculating)
+           && Tc_run.at_origin r ctx && Tc_run.unrestricted r
+           && Tc_run.plain_numbering r && (not r.speculating)
            && (not (Eval.rewriting_active e.core))
            && variables ctx.level ctx.binders ctx.env ctx.bound ->
         (* The checked type argument can determine an omitted universe. *)
@@ -301,8 +300,7 @@ let equivalent ?(product = false) (r : Tc_run.t) (scope : Session.ctx)
   let rec loop i xs ys =
     Term.tick core;
     if i = r.origin.level then
-      xs.Context.env == r.origin.env
-      && ys.Context.env == r.origin.env
+      Tc_run.at_origin r xs && Tc_run.at_origin r ys
       && xs.types == r.origin.types && ys.types == r.origin.types
       && xs.binders == r.origin.binders
       && ys.binders == r.origin.binders
@@ -338,8 +336,7 @@ let equivalent ?(product = false) (r : Tc_run.t) (scope : Session.ctx)
   in
   scope.level = ctx.level
   && scope.level > r.origin.level
-  && r.clause = None && r.inserted = [] && r.kit.order = None
-  && loop scope.level scope ctx
+  && Tc_run.plain_numbering r && loop scope.level scope ctx
 
 (* Replay a product only under the original prefix with every extended
    domain checked in order. Conversion alone could identify
@@ -349,7 +346,7 @@ let check_scope (r : Tc_run.t) (ctx : Session.ctx) = function
       Session.unsupported r.e r.token "an instance body outside its binder"
   | Tc_run.Product_component scope ->
       let valid =
-        if scope.env == r.origin.env then
+        if Tc_run.at_origin r scope then
           ctx.env == scope.env && ctx.types == scope.types
           && ctx.binders == scope.binders
         else equivalent ~product:true r scope ctx
@@ -380,8 +377,7 @@ let closed_alias (r : Tc_run.t) (ctx : Session.ctx) checked
     (p : Session.problem) =
   let e, core = (r.e, r.e.core) in
   ctx.level = 0 && p.exposed = [] && e.operand_goal = None
-  && r.excluded = Tc_run.No_exclusions
-  && r.clause = None && r.inserted = [] && r.kit.order = None
+  && Tc_run.unrestricted r && Tc_run.plain_numbering r
   &&
   match (checked, Session.Generated.min_binding_opt !(r.holes)) with
   | Term.Meta m, Some (first, (hole, _, _, _))
@@ -453,8 +449,7 @@ let generated (r : Tc_run.t) (ctx : Session.ctx) value id
          && !(r.catching) = 0 && (not r.speculating) && r.inserted = []
          && r.kit.order = None
          && (not (Eval.rewriting_active e.core))
-         && r.excluded = Tc_run.No_exclusions
-         && id >= 0
+         && Tc_run.unrestricted r && id >= 0
          && id < Term.meta_count e.core
          && not (Session.Generated.mem id !(r.local_domains)) -> (
       let rec slots i =

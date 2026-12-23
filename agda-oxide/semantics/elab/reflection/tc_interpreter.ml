@@ -345,7 +345,7 @@ and catch (r : Tc_run.t) ctx first handler =
     if
       !(r.catching) = 0
       && (not (r.speculating || r.strict))
-      && r.excluded = Tc_run.No_exclusions
+      && Tc_run.unrestricted r
       && e.core.solution_trail = None
     then Some (ref (fun () -> ()))
     else None

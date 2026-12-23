@@ -185,46 +185,6 @@ test f = solve f
       rejects ~bare:true (source same "Nat") "wrong result";
       rejects ~bare:true (source "" "_≡_") "outside its binder";
       rejects ~bare:true (source changed "_≡_") "outside its binder");
-  it "should expose a module argument only after reducing an equality"
-    (fun () ->
-      let source argument inspect =
-        Printf.sprintf
-          {|{-# OPTIONS --safe #-}
-module AppliedMark where
-open import Agda.Builtin.Nat using (Nat)
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.List using (_∷_; [])
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.Reflection using
-  (Term; TC; lit; nat; def; con; arg; bindTC; inferType; reduce; unify; typeError; strErr)
-
-module M (p : Nat) where
-  mark : Nat → Nat
-  mark x = x
-  {-# NOINLINE mark #-}
-
-  inspect : Term → Term → TC ⊤
-  inspect (def (quote _≡_)
-            (_ ∷ _ ∷ arg _ (def (quote mark)
-              (arg _ (lit (nat 1)) ∷ arg _ (lit (nat 3)) ∷ [])) ∷ _ ∷ [])) h =
-    unify h (con (quote refl) [])
-  inspect _ _ = typeError (strErr "missing mark" ∷ [])
-
-  macro
-    solve : Term → TC ⊤
-    solve h = bindTC (inferType h) λ t → %s
-
-module P = M 0
-module Q = M %s
-test : Q.mark 3 ≡ 3
-test = P.solve
-|}
-          inspect argument
-      in
-      let reduce = "bindTC (reduce t) λ d → inspect d h" in
-      accepts ~bare:true (source "1" reduce);
-      rejects ~bare:true (source "2" reduce) "missing mark";
-      rejects ~bare:true (source "1" "inspect t h") "missing mark");
   it "should replay an open product body only under its checked binder"
     (fun () ->
       let source prefix head =
@@ -362,37 +322,6 @@ module _ (x : Nat) where
       accepts ~bare:true (source "0 + x");
       rejects ~bare:true (source "x") "wrong endpoints";
       rejects ~bare:true (source "1 + x") "!=<");
-  it "should reduce a solved macro hole to its nullary constructor" (fun () ->
-      let source constructor =
-        Printf.sprintf
-          {|{-# OPTIONS --safe #-}
-module test where
-open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Unit using (⊤; tt)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Reflection using
-  (Term; TC; con; unify; reduce; bindTC; returnTC; typeError; strErr)
-
-inspect : Term → TC ⊤
-inspect (con (quote true) []) = returnTC tt
-inspect _ = typeError (strErr "wrong constructor" ∷ [])
-
-macro
-  solve : Term → TC ⊤
-  solve h = bindTC (unify h (con (quote %s) [])) λ _ →
-            bindTC (reduce h) inspect
-
-result : Bool
-result = solve
-
-sound : result ≡ true
-sound = refl
-|}
-          constructor
-      in
-      accepts ~bare:true (source "true");
-      rejects ~bare:true (source "false") "wrong constructor");
   it "should preserve the written equality over a module parameter" (fun () ->
       let source goal =
         Printf.sprintf
@@ -434,82 +363,6 @@ module _ (x : Nat) where
       accepts ~bare:true (argument "0 + y");
       rejects ~bare:true (argument "y") "wrong endpoints";
       rejects ~bare:true (argument "1 + y") "!=<");
-  it "should infer and reduce a parameterized projection on a named receiver"
-    (fun () ->
-      let source receiver expected =
-        Metaprograms_sources_test.generating
-        ^ Printf.sprintf
-            {|
-record Pair (A : Set) : Set where
-  constructor pair
-  field first : A
-sample : Pair ℕ
-sample = pair 9
-applyP : Pair ℕ → Pair ℕ
-applyP p = p
-argT : Term
-argT = def (quote sample) []
-readT : Term
-readT = def (quote Pair.first) (vArg %s ∷ [])
-setup : Name → TC ⊤
-setup n = bindTC (inferType readT) λ where
-  (def _ []) → bindTC (reduce readT) λ where
-    (lit (nat 9)) → bindTC (declareDef (vArg n) natT) λ _ →
-      defineFun n (clause [] [] (lit (nat 9)) ∷ [])
-    _ → typeError []
-  _ → typeError []
-unquoteDecl answer = setup answer
-ok : answer ≡ %d
-ok = refl
-|}
-            receiver expected
-      in
-      accepts (source "argT" 9);
-      accepts (source "(def (quote applyP) (vArg argT ∷ []))" 9);
-      rejects (source "argT" 8) "!=<");
-  it "should expose checked constructor parameters before their fresh fields"
-    (fun () ->
-      let source parameter endpoint =
-        Printf.sprintf
-          {|{-# OPTIONS --safe --without-K #-}
-module test where
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Nat using (Nat; _+_)
-open import Agda.Builtin.Bool using (true; false)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.Equality using (_≡_; refl)
-data Box (A : Set) : Set where
-  box : A → Box A
-
-a : Visibility → Arg Term
-a v = arg (arg-info v (modality relevant quantity-ω)) unknown
-
-macro
-  go : Term → TC ⊤
-  go h = bindTC (inferType h) λ ty →
-    bindTC (withReconstructed true
-      (checkType (con (quote box) (a hidden ∷ a visible ∷ [])) ty)) λ where
-    t@(con (quote box)
-      (arg (arg-info hidden _) (def (quote _≡_) (_ ∷ _ ∷ arg _ %s ∷ _)) ∷
-       arg _ m@(meta _ []) ∷ [])) →
-      bindTC (unify h t) λ _ → unify m (con (quote refl) [])
-    t → typeError (strErr "not reconstructed " ∷ termErr t ∷ [])
-
-Alias : Set → Set
-Alias A = Box A
-
-test : Alias (1 + 1 ≡ %d)
-test = go
-law : test ≡ box refl
-law = refl
-|}
-          parameter endpoint
-      in
-      let addition = "(def (quote _+_) _)" in
-      accepts ~bare:true (source addition 2);
-      rejects ~bare:true (source "(lit (nat 2))" 2) "not reconstructed";
-      rejects ~bare:true (source addition 3) "!=<");
   it "should reflect a direct function domain for inferType and getContext"
     (fun () ->
       let source argument outer =

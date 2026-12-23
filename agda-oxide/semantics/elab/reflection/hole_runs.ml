@@ -136,10 +136,10 @@ let quoted_instance (r : Tc_run.t) (ctx : Context.t) first_meta m spine instance
           (Unify.convertible core ctx.level instance (Session.eval e ctx term))
       then unavailable ();
       let kit = { r.kit with instance_binders = true } in
-      match Reflection_domains.instance_term r ctx kit term ty with
+      match Resolved_arguments.instance_term r ctx kit term ty with
       | Some source ->
           let source =
-            if numbers then Reflection_domains.withhold_numbers r ctx source
+            if numbers then Resolved_arguments.withhold_numbers r ctx source
             else source
           in
           Session.eval e ctx source

@@ -214,5 +214,14 @@ let withheld_value r =
 
 let caught r = { r with handled = true }
 
+(* Whether every definition may be unfolded. *)
+let unrestricted r = r.excluded = No_exclusions
+
+(* Whether [ctx] is the context where the metaprogram was called. *)
+let at_origin r (ctx : Session.ctx) = ctx.env == r.origin.env
+
+(* Whether reflected variables are the positions of the context itself. *)
+let plain_numbering r = r.kit.order = None && r.clause = None && r.inserted = []
+
 let restricts_functions r =
   match r.excluded with Functions _ -> true | _ -> false

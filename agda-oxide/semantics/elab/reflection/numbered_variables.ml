@@ -65,7 +65,7 @@ let context_entries (r : Tc_run.t) (ctx : Session.ctx) entry =
   match r.kit.order with
   | None -> entries (ctx.level - 1) ctx.binders ctx.telescope ctx.env
   | Some order ->
-      if ctx.env != r.origin.env then
+      if not (Tc_run.at_origin r ctx) then
         Session.unsupported r.e r.token "extending a reordered context";
       Array.fold_left
         (fun rest slot ->

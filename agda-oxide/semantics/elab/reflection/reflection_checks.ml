@@ -34,9 +34,10 @@ let parameter_domain (r : Tc_run.t) (ctx : Session.ctx) slot
     | _ -> None
   in
   if
-    r.excluded <> Tc_run.No_exclusions
-    || ctx.env != r.origin.env || r.kit.order <> None || r.inserted <> []
-    || r.clause <> None || r.speculating || Eval.rewriting_active core
+    (not (Tc_run.unrestricted r))
+    || (not (Tc_run.at_origin r ctx))
+    || r.kit.order <> None || r.inserted <> [] || r.clause <> None
+    || r.speculating || Eval.rewriting_active core
     || e.instance_obligations <> []
   then None
   else
@@ -81,8 +82,8 @@ let equality_copies (r : Tc_run.t) (ctx : Session.ctx) term =
   match Term.spine_view [] term with
   | Term.Def id, [ _; _; _; _ ]
     when Session.builtin e "EQUALITY" = Some id
-         && r.excluded = Tc_run.No_exclusions
-         && ctx.env == r.origin.env && r.inserted = [] && r.clause = None
+         && Tc_run.unrestricted r && Tc_run.at_origin r ctx && r.inserted = []
+         && r.clause = None
          && not (Eval.rewriting_active core) ->
       Quotation.map_variables ~expand core (fun n i -> Term.var (n + i)) term
   | _ -> term
@@ -107,7 +108,7 @@ let pending_type (e : Session.state) (ctx : Session.ctx) id value =
    Split just its last application from the captured context. *)
 let applied_sort (r : Tc_run.t) (ctx : Session.ctx) id index prefix =
   let core = r.e.core in
-  if ctx.env != r.origin.env then None
+  if not (Tc_run.at_origin r ctx) then None
   else
     match pending_type r.e ctx id (Term.VFlex (id, prefix)) with
     | Some (Term.VPi (binder, _, body))
@@ -124,7 +125,7 @@ let applied_sort (r : Tc_run.t) (ctx : Session.ctx) id index prefix =
 (* The pending obligation can describe the carrier itself rather than
    a family applied to one more argument. Keep the exact context spine. *)
 let pending_sort (r : Tc_run.t) (ctx : Session.ctx) id spine =
-  if ctx.env != r.origin.env then None
+  if not (Tc_run.at_origin r ctx) then None
   else
     match pending_type r.e ctx id (Term.VFlex (id, spine)) with
     | Some (Term.VSort (Term.VUniverse _) as sort) -> Some sort
@@ -144,7 +145,7 @@ let component_sort (r : Tc_run.t) (ctx : Session.ctx) value =
       match pending_sort r ctx id spine with
       | Some sort -> sort
       | None -> fallback ())
-  | Term.VPi (_, domain, body) when ctx.env == r.origin.env -> (
+  | Term.VPi (_, domain, body) when Tc_run.at_origin r ctx -> (
       match
         ( Eval.force core domain,
           Eval.force core
@@ -169,16 +170,14 @@ let open_product (r : Tc_run.t) (ctx : Session.ctx) source value =
   let core = e.core in
   match source with
   | Term.VDef (id, [ Term.EApp key ])
-    when id = Term.erased
-         && r.excluded = Tc_run.No_exclusions
-         && kit.order = None && r.clause = None && r.inserted = []
+    when id = Term.erased && Tc_run.unrestricted r && Tc_run.plain_numbering r
          && not (r.speculating || Eval.rewriting_active core) -> (
       match (Eval.force_operand core key, Eval.force core value) with
       | Term.VLit (Term.Metavariable index), Term.VPi (binder, input, body)
         when binder.visibility = Term.Explicit
              && not (binder.irrelevant || binder.erased) -> (
           let scoped = function
-            | Tc_run.Original_context -> ctx.env == r.origin.env
+            | Tc_run.Original_context -> Tc_run.at_origin r ctx
             | Tc_run.Product_component _ as origin ->
                 Reflection_holes.check_scope r ctx origin;
                 true
@@ -239,9 +238,8 @@ let reduced_equality (r : Tc_run.t) (ctx : Session.ctx) source term value =
   match Term.spine_view [] term with
   | Term.Def id, [ _; _; x; y ]
     when Session.builtin e "EQUALITY" = Some id
-         && constructor x && constructor y && r.origin.env == ctx.env
-         && r.excluded = Tc_run.No_exclusions
-         && r.kit.order = None && r.clause = None && r.inserted = []
+         && constructor x && constructor y && Tc_run.at_origin r ctx
+         && Tc_run.unrestricted r && Tc_run.plain_numbering r
          && not (Eval.rewriting_active e.core) -> (
       match (Values.view r source, Eval.force e.core value) with
       | ( Term.VCon (tag, [ _; fields ]),
@@ -305,8 +303,7 @@ let check_type (r : Tc_run.t) (ctx : Session.ctx) term expected =
         | Term.Def id
           when id >= 0
                && id < e.core.scope.completed_globals
-               && (not !(r.normalising))
-               && r.excluded = Tc_run.No_exclusions
+               && (not !(r.normalising)) && Tc_run.unrestricted r
                && r.kit.order = None
                && (not (Eval.rewriting_active e.core))
                && Reflected_terms.free_parameters r ctx id = 0 ->
@@ -336,9 +333,8 @@ let global_equality (r : Tc_run.t) (ctx : Session.ctx) id signature value sort =
   if
     id >= 0
     && id < r.e.core.scope.completed_globals
-    && r.excluded = Tc_run.No_exclusions
-    && r.kit.order = None && r.clause = None && r.inserted = []
-    && (not r.speculating) && r.origin.env == ctx.env
+    && Tc_run.unrestricted r && Tc_run.plain_numbering r && (not r.speculating)
+    && Tc_run.at_origin r ctx
     && (not (Eval.rewriting_active r.e.core))
     && Reflected_terms.free_parameters r ctx id = 0
   then equality r ctx signature value sort
@@ -379,10 +375,8 @@ let written (r : Tc_run.t) (ctx : Session.ctx) term value sort =
   match e.clause_source with
   | This p
     when p.owner >= 0 && p.boundaries = [] && p.ctx.env == ctx.env
-         && r.origin.env == ctx.env
-         && r.excluded = Tc_run.No_exclusions
-         && r.kit.order = None && r.clause = None && r.inserted = []
-         && (not r.speculating)
+         && Tc_run.at_origin r ctx && Tc_run.unrestricted r
+         && Tc_run.plain_numbering r && (not r.speculating)
          && e.instance_obligations = []
          && (not (Eval.rewriting_active core))
          && Reflected_clauses.direct_slots p -> (

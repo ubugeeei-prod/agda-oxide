@@ -146,7 +146,7 @@ let rec next_domain query arguments consumed signature =
 let expand (r : Tc_run.t) head arguments =
   let e = r.e in
   match head with
-  | Term.Def id when r.excluded <> Tc_run.No_exclusions -> (
+  | Term.Def id when not (Tc_run.unrestricted r) -> (
       match Session.Ids.find_opt e.session.bound_copies id with
       | Some count when List.compare_length_with arguments count >= 0 ->
           Some (Quotation.let_body e r.token id arguments)
@@ -287,7 +287,7 @@ let is_hole_of { r; ctx; checked; _ } ~initial target =
       | Some (_, type_, scope, _) ->
           scope.env == ctx.env
           && (type_ == target
-             || initial && scope.env == r.origin.env
+             || initial && Tc_run.at_origin r scope
                 && meta = fst (Session.Generated.min_binding !(r.holes))
                 && Unify.convertible r.e.core ctx.level type_ target)
       | _ -> false)
@@ -296,7 +296,7 @@ let is_hole_of { r; ctx; checked; _ } ~initial target =
 (* Whether the run computes the body of the clause [row]. *)
 let is_clause_body { r; ctx; _ } (p : Session.problem) (row : Session.row) =
   p.owner >= 0 && p.boundaries = [] && p.ctx.level = ctx.level
-  && r.origin.env == ctx.env
+  && Tc_run.at_origin r ctx
   &&
   match row.rhs.node.body with
   | Some body -> body.first = r.token
@@ -375,7 +375,7 @@ let definition_goal ({ r; ctx; _ } as query) fn id arguments target =
   let reversed =
     match e.clause_source with
     | This p
-      when Terms.direct_slots p && ctx.env == r.origin.env
+      when Terms.direct_slots p && Tc_run.at_origin r ctx
            && Option.is_some (Session.path_type e target) ->
         Option.bind (Quotation.reversed_path e ctx p fn) (reflect query)
     | _ -> None
@@ -450,8 +450,7 @@ let keeps_signature { r; ctx; type_; _ } (p : Session.problem) =
   let e = r.e in
   let core = e.core in
   Option.is_some (Session.path_type e type_)
-  || r.excluded = Tc_run.No_exclusions
-     && p.ctx.env == ctx.env
+  || Tc_run.unrestricted r && p.ctx.env == ctx.env
      &&
      match Eval.force core type_ with
      | Term.VPi _ -> p.exposed <> []
@@ -534,7 +533,7 @@ let recover (r : Tc_run.t) (ctx : Session.ctx) checked type_ sort =
   try
     match (e.operand_goal, e.clause_source, checked) with
     | _, This ({ rows = row :: _; _ } as p), _
-      when r.excluded <> Tc_run.No_exclusions
+      when (not (Tc_run.unrestricted r))
            && is_clause_body query p row
            && (Terms.direct_slots p || e.active_copatterns <> [])
            && is_hole_of query ~initial:true p.target ->

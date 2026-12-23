@@ -164,7 +164,7 @@ let trial_argument (r : Tc_run.t) first =
   let core = r.e.core in
   match Session.Generated.find_opt (first + 1) !(r.holes) with
   | Some (_, (Term.VFlex (id, _) as ty), scope, None)
-    when id = first && scope.env == r.origin.env && Term.meta_solved core id
+    when id = first && Tc_run.at_origin r scope && Term.meta_solved core id
          && not (Term.meta_solved core (id + 1)) -> (
       match Eval.force core ty with
       | Term.VDef (data, _) as value
@@ -224,8 +224,7 @@ let index_alias (r : Tc_run.t) (ctx : Session.ctx) first left right =
     | _ -> ()
   in
   if
-    r.handled && (not r.strict)
-    && r.excluded = Tc_run.No_exclusions
+    r.handled && (not r.strict) && Tc_run.unrestricted r
     && limit >= first + 3
     && Term.meta_solved core first
     && core.postponed = []
@@ -280,10 +279,8 @@ let closed (r : Tc_run.t) ctx checked type_ sort ~normalising =
       Term.VDef
         (h, [ Term.EApp { operand_raw = Term.VLit (Term.Metavariable key) } ]) )
     when h = Term.erased && r.speculating && normalising && !(r.catching) = 1
-         && (not r.handled) && (not r.strict)
-         && r.excluded = Tc_run.No_exclusions
-         && r.kit.order = None && r.inserted = [] && r.clause = None
-         && ctx.env == r.origin.env && id >= 0
+         && (not r.handled) && (not r.strict) && Tc_run.unrestricted r
+         && Tc_run.plain_numbering r && Tc_run.at_origin r ctx && id >= 0
          && id < st.scope.completed_globals
          && not (Eval.rewriting_active st) -> (
       let c = Term.constructor_info st id in
