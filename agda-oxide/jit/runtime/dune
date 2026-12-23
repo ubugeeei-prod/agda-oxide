@@ -25,6 +25,7 @@
   nonempty.agda
   nat_jit.agda
   nat_jit_plan.agda
+  nat_jit_block.agda
   nat_jit_emit.agda
   nat_jit_budget.agda
   nat_jit_stride.agda
@@ -42,8 +43,8 @@
 (library
  (name nat_jit)
  (public_name agx-jit.runtime.natural)
- (modules nat_jit nat_jit_plan nat_jit_emit)
- (private_modules nat_jit_plan nat_jit_emit)
+ (modules nat_jit nat_jit_plan nat_jit_block nat_jit_emit)
+ (private_modules nat_jit_plan nat_jit_block nat_jit_emit)
  (modes native)
  (libraries
   agx-cranelift
