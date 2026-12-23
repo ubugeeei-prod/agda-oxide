@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces.lagda.md	0	69.26	62.79	1141211136	719735443089
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces.lagda.md	0	149.29	74.06	1137754112	720796751416
+native	.x/fixtures/git/agda_unimath/src/metric-spaces.lagda.md	0	71.88	65.03	1139523584	720742022998
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces.lagda.md	0	126.93	74.87	1177042944	740656643957
