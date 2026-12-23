@@ -22,11 +22,16 @@ let symbol document ~name ~kind ~start ~length =
           ] );
     ]
 
-let symbols document =
+(* What [describe] says about the parsed document, or an empty array when it
+   does not parse. *)
+let of_syntax document (describe @ local) =
   match Workspace.syntax document with
   | Error error when error.kind = Check.Resource -> Wire.resource ()
   | Error _ -> Json.array []
-  | Ok syntax ->
+  | Ok syntax -> describe syntax
+
+let symbols document =
+  of_syntax document (fun syntax ->
       let declarations = Parse.declarations syntax in
       let tokens = Parse.tokens syntax in
       let source = Workspace.source document in
@@ -84,7 +89,7 @@ let symbols document =
         | _ -> ()
       in
       List.iter visit declarations;
-      Json.array (List.rev !pending)
+      Json.array (List.rev !pending))
 
 let rec last_significant tokens first last =
   if last < first || not (Lex.is_trivia (Lex.kind tokens last)) then last
@@ -108,10 +113,7 @@ let max_syntax_visits = 262_144
 (* Visit the imported name only. A module header, an alias, a plain [open]
    and a qualified use may all resolve to a module too. *)
 let document_links document ~(target @ local) =
-  match Workspace.syntax document with
-  | Error error when error.kind = Check.Resource -> Wire.resource ()
-  | Error _ -> Json.array []
-  | Ok syntax ->
+  of_syntax document (fun syntax ->
       let tokens = Parse.tokens syntax in
       let visits = ref max_syntax_visits in
       let imports = ref 1024 in
@@ -148,17 +150,15 @@ let document_links document ~(target @ local) =
             visit rest
       in
       visit (Parse.declarations syntax);
-      Json.array (List.rev !links)
+      Json.array (List.rev !links))
+  [@nontail]
 
 let max_folding_ranges = 1024
 
 let folding_ranges ~limit document =
   if limit = 0 then Json.array []
   else
-    match Workspace.syntax document with
-    | Error error when error.kind = Check.Resource -> Wire.resource ()
-    | Error _ -> Json.array []
-    | Ok syntax ->
+    of_syntax document (fun syntax ->
         let tokens = Parse.tokens syntax in
         let positions = Workspace.positions document in
         let remaining = ref limit in
@@ -208,7 +208,7 @@ let folding_ranges ~limit document =
           (last_significant tokens 0 (Lex.count tokens - 1))
           max_int
           (Parse.declarations syntax);
-        Json.array (List.rev !ranges)
+        Json.array (List.rev !ranges))
 
 (* Construct each selection outside in. The array below sorts references to
    these cursors, leaving the request order and repeated positions intact. *)

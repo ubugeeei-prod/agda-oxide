@@ -69,26 +69,21 @@ let references ~documents sync (files @ local) document params =
           "includeDeclaration"
         <> Some (Json.bool false)
       in
+      let locations (target, spans) =
+        let bytes = Source.bytes (Workspace.source target) in
+        let declares = String.equal bytes (Source.bytes site.source) in
+        spans
+        |> List.filter (fun (start, _) ->
+               include_declaration || not (declares && start = site.site_start))
+        |> List.map (fun (start, length) ->
+               Wire.object_
+                 [
+                   ("uri", Json.string (Workspace.uri target));
+                   ("range", Wire.range target start length);
+                 ])
+      in
       Json.array
-        (List.concat_map
-           (fun (target, spans) ->
-             List.filter_map
-               (fun (start, length) ->
-                 let declaration =
-                   start = site.site_start
-                   && String.equal
-                        (Source.bytes (Workspace.source target))
-                        (Source.bytes site.source)
-                 in
-                 if declaration && not include_declaration then None
-                 else
-                   Some
-                     (Wire.object_
-                        [
-                          ("uri", Json.string (Workspace.uri target));
-                          ("range", Wire.range target start length);
-                        ]))
-               spans)
+        (List.concat_map locations
            (occurrences (indexed sync files documents) site))
 
 (* A name Agda can parse where the old one stood: no spaces, brackets, or
