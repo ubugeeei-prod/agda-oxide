@@ -87,13 +87,13 @@ let rec check_names lambda ~shared e (ctx : Session.ctx) names expected =
                 || name.visibility = Term.Explicit
                    && Metas.function_clause e ctx blocker expected) ->
           check_names lambda ~shared e ctx names expected
-      | Term.VFlex _ when Option.is_some argument ->
-          Session.fail e name.token
-            "a named lambda binder needs a known function type"
       | Term.VFlex _ as flexible -> (
+          (* The function type exposes the argument label. [check_name]
+             binds the spelling on the right of the equals sign. *)
+          let label = Option.value argument ~default:name.spelling in
           let binder =
             {
-              (Term.explicit name.spelling) with
+              (Term.explicit label) with
               visibility = name.visibility;
               erased = Parse.is_erased name.quantity;
             }

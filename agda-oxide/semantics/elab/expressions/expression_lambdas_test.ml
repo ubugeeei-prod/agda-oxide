@@ -1,6 +1,18 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should infer the caller's label and bind the local lambda name" (fun () ->
+      let source body label =
+        {|open import Agda.Builtin.Nat using (Nat; zero)
+case_of_ : {A B : Set} → A → (A → B) → B
+case x of f = f x
+test : Nat
+test = case (λ {v = x} (n : Nat) → |}
+        ^ body ^ ") of λ f → f {" ^ label ^ " = zero} zero\n"
+      in
+      accepts ~bare:true (source "x" "v");
+      rejects ~bare:true (source "x" "x") "unexpected hidden argument";
+      rejects ~bare:true (source "v" "v") "not in scope: v");
   it "should check explicit unrestricted lambda binders against their domains"
     (fun () ->
       let source body =
