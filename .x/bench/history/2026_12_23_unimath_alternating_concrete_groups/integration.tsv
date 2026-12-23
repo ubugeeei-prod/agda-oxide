@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/alternating-concrete-groups.lagda.md	1	137.73	110.08	1674444800	979317728968
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/alternating-concrete-groups.lagda.md	1	264.62	114.34	1683881984	979809378493
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/alternating-concrete-groups.lagda.md	1	266.62	112.72	1685979136	979785348335
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/alternating-concrete-groups.lagda.md	1	256.35	114.63	1702379520	993247296439
