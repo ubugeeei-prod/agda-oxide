@@ -28,12 +28,16 @@
   definitions
   definition_groups
   definition_clauses
+  definition_postponement
+  definition_completion
   definition_body
   definition_ranges
   definition_inline)
  (private_modules
   definition_groups
   definition_clauses
+  definition_postponement
+  definition_completion
   definition_body
   definition_ranges
   definition_inline)

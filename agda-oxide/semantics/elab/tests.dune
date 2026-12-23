@@ -334,6 +334,8 @@
   definitions_test
   definition_clauses_test
   definition_inline_test
+  definition_postponement_test
+  definition_completion_test
   definition_body_test
   definition_groups_test
   definition_ranges_test)
