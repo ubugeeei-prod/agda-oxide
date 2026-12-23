@@ -207,6 +207,11 @@ let local_type, lambda_codomain = Inferred_types.(local_type, lambda_codomain)
 let pattern_type e (ctx : Session.ctx) term type_ =
   let core = e.Session.core in
   match (term, type_) with
+  (* A projected index can reduce to a local family applied to a
+     large proof. The checked call still names the same type. *)
+  | _, Term.VCall (_, _, Term.VRigid (_, _ :: _))
+    when Binder_projection.checked_family core term type_ ->
+      Eval.quote_let core ctx.level type_
   | ( Term.Proj _,
       Term.VPi
         ( { visibility = Term.Explicit; _ },

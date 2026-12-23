@@ -1,8 +1,8 @@
-(* A pattern lambda binds a projection as a local definition. In
+(* A pattern binds a projection as a local definition. In
    lossy inference its type can be the index family of a large record.
    Keep the checked application and its parameters in that signature.
    An argument outside the telescope restarts ordinary readback. *)
-let lambda_pattern_type (core : Term.t) level term type_ =
+let checked_family (core : Term.t) term type_ =
   match (term, type_) with
   | Term.Proj _, Term.VCall (id, Term.EApp _ :: _, _)
     when core.call_inference = Term.Lossy
@@ -14,5 +14,9 @@ let lambda_pattern_type (core : Term.t) level term type_ =
          && id >= 0
          && id < core.scope.completed_globals
          && not (Term.global core id).sealed ->
-      Eval.quote_let core level type_
-  | _ -> Eval.quote core level type_
+      true
+  | _ -> false
+
+let lambda_pattern_type core level term type_ =
+  if checked_family core term type_ then Eval.quote_let core level type_
+  else Eval.quote core level type_

@@ -48,6 +48,21 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should check a let projection at the index of its own pair" (fun () ->
+      let source options index =
+        "{-# OPTIONS --without-K" ^ options ^ " #-}\n"
+        ^ {|open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Sigma using (Σ; _,_; fst)
+family : (Bool → Set) → Bool → Set
+family P b = P b
+test : (P : Bool → Set) (b : Σ Bool (family P)) → P |}
+        ^ index ^ "\ntest P b = let (i , p) = b in p\n"
+      in
+      List.iter
+        (fun options ->
+          accepts ~bare:true (source options "(fst b)");
+          rejects ~bare:true (source options "true") "!=<")
+        [ " --lossy-unification"; "" ]);
   it "should check the dependent result of a pattern lambda against its index"
     (fun () ->
       let source =
