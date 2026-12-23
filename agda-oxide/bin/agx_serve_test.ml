@@ -347,11 +347,12 @@ let () =
       ignore (receive editor);
       send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
       let port, token = shown_address editor in
-      (* Leave room for the runtime to handle the failure and write the
-         refusal, but less than the stack of a new thread on Linux CI. *)
+      (* The runtime still needs space to allocate and collect during all
+         33 refusals. Budget less than a typical 8 MiB thread stack. *)
+      let headroom = 4 * 1024 * 1024 in
       (match address_space editor.pid with
       | Some bytes
-        when limit_address_space editor.pid (string_of_int (bytes + 1_048_576))
+        when limit_address_space editor.pid (string_of_int (bytes + headroom))
         ->
           (* More clients than the connection limit: none may keep its place. *)
           for _ = 1 to 33 do
