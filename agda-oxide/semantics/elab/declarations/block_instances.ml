@@ -123,3 +123,9 @@ let register (e : Session.state) (ctx : Session.ctx) token ~local ~pending names
   if List.exists completes_outer_signature pending then
     Session.unsupported e token "an instance with a signature outside its block";
   List.iter (register_name e ctx token ~local) names
+
+(* Run [check] as a part of the instance block at the nesting [block]. *)
+let within (e : Session.state) block check =
+  let outer = e.instance_block in
+  e.instance_block <- block;
+  Fun.protect ~finally:(fun () -> e.instance_block <- outer) check

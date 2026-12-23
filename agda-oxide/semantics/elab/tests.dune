@@ -525,6 +525,9 @@
   block_instances_test
   block_grouping_test
   face_systems_test
+  block_headers_test
+  enclosed_modules_test
+  local_declarations_test
   declaration_order_test
   declaration_lambdas_test
   lambda_trees_test

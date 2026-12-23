@@ -106,12 +106,10 @@ let rec source_hooks ~load ~solve ~interact ~observe ~navigation file =
   {
     Session.local_block_term =
       (fun e ctx declarations continue ->
-        Declarations.local_block ~shadowing:true ~defer_types:true e ctx
-          declarations continue);
+        Declarations.local_block ~shadowing:true e ctx declarations continue);
     Session.local_block =
       (fun e ctx declarations continue ->
-        Declarations.local_block ~shadowing:false ~defer_types:true e ctx
-          declarations continue);
+        Declarations.local_block ~shadowing:false e ctx declarations continue);
     Session.named_where = Declarations.named_where;
     Session.extended_lambda = Declarations.extended_lambda;
     Session.unquote = Metaprograms.unquote;
@@ -352,10 +350,7 @@ and close_source e ctx =
       e.deferred <- [];
       Metas.finish_declaration e (Term.meta_count e.core)
         ~also:(List.map (fun (_, first, last) -> (first, last)) deferred));
-  (match e.pending with
-  | (_, missing) :: _ ->
-      Session.fail e missing ("missing definition of " ^ Session.text e missing)
-  | [] -> ());
+  Declarations.require_definitions e;
   (match e.coinductive_faces with
   | [] -> ()
   | (head, _) :: _ -> Session.fail e head "unchecked coinductive path boundary");

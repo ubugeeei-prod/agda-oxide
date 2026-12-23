@@ -128,6 +128,13 @@ type declare_one =
   Parse.declaration ->
   unit
 
+(* Every signature must have its definition by the end of a block. *)
+let require_definitions (e : Session.state) =
+  match e.pending with
+  | (_, missing) :: _ ->
+      Session.fail e missing ("missing definition of " ^ Session.text e missing)
+  | [] -> ()
+
 type clause = int * Parse.clause * Patterns.lhs
 
 (* A local definition whose type a later use can determine. *)

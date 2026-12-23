@@ -398,6 +398,9 @@
  (name declarations)
  (public_name agx-semantics.declarations)
  (modules
+  enclosed_modules
+  block_headers
+  local_declarations
   declarations
   face_systems
   block_grouping

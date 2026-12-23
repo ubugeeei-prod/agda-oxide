@@ -85,3 +85,12 @@ let open_opaque (e : Session.state) (ctx : Session.ctx) names =
   in
   Session.Ids.replace unfoldings block (List.sort_uniq Int.compare blocks);
   block
+
+(* The names of the unfolding clauses that begin an opaque block, and the
+   declarations after them. *)
+let rec split_unfolding (declarations : Parse.declaration list) =
+  match declarations with
+  | { decl = Parse.Unfolding names; _ } :: rest ->
+      let more, rest = split_unfolding rest in
+      (names @ more, rest)
+  | rest -> ([], rest)
