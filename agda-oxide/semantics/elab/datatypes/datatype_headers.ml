@@ -69,8 +69,67 @@ let add_global (e : Session.state) ~name ~type_ definition =
   if e.root then e.session.definitions <- e.session.definitions + 1;
   id
 
-let data_header ?(is_record = false) e ctx token name params
-    (signature : Parse.expr) =
+(* The type that a header gives after its parameters. *)
+let header_type e ~is_record (inner : Session.ctx) signature =
+  if is_record then
+    (* The telescope already includes variables from the sort. Check it
+       at the same quantity as a datatype signature without generalizing
+       it a second time. *)
+    Session.erased_position e true (fun () ->
+        fst (Expression.check_type e inner signature))
+  else
+    (* Generalization after the parameter telescope introduces indices. *)
+    let term, _, _ = Generalization.signature ~sorts:true e inner signature in
+    term
+
+(* The number of indices in the type of a header, and the sort the datatype
+   lives in, as a value over the parameters and indices up to [level]. *)
+let indices_and_sort e ~is_record name (signature : Parse.expr)
+    (inner : Session.ctx) type_ =
+  let fail message = Session.fail e signature.first message in
+  let rec peel level type_ =
+    match Eval.force e.Session.core type_ with
+    | Term.VPi (_, _, closure) ->
+        peel (level + 1)
+          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
+    | Term.VSort Term.VSize_universe ->
+        fail
+          ("The universe SizeUniv of " ^ Session.text e name
+         ^ " does not admit data or record declarations")
+    | Term.VSort sort -> (level, sort)
+    | other ->
+        fail
+          (Session.render_term e
+             (Context.generic_names level)
+             (Eval.quote e.core level other)
+          ^ " is not a sort")
+  in
+  let level, sort = peel inner.level type_ in
+  let indices = level - inner.level in
+  if sort = Term.VLevel_universe then
+    fail "LevelUniv does not admit data or record definitions";
+  if is_record && indices <> 0 then fail "a record type cannot have indices";
+  let sort_term = Eval.quote e.core level (Term.VSort sort) in
+  for index = 0 to indices - 1 do
+    if Term.free_in index sort_term then
+      fail "the sort of a datatype cannot depend on its indices"
+  done;
+  (indices, sort)
+
+(* Whether a parameter leaves its type to be inferred. Constructors can
+   determine an omitted parameter type or a shared annotation such as
+   [(x y : _)]. *)
+let has_inferred_type (binding : Parse.binding) =
+  let rec is_inferred (annotation : Parse.expr) =
+    match annotation.form with
+    | Parse.Underscore -> true
+    | Parse.Paren inner -> is_inferred inner
+    | _ -> false
+  in
+  Option.fold ~none:true ~some:is_inferred binding.type_
+
+let data_header ?(is_record = false) e ctx _token name
+    (params : Parse.binding list) (signature : Parse.expr) =
   let mark = Term.meta_count e.Session.core in
   let inner =
     if is_record then
@@ -81,75 +140,21 @@ let data_header ?(is_record = false) e ctx token name params
       Telescopes.bind_parameters ~generalize:true ~data_parameters:true e ctx
         params
   in
-  let written =
-    List.fold_left
-      (fun count (binding : Parse.binding) -> count + List.length binding.names)
-      0 params
-  in
   let index_mark = Term.meta_count e.core in
-  let term =
-    if is_record then
-      (* The telescope already includes variables from the sort. Check it
-         at the same quantity as a datatype signature without generalizing
-         it a second time. *)
-      Session.erased_position e true (fun () ->
-          fst (Expression.check_type e inner signature))
-    else
-      (* Generalization after the parameter telescope introduces indices. *)
-      let term, _, _ = Generalization.signature ~sorts:true e inner signature in
-      term
+  let term = header_type e ~is_record inner signature in
+  let indices, sort =
+    indices_and_sort e ~is_record name signature inner
+      (Session.eval e inner term)
   in
-  (* Count the indices and find the sort the datatype lives in. *)
-  let rec peel level count type_ =
-    match Eval.force e.core type_ with
-    | Term.VPi (_, _, closure) ->
-        peel (level + 1) (count + 1)
-          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
-    | Term.VSort Term.VSize_universe ->
-        Session.fail e signature.first
-          ("The universe SizeUniv of " ^ Session.text e name
-         ^ " does not admit data or record declarations")
-    | Term.VSort sort -> (count, level, sort)
-    | other ->
-        Session.fail e signature.first
-          (Session.render_term e
-             (Context.generic_names level)
-             (Eval.quote e.core level other)
-          ^ " is not a sort")
-  in
-  let indices, level, sort =
-    peel inner.Context.level 0 (Session.eval e inner term)
-  in
-  if sort = Term.VLevel_universe then
-    Session.fail e signature.first
-      "LevelUniv does not admit data or record definitions";
-  if is_record && indices <> 0 then
-    Session.fail e signature.first "a record type cannot have indices";
-  let sort_term = Eval.quote e.core level (Term.VSort sort) in
-  for index = 0 to indices - 1 do
-    if Term.free_in index sort_term then
-      Session.fail e signature.first
-        "the sort of a datatype cannot depend on its indices"
-  done;
-  (* Constructors can determine an omitted parameter type or a shared
-     annotation such as [(x y : _)]. Keep the original metavariable for
-     the whole group and require its solution at the end of the datatype. *)
-  let rec inferred (annotation : Parse.expr) =
-    match annotation.form with
-    | Parse.Underscore -> true
-    | Parse.Paren inner -> inferred inner
-    | _ -> false
-  in
-  (* In [∀ x → P x → Set], a constructor result can determine the
-     implicit parameter of P and hence the type of x. Recheck the header
-     and its index sorts when the constructors have all been checked. *)
+  (* Keep the metavariable of an inferred type for the whole group and
+     require its solution at the end of the datatype. In [∀ x → P x → Set],
+     a constructor result can determine the implicit parameter of P and hence
+     the type of x. Recheck the header and its index sorts when the
+     constructors have all been checked. *)
   let defer =
     is_record
     || (indices > 0 && Metas.has_open_meta e index_mark (Term.meta_count e.core))
-    || List.exists
-         (fun (binding : Parse.binding) ->
-           Option.fold ~none:true ~some:inferred binding.type_)
-         params
+    || List.exists has_inferred_type params
   in
   Metas.finish_declaration ~defer e mark;
   let limit = Term.meta_count e.core in
@@ -160,9 +165,8 @@ let data_header ?(is_record = false) e ctx token name params
     index_sorts e inner signature.first (Session.eval e inner term) sort;
   let spelling = Session.text e name in
   Session.fresh e name spelling Session.Definition;
-  let closed = Context.close inner term in
   let id =
-    add_global e ~name:spelling ~type_:closed
+    add_global e ~name:spelling ~type_:(Context.close inner term)
       (Term.Datatype
          {
            Term.parameters = inner.level;
@@ -183,10 +187,14 @@ let data_header ?(is_record = false) e ctx token name params
   (* An abstract datatype hides its constructors; an opaque block leaves it
      transparent. *)
   if e.sealing = Session.Sealing_abstract then Session.seal e id;
+  let written =
+    List.fold_left
+      (fun count (binding : Parse.binding) -> count + List.length binding.names)
+      0 params
+  in
   Session.Ids.replace e.session.generalized id
     (inner.level - ctx.Context.level - written);
   Session.declare e spelling (Session.global_entity id ctx.level 0);
-  ignore token;
   id
 
 (* A definition that follows its signature names the parameters only: as in
@@ -213,6 +221,53 @@ let instantiate_parameters (e : Session.state) (ctx : Session.ctx) id =
   done;
   !type_
 
+(* A parameter that a definition names. [label] is the name that it selects by,
+   as in [{label = name}]. *)
+type written_parameter = {
+  name : string;
+  visibility : Term.visibility;
+  label : string option;
+}
+
+let written_parameters e ~refuse_labels (binding : Parse.binding) =
+  let visibility : Term.visibility =
+    match binding.visibility with
+    | Parse.Explicit -> Term.Explicit
+    | Parse.Implicit -> Term.Implicit
+    | Parse.Instance -> Term.Instance
+  in
+  let label =
+    match binding.pattern with
+    | Some { form = Parse.Named (label, _); _ } ->
+        if refuse_labels then
+          Session.fail e label "a record parameter cannot have a named pattern";
+        Some (Session.text e label)
+    | _ -> None
+  in
+  List.map
+    (fun name -> { name = Operators.binder_spelling e name; visibility; label })
+    binding.names
+
+(* The name that a definition gives to the parameter [binder], and the written
+   parameters that are left. *)
+let take_name e ctx token (binder : Term.binder) domain written =
+  let names_binder { visibility; label; _ } =
+    visibility = binder.visibility
+    && Option.fold ~none:true ~some:(String.equal binder.name) label
+  in
+  match written with
+  | first :: rest when names_binder first -> (first.name, rest)
+  | _ when binder.visibility <> Term.Explicit -> ("_", written)
+  | { label = Some label; _ } :: _ ->
+      Session.fail e token ("[NoParameterOfName] No parameter of name " ^ label)
+  | _ ->
+      Session.fail e token
+        (Printf.sprintf
+           "[ExpectedBindingForParameter] Expected binding for parameter %s : \
+            %s"
+           binder.name
+           (Session.show e ctx domain))
+
 (* As in Agda's [bindParameters], the definition binds only the parameters
    its header names: a written name goes to the next parameter of its
    visibility, a hidden parameter that is not written is bound without a
@@ -220,32 +275,11 @@ let instantiate_parameters (e : Session.state) (ctx : Session.ctx) id =
 let reopen_parameters ?(separate = false) e ctx id (params : Parse.binding list)
     token =
   let info = Option.get (Session.datatype_of e id) in
-  let names =
+  let written =
     List.concat_map
-      (fun (binding : Parse.binding) ->
-        let visibility : Term.visibility =
-          match binding.visibility with
-          | Parse.Explicit -> Term.Explicit
-          | Parse.Implicit -> Term.Implicit
-          | Parse.Instance -> Term.Instance
-        in
-        let label =
-          match binding.pattern with
-          | Some { form = Parse.Named (label, _); _ } ->
-              if info.record && separate then
-                Session.fail e label
-                  "a record parameter cannot have a named pattern";
-              Some (Session.text e label)
-          | _ -> None
-        in
-        List.map
-          (fun name -> (Operators.binder_spelling e name, visibility, label))
-          binding.names)
+      (written_parameters e ~refuse_labels:(info.record && separate))
       params
   in
-  let type_ = ref (instantiate_parameters e ctx id) in
-  let inner = ref ctx in
-  let names = ref names in
   (* In a combined declaration, generalization introduces the first
      binders under their original names. A separate definition can
      rebind or omit them like any other hidden parameter. *)
@@ -255,45 +289,29 @@ let reopen_parameters ?(separate = false) e ctx id (params : Parse.binding list)
       Option.value ~default:0
         (Session.Ids.find_opt e.Session.session.generalized id)
   in
-  let no_parameter label =
-    Session.fail e token ("[NoParameterOfName] No parameter of name " ^ label)
+  let first_written = ctx.Context.level + generalized in
+  let rec bind (inner : Session.ctx) type_ written =
+    if inner.level >= info.Term.parameters then (inner, written)
+    else
+      match Eval.force e.core type_ with
+      | Term.VPi (binder, domain, closure) ->
+          let name, written =
+            if inner.level < first_written then (binder.Term.name, written)
+            else take_name e inner token binder domain written
+          in
+          let name = if name = "_" then "" else name in
+          let next = Session.bind e inner name binder domain in
+          let result =
+            Eval.instantiate e.core closure (Term.VRigid (inner.level, []))
+          in
+          bind next result written
+      | _ -> raise (Term.Internal "datatype parameter telescope")
   in
-  for position = ctx.Context.level to info.Term.parameters - 1 do
-    match Eval.force e.core !type_ with
-    | Term.VPi (binder, domain, closure) ->
-        let name =
-          if position - ctx.level < generalized then binder.Term.name
-          else
-            match !names with
-            | (name, visibility, label) :: rest
-              when visibility = binder.visibility
-                   &&
-                   match label with
-                   | None -> true
-                   | Some label -> String.equal label binder.name ->
-                names := rest;
-                name
-            | _ when binder.visibility <> Term.Explicit -> "_"
-            | (_, _, Some label) :: _ -> no_parameter label
-            | _ ->
-                Session.fail e token
-                  (Printf.sprintf
-                     "[ExpectedBindingForParameter] Expected binding for \
-                      parameter %s : %s"
-                     binder.name
-                     (Session.show e !inner domain))
-        in
-        let variable = Term.VRigid (!inner.Context.level, []) in
-        inner :=
-          Session.bind e !inner (if name = "_" then "" else name) binder domain;
-        type_ := Eval.instantiate e.core closure variable
-    | _ -> raise (Term.Internal "datatype parameter telescope")
-  done;
-  (match !names with
-  | [] -> ()
-  | (_, _, Some label) :: _ -> no_parameter label
-  | _ -> Session.fail e token "too many parameters in this definition");
-  !inner
+  match bind ctx (instantiate_parameters e ctx id) written with
+  | inner, [] -> inner
+  | _, { label = Some label; _ } :: _ ->
+      Session.fail e token ("[NoParameterOfName] No parameter of name " ^ label)
+  | _ -> Session.fail e token "too many parameters in this definition"
 
 let data_sort e (inner : Session.ctx) id =
   (* The datatype's sort, as a value over its parameters. *)
