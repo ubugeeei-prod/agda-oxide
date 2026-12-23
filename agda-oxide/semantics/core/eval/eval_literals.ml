@@ -45,78 +45,81 @@ let display_character scalar =
       ignore (Utf8.encode_into output ~offset:1 scalar);
       Bytes.unsafe_to_string output
 
+(* The first position from [position] whose character may need an escape. *)
+let skip_plain bytes ~stop position =
+  if position >= stop then position
+  else
+    let byte = String.unsafe_get bytes position in
+    if byte >= ' ' && byte < '\x7f' && byte <> '"' && byte <> '\\' then
+      Scan.printable_ascii bytes ~start:position ~stop ~first:'"' ~second:'\\'
+    else position
+
+(* Whether the character at [next] would extend the escape of [scalar]. The
+   empty escape [\&] then separates them. *)
+let needs_separator bytes ~stop scalar next =
+  next < stop
+  &&
+  let following = String.unsafe_get bytes next in
+  if scalar = 14 then following = 'H'
+  else scalar > 127 && ascii_digit (Char.code following)
+
+(* The bytes that escapes add to those of the string. *)
+let rec escaped_growth st bytes ~stop position extra =
+  let position = skip_plain bytes ~stop position in
+  if position = stop then extra
+  else
+    let decoded = Utf8.decode bytes ~offset:position in
+    let next = position + decoded.#width in
+    match character_escape decoded.#scalar with
+    | None -> escaped_growth st bytes ~stop next extra
+    | Some escape ->
+        let added =
+          String.length escape - decoded.#width
+          + if needs_separator bytes ~stop decoded.#scalar next then 2 else 0
+        in
+        Term.charge st added;
+        escaped_growth st bytes ~stop next (extra + added)
+
+(* Write the string from [start] at [target], with its closing quote. The
+   characters from [start] to [position] need no escape. *)
+let rec write_escaped bytes ~stop output position start target =
+  let position = skip_plain bytes ~stop position in
+  if position = stop then (
+    Bytes.blit_string bytes start output target (position - start);
+    Bytes.unsafe_set output (target + position - start) '"')
+  else
+    let decoded = Utf8.decode bytes ~offset:position in
+    let next = position + decoded.#width in
+    match character_escape decoded.#scalar with
+    | None -> write_escaped bytes ~stop output next start target
+    | Some escape ->
+        let span = position - start and width = String.length escape in
+        Bytes.blit_string bytes start output target span;
+        Bytes.blit_string escape 0 output (target + span) width;
+        let target = target + span + width in
+        let target =
+          if needs_separator bytes ~stop decoded.#scalar next then (
+            Bytes.unsafe_set output target '\\';
+            Bytes.unsafe_set output (target + 1) '&';
+            target + 2)
+          else target
+        in
+        write_escaped bytes ~stop output next next target
+
 let display_string st bytes ~start =
   let stop = String.length bytes in
   let length = stop - start in
   Term.charge st 2;
   Term.charge st length;
-  let skip position =
-    if position >= stop then position
-    else
-      let byte = String.unsafe_get bytes position in
-      if byte >= ' ' && byte < '\x7f' && byte <> '"' && byte <> '\\' then
-        Scan.printable_ascii bytes ~start:position ~stop ~first:'"' ~second:'\\'
-      else position
-  in
-  let needs_separator scalar next =
-    next < stop
-    &&
-    let following = String.unsafe_get bytes next in
-    if scalar = 14 then following = 'H'
-    else scalar > 127 && ascii_digit (Char.code following)
-  in
-  let rec size position extra =
-    let position = skip position in
-    if position = stop then extra
-    else
-      let decoded = Utf8.decode bytes ~offset:position in
-      let next = position + decoded.#width in
-      match character_escape decoded.#scalar with
-      | None -> size next extra
-      | Some escape ->
-          let added =
-            String.length escape - decoded.#width
-            + if needs_separator decoded.#scalar next then 2 else 0
-          in
-          Term.charge st added;
-          size next (extra + added)
-  in
-  let extra = size start 0 in
+  let extra = escaped_growth st bytes ~stop start 0 in
   if length > Sys.max_string_length - extra - 2 then
     raise (Term.Resource_exhausted Term.Literal);
   let output = Bytes.create (length + extra + 2) in
   Bytes.unsafe_set output 0 '"';
-  let rec copy position start target =
-    let position = skip position in
-    let copy_span () =
-      let span = position - start in
-      Bytes.blit_string bytes start output target span;
-      target + span
-    in
-    if position = stop then Bytes.unsafe_set output (copy_span ()) '"'
-    else
-      let decoded = Utf8.decode bytes ~offset:position in
-      let next = position + decoded.#width in
-      match character_escape decoded.#scalar with
-      | None -> copy next start target
-      | Some escape ->
-          let target = copy_span () in
-          let width = String.length escape in
-          Bytes.blit_string escape 0 output target width;
-          let target = target + width in
-          let target =
-            if needs_separator decoded.#scalar next then (
-              Bytes.unsafe_set output target '\\';
-              Bytes.unsafe_set output (target + 1) '&';
-              target + 2)
-            else target
-          in
-          copy next next target
-  in
   if extra = 0 then (
     Bytes.blit_string bytes start output 1 length;
     Bytes.unsafe_set output (length + 1) '"')
-  else copy start start 1;
+  else write_escaped bytes ~stop output start start 1;
   Bytes.unsafe_to_string output
 
 let string_to_list st { Term.nil; Term.cons } bytes ~start =
