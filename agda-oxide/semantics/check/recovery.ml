@@ -85,6 +85,15 @@ let nested (declaration : Parse.declaration) =
       body
   | _ -> []
 
+(* What a declaration means for recovery: its shape, and whether the rest of
+   the source can be checked without it. *)
+let classify (declaration : Parse.declaration) =
+  match declaration.decl with
+  | Parse.Signature _ -> (Signature, true)
+  | Parse.Clause _ -> (Clause, true)
+  | Parse.Import _ | Parse.Open _ -> (Other, false)
+  | _ -> (Other, true)
+
 (* Every declaration of the source, nested ones included, each up to the
    next declaration of its block or the end of the declaration holding it. *)
 let extents syntax =
@@ -115,29 +124,18 @@ let extents syntax =
               (fun name -> List.mem name signed)
               (declared tokens declaration)
           in
-          let group =
+          let names, group =
             match declaration.decl with
-            | Parse.Signature _ -> own
-            | Parse.Clause _ | Parse.Pragma -> group
-            | _ -> []
-          in
-          let names =
-            match declaration.decl with
+            | Parse.Signature _ -> (own, own)
             | Parse.Clause _ ->
-                own @ List.filter (fun name -> not (List.mem name own)) group
-            | _ -> own
+                let followed =
+                  List.filter (fun name -> not (List.mem name own)) group
+                in
+                (own @ followed, group)
+            | Parse.Pragma -> (own, group)
+            | _ -> (own, [])
           in
-          let recoverable =
-            match declaration.decl with
-            | Parse.Import _ | Parse.Open _ -> false
-            | _ -> true
-          in
-          let shape =
-            match declaration.decl with
-            | Parse.Signature _ -> Signature
-            | Parse.Clause _ -> Clause
-            | _ -> Other
-          in
+          let shape, recoverable = classify declaration in
           { first; stop; names; recoverable; shape; depth; parent }
           :: block ~depth:(depth + 1) ~parent:first ~limit:stop
                (nested declaration)
@@ -155,17 +153,13 @@ type scope = Alone | Group
    containing it, alone if it is a clause and [scope] allows, else with the
    declarations of its block that declare or define one of its names. *)
 let failed ?(scope = Alone) extents offset =
-  let containing =
-    List.fold_left
-      (fun found extent ->
-        if extent.first <= offset && offset < extent.stop then
-          match found with
-          | Some deepest when deepest.depth >= extent.depth -> found
-          | _ -> Some extent
-        else found)
-      None extents
+  let innermost found extent =
+    match found with
+    | _ when not (extent.first <= offset && offset < extent.stop) -> found
+    | Some deepest when deepest.depth >= extent.depth -> found
+    | _ -> Some extent
   in
-  match containing with
+  match List.fold_left innermost None extents with
   | None -> None
   | Some containing when not containing.recoverable -> None
   | Some containing when scope = Alone && containing.shape = Clause ->
@@ -187,6 +181,21 @@ let failed ?(scope = Alone) extents offset =
    blanked declaration keeps the declarations in place. *)
 let placeholder = "private"
 
+(* Write the placeholder at the first of the blanked extents, if it fits. *)
+let hold_place bytes extents =
+  match
+    List.sort (fun left right -> Int.compare left.first right.first) extents
+  with
+  | [] -> false
+  | { first; stop; _ } :: _ ->
+      let size = String.length placeholder in
+      let fits = ref (first + size <= stop) in
+      for index = first to first + size - 1 do
+        if !fits && Bytes.get bytes index <> ' ' then fits := false
+      done;
+      if !fits then Bytes.blit_string placeholder 0 bytes first size;
+      !fits
+
 let blank ?(hold = false) source extents =
   let bytes = Bytes.of_string (Source.bytes source) in
   List.iter
@@ -197,23 +206,18 @@ let blank ?(hold = false) source extents =
         | _ -> Bytes.set bytes index ' '
       done)
     extents;
-  let held =
-    if not hold then true
-    else
-      match
-        List.sort (fun left right -> Int.compare left.first right.first) extents
-      with
-      | [] -> false
-      | first :: _ ->
-          let size = String.length placeholder in
-          let fits = ref (first.first + size <= first.stop) in
-          for index = first.first to first.first + size - 1 do
-            if !fits && Bytes.get bytes index <> ' ' then fits := false
-          done;
-          if !fits then Bytes.blit_string placeholder 0 bytes first.first size;
-          !fits
+  if (not hold) || hold_place bytes extents then
+    Some (Source.of_string (Bytes.to_string bytes))
+  else None
+
+(* The source without the blanked declarations, parsed again: with the
+   placeholder only when it does not parse without. *)
+let reparse ~path source blanked =
+  let attempt hold =
+    Option.bind (blank ~hold source blanked) (fun text ->
+        Result.to_option (Result.bind (Check.scan ~path text) Check.parse))
   in
-  if held then Some (Source.of_string (Bytes.to_string bytes)) else None
+  match attempt false with Some _ as retried -> retried | None -> attempt true
 
 (* A blanked name is not in scope in a later check. *)
 let not_in_scope = "not in scope: "
@@ -251,88 +255,101 @@ let in_source (error : Check.diagnostic) =
 let by_position (left : Check.diagnostic) (right : Check.diagnostic) =
   Int.compare left.start right.start
 
+(* What the checks so far found, latest first, and what further checks may
+   still use. *)
+type progress = {
+  errors : Check.diagnostic list;
+  navigations : Check.navigation list;
+  blanked : extent list;
+  names : string list;  (** What the blanked declarations declared. *)
+  budget : int;  (** Steps. *)
+  runs : int;  (** Checks, including those that report nothing new. *)
+}
+
+let spent ~limit navigation =
+  match Check.navigation_remaining_steps navigation with
+  | Some remaining -> max 1 (limit - remaining)
+  | None -> limit
+
 let check ?(max_errors = default_max_errors) ~max_steps ~path ~run syntax =
-  let first = ref (Check.no_navigation ()) in
-  let result =
-    run ?max_steps:None ~navigate:(fun found -> first := found) syntax
+  let navigated run =
+    let latest = ref (Check.no_navigation ()) in
+    let result = run ~navigate:(fun found -> latest := found) in
+    (result, !latest)
+  in
+  let source = Lex.source (Parse.tokens syntax) in
+  let result, first =
+    navigated (fun ~navigate -> run ?max_steps:None ~navigate syntax)
+  in
+  (* [scope] says how much an error removes. *)
+  let rec recover extents ~scope progress (error : Check.diagnostic) =
+    let { errors; budget; runs; _ } = progress in
+    let removed =
+      if List.length errors >= max_errors || budget <= 0 || runs <= 0 then None
+      else failed ~scope extents error.start
+    in
+    match removed with
+    | None -> progress
+    | Some (failing, failed_names) -> (
+        let blanked = failing @ progress.blanked in
+        let names = failed_names @ progress.names in
+        match reparse ~path source blanked with
+        | None -> progress
+        | Some retried -> (
+            let outcome, navigation =
+              navigated (fun ~navigate ->
+                  run ?max_steps:(Some budget) ~navigate retried)
+            in
+            let progress =
+              {
+                errors;
+                navigations = navigation :: progress.navigations;
+                blanked;
+                names;
+                budget = budget - spent ~limit:budget navigation;
+                runs = runs - 1;
+              }
+            in
+            let is_blanked (error : Check.diagnostic) =
+              List.exists
+                (fun { first; stop; _ } ->
+                  first <= error.start && error.start < stop)
+                blanked
+            in
+            match outcome with
+            | Error next when in_source next && not (is_blanked next) ->
+                if depends names next then
+                  recover extents ~scope:Alone progress next
+                else if consequence next then
+                  recover extents ~scope:Group progress next
+                else
+                  recover extents ~scope:Alone
+                    { progress with errors = next :: errors }
+                    next
+            | Ok _ | Error _ -> progress))
   in
   match result with
-  | Ok _ -> { result; errors = []; navigation = !first }
+  | Ok _ -> { result; errors = []; navigation = first }
   | Error error when not (in_source error) ->
-      { result; errors = [ error ]; navigation = !first }
+      { result; errors = [ error ]; navigation = first }
   | Error error ->
-      let source = Lex.source (Parse.tokens syntax) in
-      let extents = extents syntax in
-      let finish errors navigations =
-        {
-          result;
-          errors = List.stable_sort by_position (List.rev errors);
-          navigation =
-            (match navigations with
-            | latest :: earlier ->
-                Check.after ~earlier:(List.rev earlier) latest
-            | [] -> !first);
-        }
+      let { errors; navigations; _ } =
+        recover (extents syntax) ~scope:Alone
+          {
+            errors = [ error ];
+            navigations = [ first ];
+            blanked = [];
+            names = [];
+            budget = max_steps;
+            runs = 4 * max_errors;
+          }
+          error
       in
-      let spent ~limit navigation =
-        match Check.navigation_remaining_steps navigation with
-        | Some remaining -> max 1 (limit - remaining)
-        | None -> limit
-      in
-      (* [budget] counts the steps the further checks may still take. *)
-      (* [scope] says how much an error removes, and [runs] bounds the
-         further checks, including those that report nothing new. *)
-      let rec recover ~scope ~runs (error : Check.diagnostic) navigations errors
-          blanked names budget =
-        if List.length errors >= max_errors || budget <= 0 || runs <= 0 then
-          finish errors navigations
-        else
-          match failed ~scope extents error.start with
-          | None -> finish errors navigations
-          | Some (failing, failed_names) -> (
-              let blanked = failing @ blanked in
-              let names = failed_names @ names in
-              let reparse hold =
-                match blank ~hold source blanked with
-                | None -> None
-                | Some text -> (
-                    match Result.bind (Check.scan ~path text) Check.parse with
-                    | Ok retried -> Some retried
-                    | Error _ -> None)
-              in
-              match
-                match reparse false with
-                | Some retried -> Ok retried
-                | None -> Option.to_result ~none:() (reparse true)
-              with
-              | Error _ -> finish errors navigations
-              | Ok retried -> (
-                  let latest = ref (Check.no_navigation ()) in
-                  let outcome =
-                    run ?max_steps:(Some budget)
-                      ~navigate:(fun found -> latest := found)
-                      retried
-                  in
-                  let navigations = !latest :: navigations in
-                  let budget = budget - spent ~limit:budget !latest in
-                  match outcome with
-                  | Error next when in_source next ->
-                      let inside extent =
-                        extent.first <= next.start && next.start < extent.stop
-                      in
-                      let runs = runs - 1 in
-                      if List.exists inside blanked then
-                        finish errors navigations
-                      else if depends names next then
-                        recover ~scope:Alone ~runs next navigations errors
-                          blanked names budget
-                      else if consequence next then
-                        recover ~scope:Group ~runs next navigations errors
-                          blanked names budget
-                      else
-                        recover ~scope:Alone ~runs next navigations
-                          (next :: errors) blanked names budget
-                  | Ok _ | Error _ -> finish errors navigations))
-      in
-      recover ~scope:Alone ~runs:(4 * max_errors) error [ !first ] [ error ] []
-        [] max_steps
+      {
+        result;
+        errors = List.stable_sort by_position (List.rev errors);
+        navigation =
+          (match navigations with
+          | latest :: earlier -> Check.after ~earlier:(List.rev earlier) latest
+          | [] -> first);
+      }
