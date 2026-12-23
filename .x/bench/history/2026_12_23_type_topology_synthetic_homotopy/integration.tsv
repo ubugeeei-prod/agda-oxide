@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/index.lagda	0	42.41	40.25	1215774720	384207119913
+cached	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/index.lagda	0	50.39	41.82	1215397888	384542941247
+native	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/index.lagda	0	56.82	42.41	1215774720	384250854857
+projection	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/index.lagda	0	80.85	43.10	1285062656	385935354054
