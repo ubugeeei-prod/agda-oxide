@@ -1,7 +1,7 @@
 (* Isolate accounting from the cost or saving of a guarded read. A full
    rotation in each lane visits every position in the periodic input. *)
-module R = Eval_jit.Admission.Residual
-module S = R.Sample
+module R = Eval_jit.Residual
+module S = Eval_jit.Residual_sample
 
 let price =
   Option.get (R.price ~width:1024 ~saving_per_hit:5 ~extra_per_miss:1 ~setup:32)

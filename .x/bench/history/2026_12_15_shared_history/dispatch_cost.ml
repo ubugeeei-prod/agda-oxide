@@ -2,8 +2,8 @@
    failed attempts. The initial miss starts every slot in each phase.
    The last output row is the group's own recording. *)
 module A = Eval_jit.Admission
-module R = A.Residual
-module S = R.Sample
+module R = Eval_jit.Residual
+module S = Eval_jit.Residual_sample
 module G = S.Shared
 
 let size = 1 lsl 18
