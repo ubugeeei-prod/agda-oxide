@@ -130,6 +130,26 @@ let constant_reversed_line st level meta spine value =
       | _ -> false)
   | _ -> false
 
+let assign_pending st level meta spine id arguments =
+  let rec variables = function
+    | [] -> true
+    | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest ->
+        i >= 0 && i < level && variables rest
+    | _ -> false
+  in
+  Term.meta_birth st meta >= st.Term.scope.completed_metas
+  && (not
+        (st.metas.(meta).kept || Term.meta_frozen st meta
+       || Term.meta_solved st meta))
+  && spine <> []
+  && List.compare_length_with spine 32 <= 0
+  && List.compare_length_with spine level < 0
+  && variables spine
+  &&
+  match Rename.retained_call st meta level spine id arguments with
+  | Some { arity; body } -> install st meta arity body
+  | None -> false
+
 (* Solve a pattern only within the metavariable's scope. *)
 let assign st level meta spine value =
   if st.Term.metas.(meta).Term.frozen then false

@@ -13,6 +13,52 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should keep a scoped call when solving a sparse pattern through an alias"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.retain_calls <- true;
+        st.call_inference <- Term.Unique;
+        let rec bind n ty tree =
+          if n = 0 then function_of st "last" ty tree
+          else
+            bind (n - 1) (Term.Pi (Term.explicit "x", set, ty)) (Term.Bind tree)
+        in
+        let callee = bind 5 set (Term.Body (Term.Var 0)) in
+        st.scope.completed_globals <- Term.global_count st;
+        let x, y = (variable 0, variable 2) in
+        let spine = Term.spine_of [ x; y ] in
+        let solve ?(reverse = false) first =
+          let m = Term.fresh_meta st in
+          let alias = Term.fresh_meta st in
+          let body =
+            Term.App (Term.App (Term.Meta m, Term.Var 1), Term.Var 0)
+          in
+          ignore (Unify.install st alias 2 body);
+          let arguments = Term.spine_of [ first m; x; y; x; y ] in
+          let reduct = Atomic.make None in
+          let pending = Term.VPending { callee; arguments; reduct } in
+          let call = Term.VCall (callee, arguments, pending) in
+          let hole = Term.VFlex (alias, spine) in
+          if reverse then Unify.equate st 3 hole call
+          else Unify.equate st 3 call hole;
+          let forced = Option.is_some (Atomic.get reduct) in
+          require (Term.meta_solved st m) "unsolved pattern";
+          let solved = Term.VFlex (m, spine) in
+          assert_eq ~expected:true (Unify.convertible st 3 solved call);
+          assert_eq ~expected:false (Unify.convertible st 3 solved x);
+          assert_eq ~expected:y (Eval.force st (Term.VFlex (m, spine)));
+          assert_eq ~expected:[] st.postponed;
+          equal_int ~expected:0 st.depth;
+          forced
+        in
+        assert_eq ~expected:false (solve (fun _ -> x));
+        assert_eq ~expected:false (solve ~reverse:true (fun _ -> x));
+        assert_eq ~expected:true (solve (fun _ -> variable 1));
+        assert_eq ~expected:true (solve (fun m -> Term.VFlex (m, spine)))
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should only observe projected family arguments during inspection"
     (fun () ->
       let check eval_mode =

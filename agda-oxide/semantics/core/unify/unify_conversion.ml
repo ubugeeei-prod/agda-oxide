@@ -163,12 +163,48 @@ let apply_neutral st (mode @ local) fn arguments neutral ~applied fresh =
       | _ -> Eval.apply st neutral fresh)
   | _ -> Eval.apply st neutral fresh
 
+(* A solved alias can hide a smaller pattern. Expose one solution before
+   forcing a deferred proof, preserving the order of a read-only comparison. *)
+let pending_pattern engine st (mode @ local) level left right =
+  match (left, right) with
+  | (Term.VCall (id, args, Term.VPending p) as call), (Term.VFlex _ as hole)
+  | (Term.VFlex _ as hole), (Term.VCall (id, args, Term.VPending p) as call)
+    when st.Term.call_inference = Term.Unique
+         && st.faces.path < 0
+         && st.scope.flexible_scrutinee = Null
+         && st.retain_calls && id >= 0
+         && id < st.scope.completed_globals
+         && p.callee = id && p.arguments == args
+         && List.compare_length_with args 5 >= 0
+         && List.compare_length_with args 32 <= 0
+         && (not (st.scope.reading_line || st.scope.reading_endpoint))
+         && st.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && not (Term.global st id).sealed -> (
+      Term.tick st;
+      match Eval.expose_solution st hole with
+      | Term.VFlex (meta, spine) ->
+          Spines.can_solve mode
+          && Metavariables.assign_pending st level meta spine id args
+      | Term.VCall (other, _, _) as image when id = other -> (
+          let a, b = if call == left then (call, image) else (image, call) in
+          Unify_calls.same_call st a b
+          ||
+          match mode with
+          | Spines.Read ->
+              Spines.congruent engine st (Spines.inspect st) level a b
+              [@nontail]
+          | _ -> Spines.congruent engine st mode level a b)
+      | _ -> false)
+  | _ -> false
+
 let rec unify (engine : Spines.engine) st (mode @ local) level left right =
   (* A failed trial restores its assignments. Reuse the exposed solutions
      for ordinary forcing only. Postpone the original equation. *)
   let #(equal, x, y) =
     if
       Unify_calls.same_call st left right
+      || pending_pattern engine st mode level left right
       || Unify_calls.inspected_call engine st mode level left right
       || Spines.congruent engine st mode level left right
     then #(true, left, right)

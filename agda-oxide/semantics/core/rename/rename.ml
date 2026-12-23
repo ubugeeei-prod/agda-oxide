@@ -522,6 +522,23 @@ let rename_full st meta level value =
 
 type solution = { arity : int; body : Term.term @@ global }
 
+(* Try the original arguments of a checked call. A repeated variable,
+   an escaping operand or an occurrence must leave the image available. *)
+let retained_call st meta level spine id arguments @ local =
+  let depth = st.Term.depth in
+  match invert st spine with
+  | None -> None
+  | Some (arity, map) -> (
+      match
+        flexible st meta arity level
+          (stack_ Sparse (map, Retain_calls (ref family_nodes)))
+          (Term.Def id) arguments
+      with
+      | body -> exclave_ Some { arity; body }
+      | exception (Exit | Wait_for_head | Term.Mismatch) ->
+          st.depth <- depth;
+          None)
+
 (* In [?m Γ r (r.x) = r.y args], only r supplies the distinct field y.
    Forbid every further use of r while reading the arguments. *)
 let sibling_field ~projection st meta level spine value @ local =

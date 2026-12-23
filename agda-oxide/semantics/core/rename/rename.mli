@@ -57,6 +57,18 @@ val rename_full : Term.t -> int -> int -> Term.value -> Term.term
 
 type solution = { arity : int; body : Term.term @@ global }
 
+val retained_call :
+  Term.t ->
+  int ->
+  int ->
+  Term.spine ->
+  int ->
+  Term.spine ->
+  solution option @ local
+(** Rename the arguments of a completed function in a sparse pattern. Keep
+    scoped inner calls within one shared node bound. A miss leaves the original
+    equation for ordinary conversion. *)
+
 val rename_pattern :
   Term.t -> int -> int -> Term.spine -> Term.value -> solution option @ local
 (** Rename a supported pattern. The inverse is reclaimed before this call
