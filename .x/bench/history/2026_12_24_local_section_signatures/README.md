@@ -34,3 +34,19 @@ with the default limits. All returned the same 11 definitions. Mean user
 CPU changed from 0.4900 to 0.0025 seconds, peak RSS from 73482240 to
 19251200 bytes and mean retired instructions from 5932240877 to
 208353560. Timings include process startup and host contention.
+
+## PointwiseTensor proof
+
+Run the [category command](../../../decisions/3808_categories_import_pairs.md)
+on `Functor.Monoidal.PointwiseTensor` with fresh release processes in the
+order below. Column two gives the position of the resource diagnostic.
+
+| Build | Position | Wall s | User s | System s | Peak RSS bytes | Instructions |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| A | 631:82 | 174.92 | 171.11 | 1.42 | 3232202752 | 1792890819448 |
+| B | 662:11 | 239.18 | 178.81 | 1.90 | 2894512128 | 1716654214412 |
+
+A stopped opening the left unitor. B reached the braiding proof.
+Both terminated with status 3. B took 7.70 more user seconds and
+peaked 337,690,624 bytes lower while processing more of the file.
+The control and target runs shared the host with other checks.
