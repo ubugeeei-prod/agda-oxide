@@ -1,5 +1,18 @@
 let register it =
   let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  let parent () =
+    {
+      Session.obligation_ctx = Context.empty ();
+      obligation_meta = Term.VFlex (0, []);
+      obligation_type = Term.set_zero;
+      obligation_token = 0;
+      obligation_mode = Session.Compile_time;
+      obligation_irrelevant = false;
+      obligation_binder = false;
+      obligation_unused_sort = false;
+      obligation_field = Null;
+    }
+  in
   it "should distinguish completed function fields on the same parent"
     (fun () ->
       let check eval_mode =
@@ -9,19 +22,7 @@ let register it =
         let body = { Term.env = []; body = Term.Var 0 } in
         let value = Term.VLam (binder, body) in
         let pi = Term.VPi (binder, Term.set_zero, body) in
-        let owner =
-          {
-            Session.obligation_ctx = Context.empty ();
-            obligation_meta = Term.VFlex (0, []);
-            obligation_type = Term.set_zero;
-            obligation_token = 0;
-            obligation_mode = Session.Compile_time;
-            obligation_irrelevant = false;
-            obligation_binder = false;
-            obligation_unused_sort = false;
-            obligation_field = Null;
-          }
-        in
+        let owner = parent () in
         let calls = ref 0 in
         let visit ?(complete = true) ?(parent = 1) index =
           let run _ _ _ =
@@ -55,6 +56,55 @@ let register it =
         visit ~parent:(high + 1) 5;
         visit ~parent:(high + 1) 5;
         Test.assert_eq ~expected:14 !calls
+      in
+      List.iter check modes);
+  it "should distinguish every subset of six siblings from the largest path"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Lossy;
+        let root = max_int lsr 6 in
+        let body = { Term.env = []; body = Term.Var 0 } in
+        let pi = Term.VPi (Term.explicit "x", Term.set_zero, body) in
+        let expected = Term.VCall (0, [], pi) in
+        let subset members =
+          let owner = parent () in
+          let visit ~complete index =
+            let called = ref false in
+            let run _ () _ =
+              called := true;
+              Term.charge core 65536;
+              complete
+            in
+            Metas.check_field core run owner
+              (Metas.field_path root index)
+              () expected;
+            !called
+          in
+          List.iter
+            (fun i -> Test.assert_eq ~expected:true (visit ~complete:true i))
+            members;
+          for i = 0 to 5 do
+            Test.assert_eq
+              ~expected:(not (List.mem i members))
+              (visit ~complete:false i)
+          done;
+          Test.assert_eq ~expected:true (visit ~complete:true 62);
+          Test.assert_eq ~expected:false (visit ~complete:true 62);
+          List.iter
+            (fun i -> Test.assert_eq ~expected:true (visit ~complete:false i))
+            members;
+          Test.assert_eq ~expected:true (visit ~complete:true 63);
+          Test.assert_eq ~expected:true (visit ~complete:true 63);
+          Test.assert_eq ~expected:false (visit ~complete:true 62)
+        in
+        let rec subsets i members =
+          if i = 6 then subset members
+          else (
+            subsets (i + 1) members;
+            subsets (i + 1) (i :: members))
+        in
+        subsets 0 []
       in
       List.iter check modes);
   it "should reuse only finished comparisons at the same field in a settlement"
@@ -190,19 +240,6 @@ let register it =
               { Term.env = []; body = Term.Var 0 } )
         in
         let expected = Term.VCall (0, [], pi) in
-        let parent () =
-          {
-            Session.obligation_ctx = Context.empty ();
-            obligation_meta = Term.VFlex (0, []);
-            obligation_type = Term.set_zero;
-            obligation_token = 0;
-            obligation_mode = Session.Compile_time;
-            obligation_irrelevant = false;
-            obligation_binder = false;
-            obligation_unused_sort = false;
-            obligation_field = Null;
-          }
-        in
         let calls = ref 0 and owner = parent () in
         let a = Metas.field_path 1 0 and b = Metas.field_path 1 1 in
         let run ?(core = st) ?(who = owner) ?(cost = 65536) ?(ty = expected)
