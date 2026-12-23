@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the adjoint functor theorem](history/2026_12_23_categories_adjoint_functor_theorem/README.md) brings agda-categories to 492 of 502.
+
 [Check properties of complete categories](history/2026_12_23_categories_complete_properties/README.md) brings agda-categories to 491 of 502.
 
 [Clauses and imports that grow with their number](history/2026_12_23_clause_and_import_growth/README.md) checks 6,400 layered modules in 0.56 s instead of 13.14 s and a function with 25,600 clauses that used to exhaust its budget.

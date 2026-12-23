@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Adjoint/AFT.agda	543	61.38	56.56	1771864064	457623342495
+cached	.x/fixtures/git/agda_categories/src/Categories/Adjoint/AFT.agda	543	131.65	69.45	1752104960	463416362775
+native	.x/fixtures/git/agda_categories/src/Categories/Adjoint/AFT.agda	543	175.22	71.12	1752121344	462410745539
+projection	.x/fixtures/git/agda_categories/src/Categories/Adjoint/AFT.agda	543	157.42	72.16	1731690496	475432895403
