@@ -124,6 +124,19 @@ let run_proof_groups ?(background : Native_build.background option) progress
         | _ -> finished pid status
       done)
 
+(* What the proof phase covers. Foreign libraries hold trusted bindings, so
+   they are counted apart from the safe library modules. *)
+let proof_summary ~specifications ~modules ~foreign =
+  let specifications =
+    Printf.sprintf "%d safe specifications" (List.length specifications)
+  in
+  if modules = [] then specifications
+  else
+    Printf.sprintf "%s · %d library modules%s" specifications
+      (List.length modules - List.length foreign)
+      (if foreign = [] then ""
+       else Printf.sprintf " · %d foreign modules" (List.length foreign))
+
 let check_proofs ?background ~mode progress agda =
   let module Stamp = Proof_stamp in
   phase ~announce:true progress "Check specifications with Agda" (fun () ->
@@ -186,24 +199,13 @@ let check_proofs ?background ~mode progress agda =
             ~total
             ~on_pass:(fun path -> passed := path :: !passed)
             (Stamp.groups changed));
-      (* Foreign libraries hold trusted bindings, so they are counted apart
-         from the safe library modules. *)
       let foreign =
         List.concat_map
           (fun ((library : Agda_library.t), _) ->
             if library.foreign then library_modules library else [])
           libraries
       in
-      let checked =
-        if modules = [] then
-          Printf.sprintf "%d safe specifications" (List.length specifications)
-        else
-          Printf.sprintf "%d safe specifications · %d library modules%s"
-            (List.length specifications)
-            (List.length modules - List.length foreign)
-            (if foreign = [] then ""
-             else Printf.sprintf " · %d foreign modules" (List.length foreign))
-      in
+      let checked = proof_summary ~specifications ~modules ~foreign in
       if reused = 0 then checked
       else Printf.sprintf "%s · %d unchanged" checked reused)
 

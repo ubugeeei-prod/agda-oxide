@@ -190,18 +190,14 @@ let check_known known cases =
     (Ok ()) known
 
 let parity chapter known records =
+  let path record = directory chapter ^ "/" ^ record.case_name ^ ".agda" in
   let listed record =
-    List.find_opt
-      (fun entry ->
-        entry.known_path = directory chapter ^ "/" ^ record.case_name ^ ".agda")
-      known
+    List.find_opt (fun entry -> entry.known_path = path record) known
   in
   let problems =
     List.filter_map
       (fun record ->
-        let path =
-          root ^ "/" ^ directory chapter ^ "/" ^ record.case_name ^ ".agda"
-        in
+        let path = root ^ "/" ^ path record in
         match (record.expected, record.outcome, listed record) with
         | `Reject, Accepted, None ->
             Some
@@ -226,9 +222,7 @@ let parity chapter known records =
           String.starts_with ~prefix:(directory chapter ^ "/") entry.known_path
           && not
                (List.exists
-                  (fun record ->
-                    entry.known_path
-                    = directory chapter ^ "/" ^ record.case_name ^ ".agda")
+                  (fun record -> entry.known_path = path record)
                   records)
         then
           Some

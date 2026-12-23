@@ -270,6 +270,86 @@ let check_features agda ~version ~jobs ~filter =
         (Printf.sprintf "%d of %d feature cases did not match pinned Agda %s"
            (List.length problems) (List.length selected) version)
 
+let owned = ".x/fixtures/owned"
+
+(* Modules at the top of the owned directory that pinned Agda accepts. *)
+let owned_accepted =
+  [
+    "identity";
+    "nat";
+    "natural_limit";
+    "recursive_nat";
+    "sort_shadow";
+    "split_order_fields";
+    "trailing_hidden_bound";
+    "irrelevant_definitions";
+    "builtin_modules";
+    "own_natural";
+    "sibling_builtins";
+    "index_cycles";
+    "abstracted_fields";
+    "scoped_helpers";
+    "solvable_metas";
+    "positivity_accepted";
+    "positivity_occurrences";
+    "inductivity_declared";
+    "candidate_constructors";
+    "opened_fields";
+    "sized_recursion";
+  ]
+
+let check_owned_modules agda =
+  let check ?expected name =
+    run ?expected
+      [ agda; "--no-libraries"; "-i"; owned; owned ^ "/" ^ name ^ ".agda" ]
+  in
+  List.iter (fun name -> ignore (check name)) owned_accepted;
+  let rejected = check ~expected:42 "wrong_type" in
+  if not (Scan.contains rejected "Bool !=< Nat") then
+    fail "unexpected negative fixture failure";
+  let stuck = check ~expected:42 "split_order_stuck" in
+  if not (Scan.contains stuck "h x (checked false) != false") then
+    fail "unexpected split order fixture failure";
+  print_endline
+    "oracle: owned identity, naturals, split order, builtin bindings, index \
+     cycles, with-abstraction, where blocks on with clauses, solvable \
+     metavariables, and sized recursion accepted; wrong_type and \
+     split_order_stuck rejected for the expected reasons"
+
+(* The first line of a rejected module names the error that pinned Agda
+   reports. *)
+let declared_error path =
+  let header = In_channel.with_open_bin path input_line in
+  let prefix = "-- Pinned Agda 2.8.0 rejects this module with " in
+  if String.starts_with ~prefix header then
+    let start = String.length prefix in
+    String.sub header start (String.length header - start - 1)
+  else fail ("missing the expected Agda error in " ^ path)
+
+let check_rejected_module agda ~directory path =
+  let error = declared_error path in
+  let output =
+    run ~expected:42 [ agda; "--no-libraries"; "-i"; directory; path ]
+  in
+  if not (Scan.contains output ("error: " ^ error)) then
+    fail (path ^ " was not rejected with " ^ error)
+
+let check_rejected_modules agda =
+  let rejected = owned ^ "/rejected" in
+  let count = ref 0 in
+  List.iter
+    (fun category ->
+      let directory = Filename.concat rejected category in
+      sorted_entries directory
+      |> List.filter (suffix ".agda")
+      |> List.iter (fun name ->
+             check_rejected_module agda ~directory
+               (Filename.concat directory name);
+             incr count))
+    (sorted_entries rejected);
+  Printf.printf "oracle: %d owned modules rejected with the expected errors\n"
+    !count
+
 let check_owned_oracle agda ~version =
   (* Agda rebuilds shared library interfaces when typechecking options change.
      Check the entries that enable Prop after the other entries so their
@@ -281,75 +361,8 @@ let check_owned_oracle agda ~version =
       (fixtures_from_manifest ())
   in
   List.iter (check_oracle_fixture agda ~version) (without_prop @ with_prop);
-  let owned = ".x/fixtures/owned" in
-  let check_owned ?expected name =
-    run ?expected
-      [ agda; "--no-libraries"; "-i"; owned; owned ^ "/" ^ name ^ ".agda" ]
-  in
-  List.iter
-    (fun name -> ignore (check_owned name))
-    [
-      "identity";
-      "nat";
-      "natural_limit";
-      "recursive_nat";
-      "sort_shadow";
-      "split_order_fields";
-      "trailing_hidden_bound";
-      "irrelevant_definitions";
-      "builtin_modules";
-      "own_natural";
-      "sibling_builtins";
-      "index_cycles";
-      "abstracted_fields";
-      "scoped_helpers";
-      "solvable_metas";
-      "positivity_accepted";
-      "positivity_occurrences";
-      "inductivity_declared";
-      "candidate_constructors";
-      "opened_fields";
-      "sized_recursion";
-    ];
-  let rejected = check_owned ~expected:42 "wrong_type" in
-  if not (Scan.contains rejected "Bool !=< Nat") then
-    fail "unexpected negative fixture failure";
-  let stuck = check_owned ~expected:42 "split_order_stuck" in
-  if not (Scan.contains stuck "h x (checked false) != false") then
-    fail "unexpected split order fixture failure";
-  print_endline
-    "oracle: owned identity, naturals, split order, builtin bindings, index \
-     cycles, with-abstraction, where blocks on with clauses, solvable \
-     metavariables, and sized recursion accepted; wrong_type and \
-     split_order_stuck rejected for the expected reasons";
-  let rejected = owned ^ "/rejected" in
-  let count = ref 0 in
-  List.iter
-    (fun category ->
-      let directory = Filename.concat rejected category in
-      List.iter
-        (fun name ->
-          if suffix ".agda" name then (
-            let path = Filename.concat directory name in
-            (* The first line names the error that pinned Agda reports. *)
-            let header = In_channel.with_open_bin path input_line in
-            let prefix = "-- Pinned Agda 2.8.0 rejects this module with " in
-            let error =
-              if String.starts_with ~prefix header then
-                let start = String.length prefix in
-                String.sub header start (String.length header - start - 1)
-              else fail ("missing the expected Agda error in " ^ path)
-            in
-            let output =
-              run ~expected:42 [ agda; "--no-libraries"; "-i"; directory; path ]
-            in
-            if not (Scan.contains output ("error: " ^ error)) then
-              fail (path ^ " was not rejected with " ^ error);
-            incr count))
-        (sorted_entries directory))
-    (sorted_entries rejected);
-  Printf.printf "oracle: %d owned modules rejected with the expected errors\n"
-    !count
+  check_owned_modules agda;
+  check_rejected_modules agda
 
 let run_upstream agda (case : _ Upstream_case.t) =
   let original = Filename.concat upstream_test_root case.source in
