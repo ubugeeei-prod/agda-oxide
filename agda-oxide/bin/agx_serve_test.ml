@@ -114,6 +114,25 @@ let rec next_event socket pending wanted =
       pending := !pending ^ Bytes.sub_string chunk 0 count;
       next_event socket pending wanted
 
+(* The port and token of the address that the server shows an editor which
+   cannot open documents. *)
+let shown_address editor =
+  let message =
+    Json.render
+      (field
+         (receive_method editor "window/showMessage")
+         [ "params"; "message" ])
+  in
+  let rec find k =
+    if String.sub message k 7 = "http://" then k else find (k + 1)
+  in
+  let start = find 0 in
+  let url =
+    String.sub message start (String.index_from message start '"' - start)
+  in
+  Scanf.sscanf url "http://127.0.0.1:%d/#token=%s" (fun port token ->
+      (port, token))
+
 let () =
   describe "agx_serve" @@ fun it ->
   it "should check a burst of waiting changes once without the infoview"
@@ -174,26 +193,7 @@ let () =
         (contains (Json.render initialized) "ag2o.openInfoview")
         "the open command is advertised";
       send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
-      (* This editor cannot open documents, so the server shows the address. *)
-      let message =
-        Json.render
-          (field
-             (receive_method editor "window/showMessage")
-             [ "params"; "message" ])
-      in
-      let url =
-        let rec find k =
-          if String.sub message k 7 = "http://" then k else find (k + 1)
-        in
-        let start = find 0 in
-        String.sub message start (String.index_from message start '"' - start)
-      in
-      let port =
-        Scanf.sscanf url "http://127.0.0.1:%d/#token=%s" (fun port _ -> port)
-      in
-      let token =
-        Scanf.sscanf url "http://127.0.0.1:%d/#token=%s" (fun _ token -> token)
-      in
+      let port, token = shown_address editor in
       assert_eq ~expected:64 (String.length token);
 
       let page = http port "GET" "/" in
@@ -268,6 +268,42 @@ let () =
       send editor {|{"jsonrpc":"2.0","id":2,"method":"shutdown"}|};
       send editor {|{"jsonrpc":"2.0","method":"exit"}|};
       Unix.close events;
+      match Unix.waitpid [] editor.pid with
+      | _, Unix.WEXITED 0 -> ()
+      | _ -> Test.fail "the session did not exit cleanly");
+  it "should close the sockets of refused clients that went away" (fun () ->
+      let editor = start () in
+      send editor
+        {|{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}|};
+      ignore (receive editor);
+      send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
+      let port, _ = shown_address editor in
+      (* Clients that send nothing hold every connection the server admits. *)
+      let admitted = List.init 32 (fun _ -> connect port) in
+      let refused () =
+        require
+          (String.starts_with ~prefix:"HTTP/1.1 503" (read_all (connect port)))
+          "a client beyond the limit is refused"
+      in
+      refused ();
+      let descriptors = Printf.sprintf "/proc/%d/fd" editor.pid in
+      let open_descriptors () =
+        if Sys.file_exists descriptors then
+          Array.length (Sys.readdir descriptors)
+        else 0
+      in
+      let before = open_descriptors () in
+      (* These clients reset at once, so writing the refusal can fail. *)
+      for _ = 1 to 500 do
+        let socket = connect port in
+        Unix.setsockopt_optint socket Unix.SO_LINGER (Some 0);
+        Unix.close socket
+      done;
+      refused ();
+      require (open_descriptors () <= before) "every refused socket is closed";
+      List.iter Unix.close admitted;
+      send editor {|{"jsonrpc":"2.0","id":2,"method":"shutdown"}|};
+      send editor {|{"jsonrpc":"2.0","method":"exit"}|};
       match Unix.waitpid [] editor.pid with
       | _, Unix.WEXITED 0 -> ()
       | _ -> Test.fail "the session did not exit cleanly")

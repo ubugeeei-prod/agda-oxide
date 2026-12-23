@@ -150,6 +150,8 @@ type server = {
   mutable connections : int;
 }
 
+let close fd = try Unix.close fd with Unix.Unix_error _ -> ()
+
 let rec write_all fd bytes offset =
   if offset < Bytes.length bytes then
     let written = Unix.write fd bytes offset (Bytes.length bytes - offset) in
@@ -237,10 +239,16 @@ let connection server events fd =
     ~finally:(fun () ->
       Mutex.protect server.lock (fun () ->
           server.connections <- server.connections - 1);
-      try Unix.close fd with Unix.Unix_error _ -> ())
+      close fd)
     (fun () ->
       try serve_connection server events fd
       with Unix.Unix_error _ | Sys_error _ | End_of_file -> ())
+
+(* The client can have gone away already. The socket is closed all the same. *)
+let refuse_connection fd =
+  Fun.protect
+    ~finally:(fun () -> close fd)
+    (fun () -> try write fd (Routes.refuse 503) with Unix.Unix_error _ -> ())
 
 let rec accept server events socket =
   match Unix.accept ~cloexec:true socket with
@@ -252,13 +260,9 @@ let rec accept server events socket =
             (server.connections <- server.connections + 1;
              true))
       in
-      (if admitted then
-         ignore (Thread.create (connection server events) fd : Thread.t)
-       else
-         try
-           write fd (Routes.refuse 503);
-           Unix.close fd
-         with Unix.Unix_error _ -> ());
+      if admitted then
+        ignore (Thread.create (connection server events) fd : Thread.t)
+      else refuse_connection fd;
       accept server events socket
   | exception
       Unix.Unix_error
