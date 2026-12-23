@@ -273,6 +273,11 @@
   termination_terms_test
   termination_inline_test
   termination_group_test
+  termination_eliminations_test
+  termination_instances_test
+  termination_mentions_test
+  termination_components_test
+  termination_domains_test
   termination_shape_test
   termination_reduction_test
   termination_calls_test
