@@ -2,6 +2,8 @@ let () =
   Test.describe "metas" @@ fun it ->
   Metas_readback_test.register it;
   Metas_closed_test.register it;
+  Metas_conformance_test.register it;
+  Metas_records_test.register it;
   Metas_erasure_visits_test.register it;
   Metas_checked_fields_test.register it;
   it "should distinguish rigid solutions from exposed holes in retained calls"

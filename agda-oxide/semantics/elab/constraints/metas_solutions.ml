@@ -1,362 +1,3 @@
-let ( irrelevant_meta,
-      typed_meta,
-      needs_erasure_check,
-      check_solution_erasure,
-      fresh_universe_level ) =
-  Metas_checks.
-    ( irrelevant_meta,
-      typed_meta,
-      needs_erasure_check,
-      check_solution_erasure,
-      fresh_universe_level )
-
-(* Only specialize a known carrier. A family whose sort or head is
-   still being inferred needs the general body before restriction. *)
-let rigid_carrier core closure =
-  let body = Eval.instantiate core closure (Term.VDef (Term.erased, [])) in
-  match Eval.force core body with
-  | Term.VDef _ | Term.VRigid _ -> true
-  | _ -> false
-
-(* Make the type of a solution agree with the type its position demands.
-   A solution that is a function has no type to read off, but against a
-   function type its body can be examined under the bound variable: that is
-   how [λ x → B x] tells the level of [B]. [false] when nothing could be
-   read. *)
-let rec conform ?(owner = -1) ?(unused_domain_sort = false) e ctx token solution
-    expected =
-  match Eval.force e.Session.core solution with
-  | Term.VLam _ as solution -> (
-      match Eval.force e.core expected with
-      | Term.VPi (binder, domain, closure)
-        when binder.Term.irrelevant && e.core.faces.is_one >= 0
-             && Option.is_some (Unify.is_one_type e.core domain)
-             && rigid_carrier e.core closure ->
-          (* A solution taken from a subtype can be well typed only where
-             its face holds. Specialize both the body and its expected
-             type, just as conversion specializes partial elements. *)
-          let face = Option.get (Unify.is_one_type e.core domain) in
-          let proof = Term.VDef (Term.erased, []) in
-          let endpoints = e.core.faces.endpoints in
-          let maps =
-            Option.value ~default:[ [] ] (Unify.face_maps e.core face)
-          in
-          List.fold_left
-            (fun checked map ->
-              let restricted =
-                List.fold_left
-                  (fun ctx (slot, positive) ->
-                    let point =
-                      if positive then endpoints.Term.one else endpoints.zero
-                    in
-                    Session.refine e ctx ~flexible:slot slot
-                      (Term.VDef (point, [])))
-                  ctx map
-              in
-              conform e restricted token
-                (Session.refresh e restricted
-                   (Eval.apply e.core solution proof))
-                (Session.refresh e restricted
-                   (Eval.instantiate e.core closure proof))
-              && checked)
-            true maps
-      | Term.VPi (binder, domain, closure) ->
-          let variable = Term.VRigid (ctx.Context.level, []) in
-          conform ~owner e
-            (Session.bind e ctx "" binder domain)
-            token
-            (Eval.apply e.core solution variable)
-            (Eval.instantiate e.core closure variable)
-      (* An inferred path lambda can fix omitted endpoints, even when its
-         original equation only exposed a face of the surrounding square. *)
-      | expected -> (
-          match Session.path_type e expected with
-          | Some (_, _, left, right) ->
-              let ends = e.core.faces.endpoints in
-              if ends.zero >= 0 && ends.one >= 0 then (
-                let check point endpoint =
-                  Session.unify e ctx token
-                    (Eval.apply e.core solution (Term.VDef (point, [])))
-                    endpoint
-                in
-                check ends.zero left;
-                check ends.one right;
-                true)
-              else false
-          | None -> false))
-  | Term.VFlex (found, _) as value
-    when Metas_checks.solve_pruned_body e ctx owner found value expected ->
-      true
-  | _ when Option.is_some (Sizes.size_type e expected) ->
-      (* A size has a size type; the bound of [Size< u] is a size
-         constraint ([Sizes.bounded_meta]). *)
-      true
-  | solution -> (
-      match Session.type_of e ctx solution with
-      (* Agda never compares a solution's type. A stuck one could fix an
-         open type at a non-pattern instance, such as ?n i0. Wait. *)
-      | Some inferred
-        when match (Eval.force e.core expected, Eval.force e.core inferred) with
-             | Term.VFlex (meta, _), Term.VBlocked (_, _, blocker) ->
-                 blocker <> Term.rigid && not (Term.meta_solved e.core meta)
-             | _ -> false ->
-          false
-      | Some inferred ->
-          (* Only an omitted domain in a discarded signature sort owns
-             this fresh level. A Setω solution has no finite level to
-             infer. Close the unused placeholder without equating the
-             domain's actual sort with a finite universe. *)
-          (match (inferred, expected) with
-          | ( Term.VSort (Term.VUniverse actual),
-              Term.VSort (Term.VUniverse target) )
-            when owner >= 0 && e.core.postponed <> []
-                 && not (Options.cumulativity e.options) ->
-              Metas_universes.infer e.core ctx.level actual target;
-              Session.unify e ctx token inferred expected
-          | ( Term.VSort (Term.VOmega _),
-              Term.VSort (Term.VUniverse (Term.VFlex (meta, _) as level)) )
-            when unused_domain_sort && not (Term.meta_solved e.core meta) ->
-              Session.unify e ctx token level Term.zero_level
-          | _ ->
-              if not (Sizes.size_sort e ctx inferred expected) then
-                if Options.cumulativity e.options then
-                  Sizes.subtype e ctx token inferred expected
-                else Session.unify e ctx token inferred expected);
-          true
-      | None -> false)
-
-(* A metavariable whose type is a record with eta-equality is the record's
-   constructor applied to metavariables for its fields, since every value of
-   the record is. For a record without fields that settles it, which is how
-   [_ : ⊤] is known. A generalizable record instead stands for the whole
-   implicit argument. Expanding it would leave unrelated field metas. The
-   goal of an editor check is frozen: no equation solves it, so expanding
-   it too would only leave its field metas unsolved. *)
-let expand_eta ?(applied = false) e meta obligation =
-  let ctx = obligation.Session.obligation_ctx in
-  let token = obligation.obligation_token in
-  let eta_record type_ =
-    match Eval.force e.Session.core type_ with
-    | Term.VDef (data, spine) -> (
-        match Session.datatype_of e data with
-        | Some
-            ({ Term.record = true; Term.eta = true; Term.defined = true; _ } as
-             info) ->
-            Some (info, spine)
-        | _ -> None)
-    | _ -> None
-  in
-  (* The record's constructor applied to a fresh metavariable per field. *)
-  let record_value inner (info : Term.datatype) spine =
-    Term.tick e.core;
-    let constructor = info.constructors.(0) in
-    let type_ =
-      ref
-        (List.fold_left (Session.instantiate_pi e)
-           (Term.global e.core constructor).Term.type_value
-           (Context.take info.parameters (Session.arguments_of_spine e spine)))
-    in
-    let term = ref (Term.Con constructor) in
-    for _ = 1 to (Session.constructor_of e constructor).Term.fields do
-      match Eval.force e.core !type_ with
-      | Term.VPi (binder, domain, closure) ->
-          let field =
-            let erased =
-              binder.Term.erased
-              || obligation.obligation_mode = Session.Compile_time
-            in
-            if binder.irrelevant then
-              irrelevant_meta e inner token ~erased domain
-            else
-              Session.erased_position e erased (fun () ->
-                  typed_meta e inner token domain)
-          in
-          term := Term.App (!term, field);
-          type_ := Eval.instantiate e.core closure (Session.eval e inner field)
-      | _ -> raise (Term.Internal "record constructor arity")
-    done;
-    !term
-  in
-  let first = Term.meta_count e.core in
-  (* The field metavariables stand in for [meta]: the declaration that owns
-     [meta] owns them too. *)
-  let equate solution =
-    let depth = Term.depth e.core in
-    (try
-       Unify.equate e.core ctx.Context.level obligation.obligation_meta
-         (Session.eval e ctx solution)
-     with Term.Mismatch -> Term.restore_depth e.core depth);
-    Term.adopt_metas e.core ~first meta
-  in
-  (* A function into an eta record is a function to the constructor applied
-     to fields that are functions of the same arguments. Upstream expands a
-     metavariable of type [Δ → R] in this way only once an equation projects
-     it, as [?f x .π = t] does. A retained application can also request
-     the first binder before comparison exposes such a projection. *)
-  let rec function_value inner binders type_ =
-    match Eval.force e.core type_ with
-    | Term.VPi _ when applied && binders <> [] -> None
-    | Term.VPi (binder, domain, closure) ->
-        let variable = Term.VRigid (inner.Context.level, []) in
-        function_value
-          (Session.bind e inner binder.Term.name binder domain)
-          (binder :: binders)
-          (Eval.instantiate e.core closure variable)
-    | result -> (
-        match eta_record result with
-        | Some (info, spine) ->
-            let body = record_value inner info spine in
-            Some
-              (List.fold_left
-                 (fun body binder -> Term.Lam (binder, body))
-                 body binders)
-        | None -> None)
-  in
-  if
-    not
-      (Session.Ids.mem e.session.kept_types meta || Term.meta_frozen e.core meta)
-  then
-    match Eval.force e.core obligation.obligation_type with
-    | Term.VDef _ as type_ -> (
-        match eta_record type_ with
-        | Some (r, _) when Metas_checks.solve_unit e meta r obligation -> ()
-        | Some (info, spine) -> equate (record_value ctx info spine)
-        | None -> ())
-    | Term.VPi _ as type_ -> (
-        match Unify.singleton_term e.core ctx.level type_ with
-        | Some solution -> equate solution
-        | None when applied || Metas_checks.projected e meta -> (
-            match function_value ctx [] type_ with
-            | Some solution -> equate solution
-            | None -> ())
-        | None -> ())
-    | _ -> ()
-
-(* Use the application's own typed obligation. Only expand an explicit
-   unary function into an eta record. Ordinary settling still checks
-   each field and the complete comparison remains with the caller. *)
-let expand_applied_function e token fn =
-  let rec find = function
-    | [] -> ()
-    | obligation :: rest -> (
-        Term.tick e.Session.core;
-        match
-          (obligation.Session.obligation_meta, obligation.obligation_type)
-        with
-        | Term.VFlex (meta, _), Term.VPi (binder, _, _)
-          when meta = fn
-               && obligation.obligation_token = token
-               && binder.Term.visibility = Term.Explicit
-               && not (binder.irrelevant || binder.erased) ->
-            expand_eta ~applied:true e meta obligation
-        | _ -> find rest)
-  in
-  if not (Term.meta_solved e.Session.core fn) then find e.obligations
-
-(* Inverting a call through a clause ([Unify.invert_clause]) solves a
-   metavariable with the clause's patterns, which hold fresh metavariables
-   for the pattern variables. The core does not know their types. When such
-   a solution is a constructor of a record with eta, its fields have the
-   types of the constructor's telescope: give each unsolved field that no
-   obligation covers its type, so that a field of a record type with eta,
-   such as the [Lift ⊤] of [Sets zero] in [Data.Product.Nary], is expanded
-   as Agda expands the metavariables it creates. Fields that are themselves
-   such constructors are followed, and the type of any other field is
-   compared with the field's type. [true] when one was added. *)
-let adopt_record_fields (e : Session.state) ~checked ~covered obligation
-    solution =
-  let added = ref false in
-  let known meta = Hashtbl.mem covered meta in
-  let rec adopt path mode value expected =
-    Term.tick e.core;
-    match (Eval.force e.core value, Eval.force e.core expected) with
-    | Term.VFlex (meta, _), _ when not (known meta) ->
-        let adopted =
-          {
-            obligation with
-            Session.obligation_meta = value;
-            Session.obligation_mode = mode;
-            Session.obligation_unused_sort = false;
-            Session.obligation_field = Null;
-            Session.obligation_type = expected;
-          }
-        in
-        Hashtbl.replace covered meta adopted;
-        e.obligations <- adopted :: e.obligations;
-        added := true
-    | Term.VCon (constructor, fields), Term.VDef (data, spine)
-      when (Session.constructor_of e constructor).Term.datatype = data -> (
-        match Session.datatype_of e data with
-        | Some ({ Term.defined = true; _ } as info)
-          when (info.record && info.eta)
-               || (not info.record) && info.indices = 0
-                  && Metas_checks.untyped_field e covered value ->
-            let type_ =
-              ref
-                (List.fold_left (Session.instantiate_pi e)
-                   (Term.global e.core constructor).Term.type_value
-                   (Context.take info.Term.parameters
-                      (Session.arguments_of_spine e spine)))
-            in
-            List.iteri
-              (fun index field ->
-                match Eval.force e.core !type_ with
-                | Term.VPi (binder, domain, closure) ->
-                    (* As for direct eta expansion, erased fields and
-                       their descendants are checked at compile time. *)
-                    let mode =
-                      if binder.erased then Session.Compile_time else mode
-                    in
-                    if
-                      info.record
-                      || Metas_checks.untyped_field e covered field
-                         &&
-                         match Eval.force e.core field with
-                         | Term.VFlex (meta, _) -> (
-                             match Eval.force e.core domain with
-                             | Term.VPi _ -> true
-                             | _ -> Metas_checks.projected e meta)
-                         | Term.VCon _ -> true
-                         | _ -> false
-                    then
-                      adopt
-                        (Metas_checked_fields.field_path path index)
-                        mode field domain;
-                    type_ := Eval.instantiate e.core closure field
-                | _ -> raise (Term.Internal "record constructor arity"))
-              (Eval.rev_values e.core fields [])
-        | _ -> ())
-    | Term.VFlex (meta, _), _ -> (
-        (* A metavariable with an obligation already has a type, such as
-           the [Set a] of a generalized [A]. That obligation may come from
-           an enclosing context, as a generalized variable's comes from
-           outside the signature's binders: its type is still the type of
-           the same metavariable application. *)
-        match Hashtbl.find_opt covered meta with
-        | Some other
-          when other.Session.obligation_ctx.level
-               <= obligation.Session.obligation_ctx.level
-               &&
-               let level = obligation.obligation_ctx.level in
-               Term.equal_terms
-                 (Eval.quote e.core level value)
-                 (Eval.quote e.core level other.obligation_meta) ->
-            Session.unify e obligation.obligation_ctx
-              obligation.obligation_token other.obligation_type expected
-        | _ -> ())
-    | Term.VCon _, _ -> ()
-    | _ ->
-        (* A pattern variable stood for this part, so its type was never
-           compared with the field's: that fixes levels such as the [l] of
-           [Set l] in [Sets]. *)
-        checked obligation path value expected
-  in
-  (match Eval.force e.core solution with
-  | Term.VCon _ ->
-      adopt 1 obligation.obligation_mode solution obligation.obligation_type
-  | _ -> ());
-  !added
-
 (* A sealed signature can reuse an open carrier's recorded universe
    when its sort cannot yet be read back. Require equal types in the
    same environment and keep both obligations for the final check. *)
@@ -412,114 +53,144 @@ let inherit_local_levels (e : Session.state) mark =
   if not (Options.cumulativity e.options) then
     Metas_universes.sealed_arguments st mark
 
+(* The unsolved metavariables that an obligation already covers. *)
+let covered_metas (e : Session.state) pending =
+  let covered = Hashtbl.create 16 in
+  let cover obligation =
+    match obligation.Session.obligation_meta with
+    | Term.VFlex (id, spine) when Metas_checks.rigid_for_index e.core id spine
+      ->
+        ()
+    | value -> (
+        match Eval.force e.core value with
+        | Term.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
+        | _ -> ())
+  in
+  List.iter cover pending;
+  covered
+
+(* An unannotated binder of type [I] or [Level] contributed [Set ℓ] only to
+   the function sort. The domain contributes zero, leaving the codomain's
+   sort unchanged. *)
+let settle_binder_sort (e : Session.state) obligation solution =
+  let cubical = Options.cubical e.options <> `None in
+  let is_interval id =
+    cubical
+    && (Term.global e.core id).Term.definition
+       = Term.Primitive Term.Interval_type
+  in
+  obligation.Session.obligation_binder
+  && (cubical || e.core.level_universe)
+  &&
+  match (Eval.force e.core solution, obligation.obligation_type) with
+  | Term.VDef (id, []), Term.VSort (Term.VUniverse level)
+    when (e.core.level_universe && id = Term.level_type) || is_interval id -> (
+      try
+        Unify.equate e.core obligation.obligation_ctx.level level
+          Term.zero_level;
+        true
+      with Term.Mismatch -> false)
+  | _ -> false
+
+(* What the passes over the obligations of one settlement share. *)
+type settlement = {
+  check_field : Session.obligation -> int -> Term.value -> Term.value -> unit;
+  is_closed : block:int -> Term.value -> bool;
+}
+
+let conform_solution e obligation solution =
+  let owner =
+    match obligation.Session.obligation_meta with
+    | Term.VFlex (id, _) -> id
+    | _ -> -1
+  in
+  Metas_conformance.conform ~owner
+    ~unused_domain_sort:obligation.obligation_unused_sort e
+    obligation.obligation_ctx obligation.obligation_token solution
+    obligation.obligation_type
+
+(* Whether a solution whose type could not be read may be readable later.
+   It is not readable yet when it still has unsolved parts, or when it is a
+   function type whose sort waits for the level of a variable's type, as the
+   [B → A] of [∀ {A} (f : B → A) → ! ≡ f] does until [!] fixes [A] in
+   [Set]. Try again after more is known: Agda compares the
+   sort of such a solution when it solves the type. *)
+let may_be_read_later settlement (e : Session.state) obligation solution =
+  (not (settlement.is_closed ~block:e.unfolding.block solution))
+  && Metas_checks.may_refine_solution e solution
+  && Metas_readback.retry_solution e obligation.Session.obligation_ctx.level
+       solution
+  && not (Metas_readback.settled_pair e obligation solution)
+  || match Eval.force e.core solution with Term.VPi _ -> true | _ -> false
+
+(* Check a solution. [true] when that added obligations for its fields. *)
+let settle_solution settlement ~covered (e : Session.state) obligation solution
+    =
+  (not (settle_binder_sort e obligation solution))
+  &&
+  let waiting_for_erasure =
+    Metas_checks.needs_erasure_check obligation
+    && Metas_checks.check_solution_erasure e obligation solution
+       <> Metas_checks.Usable
+  in
+  if
+    (not (conform_solution e obligation solution))
+    && may_be_read_later settlement e obligation solution
+    || waiting_for_erasure
+  then e.obligations <- obligation :: e.obligations;
+  Metas_records.adopt_fields e ~check_field:settlement.check_field ~covered
+    obligation solution
+
+(* One pass over the obligations, oldest first. [true] when it adopted a
+   field. *)
+let settle_pass settlement (e : Session.state) =
+  let pending = List.rev e.obligations in
+  let covered = covered_metas e pending in
+  let adopted = ref false in
+  let settle obligation =
+    match
+      ( Eval.force e.core obligation.Session.obligation_meta,
+        obligation.obligation_meta )
+    with
+    | Term.VFlex (found, _), Term.VFlex (original, _)
+      when Int.equal found original
+           || Metas_checks.pruned_unit e original found
+                obligation.obligation_type ->
+        Metas_records.expand_eta e found obligation;
+        e.obligations <- obligation :: e.obligations
+    | solution, _ ->
+        if settle_solution settlement ~covered e obligation solution then
+          adopted := true
+  in
+  e.obligations <- [];
+  List.iter settle pending;
+  !adopted
+
 let settle_obligations (e : Session.state) =
-  let checked =
-    let fields =
-      if Metas_readback.ordinary_retries e then Metas_checked_fields.check_field
-      else if e.core.call_inference = Term.Unique && e.core.faces.path < 0 then
-        Metas_checked_fields.check_rigid_field
-      else Metas_checked_fields.check_function_field
-    in
-    fields e.core (fun obligation value expected ->
-        conform e obligation.Session.obligation_ctx obligation.obligation_token
-          value expected)
+  let reuse =
+    if Metas_readback.ordinary_retries e then Metas_checked_fields.check_field
+    else if e.core.call_inference = Term.Unique && e.core.faces.path < 0 then
+      Metas_checked_fields.check_rigid_field
+    else Metas_checked_fields.check_function_field
   in
-  let closed =
-    Metas_readback.closed_store e.core (Session.Ids.mem e.session.kept_types)
+  let settlement =
+    {
+      check_field =
+        reuse e.core (fun obligation value expected ->
+            Metas_conformance.conform e obligation.Session.obligation_ctx
+              obligation.obligation_token value expected);
+      is_closed =
+        Metas_readback.closed_store e.core
+          (Session.Ids.mem e.session.kept_types);
+    }
   in
-  let progress = ref true in
-  while !progress do
-    let adopted = ref false in
-    let solved = Term.solved_count e.Session.core in
-    let pending = List.rev e.obligations in
-    (* The unsolved metavariables that an obligation already covers. *)
-    let covered = Hashtbl.create 16 in
-    List.iter
-      (fun obligation ->
-        match obligation.Session.obligation_meta with
-        | Term.VFlex (id, spine)
-          when Metas_checks.rigid_for_index e.core id spine ->
-            ()
-        | value -> (
-            match Eval.force e.core value with
-            | Term.VFlex (meta, _) -> Hashtbl.replace covered meta obligation
-            | _ -> ()))
-      pending;
-    e.obligations <- [];
-    List.iter
-      (fun obligation ->
-        match
-          ( Eval.force e.core obligation.Session.obligation_meta,
-            obligation.obligation_meta )
-        with
-        | Term.VFlex (found, _), Term.VFlex (original, _)
-          when Int.equal found original
-               || Metas_checks.pruned_unit e original found
-                    obligation.obligation_type ->
-            expand_eta e found obligation;
-            e.obligations <- obligation :: e.obligations
-        | solution, _ ->
-            (* An unannotated binder of type [I] or [Level] contributed
-               [Set ℓ] only to the function sort. The domain contributes
-               zero, leaving the codomain's sort unchanged. *)
-            let interval =
-              obligation.obligation_binder
-              && (Options.cubical e.options <> `None || e.core.level_universe)
-              &&
-              match
-                (Eval.force e.core solution, obligation.obligation_type)
-              with
-              | Term.VDef (id, []), Term.VSort (Term.VUniverse level)
-                when (e.core.level_universe && id = Term.level_type)
-                     || Options.cubical e.options <> `None
-                        && (Term.global e.core id).Term.definition
-                           = Term.Primitive Term.Interval_type -> (
-                  try
-                    Unify.equate e.core obligation.obligation_ctx.level level
-                      Term.zero_level;
-                    true
-                  with Term.Mismatch -> false)
-              | _ -> false
-            in
-            if interval then ()
-            else
-              let waiting_for_erasure =
-                needs_erasure_check obligation
-                && check_solution_erasure e obligation solution <> Usable
-              in
-              if
-                (not
-                   (conform
-                      ~owner:
-                        (match obligation.obligation_meta with
-                        | Term.VFlex (id, _) -> id
-                        | _ -> -1)
-                      ~unused_domain_sort:obligation.obligation_unused_sort e
-                      obligation.obligation_ctx obligation.obligation_token
-                      solution obligation.obligation_type))
-                (* Not readable yet when the solution still has unsolved
-                   parts, or when it is a function type whose sort waits
-                   for the level of a variable's type, as the [B → A] of
-                   [∀ {A} (f : B → A) → ! ≡ f] does until [!] fixes [A] in
-                   [Set]. Try again after more is known: Agda compares the
-                   sort of such a solution when it solves the type. *)
-                && ((not (closed ~block:e.unfolding.block solution))
-                    && Metas_checks.may_refine_solution e solution
-                    && Metas_readback.retry_solution e
-                         obligation.obligation_ctx.level solution
-                    && not (Metas_readback.settled_pair e obligation solution)
-                   ||
-                   match Eval.force e.core solution with
-                   | Term.VPi _ -> true
-                   | _ -> false)
-                || waiting_for_erasure
-              then e.obligations <- obligation :: e.obligations;
-              if adopt_record_fields e ~checked ~covered obligation solution
-              then adopted := true)
-      pending;
-    progress :=
-      (Term.solved_count e.core <> solved || !adopted) && e.obligations <> []
-  done
+  let rec repeat () =
+    let solved = Term.solved_count e.core in
+    let adopted = settle_pass settlement e in
+    if (Term.solved_count e.core <> solved || adopted) && e.obligations <> []
+    then repeat ()
+  in
+  repeat ()
 
 (* Indexing, checking and adopting obligations repeatedly open the
    same solutions. Definitions are fixed here. Each assignment ends
@@ -528,135 +199,3 @@ let settle e =
   if e.Session.core.call_inference = Term.Lossy && e.obligations <> [] then
     Eval.with_record_lines e.core (fun () -> settle_obligations e)
   else settle_obligations e
-
-(* Expand the unsolved metavariables of a record type with eta that
-   [left] or [right] projects, as Agda does when it compares a projection
-   of one: [_ls .fst] against [ls .snd .fst] solves the field once [_ls] is
-   a pair. [true] when one was expanded. *)
-let expand_projected e ctx left right =
-  let projected = ref [] in
-  let rec visit = function
-    | Term.Proj (record, _, _) ->
-        (match fst (Term.spine_view [] record) with
-        | Term.Meta meta when not (List.mem meta !projected) ->
-            projected := meta :: !projected
-        | _ -> ());
-        visit record
-    | Term.App (fn, argument) | Term.Pi (_, fn, argument) ->
-        visit fn;
-        visit argument
-    | Term.Lam (_, body)
-    | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
-      ->
-        visit body
-    | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _ | Term.Meta _
-    | Term.Sort
-        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
-        ()
-  in
-  visit (Eval.quote e.Session.core ctx.Context.level left);
-  visit (Eval.quote e.core ctx.level right);
-  match !projected with
-  | [] -> false
-  | metas ->
-      let solved = Term.solved_count e.core in
-      List.iter
-        (fun obligation ->
-          match
-            ( Eval.force e.core obligation.Session.obligation_meta,
-              obligation.obligation_meta )
-          with
-          | Term.VFlex (found, _), Term.VFlex (original, _)
-            when Int.equal found original && List.mem found metas ->
-              expand_eta e found obligation
-          | _ -> ())
-        e.obligations;
-      Term.solved_count e.core <> solved
-
-(* The sort of a function type. A codomain level that still has a
-   metavariable is first given the chance to be known: a binder written
-   without a type has usually been determined by the codomain already, and
-   only the obligation that fixes its universe is outstanding. What remains a
-   metavariable after that mentions the bound variable only because
-   metavariables are applied to every variable in scope; it is equated with
-   one that cannot mention it. *)
-let used_function_sort e ctx domain codomain =
-  let core = e.Session.core in
-  if Session.open_codomain_level e ctx codomain then settle e;
-  (* Agda's piSort' distinguishes rigid occurrences from those in a
-     metavariable's arguments. A maximum containing the bound level as
-     an atom cannot be strengthened, even if another atom is still open. *)
-  let rigid_summand level =
-    match Eval.force core level with
-    | Term.VLevel (_, atoms) ->
-        List.exists
-          (fun (atom, _) ->
-            Term.tick core;
-            match atom with
-            | Term.VRigid (slot, []) -> slot = ctx.level
-            | _ -> false)
-          atoms
-    | _ -> false
-  in
-  let codomain =
-    match codomain with
-    | (Term.VUniverse level | Term.VProposition level)
-      when Session.open_codomain_level e ctx codomain
-           && not (rigid_summand level) -> (
-        let outer = fresh_universe_level e ctx in
-        (* The outer level replaces the codomain's. When that is the level
-           of a sort left to be inferred, so is the outer one. *)
-        (match (Eval.force core level, outer) with
-        | Term.VFlex (meta, _), Term.VFlex (replacement, _)
-          when Sizes.is_open_sort e meta ->
-            Session.Ids.replace e.session.open_sorts replacement ()
-        | _ -> ());
-        (* The whole join is equated with the outer level as before. The
-           result still shows its rigid summands, such as the successor of
-           an outer level, which enclosing binders may need to reach Setω. *)
-        let result =
-          match Eval.force core level with
-          | Term.VLevel (constant, atoms)
-            when List.exists
-                   (fun (atom, _) ->
-                     match atom with Term.VFlex _ -> false | _ -> true)
-                   atoms ->
-              let fixed =
-                List.filter
-                  (fun (atom, _) ->
-                    match atom with Term.VFlex _ -> false | _ -> true)
-                  atoms
-              in
-              Eval.level_maximum core (Term.VLevel (constant, fixed)) outer
-          | _ -> outer
-        in
-        let depth = Term.depth core in
-        match Unify.equate core (ctx.level + 1) level outer with
-        | () -> (
-            match codomain with
-            | Term.VProposition _ -> Term.VProposition result
-            | _ -> Term.VUniverse result)
-        | exception Term.Mismatch ->
-            Term.restore_depth core depth;
-            codomain)
-    | codomain -> codomain
-  in
-  Unify.pi_sort core ctx.level domain codomain
-
-(* The sort of a signature is unused. Its level can depend on any argument,
-   including the index of a type family. Leave that level unconstrained. *)
-let function_sort_error e ctx domain codomain =
-  Printf.sprintf "funSort %s %s is not a valid sort"
-    (Session.show e ctx (Term.VSort domain))
-    (Session.show e ctx (Term.VSort codomain))
-
-let function_sort e ctx token domain codomain =
-  if e.Session.sorts_unused && not e.core.level_universe then Term.VOmega 0
-  else
-    try
-      if e.sorts_unused then
-        Unify.pi_sort e.core ctx.Context.level domain codomain
-      else used_function_sort e ctx domain codomain
-    with Term.Invalid_function_sort ->
-      Session.fail e token (function_sort_error e ctx domain codomain)

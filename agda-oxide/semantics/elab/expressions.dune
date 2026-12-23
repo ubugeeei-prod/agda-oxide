@@ -142,7 +142,10 @@
   metas_readback
   metas_checks
   metas_refinement
+  metas_conformance
+  metas_records
   metas_solutions
+  metas_function_sorts
   metas_level_trials
   metas_section_levels
   metas_nested_sections

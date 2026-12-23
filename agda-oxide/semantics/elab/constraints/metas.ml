@@ -1,7 +1,10 @@
 include Metas_checked_fields
 include Metas_readback
 include Metas_checks
+include Metas_conformance
+include Metas_records
 include Metas_solutions
+include Metas_function_sorts
 include Metas_refinement
 module Dependencies = Metas_dependencies
 module ErasureVisits = Metas_erasure_visits
@@ -108,7 +111,7 @@ let retry_equations e =
    An earlier equation on the projection can now determine that carrier.
    Retry it before comparing the endpoints, which need the carrier for eta. *)
 let expand_projected e ctx left right =
-  let expanded = Metas_solutions.expand_projected e ctx left right in
+  let expanded = Metas_records.expand_projected e ctx left right in
   (if expanded && Term.postponed e.core <> [] && e.core.faces.path >= 0 then
      match Eval.force e.core right with
      | Term.VDef (id, _) when id = e.core.faces.path -> retry_equations e

@@ -6,9 +6,9 @@ open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 open import metas_checks using (module InferredLargeDomains; module IrrelevantEvidence) public
-open import metas_solutions
-  using (module PathAssignment; Unit; unit; _×_; _,_; module _×_;
-         unit-unique; units-unique; expand; unit-function; unit-function-β) public
+open import metas_records
+  using (Unit; unit; unit-unique; units-unique; expand; unit-function; unit-function-β) public
+open import metas_solutions using (module PathAssignment; _×_; _,_; module _×_) public
 
 -- Expanding both hidden records preserves the type of a local map
 -- together with its obligation on the dependent fields.

@@ -97,6 +97,8 @@
   metas_dependencies_test
   metas_map_test
   metas_refinement_test
+  metas_conformance_test
+  metas_records_test
   metas_solutions_test
   metas_level_trials_test
   metas_nested_sections_test

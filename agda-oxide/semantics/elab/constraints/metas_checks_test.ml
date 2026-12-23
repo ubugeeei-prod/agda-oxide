@@ -83,25 +83,6 @@ test : (i : pair A B) → relates (Iso.to i) (Iso.|}
       rejects ~bare:true ~options
         (source (first ^ instance "other") "from")
         "candidates funs, other");
-  it "should check an inferred partial element on its declared face" (fun () ->
-      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let source face endpoint index =
-        Printf.sprintf
-          {|open import Agda.Primitive.Cubical using (I; i0; i1; Partial; itIsOne; primINeg)
-open import Agda.Builtin.Cubical.Sub using (Sub)
-test : (A : I → Set) (i : I) (p : Partial %s (A i))
-     → (f : (q : Partial %s (A %s)) → Sub (A %s) %s q)
-     → Sub (A %s) %s (λ { (i = %s) → p itIsOne })
-test A i p f = f _
-|}
-          face face index index face index face endpoint
-      in
-      accepts ~bare:true ~options (source "i" "i1" "i1");
-      accepts ~bare:true ~options (source "(primINeg i)" "i0" "i0");
-      rejects ~bare:true ~options (source "i" "i1" "i0") "A i1 !=< A i0";
-      rejects ~bare:true ~options
-        (source "(primINeg i)" "i0" "i1")
-        "A i0 !=< A i1");
   it "should recover the path carrier before retrying a pending dual" (fun () ->
       let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
       let source extra endpoint =
@@ -206,24 +187,6 @@ choose : ∀ {n} (i : Index n) → Index (suc (rank i)) → Index n
       rejects
         (declarations ^ "choose i j = select j i\n")
         "unsolved metavariable");
-  it "should ensure that universe levels follow from the types of solutions"
-    (fun () ->
-      accepts
-        {|
-open import Agda.Primitive using (Level; lsuc; _⊔_)
-id : ∀ {a} {A : Set a} → A → A
-id x = x
-a : ℕ
-a = id 1
-b : Set₁
-b = id Set
-c : Set₂
-c = id (id Set₁)
-pair : ∀ {a b} (A : Set a) (B : Set b) → Set (a ⊔ b)
-pair A B = A → B
-d : Set₁
-d = pair ℕ Set
-|});
   it "should ensure that a function type takes the level of both sides"
     (fun () ->
       accepts {|
@@ -252,31 +215,6 @@ bad = const 0 _
       rejects "f : {A : Set} → ℕ\nf = 0\nn : ℕ\nn = f\n" "unsolved metavariable";
       (* The variable's type is never determined. *)
       rejects "f : ∀ x → ℕ\nf x = 0\n" "unsolved metavariable");
-  it "should infer the unique function into an eta record" (fun () ->
-      let declarations =
-        {|
-record Unit : Set where
-  constructor unit
-record Lift (A : Set) : Set where
-  constructor lift
-  field lower : A
-|}
-      in
-      accepts
-        (declarations
-       ^ {|
-value : (n : ℕ) → Lift Unit
-value = _
-law : Lift.lower (value 0) ≡ unit
-law = refl
-|}
-        );
-      rejects
-        (declarations ^ "value : (n : ℕ) → Lift ℕ\nvalue = _\n")
-        "unsolved metavariable";
-      rejects
-        (declarations ^ "value : (n : ℕ) → Lift Unit\nvalue = {! !}\n")
-        "unsolved goal");
   it "should ensure that clauses may determine what a signature left open"
     (fun () ->
       accepts "double : ∀ n → ℕ\ndouble n = n + n\n";
@@ -308,26 +246,6 @@ through f x = f x
       rejects
         (polymorphism ^ "f : ∀ {a} {A : Set a} → (∀ y → A) → A → A\nf g x = x\n")
         "unsolved metavariable");
-  it "should ensure that a function-valued solution determines universe levels"
-    (fun () ->
-      (* The family of [_$_] is solved by [λ x → B x]. Its level is read under
-     the binder, since a function has no type to read off. *)
-      accepts
-        (polymorphism
-       ^ {|
-flip : ∀ {a b c} {A : Set a} {B : Set b} {C : A → B → Set c} →
-       ((x : A) (y : B) → C x y) → ((y : B) (x : A) → C x y)
-flip f = λ y x → f x y
-infixr -1 _$_
-_$_ : ∀ {a b} {A : Set a} {B : A → Set b} →
-      ((x : A) → B x) → ((x : A) → B x)
-f $ x = f x
-_|>_ : ∀ {a b} {A : Set a} {B : A → Set b} → (x : A) → (∀ x → B x) → B x
-_|>_ = flip _$_
-three : (2 |> suc) ≡ 3
-three = refl
-|}
-        ));
   it "should recover an eta pair inside a call waiting for a constructor"
     (fun () ->
       let source fields result =
@@ -376,54 +294,6 @@ swap (x , y) = y , x
 pick : {A B : Set} {C : A → Set} → ((p : A × B) → C (fst p)) → (a : A) → B → C a
 pick f a b = f (a , b)
 |});
-  it "should ensure that a metavariable of a record type is its constructor"
-    (fun () ->
-      let unit =
-        {|
-open import Agda.Builtin.Unit using (⊤; tt)
-record _×_ (A B : Set) : Set where
-  constructor _,_
-  field
-    fst : A
-    snd : B
-|}
-      in
-      (* A record without fields has one value, so nothing is left to infer. *)
-      accepts
-        (unit
-       ^ {|
-f : ⊤ → ℕ
-f _ = 1
-a : ℕ
-a = f _
-b : ⊤ × ⊤
-b = _
-c : ℕ × ⊤
-c = 3 , _
-g : {x : ⊤} → ℕ → ℕ
-g n = n
-d : g 2 ≡ 2
-d = refl
-e : ⊤ × (⊤ × ⊤) → ℕ
-e _ = 0
-h : e _ ≡ 0
-h = refl
-|}
-        );
-      (* A field that is not such a record is still unknown. *)
-      rejects (unit ^ "c : ℕ × ⊤\nc = _\n") "unsolved metavariable";
-      (* Without eta-equality a value is not determined by its fields. *)
-      rejects
-        {|
-record Unit : Set where
-  no-eta-equality
-  constructor unit
-f : Unit → ℕ
-f _ = 1
-a : ℕ
-a = f _
-|}
-        "unsolved metavariable");
   it
     "should leave an outer metavariable's fields to the declaration that owns \
      it" (fun () ->

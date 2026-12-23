@@ -1,7 +1,7 @@
 (* Refining a type that is not known yet: a hidden record that is projected
    and a function type for something that is applied. *)
 
-let expand_eta = Metas_solutions.expand_eta
+let expand_eta = Metas_records.expand_eta
 
 (* In a local map [λ f x → f x] both the target of the second lambda
    and the type of [f] can project hidden records. Expand only the typed
