@@ -16,6 +16,8 @@ let () =
   Eval_clauses_test.register it;
   Eval_natural_demand_test.register it;
   Eval_naturals_test.register it;
+  Eval_binary_calls_test.register it;
+  Eval_name_words_test.register it;
   Eval_primitives_test.register it;
   Eval_fields_test.register_eta it;
   Eval_levels_test.register it;
@@ -23,6 +25,8 @@ let () =
   Eval_limits_test.register_depth it;
   Eval_abstractions_test.register it;
   Eval_repeats_test.register it;
+  Eval_fresh_arguments_test.register it;
+  Eval_reduction_rules_test.register it;
   Eval_rewriting_test.register it;
   Eval_quotation_test.register it;
   Eval_interval_test.register it;

@@ -4,34 +4,9 @@ module eval_naturals where
 
 open import Agda.Builtin.Nat using (zero; suc; _+_; _-_) renaming (Nat to ℕ)
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Bool using (true)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
-open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Word using (primWord64FromNat; primWord64ToNat)
-open import eval_bounds using (+-suc; +-∸-cancelˡ)
-
--- Descending in lockstep down both copies of a private natural
--- produces reflexivity only when the step preserves it.
-module Repeated where
-  open import Agda.Builtin.Nat using (_==_)
-  open import Agda.Builtin.Unit using (⊤)
-
-  data Empty : Set where
-
-  T : Bool → Set
-  T true = ⊤
-  T false = Empty
-
-  map : ∀ {a} {A : Set a} {b} {B : Set b} (f : A → B) {x y} → x ≡ y → f x ≡ f y
-  map f refl = refl
-
-  same : ∀ m n → T (m == n) → m ≡ n
-  same zero zero _ = refl
-  same (suc m) (suc n) p = map suc (same m n p)
-
-  diagonal : ∀ n (p : T (n == n)) → same n n p ≡ refl
-  diagonal zero p = refl
-  diagonal (suc n) p = map (map suc) (diagonal n p)
 
 -- A simultaneous predecessor call can change the accumulator's type.
 -- Its result for strictly ordered inputs is independent of that argument.

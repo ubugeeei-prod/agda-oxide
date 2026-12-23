@@ -18,6 +18,7 @@ include Eval_sealed
 include Eval_operands
 module Abstractions = Eval_abstractions
 module Application = Eval_application
+module BinaryCalls = Eval_binary_calls
 module Clauses = Eval_clauses
 module Deferred = Eval_deferred
 module Faces = Eval_faces
@@ -41,10 +42,13 @@ module Projection = Eval_projection
 module Quotation = Eval_quotation
 module Readback = Eval_readback
 module Compositions = Eval_compositions
+module FreshArguments = Eval_fresh_arguments
 module IdentityIndex = Eval_identity_index
 module IndexTags = Eval_index_tags
 module Lines = Eval_lines
+module NameWords = Eval_name_words
 module Repeats = Eval_repeats
+module ReductionRules = Eval_reduction_rules
 module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
 module Specialization = Eval_specialization
@@ -303,9 +307,6 @@ let observed st value = Eval_observation.observed force st value
 let observed_spine st spine = Eval_observation.observed_spine force st spine
 let observed_fields st fields = Eval_observation.observed_fields force st fields
 
-let eval_variable_call st env supplied tail index head =
-  Application.eval_variable_call engine st env supplied tail index head
-
 let eval_meta_slice st id supplied tail count =
   Application.eval_meta_slice engine st id supplied tail count
 
@@ -323,9 +324,6 @@ let stuck_path st env id level family left right original first point path rest
 let instantiate_body st env body argument =
   Application.instantiate_body engine st env body argument
 
-let apply_from st fn argument rest =
-  Application.apply_from engine st fn argument rest
-
 let path_constructor st value = Application.path_constructor engine st value
 
 let apply_with_operand st fn argument operand =
@@ -336,53 +334,15 @@ let apply_spine st value spine = Application.apply_spine engine st value spine
 let expose_solution st value = Application.expose_solution engine st value
 let reapply st id spine = Application.reapply engine st id spine
 
-let force_field_transport st id spine =
-  Application.force_field_transport engine st id spine
-
 let case_body st body env arguments =
   Clauses.case_body engine st body env arguments
-
-let field_parameters st env parameters =
-  Clauses.field_parameters engine st env parameters
 
 let run st id tree env size arguments all =
   Clauses.run engine st id tree env size arguments all
 
-let run_literal st id slot cases fallback env size arguments all =
-  Clauses.run_literal engine st id slot cases fallback env size arguments all
-
-let demand_operand st env tail next head fn argument first rest =
-  Deferred.demand_operand engine st env tail next head fn argument first rest
-
-let demand_call st env id term evaluated =
-  Deferred.demand_call engine st env id term evaluated
-
-let demand_run st env id all demand cells size remaining =
-  Deferred.demand_run engine st env id all demand cells size remaining
-
-let demand_branch st env id all branches ordinal fields cells size remaining =
-  Deferred.demand_branch engine st env id all branches ordinal fields cells size
-    remaining
-
-let demand_fallback st env id all =
-  Deferred.demand_fallback engine st env id all
-
-let demand_values st env cells = Deferred.demand_values engine st env cells
-
-let demand_env st env cells reads =
-  Deferred.demand_env engine st env cells reads
-
-let demand_force st env cell = Deferred.demand_force engine st env cell
-
 let composition st id names level type_ face sides base rest arguments =
   Faces.composition engine st id names level type_ face sides base rest
     arguments
-
-let compose_successors st id level type_ face sides base arguments =
-  Faces.compose_successors engine st id level type_ face sides base arguments
-
-let nat_walls st literal peel size sides =
-  Faces.nat_walls engine st literal peel size sides
 
 let heterogeneous_composition st ~transport ~composition names level family face
     sides base rest =
@@ -393,18 +353,9 @@ let split_composition st fn data comp face sides base rest slot env projection =
   SplitCompositions.split_composition engine st fn data comp face sides base
     rest slot env projection
 
-let project_composition st id spine head parameters face sides base field
-    projection =
-  Compositions.project_composition engine st id spine head parameters face sides
-    base field projection
-
 let transport_second st id names size face la a lb b first second =
   TransportedFields.transport_second engine st id names size face la a lb b
     first second
-
-let project_transport st ~defer id spine family face base field projection =
-  TransportedFields.project_transport engine st ~defer id spine family face base
-    field projection
 
 let project_transport_line st ~defer id spine family face base field projection
     =
@@ -424,21 +375,10 @@ let endpoint_faces st size face = Function.endpoint_faces engine st size face
 let transport_line st names size line =
   Function.transport_line engine st names size line
 
-let type_in_universe st level value =
-  Function.type_in_universe engine st level value
-
 let transport_function st id names size level levels face base domain codomain
     argument =
   Function.transport_function engine st id names size level levels face base
     domain codomain argument
-
-let transport_universe st id names size la sides a base =
-  Glue.transport_universe engine st id names size la sides a base
-
-let transport_uniform_glue st names size kit la lt a face side equiv extent base
-    =
-  Glue.transport_uniform_glue engine st names size kit la lt a face side equiv
-    extent base
 
 let transport_glue st id names size kit family la lt a side equiv base =
   Glue.transport_glue engine st id names size kit family la lt a side equiv base
@@ -454,36 +394,14 @@ let glue_centre st kit transported final =
 
 let closed_point st v = Identity.closed_point engine st v
 
-let erase_endpoints st left right =
-  Interval.erase_endpoints engine st left right
-
-let apply_injective st id refl arguments =
-  Interval.apply_injective engine st id refl arguments
-
-let interval_connection st id primitive left right arguments =
-  Interval.interval_connection engine st id primitive left right arguments
-
-let interval_negation st id names operand arguments =
-  Interval.interval_negation engine st id names operand arguments
-
-let face_forall st id names line arguments =
-  Interval.face_forall engine st id names line arguments
-
 let uniform_face st names size body =
   Interval.uniform_face engine st names size body
-
-let project_field_call st record field projection =
-  Interval.project_field_call engine st record field projection
 
 let glue_image st equiv_fun la lt base family equiv element =
   Interval.glue_image engine st equiv_fun la lt base family equiv element
 
 let transport_back st names transport level family element =
   Interval.transport_back engine st names transport level family element
-
-let transport_side st names transport ~reverse level family element =
-  Interval.transport_side engine st names transport ~reverse level family
-    element
 
 let sub_out st id inclusion face partial element rest arguments =
   Interval.sub_out engine st id inclusion face partial element rest arguments
@@ -498,53 +416,16 @@ let partial_union st id left_face right_face left right rest arguments =
   Interval.partial_union engine st id left_face right_face left right rest
     arguments
 
-let eval_sort st env value = Levels.eval_sort engine st env value
 let level_view st value = Levels.level_view engine st value
-let level_parts st value = Levels.level_parts engine st value
 let level_shift st value offset = Levels.level_shift engine st value offset
 let level_successor st value = Levels.level_successor engine st value
 let level_maximum st left right = Levels.level_maximum engine st left right
 let same_atom st left right = Levels.same_atom engine st left right
 let rigid_bound st value = Limits.rigid_bound engine st value
 let transport_bound st family = Limits.transport_bound engine st family
-let variable_bound st live value = Limits.variable_bound engine st live value
-
-let builtin_nat st id builtin arguments =
-  Naturals.builtin_nat engine st id builtin arguments
-
-let observe_binary_call st observer producer x y =
-  Naturals.observe_binary_call engine st observer producer x y
-
-let apply_strict st id strict arguments =
-  Primitives.apply_strict engine st id strict arguments
-
-let apply_text st id operation arguments =
-  Primitives.apply_text engine st id operation arguments
-
-let apply_name st id operation arguments =
-  Primitives.apply_name engine st id operation arguments
-
-let apply_float st id operation arguments =
-  Primitives.apply_float engine st id operation arguments
-
-let apply_word st id operation arguments =
-  Primitives.apply_word engine st id operation arguments
-
-let string_from_list st constructors value =
-  Primitives.string_from_list engine st constructors value
-
-let project_application st env fn arg i p j q =
-  Projection.project_application engine st env fn arg i p j q
-
-let project_identity_cast st fn prefix con family motive arg projection =
-  Projection.project_identity_cast engine st fn prefix con family motive arg
-    projection
 
 let project_copattern st id spine field =
   Projection.project_copattern engine st id spine field
-
-let readback_matches st level query value =
-  Quotation.readback_matches engine st level query value
 
 let readback_has_meta st level pending value =
   Quotation.readback_has_meta engine st level pending value
@@ -555,14 +436,8 @@ let readback_may_call st level member value =
 let quote_binder st level binder closure =
   Quotation.quote_binder engine st level binder closure
 
-let quote_shared st quotation level value =
-  Quotation.quote_shared engine st quotation level value
-
 let read_back st quotation level value =
   Quotation.read_back engine st quotation level value
-
-let quote_elims st quotation level head spine =
-  Quotation.quote_elims engine st quotation level head spine
 
 let quote st level value = Quotation.quote engine st level value
 let quote_slot shared st = Quotation.quote ~shared engine st
@@ -585,15 +460,6 @@ let readback_occurs st query visit level value =
 
 let quote_line st level value = Readback.quote_line engine st level value
 
-let quote_part st recent level value =
-  Readback.quote_part engine st recent level value
-
-let quote_node st recent level value =
-  Readback.quote_node engine st recent level value
-
-let quote_spine st recent level head spine =
-  Readback.quote_spine engine st recent level head spine
-
 let quote_full_solution st meta level value =
   Readback.quote_full_solution engine st meta level value
 
@@ -603,40 +469,14 @@ let stuck_run st id arguments stuck =
 let rewrite st id arguments stuck =
   Rewriting.rewrite engine st id arguments stuck
 
-let try_rewrite st arguments count stuck blocker rules =
-  Rewriting.try_rewrite engine st arguments count stuck blocker rules
-
-let match_rewrite st bound pattern value =
-  Rewriting.match_rewrite engine st bound pattern value
-
-let match_all st bound patterns values =
-  Rewriting.match_all engine st bound patterns values
-
 let same_value st first_order left right =
-  Rewriting.same_value engine st first_order left right
+  Repeats.same_value engine st first_order left right
 
 let match_literal st literal value =
-  Rewriting.match_literal engine st literal value
-
-let global_value st id = Sealed.global_value engine st id
+  Repeats.match_literal engine st literal value
 
 let apply_definition st id definition arguments =
   Sealed.apply_definition engine st id definition arguments
 
 let transport st id names level family face base rest arguments =
   Transport.transport engine st id names level family face base rest arguments
-
-let reduce_transport st id names level family face base rest arguments =
-  Transport.reduce_transport engine st id names level family face base rest
-    arguments
-
-let is_hit_box st data carrier extent =
-  Transport.is_hit_box engine st data carrier extent
-
-let transport_box st id comp names level family face extent walls bottom =
-  Transport.transport_box engine st id comp names level family face extent walls
-    bottom
-
-let transport_path st id names size level family x y face base j rest =
-  Transport.transport_path engine st id names size level family x y face base j
-    rest

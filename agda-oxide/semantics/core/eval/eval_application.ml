@@ -5,6 +5,7 @@ module Levels = Eval_levels
 module Naturals = Eval_naturals
 module Operands = Eval_operands
 module Paths = Eval_paths
+module ReductionRules = Eval_reduction_rules
 module Rewriting = Eval_rewriting
 module TransportedFields = Eval_transported_fields
 
@@ -559,7 +560,7 @@ and force (engine : Operands.engine) st value =
          constructor's parameters are absent from its fields. *)
       | _ when (Term.constructor_info st id).Term.parameters <> 0 -> value
       | rules ->
-          Rewriting.try_rewrite engine st
+          ReductionRules.try_rewrite engine st
             (Operands.rev_values st fields [])
             (List.length fields) value Term.rigid rules)
   | Term.VSort Term.VLevel_universe when not st.level_universe -> Term.set_zero

@@ -6,6 +6,7 @@ module Levels = Eval_levels
 module Naturals = Eval_naturals
 module Operands = Eval_operands
 module Primitives = Eval_primitives
+module Repeats = Eval_repeats
 module Rewriting = Eval_rewriting
 module Transport = Eval_transport
 module Unglue = Eval_unglue
@@ -233,10 +234,10 @@ let saturates st id count =
 
 let erase_equality (engine : Operands.engine) st id refl left right arguments =
   match Interval.erase_endpoints engine st left right with
-  | Rewriting.Matched -> Term.VCon (refl, [])
-  | Rewriting.Waiting blocker ->
+  | Repeats.Matched -> Term.VCon (refl, [])
+  | Repeats.Waiting blocker ->
       Term.VBlocked (id, Term.spine_of arguments, blocker)
-  | Rewriting.Unmatched | Rewriting.Undecided ->
+  | Repeats.Unmatched | Repeats.Undecided ->
       Term.VBlocked (id, Term.spine_of arguments, Term.rigid)
 
 let apply_primitive (engine : Operands.engine) st id primitive arguments =

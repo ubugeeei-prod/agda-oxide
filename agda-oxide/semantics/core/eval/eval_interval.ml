@@ -1,6 +1,7 @@
 module Limits = Eval_limits
+module NameWords = Eval_name_words
 module Operands = Eval_operands
-module Rewriting = Eval_rewriting
+module Repeats = Eval_repeats
 
 type interval_view =
   | Interval_endpoint of Term.primitive
@@ -17,18 +18,18 @@ let rec erase_endpoints (engine : Operands.engine) st left right =
   Term.enter st;
   let rec fields left right =
     match (left, right) with
-    | [], [] -> Rewriting.Matched
+    | [], [] -> Repeats.Matched
     | x :: xs, y :: ys -> (
         let x = Operands.force_operand st x in
         let y = Operands.force_operand st y in
         match erase_endpoints engine st x y with
-        | Rewriting.Matched -> fields xs ys
+        | Repeats.Matched -> fields xs ys
         | outcome -> outcome)
-    | _ -> Rewriting.Unmatched
+    | _ -> Repeats.Unmatched
   in
   let rec spines left right =
     match (left, right) with
-    | [], [] -> Rewriting.Matched
+    | [], [] -> Repeats.Matched
     | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys when i = j && p = q ->
         Term.tick st;
         spines xs ys
@@ -36,28 +37,26 @@ let rec erase_endpoints (engine : Operands.engine) st left right =
         let x = Operands.force_operand st x in
         let y = Operands.force_operand st y in
         match erase_endpoints engine st x y with
-        | Rewriting.Matched -> spines xs ys
+        | Repeats.Matched -> spines xs ys
         | outcome -> outcome)
-    | _ -> Rewriting.Undecided
+    | _ -> Repeats.Undecided
   in
   let result =
     match (engine.force st left, engine.force st right) with
-    | Term.VFlex (meta, _), _ | _, Term.VFlex (meta, _) ->
-        Rewriting.Waiting meta
+    | Term.VFlex (meta, _), _ | _, Term.VFlex (meta, _) -> Repeats.Waiting meta
     | Term.VBlocked (_, _, blocker), _ when blocker <> Term.rigid ->
-        Rewriting.Waiting blocker
+        Repeats.Waiting blocker
     | _, Term.VBlocked (_, _, blocker) when blocker <> Term.rigid ->
-        Rewriting.Waiting blocker
+        Repeats.Waiting blocker
     | Term.VLit x, Term.VLit y ->
         (match x with
         | Term.Text (bytes, start) ->
             Term.charge st (String.length bytes - start)
         | _ -> ());
-        if Term.equal_literals x y then Rewriting.Matched
-        else Rewriting.Unmatched
+        if Term.equal_literals x y then Repeats.Matched else Repeats.Unmatched
     | Term.VRigid (x, xs), Term.VRigid (y, ys) when x = y -> spines xs ys
     | Term.VCon (x, xs), Term.VCon (y, ys) when x = y -> fields xs ys
-    | _ -> Rewriting.Undecided
+    | _ -> Repeats.Undecided
   in
   st.Term.depth <- st.depth - 1;
   result
@@ -76,8 +75,8 @@ and apply_injective (engine : Operands.engine) st id refl arguments =
                 = Term.Primitive
                     (Term.Conversion_injective (Term.Word_to_nat_injective, refl))
              && Term.rewrite_rules_for st id = []
-             && Eval_naturals.repeated_word_proof engine st refl left right fn x
-                  y ->
+             && NameWords.repeated_word_proof engine st refl left right fn x y
+        ->
           Term.VCon (refl, [])
       | proof -> blocked_primitive id arguments proof)
   | _ -> Term.VDef (id, Term.spine_of arguments)

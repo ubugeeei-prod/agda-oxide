@@ -19,12 +19,14 @@
   eval
   eval_abstractions
   eval_application
+  eval_binary_calls
   eval_canonical
   eval_clauses
   eval_deferred
   eval_faces
   eval_fibres
   eval_fields
+  eval_fresh_arguments
   eval_function
   eval_glue
   eval_identity
@@ -36,6 +38,7 @@
   eval_retained
   eval_lines
   eval_literals
+  eval_name_words
   eval_naturals
   eval_natural_demand
   eval_observation
@@ -49,6 +52,7 @@
   eval_readback
   eval_compositions
   eval_repeats
+  eval_reduction_rules
   eval_rewriting
   eval_sealed
   eval_specialization
@@ -194,6 +198,8 @@
   eval_clauses_test
   eval_natural_demand_test
   eval_naturals_test
+  eval_binary_calls_test
+  eval_name_words_test
   eval_primitives_test
   eval_levels_test
   eval_literals_test
@@ -201,6 +207,8 @@
   eval_retained_test
   eval_abstractions_test
   eval_repeats_test
+  eval_fresh_arguments_test
+  eval_reduction_rules_test
   eval_rewriting_test
   eval_quotation_test
   eval_interval_test

@@ -7,6 +7,7 @@ module Readback = Eval_readback
 module SplitCompositions = Eval_split_compositions
 module Compositions = Eval_compositions
 module IdentityIndex = Eval_identity_index
+module ReductionRules = Eval_reduction_rules
 module TransportedFields = Eval_transported_fields
 
 (* Observe one or two fields immediately after applying a projected
@@ -402,7 +403,7 @@ and rewrite_projection engine st record projection stuck =
     match Term.rewrite_rules_for st projection with
     | [] -> stuck
     | rules ->
-        Eval_rewriting.try_rewrite engine st [ record ] 1 stuck Term.rigid rules
+        ReductionRules.try_rewrite engine st [ record ] 1 stuck Term.rigid rules
 
 (* A definition by copatterns applied to all of its arguments is stuck until
    it is projected; the projection runs the function of that field. *)

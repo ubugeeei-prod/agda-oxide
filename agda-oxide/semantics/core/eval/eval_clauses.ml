@@ -1,4 +1,5 @@
 module Application = Eval_application
+module BinaryCalls = Eval_binary_calls
 module Deferred = Eval_deferred
 module Faces = Eval_faces
 module Fields = Eval_fields
@@ -259,7 +260,7 @@ let rec case_body (engine : Operands.engine) st body env arguments =
          && st.call_inference = Term.Unique
          && not (Operands.rewriting_active st) -> (
       match
-        Naturals.observe_binary_call engine st observer producer
+        BinaryCalls.observe_binary_call engine st observer producer
           (Operands.read_cell st env 1)
           (Operands.read_cell st env 0)
       with
