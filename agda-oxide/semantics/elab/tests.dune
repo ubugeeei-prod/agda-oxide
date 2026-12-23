@@ -45,6 +45,15 @@
   agx-test))
 
 (test
+ (name interface_replay_test)
+ (modules interface_replay_test)
+ (libraries
+  agx-semantics.interface
+  agx-semantics.options
+  agx-text-source
+  agx-test))
+
+(test
  (name context_test)
  (modules
   context_test

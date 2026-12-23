@@ -20,6 +20,7 @@ type 'scope t = {
   source : Source.t;
   scope : 'scope;
   events : 'scope event list;
+  replay : 'scope event list;
   options : Options.t;
   warnings : Warnings.report list;
   import_warning : string option;
@@ -53,7 +54,7 @@ type 'scope view = {
   (* Rewrite relations and the numbers of rewrite rules, newest first. *)
   mutable rewrite_relations : int list;
   mutable rewrite_rules : int list;
-  (* The interfaces whose events the view has, by identifier. *)
+  (* The interfaces whose replayed events the view has, by identifier. *)
   brought : unit Ids.t;
   mutable zero : int;
   mutable suc : int;
@@ -64,6 +65,8 @@ type 'scope view = {
   mutable from_string : int;
   (* The module's own events, newest first. *)
   mutable log : 'scope event list;
+  (* Those of the log that change an importing view, newest first. *)
+  mutable replayed : 'scope event list;
   mutable reusable : bool;
   mutable import_warning : string option;
   mutable local_usage : string Ids.t option;
@@ -91,6 +94,7 @@ let view () =
     from_neg = -1;
     from_string = -1;
     log = [];
+    replayed = [];
     reusable = true;
     import_warning = None;
     local_usage = None;
@@ -138,18 +142,25 @@ let note_usage_warning view spelling =
           (if List.length names < 32 then Ordinary (name :: names)
            else Undecided)
 
+(* Most modules bind no builtin and register no instance, and neither do their
+   imports. Importing one brings nothing to replay. *)
+let is_replayed interface =
+  interface.replay <> [] || interface.usage_warnings <> []
+
 let rec apply : type scope. scope view -> scope event -> unit =
  fun view -> function
   | Imported (_, interface) ->
-      if not (Ids.mem view.brought interface.id) then (
+      (* What an interface says of its imports too holds however often it is
+         imported. *)
+      if not interface.reusable then view.reusable <- false;
+      (match interface.usage with
+      | No_usage -> ()
+      | Undecided -> view.usage <- Undecided
+      | Ordinary names ->
+          List.iter (fun name -> note_usage_warning view (Some name)) names);
+      if is_replayed interface && not (Ids.mem view.brought interface.id) then (
         Ids.replace view.brought interface.id ();
-        if not interface.reusable then view.reusable <- false;
-        (match interface.usage with
-        | No_usage -> ()
-        | Undecided -> view.usage <- Undecided
-        | Ordinary names ->
-            List.iter (fun name -> note_usage_warning view (Some name)) names);
-        List.iter (apply view) interface.events;
+        List.iter (apply view) interface.replay;
         bring_usage_warnings view interface.usage_warnings)
   | Bound (name, id) -> Hashtbl.replace view.builtins name id
   | Literal_converter (From_nat, id) -> view.from_nat <- id
@@ -194,7 +205,24 @@ let agree ~loaded view =
     || differs (boolean view false) (boolean loaded false)
   then view.reusable <- false
 
+(* What an importer replays for an event of this module: nothing for an import
+   that is without effect or was already brought by an earlier one, and the
+   effect itself for an import that only passes one on. Importing then costs
+   the modules with effects that are new to the view, not every path to every
+   module below it. *)
+let rec replayed view event =
+  match event with
+  | Imported (_, interface) when not (is_replayed interface) -> None
+  | Imported (_, { replay = [ (Imported _ as only) ]; usage_warnings = []; _ })
+    ->
+      replayed view only
+  | Imported (_, interface) when Ids.mem view.brought interface.id -> None
+  | _ -> Some event
+
 let happened ~loaded view event =
+  (match replayed view event with
+  | None -> ()
+  | Some event -> view.replayed <- event :: view.replayed);
   apply loaded event;
   apply view event;
   view.log <- event :: view.log;
@@ -285,7 +313,7 @@ let conflict view interface =
       None
     else (
       Ids.replace visited interface.id ();
-      events interface.events)
+      events interface.replay)
   in
   visit interface
 
@@ -327,6 +355,7 @@ let finish ~loaded view ~id ~path ~source ~scope ~options ~warnings ~steps =
     source;
     scope;
     events = List.rev view.log;
+    replay = List.rev view.replayed;
     options;
     warnings;
     import_warning = view.import_warning;

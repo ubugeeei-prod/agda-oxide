@@ -27,6 +27,10 @@ type 'scope t = private {
   source : Source.t;
   scope : 'scope;  (** The names it exports. *)
   events : 'scope event list;  (** What its check did, in order. *)
+  replay : 'scope event list;
+      (** The part of [events] that changes the view of an importer, in order.
+          Imports that bring nothing are left out, as are those that an earlier
+          one brings along. *)
   options : Options.t;
       (** The options it was checked with, which its importers must be
           compatible with. *)

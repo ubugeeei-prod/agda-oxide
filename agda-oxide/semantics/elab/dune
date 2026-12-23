@@ -180,6 +180,7 @@
   (constraints/instances_specificity.agda as instances_specificity.agda)
   (constraints/instances_sources.agda as instances_sources.agda)
   (scope/interface.agda as interface.agda)
+  (scope/interface_replay.agda as interface_replay.agda)
   (constraints/kernel.agda as kernel.agda)
   (constraints/metas.agda as metas.agda)
   (constraints/metas_refinement.agda as metas_refinement.agda)

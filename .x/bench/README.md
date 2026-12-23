@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Clauses and imports that grow with their number](history/2026_12_23_clause_and_import_growth/README.md) checks 6,400 layered modules in 0.56 s instead of 13.14 s and a function with 25,600 clauses that used to exhaust its budget.
+
 [Check Various.index in TypeTopology](history/2026_12_23_type_topology_various_index/README.md) brings the additional projects to 6,580 of 9,424.
 
 [Check Various.Types2019 in TypeTopology](history/2026_12_23_type_topology_types_2019/README.md) brings the additional projects to 6,579 of 9,424.
