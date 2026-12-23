@@ -152,6 +152,21 @@ let server_info =
   Wire.object_
     [ ("name", Json.string "agx"); ("version", Json.string "development") ]
 
+(* Whether [initializationOptions.ag2o.hover.commandLinks] is set. *)
+let hover_commands = function
+  | Some (Json.Object options) -> (
+      match Wire.object_path options [ "ag2o"; "hover" ] with
+      | hover -> Json.object_member hover "commandLinks" = Some (Json.bool true)
+      | exception Wire.Request_error _ -> false)
+  | Some _ | None -> false
+
+(* Whether the client registers file watchers on request. *)
+let supports_watchers capabilities =
+  let watched_files =
+    Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
+  in
+  Json.object_member watched_files "dynamicRegistration" = Some (Json.bool true)
+
 let initialize session ~watch_files request =
   let value = Wire.params request in
   let capabilities = Wire.require_object (Wire.required value "capabilities") in
@@ -159,24 +174,12 @@ let initialize session ~watch_files request =
   session.hover_format <- hover_format capabilities;
   session.proof_actions <- supports_proof_actions capabilities;
   Interaction_session.configure session.interaction capabilities;
-  Interaction_session.configure_options session.interaction
-    (Json.object_member value "initializationOptions");
-  session.hover_commands <-
-    (match Json.object_member value "initializationOptions" with
-    | Some (Json.Object options) -> (
-        match Wire.object_path options [ "ag2o"; "hover" ] with
-        | hover ->
-            Json.object_member hover "commandLinks" = Some (Json.bool true)
-        | exception Wire.Request_error _ -> false)
-    | Some _ | None -> false);
-  let watched_files =
-    Wire.object_path capabilities [ "workspace"; "didChangeWatchedFiles" ]
-  in
-  if
-    watch_files
-    && Json.object_member watched_files "dynamicRegistration"
-       = Some (Json.bool true)
-  then session.watch_registration <- On_initialized;
+  let options = Json.object_member value "initializationOptions" in
+  Interaction_session.configure_options session.interaction options;
+  session.hover_commands <- hover_commands options;
+  let supports_watchers = supports_watchers capabilities in
+  if watch_files && supports_watchers then
+    session.watch_registration <- On_initialized;
   session.phase <- Running;
   Wire.object_
     [
