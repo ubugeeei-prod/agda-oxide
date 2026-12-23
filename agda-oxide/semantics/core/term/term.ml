@@ -507,7 +507,6 @@ let adopt_metas st ~first meta =
 let meta_solved st id = st.metas.(id).solution <> None
 let meta_frozen st id = st.metas.(id).frozen
 let mark_default_level st id arity = st.metas.(id).default_level_arity <- arity
-let freeze_meta st id = st.metas.(id).frozen <- true
 let keep_meta st id = st.metas.(id).kept <- true
 let mark_irrelevant_goal st id = st.metas.(id).irrelevant_goal <- true
 let set_origin st origin = st.origin <- origin

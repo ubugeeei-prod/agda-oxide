@@ -3,6 +3,7 @@ module Spines = Unify_spines
 module Variance = Unify_variance
 
 let set_solution st meta value =
+  Term.unsettle_meta st meta;
   let cell = st.Term.metas.(meta) in
   (match st.solution_trail with
   | None -> ()

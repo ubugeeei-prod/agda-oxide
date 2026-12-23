@@ -21,17 +21,32 @@ let closed ?(observed = false) core pending solution =
   (* At group completion all older metas were solved or frozen. A
      parameter is stable only while both frozen and kept. Reject a
      subsequent assignment to such a parameter even if it looks solved. *)
-  let rec stable i =
-    if i < 0 then true
-    else (
-      if i land 63 = 0 then Term.tick core;
-      let settled =
-        match core.metas.(i) with
-        | { solution = None; frozen = true; _ } -> not (pending i)
-        | { solution = Some _; frozen = false; _ } -> true
-        | _ -> false
-      in
-      settled && stable (i - 1))
+  (* Repeated checks extend the settled prefix instead of rescanning it. *)
+  let stable limit =
+    let scope = core.scope in
+    let rec settle i =
+      i >= limit
+      ||
+      (if i land 63 = 0 then Term.tick core;
+       match core.metas.(i) with
+       | { solution = None; frozen = true; _ } ->
+           scope.settled_open <- i :: scope.settled_open;
+           scope.settled_metas <- i + 1;
+           settle (i + 1)
+       | { solution = Some _; frozen = false; _ } ->
+           scope.settled_metas <- i + 1;
+           settle (i + 1)
+       | _ -> false)
+    in
+    settle scope.settled_metas
+    && List.for_all
+         (fun i ->
+           i >= limit
+           ||
+           match core.metas.(i) with
+           | { solution = None; frozen = true; _ } -> not (pending i)
+           | _ -> false)
+         scope.settled_open
   in
   let check () =
     (* Definitions and metas have disjoint offsets. Publish only on
@@ -160,8 +175,7 @@ let closed ?(observed = false) core pending solution =
   in
   first >= 0 && past >= 0
   && past <= 1 lsl 20
-  && n >= 0 && n <= 16384 && m >= 0 && m <= 16384
-  && stable (past - 1)
+  && n >= 0 && n <= 16384 && m >= 0 && m <= 16384 && stable past
   && match check () with () -> true | exception Unknown -> false
 
 (* Pruning one input of [?m Γ y x] leaves [λ x → ?n Γ x]. Check

@@ -313,6 +313,11 @@ type evaluation_scope = {
      for a meta born at or after the corresponding meta boundary. *)
   mutable completed_globals : int;
   mutable completed_metas : int;
+  (* Every meta below [settled_metas] is either solved and unfrozen, or
+     frozen without a solution. The latter are listed in [settled_open],
+     newest first. A write to a meta below the boundary lowers it. *)
+  mutable settled_metas : int;
+  mutable settled_open : int list;
   mutable reducing : bool;
   mutable call_reads : call_read or_null array;
   (* Expensive lossy calls shared by the reductions of one declaration.
@@ -388,6 +393,8 @@ let evaluation_scope () =
   {
     completed_globals = 0;
     completed_metas = 0;
+    settled_metas = 0;
+    settled_open = [];
     reducing = false;
     call_reads = [||];
     retained = [||];
@@ -561,9 +568,26 @@ let release_instances st =
    current scope may no longer see. *)
 let withhold_definitions st = st.retractions <- st.retractions + 1
 
+let rec drop_settled_open boundary = function
+  | id :: rest when id >= boundary -> drop_settled_open boundary rest
+  | rest -> rest
+
+(* Call before changing the solution or frozen flag of [id]. *)
+let[@inline] unsettle_meta st id =
+  let scope = st.scope in
+  if id < scope.settled_metas then (
+    scope.settled_metas <- id;
+    scope.settled_open <- drop_settled_open id scope.settled_open)
+
+let freeze_meta st id =
+  unsettle_meta st id;
+  st.metas.(id).frozen <- true
+
 let retract st trail ~count =
+  unsettle_meta st count;
   List.iter
     (fun (meta, previous) ->
+      unsettle_meta st meta;
       let cell = st.metas.(meta) in
       cell.solution <- previous;
       if Option.is_none previous then cell.literal_predecessor <- false)

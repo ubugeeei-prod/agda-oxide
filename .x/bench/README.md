@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Extend the settled meta prefix and index call graphs](history/2026_12_23_settled_meta_prefix/README.md) removes 7.2% of CPU time from a 303-file corpus sample.
+
 [Check Locales.LawsonLocale.CompactElementsOfPoint in TypeTopology](history/2026_12_23_type_topology_compact_elements/README.md) brings the additional projects to 6,563 of 9,424.
 
 [Check EffectfulForcing.index in TypeTopology](history/2026_12_23_type_topology_effectful_forcing/README.md) brings the additional projects to 6,562 of 9,424.

@@ -21,6 +21,31 @@ let register ~axiom it =
       raises ~expected:"an unknown global"
         ~matches:(function Term.Internal _ -> true | _ -> false)
         (fun () -> ignore (Term.global st (Term.global_count st))));
+  it "should lower the settled prefix before a meta below it changes" (fun () ->
+      let st = Term.create () in
+      let metas = List.init 6 (fun _ -> Term.fresh_meta st) in
+      let settle () =
+        st.scope.settled_metas <- 6;
+        st.scope.settled_open <- [ 4; 2; 0 ]
+      in
+      let expect boundary opened =
+        equal_int ~expected:boundary st.scope.settled_metas;
+        assert_eq ~expected:opened st.scope.settled_open
+      in
+      equal_int ~expected:6 (List.length metas);
+      settle ();
+      Term.freeze_meta st 5;
+      expect 5 [ 4; 2; 0 ];
+      Term.unsettle_meta st 5;
+      expect 5 [ 4; 2; 0 ];
+      Term.freeze_meta st 2;
+      expect 2 [ 0 ];
+      settle ();
+      Term.retract st [ (3, None) ] ~count:5;
+      expect 3 [ 2; 0 ];
+      settle ();
+      Term.retract st [] ~count:1;
+      expect 1 [ 0 ]);
   it "should reject unknown references and globals of the wrong kind" (fun () ->
       let st = Term.create () in
       let reject expected lookup =

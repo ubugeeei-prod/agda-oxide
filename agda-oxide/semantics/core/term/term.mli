@@ -239,6 +239,8 @@ type transport_read = {
 type evaluation_scope = {
   mutable completed_globals : int;
   mutable completed_metas : int;
+  mutable settled_metas : int;
+  mutable settled_open : int list;
   mutable reducing : bool;
   mutable call_reads : call_read or_null array;
   mutable retained : call_read or_null array;
@@ -434,6 +436,10 @@ val retract : t -> (int * value option) list -> count:int -> unit
 val release_instances : t -> unit
 (** Drop every cached instance and retained call, releasing the values they
     retain. *)
+
+val unsettle_meta : t -> int -> unit
+(** Lower [settled_metas] to at most the given meta. Every write to a solution
+    or frozen flag must call this first. *)
 
 val withhold_definitions : t -> unit
 (** Record that a definition was withheld or replaced. Like a retraction, it
