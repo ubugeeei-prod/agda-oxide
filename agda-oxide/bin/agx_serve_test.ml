@@ -133,6 +133,24 @@ let shown_address editor =
   Scanf.sscanf url "http://127.0.0.1:%d/#token=%s" (fun port token ->
       (port, token))
 
+let method_is name message =
+  Json.member message "method" = Some (Json.string name)
+
+let open_stream port token =
+  let events = connect port in
+  let pending = ref "" in
+  match
+    write events
+      (Printf.sprintf
+         "GET /events?token=%s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n" token
+         port);
+    next_event events pending (method_is "infoview/hello")
+  with
+  | hello -> (events, pending, hello)
+  | exception error ->
+      Unix.close events;
+      raise error
+
 let () =
   describe "agx_serve" @@ fun it ->
   it "should check a burst of waiting changes once without the infoview"
@@ -211,16 +229,7 @@ let () =
            (http port "GET" "/events?token=wrong"))
         "wrong token";
 
-      let events = connect port in
-      write events
-        (Printf.sprintf
-           "GET /events?token=%s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\n\r\n" token
-           port);
-      let pending = ref "" in
-      let method_is name message =
-        Json.member message "method" = Some (Json.string name)
-      in
-      let hello = next_event events pending (method_is "infoview/hello") in
+      let events, pending, hello = open_stream port token in
       let client =
         match field hello [ "params"; "client" ] with
         | Json.String c -> c
@@ -277,9 +286,14 @@ let () =
         {|{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}|};
       ignore (receive editor);
       send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
-      let port, _ = shown_address editor in
-      (* Clients that send nothing hold every connection the server admits. *)
-      let admitted = List.init 32 (fun _ -> connect port) in
+      let port, token = shown_address editor in
+      (* Wait for each admission. A silent client can hit the request
+         timeout while the reset connections are still being drained. *)
+      let admitted =
+        List.init 32 (fun _ ->
+            let events, _, _ = open_stream port token in
+            events)
+      in
       let refused () =
         require
           (String.starts_with ~prefix:"HTTP/1.1 503" (read_all (connect port)))
