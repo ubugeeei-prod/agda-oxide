@@ -7,7 +7,7 @@ transport. A fixed element type and order still leave a nontrivial
 transport on a variable tail.
 
 Extend the [unary rule](1009_unary_transport.md) in
-[Eval.transport_constructor](../../agda-oxide/semantics/core/eval/eval.ml)
+[PointTransport.transport_constructor](../../agda-oxide/semantics/core/eval/eval_point_transport.ml)
 following Agda 2.8.0's `compData` and `defineTranspFun`. For a point
 constructor `cons x xs p`, keep the first field when its domain
 transports identically. Instantiate the remaining telescope with that

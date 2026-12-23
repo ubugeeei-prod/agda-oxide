@@ -6,6 +6,7 @@ module Interval = Eval_interval
 module Limits = Eval_limits
 module Operands = Eval_operands
 module Paths = Eval_paths
+module PointTransport = Eval_point_transport
 module Readback = Eval_readback
 module Build = Operands.Build
 
@@ -285,8 +286,8 @@ and transport_data (engine : Operands.engine) st id names size head parameters
   match engine.force st base with
   | Term.VCon (constructor, fields) as base -> (
       match
-        Paths.transport_constructor engine st id names size face source head
-          parameters constructor fields
+        PointTransport.transport_constructor engine st id names size face source
+          head parameters constructor fields
       with
       | `Base -> engine.apply_all st base rest
       | `Moved value -> engine.apply_all st value rest

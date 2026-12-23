@@ -7,7 +7,7 @@ date whose two components change places via univalence.
 
 Follow Agda 2.8.0's `compData` and `defineTranspFun`. Extend the
 [unary case](1009_unary_transport.md) in
-[Eval.transport_constructor](../../agda-oxide/semantics/core/eval/eval.ml).
+[PointTransport.transport_constructor](../../agda-oxide/semantics/core/eval/eval_point_transport.ml).
 A constructor with two relevant, unerased fields can transport them
 independently when its first domain is a type parameter and the
 second domain is either a type parameter or the same datatype applied

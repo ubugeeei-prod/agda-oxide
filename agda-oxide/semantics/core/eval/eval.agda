@@ -45,7 +45,8 @@ open import eval_limits public using (module TransportScope)
 open import eval_transport public using
   (module TransportSide; module TransportCasts
   ; module GlueEndpoints; module SuccessorWall; module LiteralWalls
-  ; module RecordTransport; module TransportSelection; module PointParameters)
+  ; module RecordTransport; module TransportSelection)
+open import eval_point_transport public using (module PointParameters)
 open import eval_identity public using (module IdentityCastProjection)
 open import eval_function public using
   (module ProjectedTransport; module SplitPathBox

@@ -34,6 +34,7 @@ module Literals = Eval_literals
 module Naturals = Eval_naturals
 module Operands = Eval_operands
 module Paths = Eval_paths
+module PointTransport = Eval_point_transport
 module Primitives = Eval_primitives
 module Projection = Eval_projection
 module Quotation = Eval_quotation
@@ -531,11 +532,6 @@ let builtin_nat st id builtin arguments =
 
 let observe_binary_call st observer producer x y =
   Naturals.observe_binary_call engine st observer producer x y
-
-let transport_constructor st id names size face source head parameters
-    constructor fields =
-  Paths.transport_constructor engine st id names size face source head
-    parameters constructor fields
 
 let apply_strict st id strict arguments =
   Primitives.apply_strict engine st id strict arguments

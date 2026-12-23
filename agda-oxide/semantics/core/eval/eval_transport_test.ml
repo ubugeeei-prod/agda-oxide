@@ -309,64 +309,6 @@ let register it =
       require
         (match move (Term.Def a) with Term.VLam _ -> true | _ -> false)
         "a nondependent function should still transport");
-  it "should resume constructor transport when the field type or base is solved"
-    (fun () ->
-      let st = Term.create () in
-      let names, transp = transport_fixture st in
-      let zero = names.Term.endpoints.zero in
-      let data = add st "D" set (datatype ()) in
-      let element = add st "d" (Term.Def data) Term.Axiom in
-      let box =
-        add st "Box"
-          (Term.Pi (Term.explicit "A", set, set))
-          (datatype ~parameters:1 ())
-      in
-      let wrap =
-        add st "wrap"
-          (Term.Pi
-             ( Term.explicit "A",
-               set,
-               Term.Pi
-                 ( Term.explicit "x",
-                   Term.Var 0,
-                   Term.App (Term.Def box, Term.Var 1) ) ))
-          (Term.Constructor
-             {
-               Term.datatype = box;
-               Term.ordinal = 0;
-               Term.parameters = 1;
-               Term.fields = 1;
-               Term.index_fields = None;
-             })
-      in
-      complete st box [| wrap |] [||];
-      let move type_ base =
-        let constant body = Term.Lam (Term.explicit "i", body) in
-        Eval.eval st []
-          (List.fold_left
-             (fun fn x -> Term.App (fn, x))
-             (Term.Def transp)
-             [
-               constant (Term.Def Term.level_zero);
-               constant (Term.App (Term.Def box, type_));
-               Term.Def zero;
-               base;
-             ])
-      in
-      let value = Term.App (Term.Con wrap, Term.Def element) in
-      let resume meta result solution =
-        require
-          (match result with
-          | Term.VBlocked (id, _, blocker) -> id = transp && blocker = meta
-          | _ -> false)
-          "transport must track its blocker";
-        st.Term.metas.(meta).Term.solution <- Some (Eval.eval st [] solution);
-        assert_eq ~expected:value (Eval.quote st 0 result)
-      in
-      let field = Term.fresh_meta st in
-      resume field (move (Term.Meta field) value) (Term.Def data);
-      let base = Term.fresh_meta st in
-      resume base (move (Term.Def data) (Term.Meta base)) value);
   (* The Kan operations read the types of the heads in a function's domain.
      Each case here keeps a transport stuck, or opens a line whose
      environment holds every kind of value, and checks the result. *)
