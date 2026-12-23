@@ -17,6 +17,7 @@
   naturals
   characters
   formatting
+  string_lists
   foreign
   operands
   primitives
@@ -38,6 +39,7 @@
   naturals
   characters
   formatting
+  string_lists
   foreign
   operands
   primitives
@@ -67,6 +69,7 @@
   naturals_test
   characters_test
   formatting_test
+  string_lists_test
   foreign_test
   operands_test
   primitives_test
@@ -97,6 +100,7 @@
   conversion.agda
   foreign.agda
   formatting.agda
+  string_lists.agda
   limbs.agda
   limb_arithmetic.agda
   lower.agda

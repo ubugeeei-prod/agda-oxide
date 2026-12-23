@@ -261,6 +261,7 @@ let () =
   Naturals_test.check compare;
   Characters_test.check compare;
   Formatting_test.check compare;
+  String_lists_test.check compare;
   Operands_test.check compare;
   Primitives_test.check compare;
   Lower_test.check compare;

@@ -1,3 +1,5 @@
+module StringLists = String_lists
+
 let if_else = Control.if_else
 let i32_const, f64_const = Builder.(i32_const, f64_const)
 let local_get, local_set = Builder.(local_get, local_set)
@@ -153,12 +155,12 @@ let operation (ctx : Operands.context) (f : Builder.fn) (op : Erase.primitive) =
   | Erase.Show_int { positive } ->
       unary (fun () -> call b (Formatting.show_int m ~positive))
   | Erase.String_to_list { nil; cons } ->
-      unary (fun () -> call b (Formatting.to_list m ~nil ~cons))
+      unary (fun () -> call b (StringLists.to_list m ~nil ~cons))
   | Erase.String_from_list { cons; _ } ->
-      unary (fun () -> call b (Formatting.from_list m ~cons))
+      unary (fun () -> call b (StringLists.from_list m ~cons))
   | Erase.String_uncons { nothing; just; pair } ->
       Hashtbl.replace ctx.records Builder.pair_datatype pair;
-      unary (fun () -> call b (Formatting.uncons m ~nothing ~just))
+      unary (fun () -> call b (StringLists.uncons m ~nothing ~just))
   | Erase.String_append -> binary (fun () -> call b (Strings.string_append m))
   | Erase.String_equal ->
       binary (fun () ->
