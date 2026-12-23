@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DomainTheory/Part-I.lagda	1935	28.29	25.06	473661440	204625489261
+cached	.x/fixtures/git/type_topology/source/DomainTheory/Part-I.lagda	1935	29.48	26.09	473071616	204856572239
+native	.x/fixtures/git/type_topology/source/DomainTheory/Part-I.lagda	1935	30.27	25.86	481312768	204787016948
+projection	.x/fixtures/git/type_topology/source/DomainTheory/Part-I.lagda	1935	22.74	21.96	474611712	207300362462
