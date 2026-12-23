@@ -71,6 +71,121 @@ let capture_signature e ctx g body =
   let abstract, close_type, arguments = signature_scope e ctx g in
   (abstract 0 body, close_type, arguments)
 
+(* An instance made for the type of another variable is named [q.K]. *)
+let is_dependency name = String.contains name '.'
+
+(* A variable written in the signature can be solved to the instance
+   made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
+   comes first. The argument keeps the written name, as in Agda, so that
+   [{K = K}] still names it. *)
+let written_name (e : Session.state) ctx (g : Session.generalization)
+    ((meta, name, type_) as variable) =
+  let stands_for_meta (other, written, _) =
+    (not (is_dependency written))
+    && Term.meta_solved e.core other
+    &&
+    match
+      Eval.force e.core (Session.eval e ctx (Context.meta_term ctx other))
+    with
+    | Term.VFlex (found, _) -> Int.equal found meta
+    | _ -> false
+  in
+  if not (is_dependency name) then variable
+  else
+    match List.find_opt stands_for_meta g.created with
+    | Some (_, written, _) -> (meta, written, type_)
+    | None -> variable
+
+let applies_context (core : Term.t) (ctx : Session.ctx) spine =
+  Rename.full_context ctx.level (Eval.observed_spine core spine)
+
+(* A written family P must remain a parameter. In [p : P a]
+   compared with [f x], solving [P] to [λ _ → f.P x] would
+   silently replace a family by one fixed fibre. Inspect only a
+   direct application at an outer argument. An eta expansion
+   [λ a → f.P a] still passes its own bound variable. *)
+let is_fixed_fibre (core : Term.t) (ctx : Session.ctx) closure =
+  let argument = Term.VRigid (ctx.level, []) in
+  match Eval.force core (Eval.instantiate core closure argument) with
+  | Term.VFlex (family, Term.EApp index :: spine)
+    when core.metas.(family).kept && applies_context core ctx spine -> (
+      match Eval.force core (Eval.force_operand core index) with
+      | Term.VFlex (index, spine) ->
+          core.metas.(index).kept && applies_context core ctx spine
+      | _ -> false)
+  | _ -> false
+
+(* A written variable may be assigned to an implicit dependency.
+   Two different written variables cannot use the same generalized
+   argument. Check only assignments after settling the signature. *)
+let check_assignments (e : Session.state) ctx (g : Session.generalization) =
+  let core = e.core in
+  let refuse_shared index meta (other, value, _) =
+    Term.tick core;
+    if index <> other then
+      match Eval.force core value with
+      | Term.VFlex (found, spine)
+        when meta = found && applies_context core ctx spine ->
+          Session.fail e g.token
+            "distinct generalized variables cannot be identified"
+      | _ -> ()
+  in
+  List.iter
+    (fun (index, value, _) ->
+      Term.tick core;
+      match value with
+      | Term.VFlex (assigned, _) when Term.meta_solved core assigned -> (
+          match Eval.force core value with
+          | Term.VFlex (meta, spine) when applies_context core ctx spine ->
+              List.iter (refuse_shared index meta) g.instances
+          | Term.VLam (binder, closure)
+            when (not (binder.erased || binder.irrelevant))
+                 && is_fixed_fibre core ctx closure ->
+              Session.fail e g.token
+                "a generalized family cannot be fixed at a single index"
+          | _ -> ())
+      | _ -> ())
+    g.instances
+
+(* A relevant instance argument that waited for the variables is
+   searched for now that they stand for bound ones, before the other
+   open metavariables take them as arguments. *)
+let resolve_waiting_instances (e : Session.state) (g : Session.generalization)
+    variables =
+  let waiting =
+    List.filter
+      (fun obligation ->
+        obligation.Session.instance_deferred && obligation.instance_relevant
+        && Metas.instance_meta obligation >= g.mark)
+      e.instance_obligations
+  in
+  let bound (meta, name, _) =
+    let { Session.kept_level = level; kept_type = type_; _ } =
+      Session.Ids.find e.session.kept_types meta
+    in
+    (meta, level, type_, binder_for g meta name)
+  in
+  if waiting <> [] then (
+    let outer = e.session.bound_generalized in
+    e.session.bound_generalized <- List.map bound variables @ outer;
+    Fun.protect
+      ~finally:(fun () -> e.session.bound_generalized <- outer)
+      (fun () ->
+        let resolved = ref false in
+        List.iter
+          (fun obligation ->
+            if
+              List.memq obligation e.instance_obligations
+              && Instances.resolve_obligation e ~final:false obligation
+            then (
+              e.instance_obligations <-
+                List.filter (( != ) obligation) e.instance_obligations;
+              resolved := true))
+          waiting;
+        (* Constructor operands can now determine the candidate's
+           premises while the generalized variables are still bound. *)
+        if !resolved then Metas.settle_pending ~defer:true e))
+
 (* Make hidden arguments of the metavariables for generalizable variables
    that the signature left unsolved, in the order they were made: a variable
    after the variables its type mentions. *)
@@ -79,50 +194,23 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
   Generalized_constraints.projected_records e g;
   Generalized_constraints.projected_levels e ctx g;
   Generalized_constraints.inherited_families e ctx g;
-  let variables = open_variables e g in
-  (* A variable written in the signature can be solved to the instance
-     made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
-     comes first. The argument keeps the written name, as in Agda, so that
-     [{K = K}] still names it. *)
-  let dependency name = String.contains name '.' in
-  let variables =
-    List.map
-      (fun ((meta, name, type_) as variable) ->
-        if not (dependency name) then variable
-        else
-          match
-            List.find_opt
-              (fun (other, written, _) ->
-                (not (dependency written))
-                && Term.meta_solved e.core other
-                &&
-                match
-                  Eval.force e.core
-                    (Session.eval e ctx (Context.meta_term ctx other))
-                with
-                | Term.VFlex (found, _) -> Int.equal found meta
-                | _ -> false)
-              g.created
-          with
-          | Some (_, written, _) -> (meta, written, type_)
-          | None -> variable)
-      variables
-  in
-  match variables with
+  match List.map (written_name e ctx g) (open_variables e g) with
   | [] -> (term, 0)
-  | _ ->
+  | variables ->
       (* As upstream's [computeGeneralization], a metavariable made for a
          variable's type that a postponed equation mentions is not
          generalized at first: once the variables stand for bound ones,
          the equation may solve it, as [pr.xs := xs] from
          [fresh _ R pr.x pr.xs = fresh _ R x xs]. *)
       let held, variables =
-        Generalized_constraints.partition e ctx ~dependency variables
+        Generalized_constraints.partition e ctx ~dependency:is_dependency
+          variables
       in
+      let freeze (meta, _, _) = Term.freeze_meta e.core meta in
       (* These metavariables now stand for universally quantified arguments.
          Their applications can determine the remaining indices before those
          metavariables are moved into the generalized telescope. *)
-      List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) variables;
+      List.iter freeze variables;
       let pending = Term.postponed e.core <> [] in
       let wait =
         pending && Generalized_constraints.wait_for_levels e g.mark held
@@ -132,106 +220,12 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
       in
       if wait then Metas.retry_equations e else if pending then retry ();
       let deferred, held = Generalized_constraints.remaining e ctx g held in
-      List.iter (fun (meta, _, _) -> Term.freeze_meta e.core meta) held;
+      List.iter freeze held;
       if wait then retry ();
-      (* A written family P must remain a parameter. In [p : P a]
-         compared with [f x], solving [P] to [λ _ → f.P x] would
-         silently replace a family by one fixed fibre. Inspect only a
-         direct application at an outer argument. An eta expansion
-         [λ a → f.P a] still passes its own bound variable. *)
-      let fixed_fibre closure =
-        let st = e.core in
-        let arg = Term.VRigid (ctx.level, []) in
-        match Eval.force st (Eval.instantiate st closure arg) with
-        | Term.VFlex (h, Term.EApp index :: args)
-          when st.metas.(h).kept
-               && Rename.full_context ctx.level (Eval.observed_spine st args)
-          -> (
-            let index = Eval.force_operand e.core index in
-            match Eval.force st index with
-            | Term.VFlex (n, spine) ->
-                st.metas.(n).kept
-                && Rename.full_context ctx.level (Eval.observed_spine st spine)
-            | _ -> false)
-        | _ -> false
-      in
-      (* A written variable may be assigned to an implicit dependency.
-         Two different written variables cannot use the same generalized
-         argument. Check only assignments after settling the signature. *)
-      List.iter
-        (fun (index, value, _) ->
-          Term.tick e.core;
-          match value with
-          | Term.VFlex (m, _) when Term.meta_solved e.core m -> (
-              match Eval.force e.core value with
-              | Term.VFlex (h, args)
-                when Rename.full_context ctx.level
-                       (Eval.observed_spine e.core args) ->
-                  List.iter
-                    (fun (other, alias, _) ->
-                      Term.tick e.core;
-                      if index <> other then
-                        match Eval.force e.core alias with
-                        | Term.VFlex (n, args)
-                          when h = n
-                               && Rename.full_context ctx.level
-                                    (Eval.observed_spine e.core args) ->
-                            Session.fail e g.token
-                              "distinct generalized variables cannot be \
-                               identified"
-                        | _ -> ())
-                    g.instances
-              | Term.VLam (binder, closure)
-                when (not (binder.erased || binder.irrelevant))
-                     && fixed_fibre closure ->
-                  Session.fail e g.token
-                    "a generalized family cannot be fixed at a single index"
-              | _ -> ())
-          | _ -> ())
-        g.instances;
-      let variables =
-        match held with [] -> variables | _ -> variables @ held
-      in
-      let variables = order_variables e ctx g.token variables in
+      check_assignments e ctx g;
+      let variables = order_variables e ctx g.token (variables @ held) in
+      resolve_waiting_instances e g variables;
       let metas = List.map (fun (meta, _, _) -> meta) variables in
-      (* A relevant instance argument that waited for the variables is
-         searched for now that they stand for bound ones, before the other
-         open metavariables take them as arguments. *)
-      let waiting =
-        List.filter
-          (fun obligation ->
-            obligation.Session.instance_deferred && obligation.instance_relevant
-            && Metas.instance_meta obligation >= g.mark)
-          e.instance_obligations
-      in
-      if waiting <> [] then (
-        let outer = e.session.bound_generalized in
-        e.session.bound_generalized <-
-          List.map
-            (fun (meta, name, _) ->
-              let { Session.kept_level = level; kept_type = type_; _ } =
-                Session.Ids.find e.session.kept_types meta
-              in
-              (meta, level, type_, binder_for g meta name))
-            variables
-          @ outer;
-        Fun.protect
-          ~finally:(fun () -> e.session.bound_generalized <- outer)
-          (fun () ->
-            let resolved = ref false in
-            List.iter
-              (fun obligation ->
-                if
-                  List.memq obligation e.instance_obligations
-                  && Instances.resolve_obligation e ~final:false obligation
-                then (
-                  e.instance_obligations <-
-                    List.filter (( != ) obligation) e.instance_obligations;
-                  resolved := true))
-              waiting;
-            (* Constructor operands can now determine the candidate's
-               premises while the generalized variables are still bound. *)
-            if !resolved then Metas.settle_pending ~defer:true e));
       let term = rescope e ctx ~mark:g.mark ~deferred metas term in
       (telescope e ctx g variables metas term, List.length variables)
 
