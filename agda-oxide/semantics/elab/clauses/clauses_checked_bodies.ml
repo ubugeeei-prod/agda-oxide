@@ -149,6 +149,56 @@ and match_fields m fields at =
         match_value m own value)
       fields at
 
+let variable m slot = Term.Var (m.level - 1 - slot)
+
+(* Match each argument of the clause, [own_values], against the leaf's
+   argument at the paired slot. *)
+let match_arguments m own_values values =
+  List.iter (fun (own_slot, slot) ->
+      match Eval.force m.core own_values.(own_slot) with
+      | Term.VRigid (bound, [])
+        when bound >= 0 && bound < Array.length m.images && m.is_bound.(bound)
+        ->
+          set_image m bound (fun () -> variable m slot)
+      | own -> match_value m own values.(slot))
+
+(* The image that matching gave a pattern variable. *)
+let matched_image m slot =
+  if slot < 0 then variable m slot
+  else match m.images.(slot) with This term -> term | Null -> raise Unmatched
+
+(* The term over the leaf for each slot of the clause. The [slots] with a
+   slot of the leaf stand for it, a variable for its matched image, and a
+   defined slot for its value. *)
+let slot_images m own_values slots =
+  let count = Array.length m.images in
+  let images = Array.make count Null in
+  List.iter (fun (own, slot) -> images.(own) <- This (variable m slot)) slots;
+  fun slot ->
+    if slot < 0 then variable m slot
+    else
+      match images.(slot) with
+      | This term -> term
+      | Null ->
+          let term =
+            if m.is_bound.(slot) then matched_image m slot
+            else
+              substitute_slots count (matched_image m)
+                (Eval.quote m.core count own_values.(slot))
+          in
+          images.(slot) <- This term;
+          term
+
+(* Replace the slots of a checked tree without further splits. *)
+let rec instantiate_tree count image depth = function
+  | Term.Body term -> Term.Body (substitute_slots ~depth count image term)
+  | Term.Bound (term, rest) ->
+      Term.Bound
+        ( substitute_slots ~depth count image term,
+          instantiate_tree count image (depth + 1) rest )
+  | Term.Unreachable -> Term.Unreachable
+  | _ -> raise Unmatched
+
 (* The checked body of a clause, instantiated at a case-tree leaf with
    context [leaf] that reached the clause. The leaf refines the clause's
    own patterns, so matching the clause's argument values against the
@@ -166,7 +216,6 @@ let instantiate_checked (e : Session.state) (p : Session.problem)
   let own_values = Array.of_list (Eval.rev_values core own.Context.env [])
   and is_bound = Array.of_list (List.rev own.Context.bound)
   and values = Array.of_list (Eval.rev_values core leaf.Context.env []) in
-  let variable slot = Term.Var (level - 1 - slot) in
   let arguments, forwarded = argument_slots p checked in
   let arguments = List.init base (fun slot -> (slot, slot)) @ arguments in
   let matching =
@@ -178,67 +227,29 @@ let instantiate_checked (e : Session.state) (p : Session.problem)
       matches_paths = p.boundaries <> [];
     }
   in
-  List.iter
-    (fun (own_slot, slot) ->
-      match Eval.force core own_values.(own_slot) with
-      | Term.VRigid (bound, [])
-        when bound >= 0 && bound < own_level && is_bound.(bound) ->
-          set_image matching bound (fun () -> variable slot)
-      | own -> match_value matching own values.(slot))
-    arguments;
-  let image_of_bound slot =
-    if slot < 0 then variable slot
-    else
-      match matching.images.(slot) with
-      | This term -> term
-      | Null -> raise Unmatched
-  in
+  match_arguments matching own_values values arguments;
   (* An argument is the leaf's own argument slot, and a pattern variable
      the leaf's slot for the same variable, as when the leaf checked the
      body. The comparisons below confirm both. *)
   let slots =
     arguments @ variable_slots checked ~own_level ~level row_bindings
   in
-  let images = Array.make own_level Null in
-  List.iter (fun (own, slot) -> images.(own) <- This (variable slot)) slots;
-  let image slot =
-    if slot < 0 then variable slot
-    else
-      match images.(slot) with
-      | This term -> term
-      | Null ->
-          let term =
-            if is_bound.(slot) then image_of_bound slot
-            else
-              substitute_slots own_level image_of_bound
-                (Eval.quote core own_level own_values.(slot))
-          in
-          images.(slot) <- This term;
-          term
-  in
-  let instantiate quote value =
-    Eval.eval core leaf.Context.env
-      (substitute_slots own_level image (quote core own_level value))
+  let image = slot_images matching own_values slots in
+  let require_equal quote own value =
+    let own =
+      Eval.eval core leaf.Context.env
+        (substitute_slots own_level image (quote core own_level own))
+    in
+    if not (Unify.convertible core level own value) then raise Unmatched
   in
   (* A defined slot's value never mentions the slot itself. *)
   List.iter
     (fun (own_slot, slot) ->
-      let own_value = instantiate Eval.quote own_values.(own_slot) in
-      if not (Unify.convertible core level own_value values.(slot)) then
-        raise Unmatched)
+      require_equal Eval.quote own_values.(own_slot) values.(slot))
     slots;
   (* Preserve family applications while substituting into the target. *)
   let quote_target =
     if core.faces.path < 0 then Eval.quote_signature else Eval.quote
   in
-  let actual = instantiate quote_target checked.checked_target in
-  if not (Unify.convertible core level actual expected) then raise Unmatched;
-  let rec tree depth = function
-    | Term.Body term -> Term.Body (substitute_slots ~depth own_level image term)
-    | Term.Bound (term, rest) ->
-        Term.Bound
-          (substitute_slots ~depth own_level image term, tree (depth + 1) rest)
-    | Term.Unreachable -> Term.Unreachable
-    | _ -> raise Unmatched
-  in
-  (tree 0 checked.checked_tree, forwarded)
+  require_equal quote_target checked.checked_target expected;
+  (instantiate_tree own_level image 0 checked.checked_tree, forwarded)
