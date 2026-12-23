@@ -111,7 +111,7 @@
 (library
  (name sizes)
  (public_name agx-semantics.sizes)
- (modules sizes sizes_clusters sizes_comparison)
+ (modules sizes sizes_clusters sizes_comparison sizes_polarities sizes_views)
  (libraries
   agx-mixfix
   agx-syntax.lex

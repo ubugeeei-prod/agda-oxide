@@ -83,6 +83,8 @@
   sizes_constraints_test
   sizes_clusters_test
   sizes_comparison_test
+  sizes_polarities_test
+  sizes_views_test
   sizes_sources_test
   sizes_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))

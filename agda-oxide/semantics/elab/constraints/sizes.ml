@@ -1,4 +1,5 @@
 include Sizes_comparison
+include Sizes_polarities
 
 (* The sort of a type left to be inferred. Its level is recorded even
    without sized types: a universe check must not solve it ([fitsIn]). *)

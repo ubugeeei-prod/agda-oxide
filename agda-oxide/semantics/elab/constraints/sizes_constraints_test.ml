@@ -121,59 +121,6 @@ data D : Set where
 |}
         )
         "!=<");
-  it "should ignore solved level arguments when computing size polarity"
-    (fun () ->
-      let source =
-        {|
-open import Agda.Builtin.Size
-open import Agda.Primitive
-private variable
-  a : Level
-  A : Set a
-  i : Size
-mutual
-  data D (A : Set a) (i : Size) : Set a where
-    nil : D A i
-    step : A → Delay A i → D A i
-  record Delay (A : Set a) (i : Size) : Set a where
-    coinductive
-    field force : {j : Size< i} → D A j
-open Delay
-|}
-      in
-      accepts ~options:sized
-        (source
-       ^ {|
-cons : A → D A i → D A i
-cons x xs = step x λ { .force → xs }
-|});
-      rejects ~options:sized
-        (source ^ {|
-bad : ∀ {j : Size< i} → D A j → D A i
-bad xs = xs
-|})
-        "!=<");
-  it "should compare successors of infinity under a neutral application"
-    (fun () ->
-      let source = {|
-open import Agda.Builtin.Size
-postulate f : Size → ℕ
-|} in
-      accepts ~options:sized
-        (source
-       ^ {|
-left : f (↑ ∞) ≡ f ∞
-left = refl
-right : f ∞ ≡ f (↑ (↑ ∞))
-right = refl
-|}
-        );
-      rejects ~options:sized
-        (source ^ {|
-bad : (i : Size) → f (↑ i) ≡ f ∞
-bad i = refl
-|})
-        "!=<");
   it "should use the enclosing result to bound a copattern clause" (fun () ->
       let chain result =
         {|
@@ -352,31 +299,6 @@ F false = ⊤
         (streams
        ^ "g : {A : Set} (i : Size) → Stream i A → Stream ∞ A\ng i s = s\n")
         "!=<");
-  it "should compute both polarities of an inferred size parameter" (fun () ->
-      let coerce fields direction =
-        thunks ^ "data D (A : Set) i : Set where\n  step : " ^ fields
-        ^ " → D A i\ncoerce : ∀ {A} (i : Size) (j : Size< i) → " ^ direction
-        ^ "\ncoerce i j p = p\n"
-      in
-      let down = "D A i → D A j" and up = "D A j → D A i" in
-      let delayed = coerce "A → Thunk (D A) i" in
-      accepts ~options:sized (delayed down);
-      rejects ~options:sized (delayed up) "!=<";
-      let bounded = coerce "Size< i" in
-      accepts ~options:sized (bounded up);
-      rejects ~options:sized (bounded down) "!=<";
-      let mixed = coerce "Size< i → Thunk (D A) i" in
-      rejects ~options:sized (mixed down) "!=<";
-      rejects ~options:sized (mixed up) "!=<");
-  it "should preserve dependencies on an inferred size parameter" (fun () ->
-      rejects ~options:sized
-        {|open import Agda.Builtin.Size
-data D i (k : Size< i) : Set where
-  step : Size< k → D i k
-coerce : (i : Size) (k : Size< i) → D i k → D ∞ k
-coerce i k p = p
-|}
-        "!=<");
   it "should ensure that size metavariables are solved by the solver" (fun () ->
       (* The arguments of [node] are solved from the subtrees. *)
       accepts ~options:sized
@@ -490,55 +412,6 @@ f i j q x = x
           hd (bad a) = a\n\
           tl (bad {i} a) = bad {i} a\n")
         "termination");
-  it "should compare sizes by their maximum views, as Agda does" (fun () ->
-      accepts ~options:sized (postulated ^ "g : P (↑ ∞) → P ∞\ng p = p\n");
-      accepts ~options:sized
-        (postulated
-       ^ "g : (i j : Size) → P (i ⊔ˢ j) → P (j ⊔ˢ i)\ng i j p = p\n");
-      rejects ~options:sized
-        (postulated ^ "g : (i : Size) → P i → P ∞\ng i p = p\n")
-        "!=<";
-      rejects ~options:sized
-        (postulated ^ "g : (i : Size) → P ∞ → P i\ng i p = p\n")
-        "!=<";
-      rejects ~options:sized
-        (postulated ^ "g : (i : Size) → P ∞ → P (f i)\ng i p = p\n")
-        "!=<";
-      accepts ~options:sized
-        (postulated ^ "g : (i : Size) → P (i ⊔ˢ (↑ i)) → P (↑ i)\ng i p = p\n");
-      accepts ~options:sized
-        (postulated ^ "g : (i : Size) → P (i ⊔ˢ ∞) → P ∞\ng i p = p\n");
-      accepts ~options:sized
-        (naturals ^ "g : (i j : Size) → SNat i → SNat (i ⊔ˢ j)\ng i j n = n\n");
-      accepts ~options:sized
-        (naturals
-       ^ "g : (i j : Size) → SNat ((↑ i) ⊔ˢ i) → SNat (↑ i)\ng i j n = n\n");
-      (* A view drops the smaller view of the same variable wherever it
-         stands among others. Pinned Agda 2.8.0 accepts these and rejects
-         the two below them with unsolved size constraints. *)
-      List.iter
-        (fun (left, right) ->
-          accepts ~options:sized
-            (postulated ^ "g : (i j k : Size) → P (" ^ left ^ ") → P (" ^ right
-           ^ ")\ng i j k p = p\n"))
-        [
-          ("(i ⊔ˢ j) ⊔ˢ (↑ i)", "j ⊔ˢ (↑ i)");
-          ("((↑ i) ⊔ˢ j) ⊔ˢ i", "(↑ i) ⊔ˢ j");
-          ("i ⊔ˢ (j ⊔ˢ (↑ i))", "j ⊔ˢ (↑ i)");
-        ];
-      accepts ~options:sized
-        (naturals
-       ^ "g : (i j k : Size) → SNat ((i ⊔ˢ k) ⊔ˢ j) →\n\
-         \  SNat ((j ⊔ˢ (↑ i)) ⊔ˢ k)\n\
-          g i j k n = n\n");
-      rejects ~options:sized
-        (postulated
-       ^ "g : (i j : Size) → P ((↑ i) ⊔ˢ j) → P (i ⊔ˢ j)\ng i j p = p\n")
-        "Cannot solve size constraints: ↑ i =< i ⊔ˢ j";
-      rejects ~options:sized
-        (naturals
-       ^ "g : (i j : Size) → SNat ((↑ i) ⊔ˢ j) → SNat (i ⊔ˢ j)\ng i j n = n\n")
-        "Cannot solve size constraints: ↑ i =< i ⊔ˢ j");
   it "should ensure that a bounded size is below its bound" (fun () ->
       accepts ~options:sized
         (naturals
@@ -598,15 +471,4 @@ data D : Size → Set where
         (general ^ test "{x y : Bool} {s t : D i}")
         "cannot decide whether the constructor refl applies";
       rejects ~options (general ^ "bad : D i → D j\nbad x = x\n") "!=<";
-      rejects ~options (general ^ "bad : D (↑ i) → D i\nbad x = x\n") "!=<");
-  it "should follow positive type parameters inside sized constructor fields"
-    (fun () ->
-      let family field =
-        "open import Agda.Builtin.Size\n\
-         open import Agda.Builtin.Sigma\n\
-         data D : Size → Set where\n\
-        \  c : ∀ {i} → Σ Bool (λ _ → " ^ field
-        ^ ") → D (↑ i)\nup : ∀ {i} → D i → D (↑ i)\nup d = d\n"
-      in
-      accepts ~options:sized (family "Bool → D i");
-      rejects ~options:sized (family "Size< i → Bool") "!=<")
+      rejects ~options (general ^ "bad : D (↑ i) → D i\nbad x = x\n") "!=<")
