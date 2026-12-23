@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/DecidabilityOfNonContinuity.lagda	647	16.30	3.17	241352704	23615561464
+cached	.x/fixtures/git/type_topology/source/TypeTopology/DecidabilityOfNonContinuity.lagda	647	13.13	3.14	240680960	23603677658
+native	.x/fixtures/git/type_topology/source/TypeTopology/DecidabilityOfNonContinuity.lagda	647	12.18	3.05	239878144	23577919053
+projection	.x/fixtures/git/type_topology/source/TypeTopology/DecidabilityOfNonContinuity.lagda	647	9.63	3.06	239812608	23740922866
