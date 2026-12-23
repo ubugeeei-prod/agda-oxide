@@ -110,7 +110,9 @@
   reflection_queries_test
   reflection_values_test
   reflection_trials_test
+  tc_operations_test
   tc_interpreter_test
+  reflected_lambdas_test
   reflected_terms_test
   metaprograms_tactics_test
   reflected_clauses_test
@@ -128,6 +130,16 @@
 (test
  (name head_application_test)
  (modules head_application_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_plan_test)
+ (modules head_plan_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
+ (name head_build_test)
+ (modules head_build_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -193,6 +205,7 @@
   expression_binders_and_do_test
   expression_codomain_test
   expression_arguments_test
+  expression_heads_test
   expression_binders_test
   expression_records_test
   expression_trees_test

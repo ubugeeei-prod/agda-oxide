@@ -57,54 +57,6 @@ module M (@0 A : Set) (@0 x : A) (P : (@0 y : A) → @0 x ≡ y → Set) where
       accepts ~bare:true (source "e [ y ] [ _ ]");
       rejects ~bare:true (source "e [ y ] [ y ]") "!=<";
       rejects ~bare:true (source "_") "unsolved metavariable");
-  it "should keep erased indices when a dependent operand waits for its motive"
-    (fun () ->
-      let source quantity index =
-        Printf.sprintf
-          {|{-# OPTIONS --erasure #-}
-module Test where
-open import Agda.Builtin.Sigma using (Σ; fst; _,_)
-open import Agda.Builtin.Equality using (_≡_; refl)
-
-Hyp : Set₁
-Hyp = (A : Set) (%s x : A) (P : (@0 y : A) → @0 x ≡ y → Set)
-      (r : P x refl) → Σ ((@0 y : A) (@0 eq : x ≡ y) → P y eq) (λ e → e x refl ≡ r)
-
-Elim : Set₁
-Elim = {A : Set} {@0 x y : A} (P : {@0 y : A} → @0 x ≡ y → Set) →
-       P refl → (@0 eq : x ≡ y) → P eq
-
-test : Hyp → Elim
-test hyp {A} {x} = λ P r → hyp _ %s (λ _ → P) r .fst _
-|}
-          quantity index
-      in
-      accepts ~bare:true (source "@0" "_");
-      accepts ~bare:true (source "@0" "x");
-      rejects ~bare:true (source "" "_") "unsolved metavariable";
-      rejects ~bare:true (source "" "x") "VariableIsErased");
-  it "should infer a relation from its source before checking the clauses"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let source branch =
-        Printf.sprintf
-          {|
-open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Nat using (zero)
-data Box (A : Set) : Set where
-  box : Box A
-via : {A B : Set} (P : A → B → Set)
-    → ((x : A) (y : B) → P x y → B)
-    → Box A → Box B
-via _ _ _ = box
-test : Box Bool → Box Bool
-test src = via (λ { true _ → Bool ; false _ → Bool })
-               (λ { true y p → %s ; false y p → p }) src
-|}
-          branch
-      in
-      accepts ~options ~bare:true (source "p");
-      rejects ~options ~bare:true (source "zero") "Nat !=< Bool");
   it
     "should infer the universe of a transported path family before its \
      endpoints" (fun () ->
@@ -248,23 +200,4 @@ law n = %s
       rejects ~bare:true (source ~base:"(x y : Nat) → x ≡ y" body) "!=<";
       rejects ~bare:true (source ~base:"{x y : Nat} → x ≡ x" body) "!=<";
       rejects ~bare:true (source "lift (lem (suc n)) base") "!=<";
-      rejects ~bare:true (source "lift _ base") "unsolved metavariable");
-  it "should check a dependent result against its written index" (fun () ->
-      let source result =
-        Printf.sprintf
-          {|
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-
-data Tag (n : Nat) : Set where
-  tag : Tag n
-
-move : (n : Nat) → Tag n → Tag (suc n)
-move n x = tag
-
-result : Tag %s
-result = move zero tag
-|}
-          result
-      in
-      accepts ~bare:true (source "(suc zero)");
-      rejects ~bare:true (source "zero") "!=<")
+      rejects ~bare:true (source "lift _ base") "unsolved metavariable")

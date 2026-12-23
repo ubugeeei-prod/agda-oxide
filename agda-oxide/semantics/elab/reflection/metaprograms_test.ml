@@ -284,7 +284,9 @@ use x = app
   Reflection_queries_test.register it;
   Reflection_values_test.register it;
   Reflection_trials_test.register it;
+  Tc_operations_test.register it;
   Tc_interpreter_test.register it;
+  Reflected_lambdas_test.register it;
   Reflected_terms_test.register it;
   Metaprograms_tactics_test.register it;
   Reflected_clauses_test.register it;

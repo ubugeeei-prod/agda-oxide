@@ -11,6 +11,7 @@ let () =
   Expression_conversion_test.register it;
   Inferred_types_test.register it;
   Expression_arguments_test.register it;
+  Expression_heads_test.register it;
   Expression_binders_test.register it;
   Expression_records_test.register it;
   Expression_trees_test.register it;
