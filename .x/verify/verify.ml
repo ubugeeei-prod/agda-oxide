@@ -97,6 +97,18 @@ let run_proof_groups ?(background : Native_build.background option) progress
       active;
     Hashtbl.iter (fun pid _ -> ignore (Unix.waitpid [] pid)) active
   in
+  let finished pid status =
+    match Hashtbl.find_opt active pid with
+    | None -> ()
+    | Some (path, rest, arguments, log) -> (
+        Hashtbl.remove active pid;
+        ignore (command_output ~expected:0 arguments status log);
+        on_pass path;
+        incr completed;
+        Progress.update progress ~completed:!completed ~total
+          (Filename.basename path);
+        match rest with [] -> () | path :: rest -> start path rest)
+  in
   Fun.protect ~finally:stop (fun () ->
       while !completed < total do
         while Hashtbl.length active < workers && not (Queue.is_empty pending) do
@@ -109,17 +121,7 @@ let run_proof_groups ?(background : Native_build.background option) progress
         | Some background when pid = background.pid ->
             background.status <- Some status;
             if status <> Unix.WEXITED 0 then background_failure background
-        | _ -> (
-            match Hashtbl.find_opt active pid with
-            | None -> ()
-            | Some (path, rest, arguments, log) -> (
-                Hashtbl.remove active pid;
-                ignore (command_output ~expected:0 arguments status log);
-                on_pass path;
-                incr completed;
-                Progress.update progress ~completed:!completed ~total
-                  (Filename.basename path);
-                match rest with [] -> () | path :: rest -> start path rest))
+        | _ -> finished pid status
       done)
 
 let check_proofs ?background ~mode progress agda =
@@ -301,109 +303,93 @@ let record_verification ~native_log =
 
 let print_logs () = Printf.printf "Logs  %s/\n%!" (log_directory ())
 
-let verification ({ action; agda; mode; scope } : Invocation.t) =
+(* The Dune rules that check sources with ag2o and audit them. *)
+let print_check_rules () =
+  let prelude =
+    if Proof_stamp.has_prelude () then Some Proof_stamp.prelude else None
+  in
+  let audit name sources =
+    Check_rules.lint
+      ~action:
+        (Printf.sprintf "(run %%{exe:../.x/verify/verify.exe} %s %%{sources})"
+           name)
+      sources
+  in
+  print_string (Check_rules.self ~prelude (Inputs.specifications ()));
+  print_string
+    (Check_rules.libraries ~modules:library_modules
+       (resolved_agda_libraries ()));
+  print_string (audit "io-audit" (Inputs.io_sources ()));
+  print_string (audit "import-audit" (Inputs.import_sources ()))
+
+let print_upstream_accepted_rules () =
+  let accept warnings =
+    let warning warning =
+      Printf.sprintf " %S" (Upstream_case.show_warning warning)
+    in
+    "\n   accept" ^ String.concat "" (List.map warning warnings)
+  in
+  Inputs.upstream_acceptances ()
+  |> Fixture_rules.upstream ~arguments:accept
+  |> print_string
+
+let print_upstream_rejected_rules () =
+  let reject case =
+    Printf.sprintf "\n   reject %S" (Upstream_case.agx_reason case)
+  in
+  Inputs.upstream_rejections ()
+  |> Fixture_rules.upstream ~arguments:reject
+  |> print_string
+
+let perform ({ action; agda; mode; scope } : Invocation.t) =
   let progress = make_progress () in
   match action with
-  | Help ->
-      print_endline Invocation.usage;
-      0
+  | Help -> print_endline Invocation.usage
   | All ->
       let native_log = check_all ~mode progress agda in
       if mode <> Incremental then record_verification ~native_log;
-      print_logs ();
-      0
-  | Native ->
-      check_native progress ~mode ~format:false;
-      0
+      print_logs ()
+  | Native -> check_native progress ~mode ~format:false
   | Proofs ->
       check_proofs ~mode progress agda;
-      print_logs ();
-      0
+      print_logs ()
   | Self ->
       audit ~announce:true progress "Check specifications with ag2o" (fun () ->
           ignore (run [ "dune"; "build"; "@@self" ]));
-      print_logs ();
-      0
-  | Check_rules ->
-      let prelude =
-        if Proof_stamp.has_prelude () then Some Proof_stamp.prelude else None
-      in
-      print_string (Check_rules.self ~prelude (Inputs.specifications ()));
-      print_string
-        (Check_rules.libraries ~modules:library_modules
-           (resolved_agda_libraries ()));
-      print_string
-        (Check_rules.lint
-           ~action:"(run %{exe:../.x/verify/verify.exe} io-audit %{sources})"
-           (Inputs.io_sources ()));
-      print_string
-        (Check_rules.lint
-           ~action:
-             "(run %{exe:../.x/verify/verify.exe} import-audit %{sources})"
-           (Inputs.import_sources ()));
-      0
-  | Feature_rules ->
-      Inputs.feature_rules ();
-      0
-  | Dump_rules ->
-      Inputs.dump_rules ();
-      0
+      print_logs ()
+  | Check_rules -> print_check_rules ()
+  | Feature_rules -> Inputs.feature_rules ()
+  | Dump_rules -> Inputs.dump_rules ()
   | Javascript_rules ->
-      print_string (Fixture_rules.javascript (Inputs.javascript_cases ()));
-      0
-  | Upstream_accepted_rules ->
-      Fixture_rules.upstream
-        ~arguments:(fun warnings ->
-          "\n   accept"
-          ^ String.concat ""
-              (List.map
-                 (fun warning ->
-                   Printf.sprintf " %S" (Upstream_case.show_warning warning))
-                 warnings))
-        (Inputs.upstream_acceptances ())
-      |> print_string;
-      0
-  | Upstream_rejected_rules ->
-      Fixture_rules.upstream
-        ~arguments:(fun case ->
-          Printf.sprintf "\n   reject %S" (Upstream_case.agx_reason case))
-        (Inputs.upstream_rejections ())
-      |> print_string;
-      0
-  | Feature_matrix ->
-      Inputs.feature_matrix ();
-      0
+      print_string (Fixture_rules.javascript (Inputs.javascript_cases ()))
+  | Upstream_accepted_rules -> print_upstream_accepted_rules ()
+  | Upstream_rejected_rules -> print_upstream_rejected_rules ()
+  | Feature_matrix -> Inputs.feature_matrix ()
   | Fixtures ->
       phase progress "Check fixture revisions and notices" (fun () ->
-          Printf.sprintf "%d pinned fixtures" (check_fixtures ()));
-      0
-  | Oracle ->
-      Oracle.check scope agda;
-      0
+          Printf.sprintf "%d pinned fixtures" (check_fixtures ()))
+  | Oracle -> Oracle.check scope agda
   | Naming ->
-      audit progress "Check authored filenames" Workspace_audit.check_naming;
-      0
+      audit progress "Check authored filenames" Workspace_audit.check_naming
   | Lines ->
       audit progress "Check the 666-line source limit"
-        Workspace_audit.check_lines;
-      0
+        Workspace_audit.check_lines
   | Dependencies ->
       audit progress "Check dependency boundaries"
-        Workspace_audit.check_dependencies;
-      0
+        Workspace_audit.check_dependencies
   | Io_boundaries ->
       audit progress "Check production I/O boundaries" (fun () ->
-          Source_audit.check_io_boundaries (Inputs.io_sources ()));
-      0
+          Source_audit.check_io_boundaries (Inputs.io_sources ()))
   | Licenses ->
       phase progress "Check crate licenses" (fun () ->
           Printf.sprintf "%d locked packages"
-            (Workspace_audit.check_licenses ()));
-      0
+            (Workspace_audit.check_licenses ()))
 
 let main () =
   match Invocation.parse (List.tl (Array.to_list Sys.argv)) with
-  | Some (Verify invocation) -> verification invocation
+  | Some (Verify invocation) ->
+      perform invocation;
+      0
   | Some (Import_audit paths) ->
       List.iter Source_audit.check_imports paths;
       0

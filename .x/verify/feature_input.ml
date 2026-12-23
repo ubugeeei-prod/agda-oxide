@@ -240,17 +240,8 @@ let describe before body =
          line <> "" && String.exists (fun c -> c <> '-') line)
   |> String.concat " "
 
-let parse ~path text =
-  let* chapter, name = parse_path path in
-  let invalid rule = Error (Printf.sprintf "%s: %s" path rule) in
-  let module_name = directory chapter ^ "." ^ name in
-  (* A byte order mark may precede the first line. *)
-  let text =
-    if String.starts_with ~prefix:"\xef\xbb\xbf" text then
-      String.sub text 3 (String.length text - 3)
-    else text
-  in
-  let lines = String.split_on_char '\n' text in
+(* The header fields, the header's other comments, and the lines after it. *)
+let parse_header lines =
   let rec after_pragmas = function
     | line :: rest when blank line || pragma line -> after_pragmas rest
     | lines -> lines
@@ -263,93 +254,107 @@ let parse ~path text =
         | Malformed -> Error ("malformed header line: " ^ line))
     | rest -> Ok (List.rev fields, List.rev free, rest)
   in
-  (* The comments before the module line, and the lines after it. *)
-  let rec module_line comments = function
-    | line :: rest when blank line -> module_line comments rest
-    | line :: rest when comment line -> module_line (line :: comments) rest
-    | line :: rest ->
-        let prefix = "module " ^ module_name in
-        if
-          String.starts_with ~prefix line
-          && (String.length line = String.length prefix
-             || line.[String.length prefix] = ' ')
-        then Some (List.rev comments, rest)
-        else None
-    | [] -> None
+  header [] [] (after_pragmas lines)
+
+(* The comments before the module line, and the lines after it. *)
+let split_at_module module_name lines =
+  let prefix = "module " ^ module_name in
+  let rec split comments = function
+    | line :: rest when blank line -> split comments rest
+    | line :: rest when comment line -> split (line :: comments) rest
+    | line :: rest
+      when String.starts_with ~prefix line
+           && (String.length line = String.length prefix
+              || line.[String.length prefix] = ' ') ->
+        Some (List.rev comments, rest)
+    | _ -> None
   in
-  match header [] [] (after_pragmas lines) with
-  | Error rule -> invalid rule
-  | Ok (fields, free, rest) -> (
-      let values key =
-        List.filter_map
-          (fun (field, value) -> if field = key then Some value else None)
-          fields
-      in
-      let unknown =
-        List.find_opt (fun (key, _) -> not (List.mem key keys)) fields
-      in
-      match
-        (unknown, values "feature", values "expect", values "agda-error")
-      with
-      | Some (key, _), _, _, _ -> invalid ("unknown header key " ^ key)
-      | None, [], _, _ -> invalid "missing the -- feature: header"
-      | None, _ :: _ :: _, _, _ -> invalid "more than one -- feature: header"
-      | None, _, [], _ -> invalid "missing the -- expect: header"
-      | None, _, _ :: _ :: _, _ -> invalid "more than one -- expect: header"
-      | None, [ feature ], [ expect ], errors -> (
-          (* The manual page name, its file name with hyphens, or the
-             directory's spelling of it. *)
-          let spellings =
-            [
-              chapter.name;
-              String.map (function '_' -> '-' | byte -> byte) chapter.name;
-              chapter.word;
-            ]
-          in
-          let topic_prefix =
-            List.find_opt
-              (fun spelling ->
-                String.starts_with ~prefix:(spelling ^ "/") feature)
-              spellings
-            |> Option.value ~default:chapter.name
-            |> fun spelling -> spelling ^ "/"
-          in
-          let* expectation =
-            match (expect, errors) with
-            | "accept", [] -> Ok Accept
-            | "accept", _ -> invalid "an accepted case has no -- agda-error:"
-            | "reject", [ error ] -> Ok (Reject error)
-            | "reject", [] -> invalid "a rejected case needs -- agda-error:"
-            | "reject", _ -> invalid "more than one -- agda-error: header"
-            | _ -> invalid "expect must be accept or reject"
-          in
-          if not (String.starts_with ~prefix:topic_prefix feature) then
-            invalid ("the feature must start with " ^ topic_prefix)
-          else if String.length feature = String.length topic_prefix then
-            invalid "the feature needs a topic after the chapter"
-          else
-            match (module_line [] rest, sibling_imports chapter lines) with
-            | None, _ ->
-                invalid ("expected module " ^ module_name ^ " after the header")
-            | _, Error rule -> invalid rule
-            | Some (comments, body), Ok imports ->
-                if List.mem path imports then invalid "the case imports itself"
-                else
-                  Ok
-                    {
-                      chapter;
-                      path;
-                      name;
-                      module_name;
-                      topic =
-                        String.sub feature
-                          (String.length topic_prefix)
-                          (String.length feature - String.length topic_prefix);
-                      expectation;
-                      notes = values "note";
-                      description = describe (free @ comments) body;
-                      imports;
-                    }))
+  split [] lines
+
+let header_values fields key =
+  List.filter_map
+    (fun (field, value) -> if field = key then Some value else None)
+    fields
+
+let required_field fields key =
+  match header_values fields key with
+  | [ value ] -> Ok value
+  | [] -> Error (Printf.sprintf "missing the -- %s: header" key)
+  | _ -> Error (Printf.sprintf "more than one -- %s: header" key)
+
+let parse_expectation expect errors =
+  match (expect, errors) with
+  | "accept", [] -> Ok Accept
+  | "accept", _ -> Error "an accepted case has no -- agda-error:"
+  | "reject", [ error ] -> Ok (Reject error)
+  | "reject", [] -> Error "a rejected case needs -- agda-error:"
+  | "reject", _ -> Error "more than one -- agda-error: header"
+  | _ -> Error "expect must be accept or reject"
+
+(* The topic of a feature below its chapter: the manual page name, its file
+   name with hyphens, or the directory's spelling of it. *)
+let parse_topic (chapter : chapter) feature =
+  let hyphenated =
+    String.map (function '_' -> '-' | byte -> byte) chapter.name
+  in
+  let prefix =
+    List.find_opt
+      (fun spelling -> String.starts_with ~prefix:(spelling ^ "/") feature)
+      [ chapter.name; hyphenated; chapter.word ]
+    |> Option.value ~default:chapter.name
+    |> fun spelling -> spelling ^ "/"
+  in
+  let start = String.length prefix in
+  if not (String.starts_with ~prefix feature) then
+    Error ("the feature must start with " ^ prefix)
+  else if String.length feature = start then
+    Error "the feature needs a topic after the chapter"
+  else Ok (String.sub feature start (String.length feature - start))
+
+let parse ~path text =
+  let* chapter, name = parse_path path in
+  let module_name = directory chapter ^ "." ^ name in
+  (* A byte order mark may precede the first line. *)
+  let text =
+    if String.starts_with ~prefix:"\xef\xbb\xbf" text then
+      String.sub text 3 (String.length text - 3)
+    else text
+  in
+  let lines = String.split_on_char '\n' text in
+  Result.map_error (fun rule -> Printf.sprintf "%s: %s" path rule)
+  @@
+  let* fields, free, rest = parse_header lines in
+  let* () =
+    match List.find_opt (fun (key, _) -> not (List.mem key keys)) fields with
+    | Some (key, _) -> Error ("unknown header key " ^ key)
+    | None -> Ok ()
+  in
+  let* feature = required_field fields "feature" in
+  let* expect = required_field fields "expect" in
+  let* expectation =
+    parse_expectation expect (header_values fields "agda-error")
+  in
+  let* topic = parse_topic chapter feature in
+  let* comments, body =
+    Option.to_result
+      ~none:("expected module " ^ module_name ^ " after the header")
+      (split_at_module module_name rest)
+  in
+  let* imports = sibling_imports chapter lines in
+  if List.mem path imports then Error "the case imports itself"
+  else
+    Ok
+      {
+        chapter;
+        path;
+        name;
+        module_name;
+        topic;
+        expectation;
+        notes = header_values fields "note";
+        description = describe (free @ comments) body;
+        imports;
+      }
 
 let dependencies cases case =
   let rec visit seen = function

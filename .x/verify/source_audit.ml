@@ -121,6 +121,62 @@ let rec longident_parts tail : Longident.t -> string list = function
   | Ldot (prefix, name) -> longident_parts (name.txt :: tail) prefix.txt
   | Lapply _ -> []
 
+(* The operations of these modules that read no ambient state. *)
+let pure_sys_values =
+  [
+    "int_size";
+    "word_size";
+    "max_array_length";
+    "max_string_length";
+    "max_floatarray_length";
+    "big_endian";
+    "os_type";
+    "unix";
+    "win32";
+    "cygwin";
+    "backend_type";
+    "ocaml_version";
+    "opaque_identity";
+    "Break";
+    "sigkill";
+  ]
+
+(* The operations of these modules that reach the host. *)
+let printf_operations =
+  [ "printf"; "eprintf"; "fprintf"; "kfprintf"; "ifprintf"; "ikfprintf" ]
+
+let format_operations =
+  [
+    "printf";
+    "eprintf";
+    "std_formatter";
+    "err_formatter";
+    "get_std_formatter";
+    "get_err_formatter";
+  ]
+
+let filename_operations =
+  [
+    "temp_file";
+    "open_temp_file";
+    "get_temp_dir_name";
+    "set_temp_dir_name";
+    "temp_dir_name";
+  ]
+
+let arg_operations =
+  [
+    "parse";
+    "parse_dynamic";
+    "parse_and_expand";
+    "read_arg";
+    "read_arg0";
+    "write_arg";
+    "write_arg0";
+    "usage";
+    "current";
+  ]
+
 (* Whether a source at [path] may not name [names]. [qualified] names were
    written below [Stdlib]; a [module_reference] names the module itself. *)
 let forbidden_reference ~path ~module_reference ~qualified names =
@@ -137,70 +193,40 @@ let forbidden_reference ~path ~module_reference ~qualified names =
    | "Stdlib_upstream_compatible" );
   ] ->
       module_reference
-  | "Sys" :: operation :: _ ->
-      not
-        (List.mem operation
-           [
-             "int_size";
-             "word_size";
-             "max_array_length";
-             "max_string_length";
-             "max_floatarray_length";
-             "big_endian";
-             "os_type";
-             "unix";
-             "win32";
-             "cygwin";
-             "backend_type";
-             "ocaml_version";
-             "opaque_identity";
-             "Break";
-             "sigkill";
-           ])
-  | "Printf" :: operation :: _ ->
-      List.mem operation
-        [ "printf"; "eprintf"; "fprintf"; "kfprintf"; "ifprintf"; "ikfprintf" ]
+  | "Sys" :: operation :: _ -> not (List.mem operation pure_sys_values)
+  | "Printf" :: operation :: _ -> List.mem operation printf_operations
   | "Format" :: operation :: _ ->
-      List.mem operation
-        [
-          "printf";
-          "eprintf";
-          "std_formatter";
-          "err_formatter";
-          "get_std_formatter";
-          "get_err_formatter";
-        ]
-      || String.starts_with ~prefix:"print_" operation
-      || String.starts_with ~prefix:"set_formatter_" operation
-      || String.starts_with ~prefix:"get_formatter_" operation
-  | "Filename" :: operation :: _ ->
-      List.mem operation
-        [
-          "temp_file";
-          "open_temp_file";
-          "get_temp_dir_name";
-          "set_temp_dir_name";
-          "temp_dir_name";
-        ]
-  | "Arg" :: operation :: _ ->
-      List.mem operation
-        [
-          "parse";
-          "parse_dynamic";
-          "parse_and_expand";
-          "read_arg";
-          "read_arg0";
-          "write_arg";
-          "write_arg0";
-          "usage";
-          "current";
-        ]
+      List.mem operation format_operations
+      || List.exists
+           (fun prefix -> String.starts_with ~prefix operation)
+           [ "print_"; "set_formatter_"; "get_formatter_" ]
+  | "Filename" :: operation :: _ -> List.mem operation filename_operations
+  | "Arg" :: operation :: _ -> List.mem operation arg_operations
   | [ "Json_rpc" ] -> module_reference
   | [ "Json_rpc"; ("read_length" | "frame_header") ] -> true
   | [ name ] ->
       List.mem name channel_values
       || List.mem name channel_operations
       || (qualified && List.mem name call_names)
+  | _ -> false
+
+(* Whether a source at [path] may declare the external [name]. *)
+let allowed_external ~path name =
+  List.mem name compiler_primitives
+  ||
+  match path with
+  | "lib/cranelift/cranelift.ml" ->
+      List.mem name
+        [
+          "agx_cranelift_compile";
+          "agx_cranelift_unary";
+          "agx_cranelift_unary_call";
+          "agx_cranelift_unary_size";
+          "agx_cranelift_arena_unary";
+          "agx_cranelift_arena_call";
+        ]
+  | "lib/word_select/word_select.ml" ->
+      List.mem name [ "agx_word_select_compile"; "agx_word_select_call" ]
   | _ -> false
 
 (* The types of the state that the processor retains, by file. *)
@@ -330,24 +356,8 @@ let check_io_boundary path =
         (fun iterator description ->
           List.iter
             (fun name ->
-              if
-                not
-                  (List.mem name compiler_primitives
-                  || path = "lib/cranelift/cranelift.ml"
-                     && List.mem name
-                          [
-                            "agx_cranelift_compile";
-                            "agx_cranelift_unary";
-                            "agx_cranelift_unary_call";
-                            "agx_cranelift_unary_size";
-                            "agx_cranelift_arena_unary";
-                            "agx_cranelift_arena_call";
-                          ]
-                  || path = "lib/word_select/word_select.ml"
-                     && List.mem name
-                          [ "agx_word_select_compile"; "agx_word_select_call" ]
-                  )
-              then reject description.Parsetree.pval_loc ("external " ^ name))
+              if not (allowed_external ~path name) then
+                reject description.Parsetree.pval_loc ("external " ^ name))
             description.pval_prim;
           default.value_description iterator description);
     }

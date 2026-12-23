@@ -212,46 +212,45 @@ let import_sources () =
 
 module Feature = Feature_case
 
+let feature_file name =
+  not (suffix ".agdai" name || name = "_build" || name = "README.md")
+
+(* The parsed cases of one chapter directory, in path order. *)
+let chapter_cases chapter =
+  let directory = Filename.concat Feature.root chapter in
+  if not (Sys.is_directory directory) then
+    fail ("not a feature chapter directory: " ^ directory);
+  sorted_entries directory |> List.filter feature_file
+  |> List.map (fun name ->
+         Feature.parse
+           ~path:(chapter ^ "/" ^ name)
+           (read_file (Filename.concat directory name)))
+
 (* Owned feature cases, in path order. A file that is not a valid case fails
    discovery; chapter READMEs and Agda's ignored interface outputs are
    skipped. *)
 let feature_cases () =
-  let root = Feature.root in
-  let errors = ref [] in
-  let cases =
-    if not (Sys.file_exists root) then []
-    else
-      sorted_entries root
-      |> List.concat_map (fun entry ->
-             let directory = Filename.concat root entry in
-             if entry = "README.md" then []
-             else if not (Sys.is_directory directory) then
-               fail ("not a feature chapter directory: " ^ directory)
-             else
-               sorted_entries directory
-               |> List.filter_map (fun name ->
-                      if
-                        suffix ".agdai" name || name = "_build"
-                        || name = "README.md"
-                      then None
-                      else
-                        let path = entry ^ "/" ^ name in
-                        match
-                          Feature.parse ~path
-                            (read_file (Filename.concat root path))
-                        with
-                        | Ok case -> Some case
-                        | Error message ->
-                            errors := message :: !errors;
-                            None))
+  let chapters =
+    if Sys.file_exists Feature.root then
+      List.filter (( <> ) "README.md") (sorted_entries Feature.root)
+    else []
   in
-  List.iter
-    (fun case ->
-      match Feature.dependencies cases case with
-      | Ok _ -> ()
-      | Error message -> errors := message :: !errors)
-    cases;
-  match List.rev !errors with
+  let cases, invalid =
+    List.concat_map chapter_cases chapters
+    |> List.partition_map (function
+         | Ok case -> Either.Left case
+         | Error message -> Either.Right message)
+  in
+  let unresolved =
+    List.filter_map
+      (fun case ->
+        Result.fold
+          (Feature.dependencies cases case)
+          ~ok:(fun _ -> None)
+          ~error:Option.some)
+      cases
+  in
+  match invalid @ unresolved with
   | [] -> cases
   | errors ->
       fail
