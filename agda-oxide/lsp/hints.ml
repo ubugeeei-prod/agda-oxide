@@ -53,106 +53,123 @@ type site = { category : category; declaration : int; group : int }
    let or where definitions without a signature. A clause's top-level
    variable patterns are not among them: the signature above shows their
    types. Nothing inside a type signature is. *)
+type sites = {
+  tokens : Lex.t;
+  table : (int, site) Hashtbl.t;  (** By the byte offset of the binder. *)
+  mutable groups : int;
+}
+
+let next_group sites =
+  sites.groups <- sites.groups + 1;
+  sites.groups
+
+let add_site sites ~declaration ~group category token =
+  if Lex.kind sites.tokens token = Lex.Name then
+    Hashtbl.replace sites.table (Lex.token sites.tokens token).#start
+      { category; declaration; group }
+
+(* Every name token of a pattern, in one group. *)
+let add_pattern sites ~declaration (expr : Parse.expr) =
+  let group = next_group sites in
+  for token = expr.first to expr.last do
+    add_site sites ~declaration ~group Pattern token
+  done
+
+(* An argument of a clause, unless it is only a variable. *)
+let add_argument sites ~declaration (argument : Parse.expr) =
+  match argument.form with
+  | Parse.Ident | Parse.Underscore
+  | Parse.Braces { form = Parse.Ident; _ }
+  | Parse.Double_braces { form = Parse.Ident; _ } ->
+      ()
+  | _ -> add_pattern sites ~declaration argument
+
+(* The names that the signatures of a block give types to. *)
+let signed_names tokens declarations =
+  let signed = Hashtbl.create 8 in
+  List.iter
+    (fun (item : Parse.declaration) ->
+      match item.decl with
+      | Parse.Signature { names; _ } ->
+          List.iter
+            (fun token -> Hashtbl.replace signed (Lex.text tokens token) ())
+            names
+      | _ -> ())
+    declarations;
+  signed
+
+let rec add_expression sites ~declaration (expr : Parse.expr) =
+  let expression = add_expression sites ~declaration in
+  match expr.form with
+  | Parse.Lambda (bindings, body) ->
+      let group = next_group sites in
+      List.iter
+        (fun (binding : Parse.binding) ->
+          if Option.is_none binding.type_ then
+            List.iter (add_site sites ~declaration ~group Pattern) binding.names)
+        bindings;
+      expression body
+  | Parse.Let (declarations, body) ->
+      add_block sites ~declaration declarations;
+      expression body
+  | Parse.Ext_lambda (_, clauses) ->
+      List.iter
+        (fun (clause : Parse.lam_clause) ->
+          List.iter (add_pattern sites ~declaration) clause.patterns;
+          Option.iter expression clause.body)
+        clauses
+  | Parse.Raw_app items -> List.iter expression items
+  | Parse.Paren inner | Parse.Braces inner | Parse.Double_braces inner ->
+      expression inner
+  | _ -> ()
+
+(* Local definitions: one without a signature in its block is a binding
+   whose type is not written. *)
+and add_block sites ~declaration declarations =
+  let tokens = sites.tokens in
+  let signed = signed_names tokens declarations in
+  List.iter
+    (fun (item : Parse.declaration) ->
+      match item.decl with
+      | Parse.Clause clause ->
+          (match clause.lhs with
+          | { form = Parse.Ident; first; _ }
+            when not (Hashtbl.mem signed (Lex.text tokens first)) ->
+              add_site sites ~declaration ~group:(next_group sites) Binding
+                first
+          | _ -> ());
+          add_clause sites ~declaration clause
+      | _ -> ())
+    declarations
+
+and add_clause sites ~declaration (clause : Parse.clause) =
+  (match clause.lhs.form with
+  | Parse.Raw_app (_ :: arguments) ->
+      List.iter (add_argument sites ~declaration) arguments
+  | _ -> ());
+  List.iter (add_pattern sites ~declaration) clause.with_patterns;
+  Option.iter (add_expression sites ~declaration) clause.rhs;
+  match clause.where_ with
+  | Some (Parse.Local_where body | Parse.Named_where { body; _ }) ->
+      add_block sites ~declaration body
+  | None -> ()
+
+let rec add_declarations sites declarations =
+  List.iter
+    (fun (item : Parse.declaration) ->
+      match item.decl with
+      | Parse.Clause clause -> add_clause sites ~declaration:item.token clause
+      | Parse.Module { body; _ } | Parse.Block (_, body) ->
+          add_declarations sites body
+      | _ -> ())
+    declarations
+
 let sites syntax =
-  let tokens = Parse.tokens syntax in
-  let table = Hashtbl.create 64 in
-  let groups = ref 0 in
-  let group () =
-    incr groups;
-    !groups
+  let sites =
+    { tokens = Parse.tokens syntax; table = Hashtbl.create 64; groups = 0 }
   in
-  let add ~declaration ~group category token =
-    if Lex.kind tokens token = Lex.Name then
-      Hashtbl.replace table (Lex.token tokens token).#start
-        { category; declaration; group }
-  in
-  (* Every name token of a pattern, in one group. *)
-  let pattern ~declaration (expr : Parse.expr) =
-    let group = group () in
-    for token = expr.first to expr.last do
-      add ~declaration ~group Pattern token
-    done
-  in
-  let rec expression ~declaration (expr : Parse.expr) =
-    match expr.form with
-    | Parse.Lambda (bindings, body) ->
-        let group = group () in
-        List.iter
-          (fun (binding : Parse.binding) ->
-            if Option.is_none binding.type_ then
-              List.iter (add ~declaration ~group Pattern) binding.names)
-          bindings;
-        expression ~declaration body
-    | Parse.Let (declarations, body) ->
-        block ~declaration declarations;
-        expression ~declaration body
-    | Parse.Ext_lambda (_, clauses) ->
-        List.iter
-          (fun (clause : Parse.lam_clause) ->
-            List.iter (pattern ~declaration) clause.patterns;
-            Option.iter (expression ~declaration) clause.body)
-          clauses
-    | Parse.Raw_app items -> List.iter (expression ~declaration) items
-    | Parse.Paren inner | Parse.Braces inner | Parse.Double_braces inner ->
-        expression ~declaration inner
-    | _ -> ()
-  (* Local definitions: one without a signature in its block is a binding
-     whose type is not written. *)
-  and block ~declaration declarations =
-    let signed = Hashtbl.create 8 in
-    List.iter
-      (fun (item : Parse.declaration) ->
-        match item.decl with
-        | Parse.Signature { names; _ } ->
-            List.iter
-              (fun token -> Hashtbl.replace signed (Lex.text tokens token) ())
-              names
-        | _ -> ())
-      declarations;
-    List.iter
-      (fun (item : Parse.declaration) ->
-        match item.decl with
-        | Parse.Clause clause ->
-            (match clause.lhs.form with
-            | Parse.Ident
-              when not (Hashtbl.mem signed (Lex.text tokens clause.lhs.first))
-              ->
-                add ~declaration ~group:(group ()) Binding clause.lhs.first
-            | _ -> ());
-            clause_ ~declaration clause
-        | _ -> ())
-      declarations
-  and clause_ ~declaration (clause : Parse.clause) =
-    (match clause.lhs.form with
-    | Parse.Raw_app (_ :: arguments) ->
-        List.iter
-          (fun (argument : Parse.expr) ->
-            match argument.form with
-            | Parse.Ident | Parse.Underscore -> ()
-            | Parse.Braces { form = Parse.Ident; _ }
-            | Parse.Double_braces { form = Parse.Ident; _ } ->
-                ()
-            | _ -> pattern ~declaration argument)
-          arguments
-    | _ -> ());
-    List.iter (pattern ~declaration) clause.with_patterns;
-    Option.iter (expression ~declaration) clause.rhs;
-    match clause.where_ with
-    | Some (Parse.Local_where body) -> block ~declaration body
-    | Some (Parse.Named_where { body; _ }) -> block ~declaration body
-    | None -> ()
-  in
-  let rec top declarations =
-    List.iter
-      (fun (item : Parse.declaration) ->
-        match item.decl with
-        | Parse.Clause clause -> clause_ ~declaration:item.token clause
-        | Parse.Module { body; _ } | Parse.Block (_, body) -> top body
-        | _ -> ())
-      declarations
-  in
-  top (Parse.declarations syntax);
-  table
+  add_declarations sites (Parse.declarations syntax);
+  sites.table
 
 (* A label of at most [length] characters, cut with an ellipsis, and the
    full text as its tooltip when it is cut. *)
@@ -203,55 +220,81 @@ let inlay_hint options (position : Index.position) type_ =
      ]
     @ tooltip)
 
+(* The hints of one reply, and what they already show: a group of binders gets
+   one hint, a line at most [max_per_line], and a variable whose name and type
+   were already shown in the same declaration none. *)
+type hints = {
+  document : Workspace.document;
+  options : options;
+  binders : (int, site) Hashtbl.t;
+  shown : (int * string * string, unit) Hashtbl.t;
+  grouped : (int, unit) Hashtbl.t;
+  per_line : (int, int) Hashtbl.t;
+  mutable found : (int * Json.t) list;  (** By the offset after the binder. *)
+  mutable count : int;
+}
+
+let enabled options = function
+  | Pattern -> options.pattern_variables
+  | Binding -> options.let_bindings
+
+let add_hint hints ~group ~shows ~stop type_ =
+  let position =
+    Index.position (Workspace.positions hints.document) ~offset:stop
+  in
+  let line = position.#line in
+  let on_line =
+    Option.value ~default:0 (Hashtbl.find_opt hints.per_line line)
+  in
+  if on_line < max_per_line && hints.count < max_hints then (
+    hints.count <- hints.count + 1;
+    Hashtbl.replace hints.per_line line (on_line + 1);
+    Hashtbl.replace hints.shown shows ();
+    Hashtbl.replace hints.grouped group ();
+    hints.found <-
+      (stop, inlay_hint hints.options position type_) :: hints.found)
+
+(* Hint the type of the binder at the bytes [start] to [stop], if a reader
+   cannot see it. *)
+let consider hints (symbol : Navigation.symbol) ~start ~stop type_ =
+  match Hashtbl.find_opt hints.binders start with
+  | Some { category; declaration; group } ->
+      let bytes = Source.bytes (Workspace.source hints.document) in
+      let shows = (declaration, symbol.name, type_) in
+      if
+        enabled hints.options category
+        && (category = Binding || symbol.kind = Navigation.Variable)
+        && (not (annotated bytes stop))
+        && (not (Hashtbl.mem hints.shown shows))
+        && not (Hashtbl.mem hints.grouped group)
+      then add_hint hints ~group ~shows ~stop type_
+  | None -> ()
+
 (* The types of binders a reader cannot see, at their binding sites, within
-   the requested range: see [sites]. A group of binders gets one hint, a line
-   at most [max_per_line], and a variable whose name and type were already
-   shown in the same declaration none. *)
+   the requested range: see [sites]. *)
 let inlay_hints ?(options = default_options) index document params =
   let first, last =
     Edits.selection_offsets document
       (Edits.selected_range (Wire.required params "range"))
       ~error:"invalid UTF-16 inlay hint position"
   in
-  let bytes = Source.bytes (Workspace.source document) in
-  let sites =
-    match Workspace.syntax document with
-    | Ok syntax -> sites syntax
-    | Error _ -> Hashtbl.create 0
+  let hints =
+    {
+      document;
+      options;
+      binders =
+        (match Workspace.syntax document with
+        | Ok syntax -> sites syntax
+        | Error _ -> Hashtbl.create 0);
+      shown = Hashtbl.create 64;
+      grouped = Hashtbl.create 64;
+      per_line = Hashtbl.create 64;
+      found = [];
+      count = 0;
+    }
   in
-  let enabled = function
-    | Pattern -> options.pattern_variables
-    | Binding -> options.let_bindings
-  in
+  let length = Source.length (Workspace.source document) in
   let seen = Hashtbl.create 64 in
-  let shown = Hashtbl.create 64 in
-  let grouped = Hashtbl.create 64 in
-  let lines = Hashtbl.create 64 in
-  let hints = ref [] and count = ref 0 in
-  let add ~group ~shows ~stop type_ =
-    let position = Index.position (Workspace.positions document) ~offset:stop in
-    let line = position.#line in
-    let on_line = Option.value ~default:0 (Hashtbl.find_opt lines line) in
-    if on_line < max_per_line && !count < max_hints then (
-      incr count;
-      Hashtbl.replace lines line (on_line + 1);
-      Hashtbl.replace shown shows ();
-      Hashtbl.replace grouped group ();
-      hints := (stop, inlay_hint options position type_) :: !hints)
-  in
-  let consider (symbol : Navigation.symbol) ~start ~stop type_ =
-    match Hashtbl.find_opt sites start with
-    | Some { category; declaration; group } ->
-        let shows = (declaration, symbol.name, type_) in
-        if
-          enabled category
-          && (category = Binding || symbol.kind = Navigation.Variable)
-          && (not (annotated bytes stop))
-          && (not (Hashtbl.mem shown shows))
-          && not (Hashtbl.mem grouped group)
-        then add ~group ~shows ~stop type_
-    | None -> ()
-  in
   List.iter
     (fun ({ symbol; _ } : Navigation.occurrence) ->
       match symbol with
@@ -261,16 +304,17 @@ let inlay_hints ?(options = default_options) index document params =
           if
             (* Error recovery checks the document with failed declarations
                blanked, which keeps every byte position. *)
-            Source.length site.source = String.length bytes
+            Source.length site.source = length
             && start >= first && stop <= last
             && not (Hashtbl.mem seen start)
           then (
             Hashtbl.add seen start ();
-            consider symbol ~start ~stop type_)
+            consider hints symbol ~start ~stop type_)
       | _ -> ())
     (Navigation.occurrences index);
-  Json.array
-    (List.map snd (List.sort (fun (a, _) (b, _) -> compare a b) !hints))
+  hints.found
+  |> List.sort (fun (left, _) (right, _) -> Int.compare left right)
+  |> List.map snd |> Json.array
 
 (* The line of a published diagnostic. *)
 let line diagnostic =
@@ -315,21 +359,18 @@ let code_lenses document ~published ~goals =
       | None -> max_int
     in
     let within line = line >= first && line <= last in
-    let errors =
-      List.filter
+    let failed =
+      List.exists
         (fun diagnostic ->
-          severity diagnostic = 1
-          &&
-          match line diagnostic with Some line -> within line | None -> false)
+          severity diagnostic = 1 && Option.exists within (line diagnostic))
         published
     in
     let holes = List.length (List.filter within goal_lines) in
     let title =
-      match (errors, holes) with
-      | _, holes when holes > 0 ->
-          Printf.sprintf "◯ %d goal%s" holes (if holes = 1 then "" else "s")
-      | _ :: _, _ -> "✗ does not check"
-      | [], _ -> "✓ checks"
+      if holes > 0 then
+        Printf.sprintf "◯ %d goal%s" holes (if holes = 1 then "" else "s")
+      else if failed then "✗ does not check"
+      else "✓ checks"
     in
     Wire.object_
       [
