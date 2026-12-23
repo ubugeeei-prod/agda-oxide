@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the ring-theory index in agda-unimath](history/2026_12_23_unimath_ring_theory_index/README.md) brings the additional projects to 6,568 of 9,424.
+
 [Check the univalent-combinatorics index in agda-unimath](history/2026_12_23_unimath_univalent_combinatorics_index/README.md) brings the additional projects to 6,567 of 9,424.
 
 [Check orientations of complete graphs in agda-unimath](history/2026_12_23_unimath_graph_orientations/README.md) brings the additional projects to 6,566 of 9,424.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/ring-theory.lagda.md	0	106.78	58.22	991739904	482313221298
+cached	.x/fixtures/git/agda_unimath/src/ring-theory.lagda.md	0	91.28	56.79	990543872	482711047749
+native	.x/fixtures/git/agda_unimath/src/ring-theory.lagda.md	0	85.51	55.78	993296384	482127460620
+projection	.x/fixtures/git/agda_unimath/src/ring-theory.lagda.md	0	78.61	57.89	992673792	500629276717
