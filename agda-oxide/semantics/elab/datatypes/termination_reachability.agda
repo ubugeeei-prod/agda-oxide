@@ -32,15 +32,27 @@ instantiate values (def id) = def id
 instantiate values (app fn argument) =
   app (instantiate values fn) (instantiate values argument)
 
+-- Independence only requires the captures used by this body.
+data Uses {n : ℕ} (index : Fin n) : Term n → Set where
+  here : Uses index (var index)
+  left : ∀ {f x} → Uses index f → Uses index (app f x)
+  right : ∀ {f x} → Uses index x → Uses index (app f x)
+
+selected : ∀ {n m} {values : Environment n m} {body} →
+  (∀ i → Uses i body → Independent (values i)) →
+  Independent body → Independent (instantiate values body)
+selected values (var {index}) = values index here
+selected values def = def
+selected values (app fn argument) =
+  app (selected (λ i used → values i (left used)) fn)
+      (selected (λ i used → values i (right used)) argument)
+
 -- A closure is independent when its values and its body are, so the walk can
 -- read them apart, without substituting.
 closure : ∀ {n m} {values : Environment n m} {body} →
   (∀ index → Independent (values index)) → Independent body →
   Independent (instantiate values body)
-closure values (var {index}) = values index
-closure values def = def
-closure values (app fn argument) =
-  app (closure values fn) (closure values argument)
+closure values body = selected (λ i _ → values i) body
 
 -- One value that reaches a member only makes the closure suspect: the body
 -- may never use it. The caller then reads the instantiated term.
