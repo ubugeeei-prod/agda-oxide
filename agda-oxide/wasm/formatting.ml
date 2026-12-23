@@ -1,3 +1,5 @@
+module UnitBuffer = Unit_buffer
+
 let if_else, when_, until, increase, decrease =
   Control.(if_else, when_, until, increase, decrease)
 
@@ -17,8 +19,7 @@ let local = Builder.local
 let helper = Builder.helper
 let construct_fields, data_field = Builder.(construct_fields, data_field)
 let string_length, string_unit = Strings.(string_length, string_unit)
-let buffer_reset, buffer_take = Strings.(buffer_reset, buffer_take)
-let push_ascii = Strings.push_ascii
+let push_ascii = UnitBuffer.push_ascii
 
 let control_names =
   [|
@@ -73,7 +74,7 @@ let control_table =
    answer 0 when it shows as itself. *)
 let escape m =
   helper m "escape" [ Builder.I32 ] [ Builder.I32 ] (fun f b ->
-      let push = Strings.buffer_push m in
+      let push = UnitBuffer.push m in
       let k = local f Builder.I32 and stop = local f Builder.I32 in
       let when_code n text =
         local_get b 0;
@@ -131,7 +132,7 @@ let escape m =
               call b push;
               local_get b 0;
               Builder.i64_extend_i32_u b;
-              call b (Strings.buffer_push_decimal m);
+              call b (UnitBuffer.push_decimal m);
               i32_const b 1;
               return_ b));
       i32_const b 0)
@@ -142,16 +143,16 @@ let show_char m =
       local_get b 0;
       Builder.unbox_char b;
       local_set b code;
-      call b (buffer_reset m);
+      call b (UnitBuffer.reset m);
       push_ascii m b "'";
       local_get b code;
       call b (escape m);
       i32_eqz b;
       when_ b (fun () ->
           local_get b code;
-          call b (Strings.buffer_push_code m));
+          call b (UnitBuffer.push_code m));
       push_ascii m b "'";
-      call b (buffer_take m))
+      call b (UnitBuffer.take m))
 
 let show_string m =
   helper m "show string" [ Builder.Any ] [ Builder.Any ] (fun f b ->
@@ -162,7 +163,7 @@ let show_string m =
       local_get b 0;
       call b (string_length m);
       local_set b n;
-      call b (buffer_reset m);
+      call b (UnitBuffer.reset m);
       push_ascii m b "\"";
       until b
         (fun () ->
@@ -208,16 +209,16 @@ let show_string m =
                   when_ b (fun () -> push_ascii m b "\\&")))
             (fun () ->
               local_get b code;
-              call b (Strings.buffer_push_code m)));
+              call b (UnitBuffer.push_code m)));
       push_ascii m b "\"";
-      call b (buffer_take m))
+      call b (UnitBuffer.take m))
 
 let show_nat m =
   helper m "show nat" [ Builder.Any ] [ Builder.Any ] (fun _ b ->
-      call b (buffer_reset m);
+      call b (UnitBuffer.reset m);
       local_get b 0;
       call b (Conversion.buffer_push_nat m);
-      call b (buffer_take m))
+      call b (UnitBuffer.take m))
 
 (* [pos n] shows n and [negsuc n] shows -(n + 1). *)
 let show_int m ~positive =
@@ -226,7 +227,7 @@ let show_int m ~positive =
     [ Builder.Any ] [ Builder.Any ]
     (fun f b ->
       let n = local f Builder.Any in
-      call b (buffer_reset m);
+      call b (UnitBuffer.reset m);
       local_get b 0;
       data_field b 0;
       local_set b n;
@@ -241,7 +242,7 @@ let show_int m ~positive =
           local_set b n);
       local_get b n;
       call b (Conversion.buffer_push_nat m);
-      call b (buffer_take m))
+      call b (UnitBuffer.take m))
 
 let uncons m ~nothing ~just =
   helper m (Printf.sprintf "uncons %d %d" nothing just)

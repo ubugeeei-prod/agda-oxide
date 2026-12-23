@@ -10,6 +10,7 @@
   surrogates
   control
   strings
+  unit_buffer
   limbs
   limb_arithmetic
   conversion
@@ -30,6 +31,7 @@
   surrogates
   control
   strings
+  unit_buffer
   limbs
   limb_arithmetic
   conversion
@@ -58,6 +60,7 @@
   surrogates_test
   control_test
   strings_test
+  unit_buffer_test
   limbs_test
   limb_arithmetic_test
   conversion_test
@@ -102,4 +105,5 @@
   primitives.agda
   readers.agda
   strings.agda
+  unit_buffer.agda
   wasm_emit.agda))

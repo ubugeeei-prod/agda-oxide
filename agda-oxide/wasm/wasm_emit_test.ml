@@ -253,6 +253,7 @@ let () =
   Instructions_test.check compare;
   Surrogates_test.check compare;
   Strings_test.check compare;
+  Unit_buffer_test.check compare;
   Limbs_test.check compare;
   Limb_arithmetic_test.check compare;
   Control_test.check compare;

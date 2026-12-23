@@ -1,4 +1,5 @@
 module LimbArithmetic = Limb_arithmetic
+module UnitBuffer = Unit_buffer
 
 let if_else, when_, until, endless, repeat_while, increase =
   Control.(if_else, when_, until, endless, repeat_while, increase)
@@ -177,13 +178,13 @@ let buffer_push_big m =
         Builder.i32_rem_u b;
         i32_const b 48;
         i32_add b;
-        call b (Strings.buffer_push m);
+        call b (UnitBuffer.push m);
         local_get b chunk;
         i32_const b 10;
         Builder.i32_div_u b;
         local_set b chunk
       in
-      Builder.global_get b (Strings.buffer_length m);
+      Builder.global_get b (UnitBuffer.length m);
       local_set b start;
       local_get b 0;
       call b (Limbs.limbs_copy m);
@@ -210,7 +211,7 @@ let buffer_push_big m =
               i32_sub b;
               local_tee b k));
       local_get b start;
-      call b (Strings.buffer_reverse m))
+      call b (UnitBuffer.reverse m))
 
 let buffer_push_nat m =
   helper m "buffer push nat" [ Builder.Any ] [] (fun f b ->
@@ -223,7 +224,7 @@ let buffer_push_nat m =
       if_else b None
         (fun () ->
           local_get b x;
-          call b (Strings.buffer_push_decimal m))
+          call b (UnitBuffer.push_decimal m))
         (fun () ->
           Limbs.stored_limbs b 0;
           call b (buffer_push_big m)))
