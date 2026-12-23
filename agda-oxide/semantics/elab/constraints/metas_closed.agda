@@ -4,7 +4,7 @@ module metas_closed where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
+open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 
 -- A finite dependency tree represents the code and captures inspected
 -- at one instant. Reuse within this model refers to the same subtree.
@@ -44,3 +44,15 @@ retain (right {x} reach) (suc n) with closed n x
 
 shared : ∀ x n → closed n x ≡ true → closed (suc n) (both x x) ≡ true
 shared x n eq rewrite eq = refl
+
+-- Enlarging the depth allowance preserves every completed certificate.
+extend : ∀ n extra x → closed n x ≡ true → closed (n + extra) x ≡ true
+extend zero _ _ ()
+extend (suc _) _ inert _ = refl
+extend (suc _) _ unknown ()
+extend (suc _) _ pending ()
+extend (suc n) extra (named x) ok = extend n extra x ok
+extend (suc n) extra (both x y) ok with closed n x in eq
+... | true rewrite extend n extra x eq = extend n extra y ok
+... | false with ok
+...   | ()
