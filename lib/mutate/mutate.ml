@@ -40,7 +40,7 @@ let span_of (location : Location.t) =
 let marked attributes =
   List.exists
     (fun (attribute : Parsetree.attribute) ->
-      String.equal attribute.Parsetree.attr_name.txt "no_mutation")
+      String.equal attribute.attr_name.txt "no_mutation")
     attributes
 
 let rec last_name : Longident.t -> string = function
@@ -83,19 +83,15 @@ let numbered ~first found =
 
 (* [assert false] has any type only while its argument is the literal. *)
 let assert_false (expression : Parsetree.expression) =
-  match expression.Parsetree.pexp_desc with
-  | Parsetree.Pexp_assert
-      {
-        Parsetree.pexp_desc =
-          Parsetree.Pexp_construct ({ txt = Lident "false"; _ }, None);
-        _;
-      } ->
+  match expression.pexp_desc with
+  | Pexp_assert
+      { pexp_desc = Pexp_construct ({ txt = Lident "false"; _ }, None); _ } ->
       true
   | _ -> false
 
 (* A site at an expression, numbered later by [numbered]. *)
 let site (expression : Parsetree.expression) kind description =
-  let location = expression.Parsetree.pexp_loc in
+  let location = expression.pexp_loc in
   {
     id = 0;
     span = span_of location;
@@ -105,79 +101,59 @@ let site (expression : Parsetree.expression) kind description =
     description;
   }
 
+(* The mutation at an expression, if it has one. The arguments of a [create]
+   or [make] function are noted in [capacities] before the traversal reaches
+   them, because an integer literal there is not mutated. *)
+let mutation ~capacities (expression : Parsetree.expression) =
+  match expression.pexp_desc with
+  | Pexp_constant { pconst_desc = Pconst_integer (text, None); _ } -> (
+      match int_of_string_opt text with
+      | Some value
+        when (not (Hashtbl.mem capacities expression.pexp_loc.loc_start))
+             && value < max_int ->
+          let other = string_of_int (value + 1) in
+          Some (expression, Literal other, Printf.sprintf "%s -> %s" text other)
+      | _ -> None)
+  | Pexp_construct ({ txt = Lident (("true" | "false") as name); _ }, None) ->
+      Some (expression, Flip, name ^ " flipped")
+  | Pexp_apply
+      ({ pexp_desc = Pexp_ident { txt = Lident "not"; _ }; _ }, [ (Nolabel, _) ])
+    ->
+      Some (expression, Flip, "not removed")
+  | Pexp_apply
+      ( { pexp_desc = Pexp_ident { txt = Lident operator; _ }; _ },
+        [ (Nolabel, left); (Nolabel, right) ] ) ->
+      binary operator (span_of left.pexp_loc) (span_of right.pexp_loc)
+      |> Option.map (fun (kind, description) -> (expression, kind, description))
+  | Pexp_apply ({ pexp_desc = Pexp_ident { txt = name; _ }; _ }, arguments)
+    when List.mem (last_name name) [ "create"; "make" ] ->
+      List.iter
+        (fun (_, (argument : Parsetree.expression)) ->
+          Hashtbl.replace capacities argument.pexp_loc.loc_start ())
+        arguments;
+      None
+  | Pexp_ifthenelse (condition, _, _)
+    when not (marked condition.pexp_attributes) ->
+      Some (condition, Flip, "condition negated")
+  | Pexp_sequence (({ pexp_desc = Pexp_apply _; _ } as call), _)
+    when not (marked call.pexp_attributes) ->
+      Some (call, Skip_call, "call skipped")
+  | _ -> None
+
 let sites ~first source =
   let structure = parse source in
   let found = ref [] in
   let capacities = Hashtbl.create 16 in
-  let add (expression : Parsetree.expression) kind description =
-    if not expression.Parsetree.pexp_loc.loc_ghost then
-      found := site expression kind description :: !found
-  in
-  let operand (expression : Parsetree.expression) =
-    span_of expression.Parsetree.pexp_loc
-  in
-  let expr (iterator : Ast_iterator.iterator)
-      (expression : Parsetree.expression) =
-    if
-      (not (assert_false expression))
-      && not (marked expression.Parsetree.pexp_attributes)
-    then (
-      (match expression.Parsetree.pexp_desc with
-      | Parsetree.Pexp_constant
-          { Parsetree.pconst_desc = Parsetree.Pconst_integer (text, None); _ }
-        -> (
-          match int_of_string_opt text with
-          | Some value
-            when (not
-                    (Hashtbl.mem capacities
-                       expression.Parsetree.pexp_loc.loc_start))
-                 && value < max_int ->
-              let other = string_of_int (value + 1) in
-              add expression (Literal other)
-                (Printf.sprintf "%s -> %s" text other)
-          | _ -> ())
-      | Parsetree.Pexp_construct
-          ({ txt = Lident (("true" | "false") as name); _ }, None) ->
-          add expression Flip (name ^ " flipped")
-      | Parsetree.Pexp_apply
-          ( {
-              Parsetree.pexp_desc =
-                Parsetree.Pexp_ident { txt = Lident "not"; _ };
-              _;
-            },
-            [ (Parsetree.Nolabel, _) ] ) ->
-          add expression Flip "not removed"
-      | Parsetree.Pexp_apply
-          ( {
-              Parsetree.pexp_desc =
-                Parsetree.Pexp_ident { txt = Lident operator; _ };
-              _;
-            },
-            [ (Parsetree.Nolabel, left); (Parsetree.Nolabel, right) ] ) ->
-          Option.iter
-            (fun (kind, description) -> add expression kind description)
-            (binary operator (operand left) (operand right))
-      | Parsetree.Pexp_apply
-          ( { Parsetree.pexp_desc = Parsetree.Pexp_ident { txt = name; _ }; _ },
-            arguments )
-        when List.mem (last_name name) [ "create"; "make" ] ->
-          List.iter
-            (fun (_, (argument : Parsetree.expression)) ->
-              Hashtbl.replace capacities argument.Parsetree.pexp_loc.loc_start
-                ())
-            arguments
-      | Parsetree.Pexp_ifthenelse (condition, _, _)
-        when not (marked condition.Parsetree.pexp_attributes) ->
-          add condition Flip "condition negated"
-      | Parsetree.Pexp_sequence
-          (({ Parsetree.pexp_desc = Parsetree.Pexp_apply _; _ } as call), _)
-        when not (marked call.Parsetree.pexp_attributes) ->
-          add call Skip_call "call skipped"
+  let expr iterator (expression : Parsetree.expression) =
+    if not (assert_false expression || marked expression.pexp_attributes) then (
+      (match mutation ~capacities expression with
+      | Some (place, kind, description) when not place.pexp_loc.loc_ghost ->
+          found := site place kind description :: !found
       | _ -> ());
       Ast_iterator.default_iterator.expr iterator expression)
   in
-  let value_binding (iterator : Ast_iterator.iterator) binding =
-    if not (marked binding.Parsetree.pvb_attributes) then
+  let value_binding iterator (binding : Parsetree.value_binding) =
+    if not (marked binding.pvb_attributes) then
       Ast_iterator.default_iterator.value_binding iterator binding
   in
   let iterator =
@@ -226,6 +202,69 @@ let prelude =
    ~default:(-1)\n\
   \  | None -> -1\n\n"
 
+type piece = Text of string | Operand of span
+
+(* The program that replaces a site. Each operand occurs once. *)
+let replacement site =
+  let active =
+    Text (Printf.sprintf "(Stdlib.Int.equal __agx_mutant %d)" site.id)
+  in
+  let whole = Operand site.span in
+  match site.kind with
+  | Flip ->
+      (* A polymorphic comparison can narrow the condition's inferred OxCaml
+         mode, even when the operands both have type bool. *)
+      [
+        Text "(Stdlib.not (Stdlib.Bool.equal ";
+        whole;
+        Text " ";
+        active;
+        Text "))";
+      ]
+  | Literal other ->
+      [
+        Text "(if ";
+        active;
+        Text (Printf.sprintf " then (%s) else " other);
+        whole;
+        Text ")";
+      ]
+  | Skip_call ->
+      [ Text "(if Stdlib.not "; active; Text " then "; whole; Text ")" ]
+  | Binary { left; right; operator; other } ->
+      [
+        Text "(let __agx_right = ";
+        Operand right;
+        Text " in let __agx_left = ";
+        Operand left;
+        Text " in if ";
+        active;
+        Text
+          (Printf.sprintf
+             " then __agx_left %s __agx_right else __agx_left %s __agx_right)"
+             other operator);
+      ]
+  | Drop_right { left; right; conjunction = true } ->
+      [
+        Text "(if ";
+        Operand left;
+        Text " then ";
+        Operand right;
+        Text " || ";
+        active;
+        Text " else false)";
+      ]
+  | Drop_right { left; right; conjunction = false } ->
+      [
+        Text "(if ";
+        Operand left;
+        Text " then true else ";
+        Operand right;
+        Text " && Stdlib.not ";
+        active;
+        Text ")";
+      ]
+
 let instrument source sites =
   match nested sites with
   | [] -> { text = source; regions = [] }
@@ -234,7 +273,7 @@ let instrument source sites =
          any code that may use it. Sites exist, so the source parses. *)
       let line_start =
         match Parse.implementation (Lexing.from_string source) with
-        | item :: _ -> item.Parsetree.pstr_loc.loc_start.pos_bol
+        | item :: _ -> item.pstr_loc.loc_start.pos_bol
         | [] -> 0
       in
       let output = Buffer.create (2 * String.length source) in
@@ -242,7 +281,6 @@ let instrument source sites =
       let copy start stop =
         Buffer.add_substring output source start (stop - start)
       in
-      let within span = List.filter (fun site -> inside span site.span) in
       let rec emit start stop sites =
         let rec loop cursor = function
           | [] -> copy cursor stop
@@ -259,68 +297,17 @@ let instrument source sites =
         in
         loop start sites
       and wrap site contained =
-        let begin_ = Buffer.length output in
-        let text = Buffer.add_string output in
-        let active () =
-          text (Printf.sprintf "(Stdlib.Int.equal __agx_mutant %d)" site.id)
-        in
-        let part span =
-          text "(";
-          emit span.start span.stop (within span contained);
-          text ")"
-        in
-        let whole () = part site.span in
-        (match site.kind with
-        | Flip ->
-            (* A polymorphic comparison can narrow the condition's inferred
-               OxCaml mode, even when the operands both have type bool. *)
-            text "(Stdlib.not (Stdlib.Bool.equal ";
-            whole ();
-            text " ";
-            active ();
-            text "))"
-        | Literal other ->
-            text "(if ";
-            active ();
-            text (Printf.sprintf " then (%s) else " other);
-            whole ();
-            text ")"
-        | Skip_call ->
-            text "(if Stdlib.not ";
-            active ();
-            text " then ";
-            whole ();
-            text ")"
-        | Binary { left; right; operator; other } ->
-            text "(let __agx_right = ";
-            part right;
-            text " in let __agx_left = ";
-            part left;
-            text " in if ";
-            active ();
-            text
-              (Printf.sprintf
-                 " then __agx_left %s __agx_right else __agx_left %s \
-                  __agx_right)"
-                 other operator)
-        | Drop_right { left; right; conjunction = true } ->
-            text "(if ";
-            part left;
-            text " then ";
-            part right;
-            text " || ";
-            active ();
-            text " else false)"
-        | Drop_right { left; right; conjunction = false } ->
-            text "(if ";
-            part left;
-            text " then true else ";
-            part right;
-            text " && Stdlib.not ";
-            active ();
-            text ")");
-        regions :=
-          (site.id, { start = begin_; stop = Buffer.length output }) :: !regions
+        let start = Buffer.length output in
+        List.iter
+          (function
+            | Text text -> Buffer.add_string output text
+            | Operand span ->
+                Buffer.add_char output '(';
+                emit span.start span.stop
+                  (List.filter (fun inner -> inside span inner.span) contained);
+                Buffer.add_char output ')')
+          (replacement site);
+        regions := (site.id, { start; stop = Buffer.length output }) :: !regions
       in
       copy 0 line_start;
       Buffer.add_string output prelude;
