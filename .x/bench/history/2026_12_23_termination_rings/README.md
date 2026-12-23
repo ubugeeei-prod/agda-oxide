@@ -1,7 +1,7 @@
 # Termination of long rings of functions
 
 Release builds of `ecec6b8e5` before and after the
-[change](../../../decisions/3807_termination_rings.md), on a 32-vCPU testbox.
+[change](../../../decisions/3801_termination_rings.md), on a 32-vCPU testbox.
 
 Each function calls the next one and the last calls the first. In "every call"
 each call takes a constructor off. In "one call" only one of them does. In "two
