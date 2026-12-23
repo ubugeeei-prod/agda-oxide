@@ -99,3 +99,23 @@ module Store where
   local-kept xs (later {solved} p) = local-kept xs p
   local-kept xs (later {kept} p) = refl
   local-kept xs (later {waiting} p) = refl
+
+  -- A record can use the same parameter in several methods. The order,
+  -- multiplicity and number of reads need not match the store layout.
+  data Reads (xs ys : List Slot) : List Slot → Set where
+    end : Reads xs ys []
+    old : ∀ {x rest} → Contains x xs → Reads xs ys rest → Reads xs ys (x ∷ rest)
+    new : ∀ {x rest} → Contains x ys → Reads xs ys rest → Reads xs ys (x ∷ rest)
+
+  readback : ∀ {xs ys fields} → Reads xs ys fields →
+             settled xs ys ≡ true → scan true fields ≡ true
+  readback end ok = refl
+  readback (old {solved} _ rest) ok = readback rest ok
+  readback (old {kept} _ rest) ok = readback rest ok
+  readback {ys = ys} (old {waiting} p _) ok rewrite prefix-pending ys p with ok
+  ... | ()
+  readback (new {solved} _ rest) ok = readback rest ok
+  readback {xs} (new {kept} p _) ok rewrite local-kept xs p with ok
+  ... | ()
+  readback {xs} (new {waiting} p _) ok rewrite local-pending xs p with ok
+  ... | ()
