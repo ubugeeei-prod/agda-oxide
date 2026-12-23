@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/cartier-delooping-sign-homomorphism.lagda.md	3	188.02	114.23	1744125952	979336756590
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/cartier-delooping-sign-homomorphism.lagda.md	3	274.33	113.65	1751597056	979945160317
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/cartier-delooping-sign-homomorphism.lagda.md	3	203.37	112.71	1752023040	979904647895
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/cartier-delooping-sign-homomorphism.lagda.md	3	148.93	111.93	1727463424	990579128472

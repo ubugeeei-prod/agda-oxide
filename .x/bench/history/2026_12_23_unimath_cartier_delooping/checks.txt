@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/finite-group-theory/cartier-delooping-sign-homomorphism.lagda.md (3 definitions)
