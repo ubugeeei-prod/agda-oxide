@@ -323,6 +323,69 @@ let scoped_pattern ?(lambda = false) e ctx pattern domain continue =
   e.private_ <- private_;
   result
 
+let is_flexible (e : Session.state) type_ =
+  match Eval.force e.core type_ with Term.VFlex _ -> true | _ -> false
+
+(* What a codomain gives for a variable at [level]. *)
+let codomain_at (e : Session.state) level closure =
+  Eval.instantiate e.core closure (Term.VRigid (level, []))
+
+let has_open_input (e : Session.state) type_ =
+  match Eval.force e.core type_ with
+  | Term.VPi ({ visibility = Explicit; _ }, input, _) -> is_flexible e input
+  | _ -> false
+
+(* [{@0 A : …} → (x : _) → …] *)
+let has_open_input_after_erased (e : Session.state) (ctx : Context.t) type_ =
+  match Eval.force e.core type_ with
+  | Term.VPi ({ visibility = Implicit; erased = true; _ }, _, body) ->
+      has_open_input e (codomain_at e ctx.level body)
+  | _ -> false
+
+let has_open_result (e : Session.state) (ctx : Context.t) type_ =
+  match Eval.force e.core type_ with
+  | Term.VPi ({ visibility = Explicit; _ }, _, body) ->
+      is_flexible e (codomain_at e ctx.level body)
+  | _ -> false
+
+(* Whether erased names and patterns, ending in a pattern, follow the first
+   name. *)
+let rec ends_in_pattern (e : Session.state) = function
+  | [ { Parse.visibility = Explicit; pattern = Some _; type_ = None; _ } ] ->
+      true
+  | { Parse.visibility = Explicit; type_ = None; pattern; names; erasure; _ }
+    :: rest
+    when Option.is_some pattern
+         || (match names with [ _ ] -> true | _ -> false)
+            && Parse.is_erased erasure ->
+      Term.tick e.core;
+      ends_in_pattern e rest
+  | _ -> false
+
+(* Whether the domain of one of the patterns, or the type before it, is
+   not known yet. *)
+let rec has_open_pattern (e : Session.state) level type_ = function
+  | [] -> false
+  | (binding : Parse.binding) :: rest -> (
+      Term.tick e.core;
+      match Eval.force e.core type_ with
+      | Term.VFlex _ -> true
+      | Term.VPi ({ visibility = Explicit; erased; _ }, domain, body)
+        when erased || not (Parse.is_erased binding.erasure) ->
+          (Option.is_some binding.pattern && is_flexible e domain)
+          || rest <> []
+             && has_open_pattern e (level + 1) (codomain_at e level body) rest
+      | _ -> false)
+
+(* A field such as [f x .fst], where [f] is the token [name]. *)
+let is_projected_call (e : Session.state) name (_, (field : Parse.expr)) =
+  Term.tick e.core;
+  match field.form with
+  | Parse.Raw_app
+      ({ form = Ident; first; last; _ } :: _ :: { form = Dot _; _ } :: _) ->
+      first = last && Lex.matches e.tokens first (Session.text e name)
+  | _ -> false
+
 (* A later operand can supply the domains in [λ f (@0 x y) (mk p) → …]
    or [λ f (mk x) (mk y) → …]. Inspect only a prefix ending in a
    record pattern. Leave all pattern and quantity checks to replay. *)
@@ -339,18 +402,7 @@ let waits_for_record_input (e : Session.state) (ctx : Context.t)
             { visibility = Explicit; pattern = Some _; type_ = None; _ };
           ] ),
         _ )
-    when match Eval.force e.core expected with
-         | Term.VPi ({ visibility = Implicit; erased = true; _ }, _, body) -> (
-             let next =
-               Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
-             in
-             match Eval.force e.core next with
-             | Term.VPi ({ visibility = Explicit; _ }, domain, _) -> (
-                 match Eval.force e.core domain with
-                 | Term.VFlex _ -> true
-                 | _ -> false)
-             | _ -> false)
-         | _ -> false ->
+    when has_open_input_after_erased e ctx expected ->
       true
   (* A pair reconstructed under a pattern may take erased type
      parameters from the expected result. Inferring its constructor
@@ -358,21 +410,13 @@ let waits_for_record_input (e : Session.state) (ctx : Context.t)
   | Parse.Lambda
       ( [ { visibility = Explicit; pattern = Some _; type_ = None; _ } ],
         { form = Raw_app _; _ } )
-    when e.compile_time = 0 && Options.erasure e.options -> (
-      match Eval.force e.core expected with
-      | Term.VPi ({ visibility = Explicit; _ }, _, body) -> (
-          match
-            Eval.force e.core
-              (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
-          with
-          | Term.VFlex _ ->
-              List.exists
-                (fun (b : Term.binder) ->
-                  Term.tick e.core;
-                  b.erased)
-                ctx.binders
-          | _ -> false)
-      | _ -> false)
+    when e.compile_time = 0 && Options.erasure e.options ->
+      has_open_result e ctx expected
+      && List.exists
+           (fun (binder : Term.binder) ->
+             Term.tick e.core;
+             binder.erased)
+           ctx.binders
   (* In [λ f (@0 y p) → f [ y ] [ p ]], inferring f from its
      constructed arguments loses the dependency of p's type on y.
      Let the enclosing result supply the function's telescope. *)
@@ -389,64 +433,17 @@ let waits_for_record_input (e : Session.state) (ctx : Context.t)
         { form = Raw_app ({ form = Ident; first; last; _ } :: _ :: _); _ } )
     when Parse.is_erased erasure && first = last
          && Lex.matches e.tokens first (Session.text e name)
-         &&
-         match Eval.force e.core expected with
-         | Term.VPi ({ visibility = Explicit; _ }, input, _) -> (
-             match Eval.force e.core input with
-             | Term.VFlex _ -> true
-             | _ -> false)
-         | _ -> false ->
+         && has_open_input e expected ->
       true
   | Parse.Lambda
       ( { visibility = Explicit; names = [ _ ]; pattern = None; type_ = None; _ }
         :: (_ :: _ :: _ as rest),
         _ ) -> (
-      let rec patterns = function
-        | [ { Parse.visibility = Explicit; pattern = Some _; type_ = None; _ } ]
-          ->
-            true
-        | {
-            Parse.visibility = Explicit;
-            type_ = None;
-            pattern;
-            names;
-            erasure;
-            _;
-          }
-          :: tail
-          when Option.is_some pattern
-               || (match names with [ _ ] -> true | _ -> false)
-                  && Parse.is_erased erasure ->
-            Term.tick e.core;
-            patterns tail
-        | _ -> false
-      in
-      let rec waiting level result = function
-        | [] -> false
-        | (b : Parse.binding) :: tail -> (
-            Term.tick e.core;
-            match Eval.force e.core result with
-            | Term.VFlex _ -> true
-            | Term.VPi ({ visibility = Explicit; erased; _ }, domain, body)
-              when erased || not (Parse.is_erased b.erasure) ->
-                (Option.is_some b.pattern
-                &&
-                match Eval.force e.core domain with
-                | Term.VFlex _ -> true
-                | _ -> false)
-                || tail <> []
-                   && waiting (level + 1)
-                        (Eval.instantiate e.core body (Term.VRigid (level, [])))
-                        tail
-            | _ -> false)
-      in
-      patterns rest
+      ends_in_pattern e rest
       &&
       match Eval.force e.core expected with
       | Term.VPi ({ visibility = Explicit; _ }, _, body) ->
-          waiting (ctx.level + 1)
-            (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
-            rest
+          has_open_pattern e (ctx.level + 1) (codomain_at e ctx.level body) rest
       | _ -> false)
   (* In [λ f → record { value = f x .fst }], inferring the application
      before the input type is known can force a runtime argument
@@ -461,20 +458,6 @@ let waits_for_record_input (e : Session.state) (ctx : Context.t)
             _;
           };
         ],
-        { form = Record_expr fields; _ } ) -> (
-      let projected (_, (field : Parse.expr)) =
-        Term.tick e.core;
-        match field.form with
-        | Parse.Raw_app
-            ({ form = Ident; first; last; _ } :: _ :: { form = Dot _; _ } :: _)
-          ->
-            first = last && Lex.matches e.tokens first (Session.text e name)
-        | _ -> false
-      in
-      List.exists projected fields
-      &&
-      match Eval.force e.core expected with
-      | Term.VPi ({ visibility = Explicit; _ }, input, _) -> (
-          match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
-      | _ -> false)
+        { form = Record_expr fields; _ } ) ->
+      List.exists (is_projected_call e name) fields && has_open_input e expected
   | _ -> false
