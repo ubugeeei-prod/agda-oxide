@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory.lagda.md	0	295.42	109.36	1259913216	953138387649
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory.lagda.md	0	205.82	110.01	1299103744	954482321156
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory.lagda.md	0	141.97	106.70	1299234816	953349906704
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory.lagda.md	0	188.12	112.86	1287782400	966745106218
