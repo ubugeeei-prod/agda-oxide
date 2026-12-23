@@ -216,6 +216,9 @@ let () =
   Termination_terms_test.run ();
   Termination_guard_test.run ();
   Termination_group_test.run ();
+  Termination_projections_test.run ();
+  Termination_paths_test.run ();
+  Termination_expansion_test.run ();
   Termination_shape_test.run ();
   Termination_reduction_test.run ();
   Termination_calls_test.run ();

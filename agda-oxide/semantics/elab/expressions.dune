@@ -506,6 +506,9 @@
   termination_mentions
   termination_components
   termination_group
+  termination_projections
+  termination_paths
+  termination_expansion
   termination_shape
   termination_instances
   termination_eliminations
@@ -520,6 +523,9 @@
   termination_mentions
   termination_components
   termination_group
+  termination_projections
+  termination_paths
+  termination_expansion
   termination_shape
   termination_instances
   termination_eliminations

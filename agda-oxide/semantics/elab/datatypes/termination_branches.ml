@@ -217,7 +217,7 @@ let only_projects t id =
     | Term.Proj (record, slot, field) when depth < 32 && is_checked_field field
       -> (
         Term.tick core;
-        match t.shapes.canonical_projection field with
+        match Termination_projections.canonical_projection t.state field with
         | Some (_, index) when index = slot -> projects_last (depth + 1) record
         | _ -> false)
     | Term.Var 0 -> true
@@ -284,7 +284,7 @@ let rec inline t branch fuel term =
       Term.tick t.state.core;
       Bind_input { input; body }
   | _ ->
-      let next = t.shapes.inlined ~fuel:1 branch.env branch.size term in
+      let next = Shape.inlined t.shapes ~fuel:1 branch.env branch.size term in
       if next == term then Result term else inline t branch (fuel - 1) next
 
 (* The local definitions that [term] uses, directly or through another. The
@@ -342,7 +342,7 @@ let refine_slots t split ordinal env =
     match (refinements, values) with
     | [], _ -> values
     | (next, term) :: rest, _ :: values when index = next ->
-        { Term.operand_raw = t.shapes.forced_shape env term }
+        { Term.operand_raw = Shape.forced_shape t.shapes env term }
         :: update (index + 1) values rest
     | _, value :: values -> value :: update (index + 1) values refinements
     | _, [] -> raise (Term.Internal "termination index refinement")
@@ -435,7 +435,7 @@ let rec walk t branch tree =
   match tree with
   | Term.Bind rest -> walk t (bind_parameter t branch) rest
   | Term.Bound (term, rest) ->
-      let value = t.shapes.shape branch.env term in
+      let value = Shape.shape t.shapes branch.env term in
       let lets = (term, branch.size) :: branch.lets in
       walk t { (push branch value) with lets } rest
   | Term.Unreachable | Term.Copattern _ -> ()
@@ -472,7 +472,7 @@ and walk_body t branch term =
   | _ -> (
       match inline t branch 16 term with
       | Bind_input { input; body } ->
-          let value = t.shapes.shape branch.env input in
+          let value = Shape.shape t.shapes branch.env input in
           walk t (push branch value) (Term.Body body)
       | Result (Term.Lam (_, body)) ->
           (* A lambda at the start of the body is one more parameter. *)
@@ -497,8 +497,8 @@ and walk_constructor t split branch ordinal ~refined subtree =
 let restore_captures t capture branch =
   let e = t.state in
   let shape =
-    if Session.Ids.length e.session.higher_inductive = 0 then t.shapes.shape
-    else t.shapes.forced_shape
+    if Session.Ids.length e.session.higher_inductive = 0 then Shape.shape
+    else Shape.forced_shape
   in
   let restore index original =
     Term.tick e.core;
@@ -506,7 +506,7 @@ let restore_captures t capture branch =
     | None -> original
     | Some value ->
         let term = Eval.quote e.core branch.size value in
-        { Term.operand_raw = shape branch.env term }
+        { Term.operand_raw = shape t.shapes branch.env term }
   in
   { branch with env = List.mapi restore branch.env }
 

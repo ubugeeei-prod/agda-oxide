@@ -1,6 +1,8 @@
 module Compare = Termination_compare
 module Eliminations = Termination_eliminations
+module Expansion = Termination_expansion
 module Group = Termination_group
+module Projections = Termination_projections
 module Reduction = Termination_reduction
 module Shape = Termination_shape
 module Visited = Termination_terms.Visited
@@ -63,7 +65,7 @@ let under_binder site =
   }
 
 (* A term read back from a value is open over plain variables. *)
-let read_back t site = { site with env = t.shapes.identity site.size }
+let read_back site = { site with env = Expansion.identity site.size }
 let has_paths t = t.state.core.faces.path >= 0
 
 let is_path_apply t id =
@@ -82,7 +84,7 @@ let record_call t site ~projections callee arguments =
   let corner =
     Group.corner t.group ~guarded:site.guarded site.caller projections
   in
-  let shapes = List.map (t.shapes.shape site.env) arguments in
+  let shapes = List.map (Shape.shape t.shapes site.env) arguments in
   List.iter
     (fun leaf -> record t site ~corner leaf shapes)
     (Group.leaves t.group callee)
@@ -95,7 +97,7 @@ let record_call t site ~projections callee arguments =
 let record_through_split t site callee arguments =
   let { state = e; group; _ } = t in
   let core = e.core and opaque = t.matrix.opaque in
-  let shape = t.shapes.shape site.env in
+  let shape = Shape.shape t.shapes site.env in
   let shape_of_variable = function
     | Term.Var index as argument ->
         Term.charge core index;
@@ -183,10 +185,10 @@ let record_through_split t site callee arguments =
 (* The metavariable [term] as the term that solved it, over plain variables.
    A pending expansion is read elsewhere. *)
 let expand_meta t site term =
-  match t.shapes.expand_meta site.size site.env term with
+  match Shape.expand_meta t.shapes site.size site.env term with
   | Null -> None
   | This expanded -> (
-      match t.shapes.expansion_size expanded with
+      match Expansion.expansion_size t.state.core expanded with
       | `Pending -> None
       | (`Small | `Large) as extent -> Some (expanded, extent))
 
@@ -253,11 +255,12 @@ and inspect_endpoint t site term =
   match Term.spine_view [] term with
   | Term.Con _, arguments -> List.iter (inspect_endpoint t site) arguments
   | Term.Meta _, _ -> (
-      match t.shapes.expand_meta site.size site.env term with
+      match Shape.expand_meta t.shapes site.size site.env term with
       | Null -> ()
-      | This expanded when t.shapes.expansion_size expanded <> `Pending ->
-          inspect_endpoint t (read_back t site) expanded
-      | This _ -> inspect t site term)
+      | This expanded -> (
+          match Expansion.expansion_size t.state.core expanded with
+          | `Pending -> inspect t site term
+          | `Small | `Large -> inspect_endpoint t (read_back site) expanded))
   | _ -> (
       match
         Reduction.forward t.reduction site.caller site.parameters site.env
@@ -270,12 +273,12 @@ and inspect_endpoint t site term =
    calls. Inspect those calls under any missing binders before substituting
    the actual path into the body. *)
 and unfold t site term =
-  let inlined = t.shapes.inlined and { env; size; _ } = site in
+  let { env; size; _ } = site in
   let site = unguarded site in
-  if t.group.guarded_group then inlined env size term
+  if t.group.guarded_group then Shape.inlined t.shapes env size term
   else if not (has_paths t) then
-    let visit_result family = inspect t (read_back t site) family in
-    inlined ~visit_result env size term
+    let visit_result family = inspect t (read_back site) family in
+    Shape.inlined t.shapes ~visit_result env size term
   else
     let visit_unused depth argument =
       let rec extend remaining site =
@@ -284,7 +287,7 @@ and unfold t site term =
       in
       extend depth site
     in
-    inlined ~visit_unused env size term
+    Shape.inlined t.shapes ~visit_unused env size term
 
 and inspect_structure t site term =
   match term with
@@ -351,7 +354,7 @@ and inspect_eliminations t site term =
           inspect_all t outside arguments)
   | Term.Meta _ ->
       Option.iter
-        (fun (expanded, _) -> inspect t (read_back t site) expanded)
+        (fun (expanded, _) -> inspect t (read_back site) expanded)
         (expand_meta t site term)
   | Term.Con _ -> inspect_all t site arguments
   | Term.Def _ | Term.Var _ -> inspect_all t outside arguments
@@ -382,7 +385,7 @@ and inspect_application t site term =
   | Term.Def id ->
       let applies_path = is_path_apply t id in
       let receiver =
-        match t.shapes.canonical_projection id with
+        match Projections.canonical_projection t.state id with
         | Some (parameters, _) -> parameters
         | None -> -1
       in
@@ -411,12 +414,12 @@ and inspect_solution t site term =
     when has_paths t
          && Session.Ids.mem e.with_parents site.caller
          && is_constructor expanded ->
-      inspect_endpoint t (unguarded (read_back t site)) expanded
+      inspect_endpoint t (unguarded (read_back site)) expanded
   | Some (expanded, extent)
     when extent = `Small || has_paths t || Eval.rewriting_active e.core ->
-      inspect t (read_back t site) expanded
+      inspect t (read_back site) expanded
   | Some (expanded, _) ->
-      let site = read_back t site and enclosing = t.expansion in
+      let site = read_back site and enclosing = t.expansion in
       t.expansion <-
         Some
           {

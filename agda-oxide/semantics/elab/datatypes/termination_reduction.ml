@@ -155,7 +155,7 @@ let reduces_projection t projected selection ~caller ~env ~inputs term =
             (Lazy.force projected.parameters)
             projected.size target
             (List.map captured_value captured
-            @ List.map (t.shapes.shape env) selection.arguments);
+            @ List.map (Shape.shape t.shapes env) selection.arguments);
           true)
 
 (* The branch of a split that [value] selects, with the values of its
@@ -295,7 +295,7 @@ let forward t caller parameters env size term =
                    (Group.is_recursive group callee (List.length bindings))
                    arguments) ->
         let passed = function
-          | Term.Var index -> t.shapes.shape env (List.nth bindings index)
+          | Term.Var index -> Shape.shape t.shapes env (List.nth bindings index)
           | _ -> t.matrix.opaque
         in
         t.matrix.record
