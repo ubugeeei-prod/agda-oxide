@@ -72,6 +72,7 @@
   metas_test
   metas_readback_test
   metas_dependencies_test
+  metas_map_test
   metas_solutions_test
   metas_universes_test
   metas_section_levels_test

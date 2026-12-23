@@ -156,6 +156,7 @@ let () =
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   Metas_dependencies_test.register it;
+  Metas_map_test.register it;
   it "should infer a weakening when two refined pairs share a head" (fun () ->
       let source body =
         Printf.sprintf

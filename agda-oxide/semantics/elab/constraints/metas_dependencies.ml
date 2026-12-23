@@ -355,12 +355,29 @@ let closed_pair (core : Term.t) ~block pending original solution =
       closed core pending original
   | _ -> false
 
+(* The bounded readback can stop before a closed proof ends. Inspect
+   the solved application, including its captures and the arguments to
+   its original spine. Uncertainty keeps the pair for the next pass. *)
+let closed_map (core : Term.t) ~block pending original solution =
+  match (original, solution) with
+  | Term.VFlex (id, _), Term.VCon (_, [ _; _ ])
+    when core.call_inference = Term.Unique
+         && core.retain_calls && core.faces.path < 0 && block < 0
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && core.solution_trail = None
+         && (not (core.scope.reading_line || core.scope.reading_endpoint))
+         && bounded_map solution && Term.meta_solved core id ->
+      closed ~observed:true core pending original
+  | _ -> false
+
 let settled_pair (e : Session.state) (obligation : Session.obligation) solution
     =
-  ordinary_retries e
-  && closed_pair e.core ~block:e.unfolding.block
-       (fun i -> not (Session.Ids.mem e.session.kept_types i))
-       obligation.obligation_meta solution
+  let pending i = not (Session.Ids.mem e.session.kept_types i) in
+  let block = e.unfolding.block in
+  if ordinary_retries e then
+    closed_pair e.core ~block pending obligation.obligation_meta solution
+  else closed_map e.core ~block pending obligation.obligation_meta solution
 
 (* A pair of proofs can outlive a single settlement. When the field's
    type is a call returning a function, opening a lambda to compare it
