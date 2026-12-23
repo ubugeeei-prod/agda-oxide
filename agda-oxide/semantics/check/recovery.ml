@@ -33,10 +33,10 @@ type outcome = {
 
 let default_max_errors = 16
 
-(* A top-level declaration's bytes: from its first token to the next
-   declaration's, or to the end of the source. *)
 type shape = Signature | Clause | Other
 
+(* A declaration's bytes: from its first token to the next declaration of its
+   block, or to the end of the declaration or source that holds it. *)
 type extent = {
   first : int;
   stop : int;
@@ -244,9 +244,7 @@ let consequences = [ "missing definition of "; "incomplete pattern matching" ]
 
 let consequence (error : Check.diagnostic) =
   List.exists
-    (fun prefix ->
-      String.length error.message >= String.length prefix
-      && String.sub error.message 0 (String.length prefix) = prefix)
+    (fun prefix -> String.starts_with ~prefix error.message)
     consequences
 
 let in_source (error : Check.diagnostic) =
@@ -271,62 +269,73 @@ let spent ~limit navigation =
   | Some remaining -> max 1 (limit - remaining)
   | None -> limit
 
+(* Run a check, and return with its result the occurrences it recorded. *)
+let navigated run =
+  let latest = ref (Check.no_navigation ()) in
+  let result = run ~navigate:(fun found -> latest := found) in
+  (result, !latest)
+
+let is_blanked progress (error : Check.diagnostic) =
+  List.exists
+    (fun { first; stop; _ } -> first <= error.start && error.start < stop)
+    progress.blanked
+
+(* Blank the declarations that [error] fails, too. [scope] says how much it
+   removes. *)
+let remove extents ~scope progress (error : Check.diagnostic) =
+  failed ~scope extents error.start
+  |> Option.map (fun (failing, names) ->
+         {
+           progress with
+           blanked = failing @ progress.blanked;
+           names = names @ progress.names;
+         })
+
+(* Check the source again without the blanked declarations. *)
+let recheck ~path ~run source progress =
+  reparse ~path source progress.blanked
+  |> Option.map (fun retried ->
+         let limit = progress.budget in
+         let outcome, navigation =
+           navigated (fun ~navigate ->
+               run ?max_steps:(Some limit) ~navigate retried)
+         in
+         ( {
+             progress with
+             navigations = navigation :: progress.navigations;
+             budget = limit - spent ~limit navigation;
+             runs = progress.runs - 1;
+           },
+           outcome ))
+
 let check ?(max_errors = default_max_errors) ~max_steps ~path ~run syntax =
-  let navigated run =
-    let latest = ref (Check.no_navigation ()) in
-    let result = run ~navigate:(fun found -> latest := found) in
-    (result, !latest)
-  in
   let source = Lex.source (Parse.tokens syntax) in
   let result, first =
     navigated (fun ~navigate -> run ?max_steps:None ~navigate syntax)
   in
-  (* [scope] says how much an error removes. *)
-  let rec recover extents ~scope progress (error : Check.diagnostic) =
-    let { errors; budget; runs; _ } = progress in
-    let removed =
-      if List.length errors >= max_errors || budget <= 0 || runs <= 0 then None
-      else failed ~scope extents error.start
+  let rec recover extents ~scope progress error =
+    let ( let* ) = Option.bind in
+    let finished =
+      List.length progress.errors >= max_errors
+      || progress.budget <= 0 || progress.runs <= 0
     in
-    match removed with
+    let rechecked =
+      if finished then None
+      else
+        let* removed = remove extents ~scope progress error in
+        recheck ~path ~run source removed
+    in
+    match rechecked with
     | None -> progress
-    | Some (failing, failed_names) -> (
-        let blanked = failing @ progress.blanked in
-        let names = failed_names @ progress.names in
-        match reparse ~path source blanked with
-        | None -> progress
-        | Some retried -> (
-            let outcome, navigation =
-              navigated (fun ~navigate ->
-                  run ?max_steps:(Some budget) ~navigate retried)
-            in
-            let progress =
-              {
-                errors;
-                navigations = navigation :: progress.navigations;
-                blanked;
-                names;
-                budget = budget - spent ~limit:budget navigation;
-                runs = runs - 1;
-              }
-            in
-            let is_blanked (error : Check.diagnostic) =
-              List.exists
-                (fun { first; stop; _ } ->
-                  first <= error.start && error.start < stop)
-                blanked
-            in
-            match outcome with
-            | Error next when in_source next && not (is_blanked next) ->
-                if depends names next then
-                  recover extents ~scope:Alone progress next
-                else if consequence next then
-                  recover extents ~scope:Group progress next
-                else
-                  recover extents ~scope:Alone
-                    { progress with errors = next :: errors }
-                    next
-            | Ok _ | Error _ -> progress))
+    | Some (progress, Error next)
+      when in_source next && not (is_blanked progress next) ->
+        if depends progress.names next then
+          recover extents ~scope:Alone progress next
+        else if consequence next then recover extents ~scope:Group progress next
+        else
+          let errors = next :: progress.errors in
+          recover extents ~scope:Alone { progress with errors } next
+    | Some (progress, (Ok _ | Error _)) -> progress
   in
   match result with
   | Ok _ -> { result; errors = []; navigation = first }
