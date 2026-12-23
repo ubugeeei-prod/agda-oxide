@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check properties of cocomplete categories](history/2026_12_23_categories_cocomplete_properties/README.md) brings agda-categories to 493 of 502.
+
 [Check the adjoint functor theorem](history/2026_12_23_categories_adjoint_functor_theorem/README.md) brings agda-categories to 492 of 502.
 
 [Check properties of complete categories](history/2026_12_23_categories_complete_properties/README.md) brings agda-categories to 491 of 502.
