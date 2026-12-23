@@ -5,6 +5,16 @@ let set_value = Term.VSort (Term.VUniverse Term.zero_level)
 let eval st env = Eval.eval st (cells env)
 let variable level = Term.VRigid (level, [])
 
+(* A balanced neutral tree of the given depth. Each copy shares its own
+   subtrees, but two copies share nothing, so a structural comparison of
+   two copies visits every path. Equal neighbors would be compared once. *)
+let rec rigid_tree depth =
+  if depth = 0 then Term.VRigid (0, [])
+  else
+    let child = { Term.operand_raw = rigid_tree (depth - 1) } in
+    let between = { Term.operand_raw = Term.VRigid (0, []) } in
+    Term.VRigid (1, [ Term.EApp child; Term.EApp between; Term.EApp child ])
+
 (* The variable types of a comparison that never reaches a variable head. *)
 let no_variable_type _ = fail "unexpected variable head"
 
