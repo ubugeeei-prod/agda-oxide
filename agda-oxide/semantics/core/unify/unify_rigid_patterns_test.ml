@@ -89,7 +89,7 @@ let register it =
           Term.VDef (rel, Term.spine_of [ x; x; heavy x; heavy y ])
         in
         let variables () =
-          Unify.RigidPatterns.pruning_variables st 3 spine target
+          Unify.RigidSupport.pruning_variables st 3 spine target
         in
         if completed then (
           assert_eq ~expected:[ 1; 0 ] (variables ());

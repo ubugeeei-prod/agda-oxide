@@ -277,59 +277,6 @@ let needs_pruning ~contains st level spine value =
   || not
        (blocks_pruning st spine || covered_input ~contains st level spine value)
 
-(* An equation [?F Γ (q x) (q y) = f (?s Γ x y)] can duplicate the
-   arguments of a postulate throughout a solved proof. Keep completed
-   names when reading the support of the right-hand side. This can only
-   keep additional arguments, never justify dropping a new one. *)
-let pruning_variables st level spine value =
-  let quote =
-    match (spine, value) with
-    (* A retained map can occur both as a non-variable input and
-       as the last index of the target. Keep its original arguments
-       when computing support, even if its body drops some of them. *)
-    | ( Term.EApp { operand_raw = Term.VCall (i, _ :: _, _) } :: _,
-        Term.VDef
-          ( r,
-            [
-              Term.EApp { operand_raw = Term.VCall (j, _ :: _, _) };
-              Term.EApp _;
-              Term.EApp _;
-              Term.EApp _;
-            ] ) )
-      when i = j && i >= 0
-           && i < st.Term.scope.completed_globals
-           && r >= 0
-           && r < st.scope.completed_globals
-           && st.call_inference = Term.Lossy
-           && st.faces.path < 0 && st.retain_calls
-           && (not (st.scope.reading_line || st.scope.reading_endpoint))
-           && st.operand_capture = None
-           && (not (Eval.rewriting_active st))
-           &&
-           match (Term.global st r).definition with
-           | Term.Datatype { indices = 2; defined = true; record = false; _ } ->
-               true
-           | _ -> false ->
-        Eval.quote_signature
-    | ( Term.EApp { Term.operand_raw = Term.VCall (i, _ :: _, Term.VDef (a, _)) }
-        :: Term.EApp
-             { Term.operand_raw = Term.VCall (j, _ :: _, Term.VDef (b, _)) }
-        :: _,
-        Term.VRigid
-          (_, [ Term.EApp { Term.operand_raw = Term.VFlex (id, _ :: _) } ]) )
-      when i = j && i >= 0
-           && i < st.Term.scope.completed_globals
-           && a = b && a >= 0
-           && (Term.global st a).definition = Term.Axiom
-           && st.call_inference = Term.Unique
-           && st.faces.path < 0
-           && (not (st.scope.reading_line || st.scope.reading_endpoint))
-           && Term.meta_solved st id ->
-        Eval.quote_let
-    | _ -> Eval.quote
-  in
-  Rename.free_variables level (quote st level value)
-
 (* In [?F Γ (g x) = (u Γ (g x) , v Γ (g x))], expanding the
    arguments to both maps can duplicate a complete proof. Check that
    each field is applied to the very same rigid image. *)

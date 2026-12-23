@@ -12,6 +12,7 @@ let () =
   Unify_transport_test.register it;
   Unify_narrowing_test.register it;
   Unify_metavariables_test.register it;
+  Unify_rigid_support_test.register it;
   Unify_solutions_test.register it;
   Unify_retry_test.register it;
   Unify_inference_test.register it;

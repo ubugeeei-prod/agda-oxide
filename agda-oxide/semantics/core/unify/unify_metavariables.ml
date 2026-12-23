@@ -1,6 +1,9 @@
+module RigidSupport = Unify_rigid_support
 module Solutions = Unify_solutions
 module Spines = Unify_spines
 module Variance = Unify_variance
+
+let contains, clause_neutral = RigidSupport.(contains, clause_neutral)
 
 let set_solution st meta value =
   Term.unsettle_meta st meta;
@@ -10,13 +13,6 @@ let set_solution st meta value =
   | Some trail -> st.solution_trail <- Some ((meta, cell.Term.solution) :: trail));
   cell.solution <- Some value;
   st.solved <- st.solved + 1
-
-let rec contains st variable (heads @ local) =
-  match heads with
-  | [] -> false
-  | head :: rest ->
-      Term.tick st;
-      head = variable || contains st variable rest
 
 type argument_heads =
   | Variables of int * int list * bool
@@ -195,14 +191,6 @@ let narrow :
     in
     let body = apply (Term.Meta restricted) (arity - 1) arguments in
     ignore (install st meta arity body))
-
-(* Prune a neutral argument if it contains a rigid variable absent from
-   the result. A constructor may lose that variable when matched. Follow
-   upstream [hasBadRigid] and treat primitives as matchable as well. *)
-let clause_neutral st head =
-  match (Term.global st head).Term.definition with
-  | Term.Function { Term.builtin = None; _ } -> true
-  | _ -> false
 
 (* During the occurs check [?T Γ = D (E (?A Γ x))] makes [?A]
    independent of [x]. Follow only rigid positions. A pending match
@@ -448,99 +436,15 @@ and prune st level meta spine value =
         then prune_neutral_arguments st level meta spine value
     | Variables _ -> ()
 
-(* Postulates and datatypes are neutral at every arity. *)
-and type_former st head =
-  match (Term.global st head).Term.definition with
-  | Term.Axiom | Term.Datatype _ -> true
-  | _ -> false
-
-and rigid_outside st level mentioned value =
-  (* Whether a variable outside the result occurs definitely rigidly.
-     Bound variables of lambdas and function types never count. Arguments
-     of a call blocked on a metavariable or on missing clauses may still
-     disappear. An irrelevant argument is equal to every other value of
-     its type, so its variables are not definitely rigid either. Upstream
-     calls this [rigidVarsNotContainedIn]. *)
-  let rec forbidden scope value =
-    Term.tick st;
-    Term.enter st;
-    let found =
-      match Eval.force st value with
-      | Term.VCall _ | Term.VPending _ | Term.VField_transport _ -> assert false
-      | Term.VRigid (head, spine) ->
-          (head < level && not (contains st head mentioned))
-          || forbidden_spine scope spine
-      | Term.VDef (head, _) when head = Term.erased -> false
-      | Term.VDef (_, spine) -> forbidden_spine scope spine
-      | Term.VBlocked (head, spine, blocker) ->
-          (blocker = Term.rigid || sealed_blocker st head blocker)
-          && forbidden_spine scope spine
-      | Term.VCon (_, fields) ->
-          List.exists
-            (fun field ->
-              let field = Eval.force_operand st field in
-              forbidden scope field)
-            fields
-      | Term.VLam (_, body) -> under scope body
-      | Term.VPi (_, domain, body) -> forbidden scope domain || under scope body
-      | Term.VSort
-          ( Term.VUniverse sort_level
-          | Term.VProposition sort_level
-          | Term.VStrict sort_level ) ->
-          forbidden scope sort_level
-      | Term.VLevel (_, atoms) ->
-          List.exists (fun (atom, _) -> forbidden scope atom) atoms
-      | Term.VSort
-          ( Term.VOmega _ | Term.VStrict_omega _ | Term.VProposition_omega _
-          | Term.VInterval_universe | Term.VLevel_universe | Term.VSize_universe
-            )
-      | Term.VLit _ | Term.VFlex _ ->
-          false
-    in
-    st.Term.depth <- st.depth - 1;
-    found
-  and under scope body =
-    forbidden (scope + 1) (Eval.instantiate st body (Term.VRigid (scope, [])))
-  and forbidden_spine scope = function
-    | [] -> false
-    | Term.EApp argument :: rest ->
-        let argument = Eval.force_operand st argument in
-        forbidden scope argument || forbidden_spine scope rest
-    | Term.EProj _ :: rest -> forbidden_spine scope rest
-  in
-  (* A neutral head contributes only its arguments. *)
-  match value with
-  | Term.VDef (head, spine) when head <> Term.erased ->
-      forbidden_spine level spine
-  | Term.VBlocked (head, spine, blocker)
-    when blocker = Term.rigid || sealed_blocker st head blocker ->
-      forbidden_spine level spine
-  | _ -> forbidden level value
-
-(* A clause can be stuck on a sealed call in its scrutinee. Follow
-   the blocker recorded by evaluation, including under another such
-   call. An ordinary forward declaration can still acquire clauses. *)
-and sealed_blocker st head blocker =
-  Term.is_undefined blocker && head >= 0
-  && st.Term.operand_capture = None
-  && (not (Eval.rewriting_active st))
-  && clause_neutral st head
-  &&
-  let g = Term.global st (Term.undefined_function blocker) in
-  g.Term.sealed
-  &&
-  match g.definition with
-  | Term.Function { tree = None; builtin = None; _ } -> true
-  | _ -> false
-
 and prune_neutral_arguments st level meta spine value =
-  let mentioned = Unify_rigid_patterns.pruning_variables st level spine value in
+  let mentioned = RigidSupport.pruning_variables st level spine value in
   let rec collect (arguments @ local) arity spine @ local =
     match spine with
     | [] -> exclave_ Some (arity, arguments)
     | Term.EApp argument :: rest -> (
         let argument = Eval.force_operand st argument in
         Term.tick st;
+        let raw = argument in
         let argument =
           match Eval.force st argument with
           | Term.VDef (id, spine) as applied when Spines.path_application st id
@@ -601,17 +505,29 @@ and prune_neutral_arguments st level meta spine value =
               result eliminations
           | Term.VRigid (_, [ Term.EApp _; Term.EApp _; Term.EProj _ ])
           | Term.VRigid (_, Term.EApp _ :: Term.EProj _ :: Term.EApp _ :: _) ->
-              This (not (rigid_outside st level mentioned argument))
+              This
+                (RigidSupport.within st level mentioned raw
+                || not (RigidSupport.rigid_outside st level mentioned argument)
+                )
           | Term.VRigid (head, _) -> This (contains st head mentioned)
           | Term.VBlocked (head, _, blocker)
             when (blocker = Term.rigid && clause_neutral st head)
-                 || sealed_blocker st head blocker ->
-              This (not (rigid_outside st level mentioned argument))
-          | Term.VDef (head, _) when head <> Term.erased && type_former st head
-            ->
-              This (not (rigid_outside st level mentioned argument))
+                 || RigidSupport.sealed_blocker st head blocker ->
+              This
+                (RigidSupport.within st level mentioned raw
+                || not (RigidSupport.rigid_outside st level mentioned argument)
+                )
+          | Term.VDef (head, _)
+            when head <> Term.erased && RigidSupport.type_former st head ->
+              This
+                (RigidSupport.within st level mentioned raw
+                || not (RigidSupport.rigid_outside st level mentioned argument)
+                )
           | Term.VPi _ | Term.VSort _ ->
-              This (not (rigid_outside st level mentioned argument))
+              This
+                (RigidSupport.within st level mentioned raw
+                || not (RigidSupport.rigid_outside st level mentioned argument)
+                )
           | _ -> Null
         in
         match keep with

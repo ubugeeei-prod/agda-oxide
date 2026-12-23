@@ -619,7 +619,7 @@ let sealed_path_eta (engine : Unify_spines.engine) (mode @ local) st level line
   | ( Term.EApp i :: Term.EApp path :: ([ _; _; _; _ ] as faces),
       Term.EApp j :: prefix )
     when blocker = Term.undefined fn
-         && Unify_metavariables.sealed_blocker st fn blocker -> (
+         && Unify_rigid_support.sealed_blocker st fn blocker -> (
       match
         ( Unify_paths.force_path_operand st i,
           Unify_paths.force_path_operand st j,

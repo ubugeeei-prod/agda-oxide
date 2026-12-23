@@ -1,3 +1,4 @@
+include Unify_rigid_support
 include Unify_metavariables
 include Unify_variance
 include Unify_clause_heads
@@ -22,6 +23,7 @@ module Paths = Unify_paths
 module ProjectedCalls = Unify_projected_calls
 module ProjectedSystems = Unify_projected_systems
 module RigidPatterns = Unify_rigid_patterns
+module RigidSupport = Unify_rigid_support
 module Solutions = Unify_solutions
 module Sorts = Unify_sorts
 module Spines = Unify_spines
