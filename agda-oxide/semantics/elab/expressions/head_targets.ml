@@ -1,74 +1,91 @@
+(* The premises and the result of a mapped equation such as
+   [R x y → S (f x) (f y)], after [hidden] hidden binders: how many premises
+   there are, the relations of the first and the last, and the result. *)
+let rec mapped_equation hidden body =
+  match body with
+  | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) when hidden > 0 ->
+      mapped_equation (hidden - 1) body
+  | Term.Pi
+      ( { visibility = Term.Explicit; _ },
+        Term.App (Term.App (input, Term.Var 1), Term.Var 0),
+        (Term.App
+           ( Term.App (_, Term.App (Term.Var 3, Term.Var 2)),
+             Term.App (Term.Var 3, Term.Var 1) ) as result) )
+    when hidden = 0 ->
+      Some (1, input, input, result)
+  | Term.Pi
+      ( { visibility = Term.Explicit; _ },
+        Term.App (Term.App (left, Term.Var 3), Term.Var 2),
+        Term.Pi
+          ( { visibility = Term.Explicit; _ },
+            Term.App (Term.App (right, Term.Var 2), Term.Var 1),
+            (Term.App
+               ( Term.App
+                   (_, Term.App (Term.App (Term.Var 6, Term.Var 5), Term.Var 3)),
+                 Term.App (Term.App (Term.Var 6, Term.Var 4), Term.Var 2) ) as
+             result) ) )
+    when hidden = 0 ->
+      Some (2, left, right, result)
+  | _ -> None
+
+(* The variable that is the codomain of a map with [arity] inputs, in the
+   environment of its type. *)
+let output_carrier arity domain =
+  match (arity, domain) with
+  | 1, Term.VPi (_, _, { body = Term.Var i; env }) when i >= 1 ->
+      Some (env, i - 1)
+  | 2, Term.VPi (_, _, { body = Term.Pi (_, _, Term.Var i); env }) when i >= 2
+    ->
+      Some (env, i - 2)
+  | _ -> None
+
+(* When the premises, the result and the target all are one equality, the
+   target's carrier is the map's codomain. *)
+let compare_carrier (e : Session.state) (ctx : Context.t) expected domain
+    (arity, first, second, result) =
+  let is_equality id =
+    match Session.datatype_of e id with
+    | Some
+        {
+          record = false;
+          defined = true;
+          indices = 2;
+          constructors = [| _ |];
+          _;
+        } ->
+        true
+    | _ -> false
+  in
+  let applies id relation =
+    match Term.spine_view [] relation with
+    | Term.Def other, _ -> other = id
+    | _ -> false
+  in
+  match (output_carrier arity domain, result) with
+  | Some (env, index), Term.App (Term.App (Term.App (head, _), _), _) -> (
+      match Term.spine_view [] head with
+      | Term.Def id, _ when id >= 0 && applies id first && applies id second
+        -> (
+          match Eval.force e.core expected with
+          | Term.VDef (target, _ :: _ :: Term.EApp output :: _)
+            when id = target && is_equality id ->
+              let actual = Eval.eval e.core env (Term.Var index) in
+              Unify.try_equate e.core ctx.level actual
+                (Eval.force_operand e.core output)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* A curried map takes one or two independent inputs. The result
    equality determines its carrier before an overloaded constructor or
    a section is chosen. Its endpoints then constrain the proofs. *)
 let mapped_endpoints (e : Session.state) (ctx : Context.t) expected
     (argument : Operators.argument) domain (closure : Term.closure)
     (rest : Operators.argument list) =
-  let carrier arity first second result =
-    let output =
-      match (arity, domain) with
-      | 1, Term.VPi (_, _, { body = Term.Var i; env }) when i >= 1 ->
-          Some (env, i - 1)
-      | 2, Term.VPi (_, _, { body = Term.Pi (_, _, Term.Var i); env })
-        when i >= 2 ->
-          Some (env, i - 2)
-      | _ -> None
-    in
-    let same head id =
-      match Term.spine_view [] head with
-      | Term.Def other, _ -> other = id
-      | _ -> false
-    in
-    match (output, result) with
-    | Some (env, index), Term.App (Term.App (Term.App (head, _), _), _) -> (
-        match Term.spine_view [] head with
-        | Term.Def id, _ when id >= 0 && same first id && same second id -> (
-            match (Session.datatype_of e id, Eval.force e.core expected) with
-            | ( Some
-                  {
-                    record = false;
-                    defined = true;
-                    indices = 2;
-                    constructors = [| _ |];
-                    _;
-                  },
-                Term.VDef (target, _ :: _ :: Term.EApp output :: _) )
-              when id = target ->
-                let actual = Eval.eval e.core env (Term.Var index) in
-                Unify.try_equate e.core ctx.level actual
-                  (Eval.force_operand e.core output)
-            | _ -> false)
-        | _ -> false)
-    | _ -> false
-  in
-  let rec hidden n body =
-    match body with
-    | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) when n > 0 ->
-        hidden (n - 1) body
-    | Term.Pi
-        ( { visibility = Term.Explicit; _ },
-          Term.App (Term.App (input, Term.Var 1), Term.Var 0),
-          (Term.App
-             ( Term.App (_, Term.App (Term.Var 3, Term.Var 2)),
-               Term.App (Term.Var 3, Term.Var 1) ) as result) )
-      when n = 0 ->
-        carrier 1 input input result
-    | Term.Pi
-        ( { visibility = Term.Explicit; _ },
-          Term.App (Term.App (left, Term.Var 3), Term.Var 2),
-          Term.Pi
-            ( { visibility = Term.Explicit; _ },
-              Term.App (Term.App (right, Term.Var 2), Term.Var 1),
-              (Term.App
-                 ( Term.App
-                     ( _,
-                       Term.App (Term.App (Term.Var 6, Term.Var 5), Term.Var 3)
-                     ),
-                   Term.App (Term.App (Term.Var 6, Term.Var 4), Term.Var 2) ) as
-               result) ) )
-      when n = 0 ->
-        carrier 2 left right result
-    | _ -> false
+  let mapped hidden =
+    match mapped_equation hidden closure.body with
+    | Some equation -> compare_carrier e ctx expected domain equation
+    | None -> false
   in
   e.core.call_inference = Term.Lossy
   && e.core.faces.path < 0
@@ -78,14 +95,13 @@ let mapped_endpoints (e : Session.state) (ctx : Context.t) expected
   match rest with
   | [ { arg_visibility = Term.Explicit; _ } ]
     when Head_operands.operand_kind e ctx argument.arg_tree = `Section ->
-      hidden 2 closure.body
+      mapped 2
   | [
    { arg_visibility = Term.Explicit; _ }; { arg_visibility = Term.Explicit; _ };
-  ]
-    when match argument.arg_tree with
-         | Mixfix.Leaf { form = Parse.Ident; _ } -> true
-         | _ -> false ->
-      hidden 4 closure.body
+  ] -> (
+      match argument.arg_tree with
+      | Mixfix.Leaf { form = Parse.Ident; _ } -> mapped 4
+      | _ -> false)
   | _ -> false
 
 (* For [join A B refl], compare the two hidden endpoints with the

@@ -98,6 +98,17 @@ let permits_pattern e ctx data receiver =
     | Some (Term.VSort (Term.VUniverse _ | Term.VOmega _)) -> true
     | _ -> false
 
+(* Whether a pattern that names one of the constructors [ids] takes apart a
+   value of the record [data]. The record can be private even when a public
+   function returns it. *)
+let splits_record e ctx token ids data (info : Term.datatype) receiver =
+  let session = e.Session.session in
+  (info.eta || (info.defined && permits_pattern e ctx data receiver))
+  && (List.mem info.constructors.(0) ids
+     || Lex.matches e.tokens token "record"
+        && info.defined
+        && not (Session.Ids.mem session.unmatchable data))
+
 (* Take a value of a record type apart by a constructor pattern. A record
    with eta is its constructor applied to its projections, so the pattern
    cannot fail: each name it binds becomes a definition, local to what
@@ -119,74 +130,13 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
   | Session.P_wild -> ()
   | Session.P_var (name, token) -> variable token name binder term type_
   | Session.P_con (ids, arguments, token)
-  | Session.P_forced (ids, arguments, token) -> (
+  | Session.P_forced (ids, arguments, token) ->
       (* Eta justifies projecting a record's fields, but it does not grant
          permission to split an irrelevant field, even for an unused name. *)
       if binder.Term.irrelevant then
         Session.fail e token "cannot match on an irrelevant argument";
-      match record_pattern_type e ctx token ids type_ with
-      | Term.VDef (data, spine) as receiver -> (
-          match Session.datatype_of e data with
-          | Some ({ Term.record = true; _ } as info)
-            when (info.eta
-                 || (info.defined && permits_pattern e ctx data receiver))
-                 && (List.mem info.Term.constructors.(0) ids
-                    || Lex.matches e.tokens token "record"
-                       && info.defined
-                       && not (Session.Ids.mem e.session.unmatchable data)) ->
-              (* The record can be private even when a public function
-                 returns it. Check the named fields against the receiver. *)
-              (* A record can allow patterns without eta.
-                 Bind the projections and keep the original scrutinee.
-                 Never equate it with its constructor reconstruction. *)
-              let constructor = info.constructors.(0) in
-              Session.note_global e token constructor;
-              Session.warn_overloaded_constructor e token ids constructor;
-              let binders = Patterns.field_binders e constructor in
-              let placed = Patterns.align e token binders arguments in
-              let value = Session.eval e ctx term in
-              let parameters =
-                Context.take info.parameters
-                  (Session.arguments_of_spine e spine)
-                @ [ value ]
-              in
-              let rec fields field binders placed (variable @ local) =
-                match (binders, placed) with
-                | (binder : Term.binder) :: binders, pattern :: rest ->
-                    (* The type of a field is its projection's type at the
-                       record's parameters and at the value. *)
-                    let field_type () =
-                      List.fold_left (Session.instantiate_pi e)
-                        (Term.global e.core info.projections.(field))
-                          .Term.type_value parameters
-                    in
-                    let projection =
-                      Term.Proj (term, field, info.projections.(field))
-                    in
-                    (match pattern with
-                    | Session.P_wild when binder.Term.visibility = Term.Instance
-                      ->
-                        (* An instance field that is not written still
-                           makes a candidate. *)
-                        variable token "" binder projection (field_type ())
-                    | Session.P_wild -> ()
-                    | pattern ->
-                        (match irrelevant_error with
-                        | Some error when info.irrelevant.(field) ->
-                            Session.unsupported e token error
-                        | _ -> ());
-                        visit ~binder ~charge ~irrelevant_error e ctx pattern
-                          projection (field_type ()) variable);
-                    fields (field + 1) binders rest variable
-                | _ -> ()
-              in
-              fields 0 binders placed variable
-          | _ ->
-              Session.fail e token
-                "a pattern binder needs the constructor of a record with eta")
-      | _ ->
-          Session.fail e token
-            "a pattern binder needs the constructor of a record with eta")
+      visit_record ~charge ~irrelevant_error e ctx token ids arguments term
+        type_ variable
   | Session.P_as (name, token, inner) ->
       variable token name binder term type_;
       (* The alias already names this slot, including any instance it
@@ -198,6 +148,66 @@ and visit ~binder ~charge ~irrelevant_error e ctx pattern term type_
       Session.fail e token "this is not a pattern for a binder"
   | Session.P_dot expr ->
       Session.fail e expr.first "this is not a pattern for a binder"
+
+(* A record can allow patterns without eta. Bind the projections and keep
+   the original scrutinee. Never equate it with its constructor
+   reconstruction. *)
+and visit_record ~charge ~irrelevant_error e ctx token ids arguments term type_
+    (variable @ local) =
+  let refuse () =
+    Session.fail e token
+      "a pattern binder needs the constructor of a record with eta"
+  in
+  match record_pattern_type e ctx token ids type_ with
+  | Term.VDef (data, spine) as receiver -> (
+      match Session.datatype_of e data with
+      | Some ({ Term.record = true; _ } as info)
+        when splits_record e ctx token ids data info receiver ->
+          let constructor = info.constructors.(0) in
+          Session.note_global e token constructor;
+          Session.warn_overloaded_constructor e token ids constructor;
+          let binders = Patterns.field_binders e constructor in
+          let placed = Patterns.align e token binders arguments in
+          let value = Session.eval e ctx term in
+          let parameters =
+            Context.take info.parameters (Session.arguments_of_spine e spine)
+            @ [ value ]
+          in
+          visit_fields ~charge ~irrelevant_error e ctx token info term
+            parameters 0 binders placed variable
+      | _ -> refuse ())
+  | _ -> refuse ()
+
+(* Visit the fields of [term] from [field] on, each with the pattern placed
+   at it. [parameters] are the record's, and then the value itself. *)
+and visit_fields ~charge ~irrelevant_error e ctx token (info : Term.datatype)
+    term parameters field binders placed (variable @ local) =
+  match (binders, placed) with
+  | (binder : Term.binder) :: binders, pattern :: placed ->
+      let projection = info.projections.(field) in
+      let value = Term.Proj (term, field, projection) in
+      (* The type of a field is its projection's type at the
+         record's parameters and at the value. *)
+      let field_type () =
+        List.fold_left (Session.instantiate_pi e)
+          (Term.global e.Session.core projection).Term.type_value parameters
+      in
+      (match pattern with
+      | Session.P_wild when binder.visibility = Term.Instance ->
+          (* An instance field that is not written still
+             makes a candidate. *)
+          variable token "" binder value (field_type ())
+      | Session.P_wild -> ()
+      | pattern ->
+          (match irrelevant_error with
+          | Some error when info.irrelevant.(field) ->
+              Session.unsupported e token error
+          | _ -> ());
+          visit ~binder ~charge ~irrelevant_error e ctx pattern value
+            (field_type ()) variable);
+      visit_fields ~charge ~irrelevant_error e ctx token info term parameters
+        (field + 1) binders placed variable
+  | _ -> ()
 
 let local_type, lambda_codomain = Inferred_types.(local_type, lambda_codomain)
 

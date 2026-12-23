@@ -31,15 +31,79 @@ let dependencies e ctx variable =
         (Generalization.generalized origin captured []
            variable.Session.variable_type []))
 
+let hidden_level e ctx name =
+  Session.bind e ctx ""
+    {
+      Term.name;
+      visibility = Term.Implicit;
+      irrelevant = false;
+      erased = false;
+      tactic = None;
+      transport_levels = Term.Unknown_levels;
+    }
+    (Term.VDef (Term.level_type, []))
+
+(* The metavariables that stand for levels a type checked since [mark]
+   leaves open, each with its obligation. *)
+let open_levels e ctx mark =
+  List.filter_map
+    (fun obligation ->
+      Option.map
+        (fun (meta, _) -> (meta, obligation))
+        (Generalization.open_level e ctx mark obligation))
+    e.Session.obligations
+  |> List.sort_uniq (fun (left, _) (right, _) -> Int.compare left right)
+
+(* The type of a generalizable variable in a context that binds what it
+   mentions, given as slots by name. A level that the type leaves open, as
+   in [Whatever : Set _], is generalized as well: it becomes a hidden level
+   before the variable. *)
+let generalized_type (e : Session.state) (ctx : Context.t) variable dependencies
+    =
+  let mark = Term.meta_count e.core in
+  let type_ =
+    Generalization.in_source e variable (fun origin ->
+        let captured =
+          Generalization.captured_context ~dependencies origin variable ctx
+        in
+        fst
+          (Expression.check_type origin captured variable.Session.variable_type))
+  in
+  Metas.settle e;
+  match open_levels e ctx mark with
+  | [] -> (ctx, Session.eval e ctx type_)
+  | levels ->
+      let term =
+        Generalization.abstract_metas
+          ~arity:(Generalization.bound_arity ctx)
+          (List.map fst levels)
+          (Session.quote e ctx (Session.eval e ctx type_))
+      in
+      (* The metavariables themselves are of no further use. *)
+      List.iter
+        (fun (_, obligation) ->
+          Unify.equate e.core obligation.Session.obligation_ctx.level
+            (Eval.force e.core obligation.obligation_meta)
+            Term.zero_level)
+        levels;
+      let ctx =
+        List.fold_left (fun ctx _ -> hidden_level e ctx "ℓ") ctx levels
+      in
+      (ctx, Session.eval e ctx term)
+
+(* Bind a generalizable variable once for the telescope, after the variables
+   that its type mentions. [bound] maps variables to their slots. *)
 let rec bind_generalized e (ctx : Context.t) aliases bound index =
-  if List.exists (fun (other, _) -> Int.equal other index) !bound then ctx
+  if List.mem_assoc index !bound then ctx
   else
-    let variable = e.Session.session.generalizables.(index) in
-    let dependencies = dependencies e ctx variable in
+    let variables = e.Session.session.generalizables in
+    let variable = variables.(index) in
     (* Even a level explicitly mentioned earlier in the telescope is
        instantiated afresh when it occurs in a variable's type. *)
     let own, shared =
-      List.partition (fun (index, _) -> is_level e ctx index) dependencies
+      List.partition
+        (fun (index, _) -> is_level e ctx index)
+        (dependencies e ctx variable)
     in
     let spelling = Generalization.variable_spelling aliases index variable in
     let ctx =
@@ -51,86 +115,21 @@ let rec bind_generalized e (ctx : Context.t) aliases bound index =
     let ctx =
       List.fold_left
         (fun ctx (index, _) ->
-          let level = e.session.generalizables.(index) in
-          Session.bind e ctx ""
-            {
-              Term.name = spelling ^ "." ^ level.Session.variable;
-              visibility = Term.Implicit;
-              irrelevant = false;
-              erased = false;
-              tactic = None;
-              transport_levels = Term.Unknown_levels;
-            }
-            (Term.VDef (Term.level_type, [])))
+          let level = variables.(index).Session.variable in
+          hidden_level e ctx (spelling ^ "." ^ level))
         ctx own
-    in
-    let shared =
-      List.map (fun (index, name) -> (List.assoc index !bound, name)) shared
     in
     let own =
       List.mapi (fun offset (_, name) -> (first_own + offset, name)) own
     in
-    let mark = Term.meta_count e.core in
-    let type_ =
-      Generalization.in_source e variable (fun origin ->
-          let captured =
-            Generalization.captured_context ~dependencies:(own @ shared) origin
-              variable ctx
-          in
-          fst (Expression.check_type origin captured variable.variable_type))
+    let shared =
+      List.map (fun (index, name) -> (List.assoc index !bound, name)) shared
     in
-    Metas.settle e;
-    (* A level that the type leaves open, as in [Whatever : Set _], is
-       generalized as well: it becomes a hidden level before the variable. *)
-    let open_levels =
-      List.filter_map
-        (fun obligation ->
-          Option.map
-            (fun (meta, _) -> (meta, obligation))
-            (Generalization.open_level e ctx mark obligation))
-        e.obligations
-      |> List.sort_uniq (fun (left, _) (right, _) -> Int.compare left right)
-    in
-    let binder name : Term.binder =
-      {
-        name;
-        visibility = Term.Implicit;
-        irrelevant = false;
-        erased = false;
-        tactic = None;
-        transport_levels = Term.Unknown_levels;
-      }
-    in
-    let bind_variable (ctx : Session.ctx) type_ =
-      bound := (index, ctx.level) :: !bound;
-      Session.bind e ctx spelling
-        { variable.variable_binder with Term.name = spelling }
-        type_
-    in
-    match open_levels with
-    | [] -> bind_variable ctx (Session.eval e ctx type_)
-    | levels ->
-        let term =
-          Generalization.abstract_metas
-            ~arity:(Generalization.bound_arity ctx)
-            (List.map fst levels)
-            (Session.quote e ctx (Session.eval e ctx type_))
-        in
-        (* The metavariables themselves are of no further use. *)
-        List.iter
-          (fun (_, obligation) ->
-            Unify.equate e.core obligation.Session.obligation_ctx.level
-              (Eval.force e.core obligation.obligation_meta)
-              Term.zero_level)
-          levels;
-        let ctx =
-          List.fold_left
-            (fun ctx _ ->
-              Session.bind e ctx "" (binder "ℓ")
-                (Term.VDef (Term.level_type, [])))
-            ctx levels
-        in
-        bind_variable ctx (Session.eval e ctx term)
+    let ctx, type_ = generalized_type e ctx variable (own @ shared) in
+    bound := (index, ctx.level) :: !bound;
+    Session.bind e ctx spelling
+      { variable.variable_binder with Term.name = spelling }
+      type_
 
 (* A relation defined over precisely the module parameters can be
    opened once without substitution. Keep its field calls, but compare

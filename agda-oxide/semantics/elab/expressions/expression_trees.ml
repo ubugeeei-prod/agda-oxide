@@ -354,8 +354,8 @@ and infer_tree_now rules ~defer_constructor e ctx tree =
 
 (* The candidate an overloaded projection stands for, as Agda's
    [inferOrCheckProjApp] chooses it: by the type of the first visible
-   argument, which is inferred once and then passed on as checked, or
-   without one by the expected type. *)
+   argument, or without one by the expected type. The result is the head,
+   its type and the arguments still to apply it to. *)
 and projection_head rules e ctx token candidates arguments expected =
   let rec split before = function
     | [] -> None
@@ -363,86 +363,88 @@ and projection_head rules e ctx token candidates arguments expected =
         Some (List.rev before, principal, after)
     | argument :: after -> split (argument :: before) after
   in
-  let projection chosen =
-    match Heads.head_of_use e ctx token chosen with
-    | Heads.Head_term (term, type_) -> (term, type_)
-    | _ -> raise (Term.Internal "an overloaded projection names a definition")
-  in
   match (split [] arguments, expected) with
-  | None, Some expected -> (
-      match Eval.force e.core expected with
-      | Term.VPi (binder, domain, body)
-        when arguments = []
-             && binder.visibility = Term.Explicit
-             && (not (binder.irrelevant || binder.erased))
-             && Heads.plain_projections e candidates
-             &&
-             match Eval.force e.core domain with
-             | Term.VFlex _ -> true
-             | _ -> false ->
-          (* A later operand can select the record for a field passed as
-             a function. Delay its application to the bound receiver. *)
-          let inner = Session.bind e ctx "" binder domain in
-          let result =
-            Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
-          in
-          let field = { Parse.first = token; last = token; form = Ident } in
-          let term, _ =
-            Expression_arguments.postpone_projection ~expected:result e inner
-              field candidates (Term.Var 0) domain
-          in
-          (Term.Lam (binder, term), expected, [])
-      | _ ->
-          let term, type_ =
-            projection
-              (Heads.projection_for_expected e ctx token candidates expected)
-          in
-          (term, type_, arguments))
+  | Some (before, principal, after), _ ->
+      projection_of_principal rules e ctx token candidates ~before principal
+        ~after expected
+  | None, Some expected ->
+      projection_of_expected e ctx token candidates arguments expected
   | None, None ->
       Heads.refuse_projection e token "it is not applied to a visible argument"
-  | Some (before, principal, after), _ -> (
-      if
-        principal.Operators.arg_binders <> []
-        || Option.is_some principal.arg_checker
-      then
-        Heads.refuse_projection e token
-          "the type of its principal argument cannot be inferred";
-      let principal_token = Operators.tree_token e principal.arg_tree in
-      let term, type_ = infer_tree rules e ctx principal.arg_tree in
-      let term, type_ = Heads.insert_implicit e ctx term type_ in
-      match (type_, expected) with
-      | Term.VFlex _, Some expected
-        when before = [] && after = [] && Heads.plain_projections e candidates
-        ->
-          (* A later occurrence can still fix the principal's record.
-             Retain the expected type for trailing hidden arguments. *)
-          let field = { Parse.first = token; last = token; form = Ident } in
-          let term, type_ =
-            Expression_arguments.postpone_projection ~expected e ctx field
-              candidates term type_
+
+and chosen_projection e ctx token chosen =
+  match Heads.head_of_use e ctx token chosen with
+  | Heads.Head_term (term, type_) -> (term, type_)
+  | _ -> raise (Term.Internal "an overloaded projection names a definition")
+
+and projection_of_expected e ctx token candidates arguments expected =
+  match Eval.force e.Session.core expected with
+  | Term.VPi (binder, domain, body)
+    when arguments = []
+         && binder.visibility = Term.Explicit
+         && (not (binder.irrelevant || binder.erased))
+         && Heads.plain_projections e candidates
+         &&
+         match Eval.force e.core domain with Term.VFlex _ -> true | _ -> false
+    ->
+      (* A later operand can select the record for a field passed as
+         a function. Delay its application to the bound receiver. *)
+      let inner = Session.bind e ctx "" binder domain in
+      let result =
+        Eval.instantiate e.core body (Term.VRigid (ctx.Context.level, []))
+      in
+      let field = { Parse.first = token; last = token; form = Ident } in
+      let term, _ =
+        Expression_arguments.postpone_projection ~expected:result e inner field
+          candidates (Term.Var 0) domain
+      in
+      (Term.Lam (binder, term), expected, [])
+  | _ ->
+      let term, type_ =
+        chosen_projection e ctx token
+          (Heads.projection_for_expected e ctx token candidates expected)
+      in
+      (term, type_, arguments)
+
+(* The principal argument is inferred once and then passed on as checked. *)
+and projection_of_principal rules e ctx token candidates ~before principal
+    ~after expected =
+  if
+    principal.Operators.arg_binders <> []
+    || Option.is_some principal.arg_checker
+  then
+    Heads.refuse_projection e token
+      "the type of its principal argument cannot be inferred";
+  let principal_token = Operators.tree_token e principal.arg_tree in
+  let term, type_ = infer_tree rules e ctx principal.arg_tree in
+  let term, type_ = Heads.insert_implicit e ctx term type_ in
+  match (type_, expected) with
+  | Term.VFlex _, Some expected
+    when before = [] && after = [] && Heads.plain_projections e candidates ->
+      (* A later occurrence can still fix the principal's record.
+         Retain the expected type for trailing hidden arguments. *)
+      let field = { Parse.first = token; last = token; form = Ident } in
+      let term, type_ =
+        Expression_arguments.postpone_projection ~expected e ctx field
+          candidates term type_
+      in
+      (term, type_, [])
+  | _ -> (
+      let record = Heads.principal_record e ctx token type_ in
+      let chosen = Heads.projection_for_record e token candidates record in
+      let head, head_type = chosen_projection e ctx token chosen in
+      match
+        Heads.instance_projection ~check:rules.check_argument e ctx token chosen
+          head_type term type_ before
+      with
+      | Some (term, type_) -> (term, type_, after)
+      | None ->
+          let check_principal ctx expected =
+            Sizes.subtype e ctx principal_token type_ expected;
+            term
           in
-          (term, type_, [])
-      | _ -> (
-          let record = Heads.principal_record e ctx token type_ in
-          let chosen = Heads.projection_for_record e token candidates record in
-          let fn, domain = projection chosen in
-          match
-            Heads.instance_projection ~check:rules.check_argument e ctx token
-              chosen domain term type_ before
-          with
-          | Some (term, type_) -> (term, type_, after)
-          | None ->
-              let checked =
-                {
-                  principal with
-                  Operators.arg_checker =
-                    Some
-                      (fun ctx expected ->
-                        Sizes.subtype e ctx principal_token type_ expected;
-                        term);
-                }
-              in
-              (fn, domain, before @ (checked :: after))))
+          let checked = { principal with arg_checker = Some check_principal } in
+          (head, head_type, before @ (checked :: after)))
 
 and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
     (tree : Parse.expr Mixfix.tree) expected =

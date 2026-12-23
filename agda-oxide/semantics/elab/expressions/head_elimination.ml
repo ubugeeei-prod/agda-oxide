@@ -390,51 +390,56 @@ let rec force_indexed_type e type_ =
       force_indexed_type e type_
   | type_ -> type_
 
+(* The type of [record] in this context: at the module parameters that a
+   projection shares with it, and at metavariables for the others. *)
+let open_record_type (e : Session.state) ctx token record =
+  let info = Option.get (Session.datatype_of e record) in
+  (* Prefix and postfix projections share module parameters. *)
+  let shared = Session.shared_parameters e ctx record in
+  let rec parameters slot record_type arguments =
+    if slot = info.Term.parameters then List.rev arguments
+    else
+      match Eval.force e.core record_type with
+      | Term.VPi (_, domain, closure) ->
+          let argument =
+            if slot < shared then Context.slot_value e.core ctx slot
+            else Session.eval e ctx (Metas.typed_meta e ctx token domain)
+          in
+          parameters (slot + 1)
+            (Eval.instantiate e.core closure argument)
+            (argument :: arguments)
+      | _ -> raise (Term.Internal "record parameter telescope")
+  in
+  let arguments = parameters 0 (Term.global e.core record).Term.type_value [] in
+  Term.VDef (record, Term.spine_of arguments)
+
+(* The type of the receiver of a projection, as far as the projection can
+   determine it. *)
+let receiver_type ~supplied (e : Session.state) ctx token type_ projection =
+  match
+    ( force_indexed_type e type_,
+      Session.Ids.find_opt e.session.fields projection )
+  with
+  (* An earlier operand's equation can determine the record index. *)
+  | Term.VBlocked (_, _, m), Some _
+    when m >= 0 && (not supplied) && Term.postponed e.core <> [] ->
+      Metas.retry_equations e;
+      type_
+  (* A unique projection can also determine a flexible receiver. *)
+  | Term.VFlex _, Some (record, _) ->
+      (* If the family needs a later operand, retain the equation
+         for the ordinary retry and use the required record now. *)
+      let required = open_record_type e ctx token record in
+      Session.unify e ctx token type_ required;
+      required
+  | _ -> type_
+
 (* [r .π]: the field [π] of a value of a record type. *)
 let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
     type_ projection =
   let module Names = Head_names in
   Names.erased_use e token projection;
-  let name = Term.short_name (Term.global e.core projection).Term.name in
-  let type_ =
-    match
-      ( force_indexed_type e type_,
-        Session.Ids.find_opt e.session.fields projection )
-    with
-    (* An earlier operand's equation can determine the record index. *)
-    | Term.VBlocked (_, _, m), Some _
-      when m >= 0 && (not supplied) && Term.postponed e.core <> [] ->
-        Metas.retry_equations e;
-        type_
-    (* A unique projection can also determine a flexible receiver. *)
-    | Term.VFlex _, Some (record, _) ->
-        let info = Option.get (Session.datatype_of e record) in
-        (* Prefix and postfix projections share module parameters. *)
-        let shared = Session.shared_parameters e ctx record in
-        let rec parameters slot record_type arguments =
-          if slot = info.Term.parameters then List.rev arguments
-          else
-            match Eval.force e.core record_type with
-            | Term.VPi (_, domain, closure) ->
-                let argument =
-                  if slot < shared then Context.slot_value e.core ctx slot
-                  else Session.eval e ctx (Metas.typed_meta e ctx token domain)
-                in
-                parameters (slot + 1)
-                  (Eval.instantiate e.core closure argument)
-                  (argument :: arguments)
-            | _ -> raise (Term.Internal "record parameter telescope")
-        in
-        let arguments =
-          parameters 0 (Term.global e.core record).Term.type_value []
-        in
-        (* If the family needs a later operand, retain the equation
-           for the ordinary retry and use the required record now. *)
-        let required = Term.VDef (record, Term.spine_of arguments) in
-        Session.unify e ctx token type_ required;
-        required
-    | _ -> type_
-  in
+  let type_ = receiver_type ~supplied e ctx token type_ projection in
   match
     (Eval.force e.core type_, Session.Ids.find_opt e.session.fields projection)
   with
@@ -468,6 +473,7 @@ let postfix_projection ?(supplied = false) (e : Session.state) ctx token term
           (field, Eval.instantiate e.core closure argument)
       | _ -> raise (Term.Internal "expected a function type"))
   | other, _ ->
+      let name = Term.short_name (Term.global e.core projection).Term.name in
       Session.fail e token
         (Printf.sprintf "%s is not a field of %s" name
            (Session.show e ctx other))
