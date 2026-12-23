@@ -47,6 +47,7 @@ module Sealed = Eval_sealed
 module Specialization = Eval_specialization
 module SplitCompositions = Eval_split_compositions
 module Transport = Eval_transport
+module TransportedFields = Eval_transported_fields
 module Unglue = Eval_unglue
 
 (* Share one stateless record of recursive entry points across rules. *)
@@ -394,16 +395,17 @@ let project_composition st id spine head parameters face sides base field
     base field projection
 
 let transport_second st id names size face la a lb b first second =
-  Fields.transport_second engine st id names size face la a lb b first second
+  TransportedFields.transport_second engine st id names size face la a lb b
+    first second
 
 let project_transport st ~defer id spine family face base field projection =
-  Fields.project_transport engine st ~defer id spine family face base field
-    projection
+  TransportedFields.project_transport engine st ~defer id spine family face base
+    field projection
 
 let project_transport_line st ~defer id spine family face base field projection
     =
-  Fields.project_transport_line engine st ~defer id spine family face base field
-    projection
+  TransportedFields.project_transport_line engine st ~defer id spine family face
+    base field projection
 
 let transport_field st id size face level arg field =
   Function.transport_field engine st id size face level arg field

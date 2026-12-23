@@ -1,12 +1,12 @@
 module Calls = Eval_limits.Calls
 module Limits = Eval_limits
-module Fields = Eval_fields
 module Interval = Eval_interval
 module Levels = Eval_levels
 module Naturals = Eval_naturals
 module Operands = Eval_operands
 module Paths = Eval_paths
 module Rewriting = Eval_rewriting
+module TransportedFields = Eval_transported_fields
 
 (* The number of arguments when a spine applies exactly the variables
    [0 .. n - 1] in order, as a metavariable sees its own context. Any
@@ -487,8 +487,8 @@ and force_field_transport (engine : Operands.engine) st id spine =
         let family = Operands.force_operand st family in
         Term.enter st;
         let fn =
-          Fields.project_transport engine st ~defer:false id prefix family face
-            base field projection
+          TransportedFields.project_transport engine st ~defer:false id prefix
+            family face base field projection
         in
         let result = List.fold_left (apply_elim engine st) fn rest in
         st.Term.depth <- st.depth - 1;

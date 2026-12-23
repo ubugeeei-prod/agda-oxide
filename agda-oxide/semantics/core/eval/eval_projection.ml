@@ -6,6 +6,7 @@ module Operands = Eval_operands
 module Readback = Eval_readback
 module SplitCompositions = Eval_split_compositions
 module Compositions = Eval_compositions
+module TransportedFields = Eval_transported_fields
 
 (* Observe one or two fields immediately after applying a projected
    function. Each fused body consumes its ordinary depth and step. A
@@ -246,8 +247,8 @@ and transported_field (engine : Operands.engine) st id spine family face base
   let family = Operands.force_operand st family in
   Term.enter st;
   let result =
-    Fields.project_transport engine st ~defer:true id spine family face base
-      field projection
+    TransportedFields.project_transport engine st ~defer:true id spine family
+      face base field projection
   in
   st.depth <- st.depth - 1;
   result

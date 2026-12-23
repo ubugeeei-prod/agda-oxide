@@ -50,6 +50,7 @@
   eval_sealed
   eval_specialization
   eval_split_compositions
+  eval_transported_fields
   eval_unglue
   eval_transport)
  (libraries
@@ -174,6 +175,7 @@
   eval_observation_test
   eval_operands_test
   eval_fields_test
+  eval_transported_fields_test
   eval_compositions_test
   eval_sealed_test
   eval_deferred_test

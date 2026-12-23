@@ -6,6 +6,7 @@ let () =
   Eval_observation_test.register it;
   Eval_operands_test.register it;
   Eval_fields_test.register it;
+  Eval_transported_fields_test.register it;
   Eval_compositions_test.register it;
   Eval_sealed_test.register it;
   Eval_deferred_test.register it;
