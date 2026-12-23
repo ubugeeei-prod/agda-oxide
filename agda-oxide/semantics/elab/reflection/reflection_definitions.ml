@@ -175,12 +175,7 @@ let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
         | None -> None)
     | _ -> None
   in
-  try visit source
-  with
-  | Session.Error d
-  when String.starts_with ~prefix:"unsupported:" d.Session.message
-  ->
-    None
+  Quotation.when_supported (fun () -> visit source)
 
 (* Recover a single direct field reference under a module's only
    parameter. No pattern compilation or reduction may change the

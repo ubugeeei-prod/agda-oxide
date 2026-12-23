@@ -41,14 +41,9 @@ let parameter_domain (r : Values.run) (ctx : Session.ctx) slot
   then None
   else
     Option.bind (List.find_map source e.parameter_domains) (fun body ->
-        try
-          Option.bind (Quotation.macro_source e r.token slot inner.env body)
-            (fun term -> Quotation.reflect_tc_term e inner r.kit term sort)
-        with
-        | Session.Error d
-        when String.starts_with ~prefix:"unsupported:" d.Session.message
-        ->
-          None)
+        Quotation.when_supported (fun () ->
+            Option.bind (Quotation.macro_source e r.token slot inner.env body)
+              (fun term -> Quotation.reflect_tc_term e inner r.kit term sort)))
 
 (* Rechecking an equality for reduce exposes applications of module
    members with their fixed arguments. Ordinary quotation still sees
@@ -68,13 +63,8 @@ let equality_copies (r : Values.run) (ctx : Session.ctx) term =
             match Term.spine_view [] body with
             | Term.Def target, _ :: _ when target = member ->
                 let prefix =
-                  try Quotation.macro_source e r.token 0 [] body
-                  with
-                  | Session.Error d
-                  when String.starts_with ~prefix:"unsupported:"
-                         d.Session.message
-                  ->
-                    None
+                  Quotation.when_supported (fun () ->
+                      Quotation.macro_source e r.token 0 [] body)
                 in
                 Option.map
                   (fun term ->

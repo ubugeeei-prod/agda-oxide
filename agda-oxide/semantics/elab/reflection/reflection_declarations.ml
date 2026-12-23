@@ -295,11 +295,6 @@ let debug_print (r : Values.run) ctx key level parts =
         (if cost > budget - used then ("[debug output truncated]" :: log, budget)
          else (text :: log, used + cost))
 
-(* A type error of the elaborator, which [catchTC] recovers from, and not a
-   refusal of something agx does not support. *)
-let recoverable (diagnostic : Session.diagnostic) =
-  not (String.starts_with ~prefix:"unsupported:" diagnostic.Session.message)
-
 type returned =
   | Evaluated of Term.value
   | With_operand of Term.value * Term.closure

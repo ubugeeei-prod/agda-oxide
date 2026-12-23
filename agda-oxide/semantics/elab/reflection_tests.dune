@@ -1,0 +1,59 @@
+(test
+ (name metaprograms_test)
+ (modules
+  metaprograms_test
+  split_inquiries_test
+  reflection_checks_test
+  reflection_domains_test
+  reflection_definitions_test
+  reflection_holes_test
+  clause_goals_test
+  reflection_queries_test
+  reflection_values_test
+  reflection_trials_test
+  tc_operations_test
+  hole_runs_test
+  macros_test
+  tc_interpreter_test
+  reflected_lambdas_test
+  reflected_terms_test
+  metaprograms_tactics_test
+  reflected_clauses_test
+  reflection_declarations_test
+  reflection_datatypes_test
+  metaprograms_sources_test
+  metaprograms_reflection_differential_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(tests
+ (names
+  quotation_test
+  quotation_kit_test
+  quotation_variables_test
+  written_terms_test
+  eta_contraction_test
+  solved_terms_test
+  goal_domains_test
+  term_quotation_test
+  extended_lambdas_test
+  tc_quotation_test
+  tc_operands_test)
+ (modules
+  quotation_test
+  quotation_kit_test
+  quotation_variables_test
+  written_terms_test
+  eta_contraction_test
+  solved_terms_test
+  goal_domains_test
+  term_quotation_test
+  extended_lambdas_test
+  tc_quotation_test
+  tc_operands_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.quotation
+  agx-semantics.term
+  agx-text-source
+  agx-test))

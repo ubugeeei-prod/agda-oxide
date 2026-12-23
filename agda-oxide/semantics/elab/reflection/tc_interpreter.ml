@@ -59,7 +59,7 @@ let settle_branch_instances (r : Values.run) first earlier =
     match Unify.retry e.core with None -> () | Some _ -> unresolved ()
   with
   | Term.Mismatch -> unresolved ()
-  | Session.Error d when Declarations.recoverable d -> unresolved ()
+  | Session.Error d when not (Quotation.refused d) -> unresolved ()
 
 (* The equations that a branch put in front of those from [before]. *)
 let added_equations (r : Values.run) ~before =
@@ -385,7 +385,7 @@ and catch (r : Values.run) ctx first handler =
                 e.core.postponed <- outer)
         with
         | Values.Failed _ -> raise Term.Mismatch
-        | Session.Error diagnostic when Declarations.recoverable diagnostic ->
+        | Session.Error diagnostic when not (Quotation.refused diagnostic) ->
             raise Term.Mismatch)
   with
   | Unify.Fits ->

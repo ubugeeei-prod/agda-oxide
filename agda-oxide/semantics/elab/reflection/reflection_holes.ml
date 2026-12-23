@@ -27,12 +27,8 @@ let inferred_argument (e : Session.state) (ctx : Session.ctx) token arguments
   let core = e.core in
   let apply fn inferred arg domain =
     let source =
-      try Quotation.macro_source e token ctx.level ctx.env domain
-      with
-      | Session.Error d
-      when String.starts_with ~prefix:"unsupported:" d.Session.message
-      ->
-        None
+      Quotation.when_supported (fun () ->
+          Quotation.macro_source e token ctx.level ctx.env domain)
     in
     match source with
     | Some ty
@@ -363,9 +359,7 @@ let check_scope (r : Values.run) (ctx : Session.ctx) = function
   | _ -> ()
 
 let trial_hole (r : Values.run) (ctx : Session.ctx) domain =
-  Quotation.reflect r.e r.kit ctx.level ctx.env
-    (List.map Option.some ctx.types)
-    domain None
+  Quotation.reflect r.e r.kit ctx domain None
 
 let matches (r : Values.run) (ctx : Session.ctx) value id args
     (domain, _, (scope : Session.ctx), source) =

@@ -186,7 +186,7 @@
 (library
  (name quotation)
  (public_name agx-semantics.quotation)
- (modules quotation quotation_context quotation_kit)
+ (modules quotation quotation_kit quotation_variables written_terms eta_contraction solved_terms goal_domains term_quotation extended_lambdas tc_quotation tc_operands)
  (libraries
   agx-semantics.term
   agx-semantics.eval

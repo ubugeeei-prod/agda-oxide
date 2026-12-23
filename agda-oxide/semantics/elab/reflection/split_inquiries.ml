@@ -185,11 +185,7 @@ let rec open_fields (r : Values.run) (ctx : Session.ctx) ~domain branch type_
       | Term.VPi (binder, field, closure) when is_ordinary binder ->
           let value = Term.VRigid (scope.level, []) in
           let source = outer_variable r ctx scope field in
-          let reflected =
-            Quotation.reflect e kit scope.level scope.env
-              (List.map Option.some scope.types)
-              source None
-          in
+          let reflected = Quotation.reflect e kit scope source None in
           let entry =
             Quotation.construct
               (Reflection_declarations.sigma_pair r)

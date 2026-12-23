@@ -1,6 +1,6 @@
 {-# OPTIONS --safe --without-K #-}
 
-module quotation_context where
+module quotation_variables where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)

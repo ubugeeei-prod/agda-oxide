@@ -1,3 +1,7 @@
+(* The constructors that a quoted term is made of, and how to apply them. *)
+
+(* The order in which the variables of a context are shown: the slot of each
+   rank, and the rank of each slot. *)
 type context_order = { slots : int array; ranks : int array; prefix : int }
 
 (* The constructors that a reflected term is made of. *)
@@ -45,6 +49,46 @@ type kit = {
   literal_name : int;
   literal_meta : int;
 }
+
+(* A context of [level] variables in which a term is quoted: [env] holds
+   their values and [types] their types where they are known. *)
+type scope = {
+  e : Session.state;
+  kit : kit;
+  level : int;
+  env : Term.operand list;
+  types : Term.value option list;
+}
+
+let fresh level = { Term.operand_raw = Term.VRigid (level, []) }
+
+let scope e kit (ctx : Context.t) =
+  {
+    e;
+    kit;
+    level = ctx.level;
+    env = ctx.env;
+    types = List.map Option.some ctx.types;
+  }
+
+let closed_scope e kit = { e; kit; level = 0; env = []; types = [] }
+
+(* [scope] below one more binder, whose domain is [type_]. *)
+let under scope type_ =
+  {
+    scope with
+    level = scope.level + 1;
+    env = fresh scope.level :: scope.env;
+    types = type_ :: scope.types;
+  }
+
+(* Whether a diagnostic says that agx does not support something, unlike a
+   type error. *)
+let refused (diagnostic : Session.diagnostic) =
+  String.starts_with ~prefix:"unsupported:" diagnostic.message
+
+let when_supported quote =
+  try quote () with Session.Error diagnostic when refused diagnostic -> None
 
 let need e token name =
   match Session.builtin e name with
@@ -123,19 +167,18 @@ let rec list kit = function
   | [] -> Term.Con kit.nil
   | item :: rest -> construct kit.cons [ item; list kit rest ]
 
+let visibility kit = function
+  | Term.Explicit -> kit.visible
+  | Term.Implicit -> kit.hidden
+  | Term.Instance -> kit.instance
+
 let arg kit (binder : Term.binder) term =
-  let visibility =
-    match binder.Term.visibility with
-    | Term.Explicit -> kit.visible
-    | Term.Implicit -> kit.hidden
-    | Term.Instance -> kit.instance
-  in
   let relevance = if binder.irrelevant then kit.irrelevant else kit.relevant in
   construct kit.arg
     [
       construct kit.arg_info
         [
-          Term.Con visibility;
+          Term.Con (visibility kit binder.visibility);
           construct kit.modality
             [
               Term.Con relevance;
@@ -205,6 +248,18 @@ let free_parameters e kit id =
           | _ -> declared
         in
         min kit.outer prefix
+
+(* Inside its module, a definition is applied to the module's parameters as
+   variables of the context. This counts how many leading [arguments] of
+   [id] are those variables, in a context of [level] variables. *)
+let supplied_parameters e kit level id arguments =
+  let free = free_parameters e kit id in
+  let rec count index = function
+    | Term.Var found :: rest when index < free && found = level - 1 - index ->
+        count (index + 1) rest
+    | _ -> index
+  in
+  count 0 arguments
 
 (* Keep only the written spine of a section member. A prefix that
    captures a defined or refined slot cannot be omitted on readback. *)

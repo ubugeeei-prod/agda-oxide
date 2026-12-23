@@ -9,6 +9,8 @@
 
 (include tests.dune)
 
+(include reflection_tests.dune)
+
 (include clauses_tests.dune)
 
 (install
@@ -202,7 +204,15 @@
   (declarations/reflection_builtins.agda as reflection_builtins.agda)
   (declarations/builtin_bindings.agda as builtin_bindings.agda)
   (reflection/quotation.agda as quotation.agda)
-  (reflection/quotation_context.agda as quotation_context.agda)
+  (reflection/quotation_variables.agda as quotation_variables.agda)
+  (reflection/written_terms.agda as written_terms.agda)
+  (reflection/eta_contraction.agda as eta_contraction.agda)
+  (reflection/solved_terms.agda as solved_terms.agda)
+  (reflection/goal_domains.agda as goal_domains.agda)
+  (reflection/term_quotation.agda as term_quotation.agda)
+  (reflection/extended_lambdas.agda as extended_lambdas.agda)
+  (reflection/tc_quotation.agda as tc_quotation.agda)
+  (reflection/tc_operands.agda as tc_operands.agda)
   (reflection/quotation_kit.agda as quotation_kit.agda)
   (datatypes/records.agda as records.agda)
   (datatypes/records_fields.agda as records_fields.agda)
