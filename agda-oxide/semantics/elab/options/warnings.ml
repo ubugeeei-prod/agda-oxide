@@ -127,23 +127,20 @@ let update flag mode =
   | "all" -> Ok { mode with enabled = all }
   | "warn" -> Ok { mode with enabled = usual }
   | "ignore" -> Ok { mode with enabled = errors }
+  | _ when String.starts_with ~prefix:"no" flag -> (
+      let text = String.sub flag 2 (String.length flag - 2) in
+      match of_name text with
+      | None -> unknown text
+      | Some warning when error warning ->
+          Error
+            ("You may only turn off benign warnings. The warning " ^ text
+           ^ " is a non-fatal error and thus cannot be ignored. See \
+              --help=warning.")
+      | Some warning -> Ok { mode with enabled = remove mode.enabled warning })
   | _ -> (
-      match String.starts_with ~prefix:"no" flag with
-      | false -> (
-          match of_name flag with
-          | Some warning -> Ok { mode with enabled = add mode.enabled warning }
-          | None -> unknown flag)
-      | true -> (
-          let text = String.sub flag 2 (String.length flag - 2) in
-          match of_name text with
-          | None -> unknown text
-          | Some warning when error warning ->
-              Error
-                ("You may only turn off benign warnings. The warning " ^ text
-               ^ " is a non-fatal error and thus cannot be ignored. See \
-                  --help=warning.")
-          | Some warning ->
-              Ok { mode with enabled = remove mode.enabled warning }))
+      match of_name flag with
+      | Some warning -> Ok { mode with enabled = add mode.enabled warning }
+      | None -> unknown flag)
 
 (* The builtins that declare the name they bind, [isBuiltinNoDef]. *)
 let declaring_builtins =

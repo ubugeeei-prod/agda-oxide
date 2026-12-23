@@ -39,7 +39,7 @@
 (library
  (name options)
  (public_name agx-semantics.options)
- (modules options options_flags)
+ (modules options options_flags verbosity)
  (libraries agx-semantics.warnings)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

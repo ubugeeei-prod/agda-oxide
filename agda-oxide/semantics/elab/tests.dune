@@ -28,7 +28,7 @@
 
 (test
  (name options_test)
- (modules options_test options_flags_test)
+ (modules options_test options_flags_test verbosity_test)
  (libraries
   agx-semantics.options
   agx-source-cases

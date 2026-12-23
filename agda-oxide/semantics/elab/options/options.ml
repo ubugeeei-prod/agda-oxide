@@ -140,46 +140,10 @@ let backtracking_instance_search options =
 let instance_search_depth options = options.instance_search_depth
 let inversion_max_depth options = options.inversion_max_depth
 let termination_depth options = options.termination_depth
-
-(* Agda's parseVerboseKey splits on either punctuation mark and ignores
-   empty components. A query only needs the longest admitted key plus its
-   following separator, even for a very large reflected string. *)
-let verbosity_bytes = 1024
-
-let verbosity_key raw =
-  let limit = min verbosity_bytes (String.length raw) in
-  let key = Bytes.create limit in
-  let rec copy i n =
-    if i = String.length raw || n = limit then
-      let stop = if n > 0 && Bytes.get key (n - 1) = '.' then n - 1 else n in
-      Bytes.sub_string key 0 stop
-    else
-      match raw.[i] with
-      | ('.' | ':') when n = 0 || Bytes.get key (n - 1) = '.' -> copy (i + 1) n
-      | c ->
-          Bytes.set key n (if c = ':' then '.' else c);
-          copy (i + 1) (n + 1)
-  in
-  copy 0 0
-
 let has_verbosity options = options.verbosity <> []
 
 let verbose options namespace level =
-  if not (has_verbosity options) then level <= 1
-  else
-    let key = verbosity_key namespace in
-    let rec lookup best threshold = function
-      | [] -> Int64.of_int level <= threshold
-      | (prefix, value) :: rest ->
-          let n = String.length prefix in
-          if
-            n > best
-            && String.starts_with ~prefix key
-            && (n = 0 || n = String.length key || key.[n] = '.')
-          then lookup n value rest
-          else lookup best threshold rest
-    in
-    lookup (-1) 1L options.verbosity
+  Verbosity.enabled options.verbosity namespace level
 
 let enable_cubical variant options =
   { options with cubical = Some variant }
@@ -249,21 +213,15 @@ let special options name =
       Some { options with refused = ("--" ^ name) :: options.refused }
   | _ -> None
 
+(* A flag by its name, or its negation by the name after [no-]. *)
 let switch options name =
-  let find name =
-    List.find_map
-      (fun (long, flag) -> if long = name then Some flag else None)
-      switches
-  in
+  let find name = List.assoc_opt name switches in
   match find name with
   | Some flag -> Some (assign flag true options)
-  | None -> (
-      match String.starts_with ~prefix:"no-" name with
-      | false -> None
-      | true -> (
-          match find (String.sub name 3 (String.length name - 3)) with
-          | Some flag -> Some (assign flag false options)
-          | None -> None))
+  | None when String.starts_with ~prefix:"no-" name ->
+      find (String.sub name 3 (String.length name - 3))
+      |> Option.map (fun flag -> assign flag false options)
+  | None -> None
 
 let removed =
   [
@@ -294,147 +252,103 @@ let warning options flag =
           (Warnings.WarningProblem, problem) :: options.option_warnings;
       }
 
+let refuse spelling options =
+  { options with refused = spelling :: options.refused }
+
 let take_argument options name argument =
+  let bounded ~least set =
+    match int_of_string_opt argument with
+    | Some depth when depth >= least -> set depth
+    | _ -> refuse ("--" ^ name) options
+  in
   match name with
-  | "warning" -> warning options argument
-  | "instance-search-depth" -> (
-      match int_of_string_opt argument with
-      | Some depth when depth >= 0 ->
-          { options with instance_search_depth = depth }
-      | _ -> { options with refused = ("--" ^ name) :: options.refused })
-  | "inversion-max-depth" -> (
-      match int_of_string_opt argument with
-      | Some depth when depth >= 0 ->
-          { options with inversion_max_depth = depth }
-      | _ -> { options with refused = ("--" ^ name) :: options.refused })
-  | "termination-depth" -> (
-      (* Agda counts a decrease or an increase up to this depth. *)
-      match int_of_string_opt argument with
-      | Some depth when depth >= 1 -> { options with termination_depth = depth }
-      | _ -> { options with refused = ("--" ^ name) :: options.refused })
-  | _ -> { options with refused = ("--" ^ name) :: options.refused }
+  | "warning" -> Ok (warning options argument)
+  | "verbose" -> (
+      match Verbosity.set argument options.verbosity with
+      | Set verbosity -> Ok { options with verbosity }
+      | Too_large -> Ok (refuse "--verbose" options)
+      | Malformed ->
+          Error "argument to verbose should be on the form x.y.z:N or N")
+  | "instance-search-depth" ->
+      Ok
+        (bounded ~least:0 (fun depth ->
+             { options with instance_search_depth = depth }))
+  | "inversion-max-depth" ->
+      Ok
+        (bounded ~least:0 (fun depth ->
+             { options with inversion_max_depth = depth }))
+  (* Agda counts a decrease or an increase up to this depth. *)
+  | "termination-depth" ->
+      Ok
+        (bounded ~least:1 (fun depth ->
+             { options with termination_depth = depth }))
+  | _ -> Ok (refuse ("--" ^ name) options)
 
-(* The upstream Int reader accepts signed decimal, octal and hexadecimal
-   levels in parentheses, but no plus sign, digit separators or binary. *)
-let verbosity_level text =
-  let rec unwrap i j =
-    if i < j && text.[i] = '(' && text.[j - 1] = ')' then unwrap (i + 1) (j - 1)
-    else
-      let value = String.sub text i (j - i) in
-      let first = if String.starts_with ~prefix:"-" value then 1 else 0 in
-      if
-        first = String.length value
-        || value.[first] = '+'
-        || String.contains value '_'
-        || String.length value > first + 1
-           && value.[first] = '0'
-           && String.contains "bBuU" value.[first + 1]
-      then None
-      else Int64.of_string_opt value
-  in
-  unwrap 0 (String.length text)
+(* The name of a long option and what follows its [=]. *)
+let split_long word =
+  let body = String.sub word 2 (String.length word - 2) in
+  match String.index_opt body '=' with
+  | None -> (body, None)
+  | Some split ->
+      ( String.sub body 0 split,
+        Some (String.sub body (split + 1) (String.length body - split - 1)) )
 
-let set_verbosity options raw =
-  let refuse () =
-    Ok { options with refused = "--verbose" :: options.refused }
-  in
-  if String.length raw > verbosity_bytes then refuse ()
-  else
-    let argument = verbosity_key raw in
-    let prefix, level =
-      match String.rindex_opt argument '.' with
-      | None -> ("", argument)
-      | Some i ->
-          ( String.sub argument 0 i,
-            String.sub argument (i + 1) (String.length argument - i - 1) )
-    in
-    match verbosity_level level with
-    | None -> Error "argument to verbose should be on the form x.y.z:N or N"
-    | Some level ->
-        let rest = List.remove_assoc prefix options.verbosity in
-        if List.length rest >= 64 then refuse ()
-        else Ok { options with verbosity = (prefix, level) :: rest }
+let missing_argument option kind =
+  Error ("Option error: option `" ^ option ^ "' requires an argument " ^ kind)
+
+(* The effect of an option that takes no argument. *)
+let without_argument options name =
+  match special options name with
+  | Some _ as changed -> changed
+  | None when name = "no-flat-split" -> None
+  | None -> switch options name
 
 let rec words options = function
   | [] -> Ok options
   (* As in Agda's [getOpt], [--] ends the options; no word may follow. *)
   | [ "--" ] -> Ok options
   | "--" :: word :: _ -> Error ("Bad option in pragma: " ^ word)
-  | word :: rest
-    when String.length word >= 2 && word.[0] = '-' && word.[1] = '-' -> (
-      let body = String.sub word 2 (String.length word - 2) in
-      let name, argument =
-        match String.index_opt body '=' with
-        | Some split ->
-            ( String.sub body 0 split,
-              Some
-                (String.sub body (split + 1) (String.length body - split - 1))
-            )
-        | None -> (body, None)
-      in
-      let no_argument outcome =
-        match (outcome, argument) with
-        | None, _ -> None
-        | Some options, None -> Some (Ok options)
-        | Some _, Some _ ->
-            Some
-              (Error
-                 ("Option error: option `--" ^ name
-                ^ "' doesn't allow an argument"))
-      in
-      let continue = function Ok options -> words options rest | e -> e in
-      match no_argument (special options name) with
-      | Some outcome -> continue outcome
-      | None -> (
-          match no_argument (switch options name) with
-          | Some outcome when name <> "no-flat-split" -> continue outcome
-          | _ -> (
-              match (with_argument name, argument) with
-              | Some _, Some argument ->
-                  argument_words options name argument rest
-              | Some _, None -> (
-                  match rest with
-                  | argument :: rest ->
-                      argument_words options name argument rest
-                  | [] ->
-                      Error
-                        ("Option error: option `--" ^ name
-                       ^ "' requires an argument "
-                        ^ Option.get (with_argument name)))
-              | None, _ ->
-                  if name = "syntactic-equality" then
-                    words
-                      { options with refused = word :: options.refused }
-                      rest
-                  else if name = "no-flat-split" then
-                    Error "Option error: option `--no-flat-split' is ambiguous"
-                  else if List.mem name removed then
-                    Error ("Option --" ^ name ^ " has been removed")
-                  else Error ("Unrecognized option: " ^ word))))
-  | word :: rest
-    when String.length word >= 2
-         && word.[0] = '-'
-         && (word.[1] = 'W' || word.[1] = 'v') -> (
-      let long = if word.[1] = 'W' then "warning" else "verbose" in
-      let attached = String.sub word 2 (String.length word - 2) in
-      match (attached, rest) with
-      | "", argument :: rest -> argument_words options long argument rest
-      | "", [] ->
-          Error
-            ("Option error: option `" ^ word ^ "' requires an argument "
-            ^ Option.get (with_argument long))
-      | argument, rest -> argument_words options long argument rest)
+  | word :: rest when String.starts_with ~prefix:"--" word ->
+      long_option options word rest
+  | word :: rest when String.starts_with ~prefix:"-W" word ->
+      short_option options word ~long:"warning" rest
+  | word :: rest when String.starts_with ~prefix:"-v" word ->
+      short_option options word ~long:"verbose" rest
   (* A lone dash is no option, as in Agda's [getOpt]. *)
   | word :: _ when String.length word > 1 && word.[0] = '-' ->
       Error ("Unrecognized option: " ^ word)
   | word :: _ -> Error ("Bad option in pragma: " ^ word)
 
+and long_option options word rest =
+  let name, argument = split_long word in
+  match (without_argument options name, argument) with
+  | Some options, None -> words options rest
+  | Some _, Some _ ->
+      Error ("Option error: option `--" ^ name ^ "' doesn't allow an argument")
+  | None, _ -> (
+      match (with_argument name, argument, rest) with
+      | Some _, Some argument, rest | Some _, None, argument :: rest ->
+          argument_words options name argument rest
+      | Some kind, None, [] -> missing_argument ("--" ^ name) kind
+      | None, _, _ when name = "syntactic-equality" ->
+          words (refuse word options) rest
+      | None, _, _ when name = "no-flat-split" ->
+          Error "Option error: option `--no-flat-split' is ambiguous"
+      | None, _, _ when List.mem name removed ->
+          Error ("Option --" ^ name ^ " has been removed")
+      | None, _, _ -> Error ("Unrecognized option: " ^ word))
+
+(* [-W] and [-v] take the rest of the word or the next word. *)
+and short_option options word ~long rest =
+  match (String.sub word 2 (String.length word - 2), rest) with
+  | "", argument :: rest -> argument_words options long argument rest
+  | "", [] -> missing_argument word (Option.get (with_argument long))
+  | argument, rest -> argument_words options long argument rest
+
 and argument_words options name argument rest =
-  if name = "verbose" then
-    match set_verbosity options argument with
-    | Ok options -> words options rest
-    | Error _ as error -> error
-  else words (take_argument options name argument) rest
+  match take_argument options name argument with
+  | Ok options -> words options rest
+  | Error _ as error -> error
 
 let apply options pragma =
   match words { options with option_warnings = [] } pragma with

@@ -160,6 +160,7 @@
   (notations/operator_notations.agda as operator_notations.agda)
   (options/options.agda as options.agda)
   (options/options_flags.agda as options_flags.agda)
+  (options/verbosity.agda as verbosity.agda)
   (clauses/patterns.agda as patterns.agda)
   (clauses/patterns_arguments.agda as patterns_arguments.agda)
   (clauses/patterns_heads.agda as patterns_heads.agda)
