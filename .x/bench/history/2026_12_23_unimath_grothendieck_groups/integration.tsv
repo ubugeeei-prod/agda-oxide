@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/group-theory/grothendieck-groups.lagda.md	69	139.36	31.04	751108096	273946419615
+cached	.x/fixtures/git/agda_unimath/src/group-theory/grothendieck-groups.lagda.md	69	66.33	31.49	745226240	273664428945
+native	.x/fixtures/git/agda_unimath/src/group-theory/grothendieck-groups.lagda.md	69	55.64	31.39	746504192	273683829723
+projection	.x/fixtures/git/agda_unimath/src/group-theory/grothendieck-groups.lagda.md	69	58.04	32.30	754384896	281536185325
