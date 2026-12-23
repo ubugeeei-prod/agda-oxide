@@ -4,100 +4,95 @@ let shift, substitute, occurs = Termination_inline.(shift, substitute, occurs)
 let mentioned_members, clause_members =
   Termination_terms.(mentioned_members, clause_members)
 
+module Branches = Termination_branches
+module Calls = Termination_calls
+module Compare = Termination_compare
+module Group = Termination_group
+module Reduction = Termination_reduction
+module Shape = Termination_shape
+module SizeChange = Size_change
+
+(* Whether every cycle of calls in the graph descends, or else the caller to
+   blame. *)
+let undecreasing_caller core graph =
+  if
+    SizeChange.edges graph >= 128
+    && SizeChange.strict_cycles ~first:1 ~spend:(Term.charge core) graph
+  then None
+  else SizeChange.check graph
+
+(* Check the strongly connected component of [root]. *)
+let check_component (group : Group.t) (matrix : Compare.matrix) branches core
+    root =
+  matrix.graph := SizeChange.create ~cutoff:group.cutoff ();
+  List.iter
+    (fun (id, _, _, tree) ->
+      if Hashtbl.find_opt group.component id = Some root && group.has_calls tree
+      then Branches.inspect_clauses branches id tree)
+    group.functions;
+  undecreasing_caller core !(matrix.graph)
+
+(* Check the components in order. Answers the first caller, by its number,
+   that does not descend. *)
+let check_components (group : Group.t) check =
+  List.fold_left
+    (fun failing root ->
+      let outcome =
+        if Hashtbl.mem group.cyclic root then check root else None
+      in
+      match (outcome, failing) with
+      | None, _ ->
+          Hashtbl.replace group.confirmed root ();
+          failing
+      | Some caller, Some other when other <= caller -> failing
+      | Some _, _ -> outcome)
+    None group.roots
+
+(* Agda names the definition whose copatterns define the field. agx names it
+   when the field belongs to an eta record. *)
+let rec reported_caller (e : Session.state) (group : Group.t) caller =
+  match Hashtbl.find_opt group.parents caller with
+  | Some (parent, _, _)
+    when Termination_terms.group_member parent group.functions
+         && Session.Ids.mem e.session.copattern_fields parent ->
+      reported_caller e group parent
+  | _ -> caller
+
+let refuse (e : Session.state) (group : Group.t) caller =
+  let caller = reported_caller e group caller in
+  let token =
+    match List.find_opt (fun (id, _, _, _) -> id = caller) group.functions with
+    | Some (_, token, _, _) -> token
+    | None -> 0
+  in
+  Session.fail e token
+    (Printf.sprintf
+       "termination checking failed for %s: a recursive call does not decrease \
+        any argument"
+       (Term.short_name (Term.global e.core caller).Term.name))
+
 (* Check each strongly connected component with its shared size-change
    budget, restoring the original definitions even on a failed check. *)
 let check_group captures (e : Session.state) members =
-  let module SizeChange = Size_change in
-  let core = e.core in
-  let group_member = Termination_terms.group_member in
-  let group = Termination_group.create e members in
-  let matrix = Termination_compare.build e captures group in
-  let shapes = Termination_shape.create e group matrix in
-  let reduction = Termination_reduction.create e group matrix shapes in
-  let calls =
-    Termination_calls.create ~captures e group matrix shapes reduction
+  let group = Group.create e members in
+  let matrix = Compare.build e captures group in
+  let shapes = Shape.create e group matrix in
+  let reduction = Reduction.create e group matrix shapes in
+  let calls = Calls.create ~captures e group matrix shapes reduction in
+  let branches =
+    Branches.create e captures group matrix shapes reduction calls
   in
-  let start =
-    Termination_branches.create e captures group matrix shapes reduction calls
+  let failing =
+    try check_components group (check_component group matrix branches e.core)
+    with error ->
+      group.restore ();
+      raise
+        (match error with
+        | SizeChange.Resource_exhausted -> Term.Resource_exhausted Term.Steps
+        | error -> error)
   in
-  let ( functions,
-        component,
-        restore,
-        roots,
-        confirmed,
-        has_calls,
-        parents,
-        cutoff,
-        cyclic ) =
-    ( group.functions,
-      group.component,
-      group.restore,
-      group.roots,
-      group.confirmed,
-      group.has_calls,
-      group.parents,
-      group.cutoff,
-      group.cyclic )
-  in
-  let graph = matrix.graph in
-  let failing = ref None in
-  (try
-     List.iter
-       (fun root ->
-         if Hashtbl.mem cyclic root then (
-           graph := SizeChange.create ~cutoff ();
-           List.iter
-             (fun (id, _, _, tree) ->
-               if Hashtbl.find_opt component id = Some root && has_calls tree
-               then start id tree)
-             functions;
-           let outcome =
-             if
-               SizeChange.edges !graph >= 128
-               && SizeChange.strict_cycles ~first:1 ~spend:(Term.charge core)
-                    !graph
-             then None
-             else SizeChange.check !graph
-           in
-           match outcome with
-           | None -> Hashtbl.replace confirmed root ()
-           | Some caller -> (
-               match !failing with
-               | Some other when other <= caller -> ()
-               | _ -> failing := Some caller))
-         else Hashtbl.replace confirmed root ())
-       roots
-   with error ->
-     restore ();
-     raise
-       (match error with
-       | SizeChange.Resource_exhausted -> Term.Resource_exhausted Term.Steps
-       | error -> error));
-  restore ();
-  match !failing with
-  | None -> ()
-  | Some caller ->
-      (* Agda names the definition whose copatterns define the field. agx
-         names it when the field belongs to an eta record. *)
-      let rec named caller =
-        match Hashtbl.find_opt parents caller with
-        | Some (parent, _, _)
-          when group_member parent functions
-               && Session.Ids.mem e.session.copattern_fields parent ->
-            named parent
-        | _ -> caller
-      in
-      let caller = named caller in
-      let token =
-        match List.find_opt (fun (id, _, _, _) -> id = caller) functions with
-        | Some (_, token, _, _) -> token
-        | None -> 0
-      in
-      Session.fail e token
-        (Printf.sprintf
-           "termination checking failed for %s: a recursive call does not \
-            decrease any argument"
-           (Term.short_name (Term.global core caller).Term.name))
+  group.restore ();
+  Option.iter (refuse e group) failing
 
 (* Calls and patterns are compared by their reduced shapes, so evaluation
    during the check need not retain the calls it unfolds. *)

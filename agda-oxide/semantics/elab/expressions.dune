@@ -482,6 +482,7 @@
   termination_shape
   termination_reduction
   termination_calls
+  termination_domains
   termination_branches)
  (private_modules
   termination_compare
@@ -491,6 +492,7 @@
   termination_shape
   termination_reduction
   termination_calls
+  termination_domains
   termination_branches)
  (libraries
   agx-mixfix

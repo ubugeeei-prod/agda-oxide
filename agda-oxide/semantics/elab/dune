@@ -164,6 +164,7 @@
   (datatypes/termination_branches.agda as termination_branches.agda)
   (datatypes/termination_calls.agda as termination_calls.agda)
   (datatypes/termination_compare.agda as termination_compare.agda)
+  (datatypes/termination_domains.agda as termination_domains.agda)
   (datatypes/termination_group.agda as termination_group.agda)
   (datatypes/termination_inline.agda as termination_inline.agda)
   (datatypes/termination_reduction.agda as termination_reduction.agda)
