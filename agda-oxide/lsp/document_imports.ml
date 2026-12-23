@@ -100,12 +100,43 @@ let file_uri path =
       path;
     Some (Buffer.contents uri)
 
+(* What the lookups of one check may still use, and the paths they named. *)
+type allowance = {
+  attempts : int;
+  path_bytes : int;
+  source_bytes : int;
+  paths : Paths.t;
+  exhausted : bool;
+}
+
+(* Charge one lookup, and the spelling of a path not seen before. *)
+let admit allowance path =
+  let new_path = not (Paths.mem path allowance.paths) in
+  let bytes = String.length path in
+  if allowance.attempts = 0 || (new_path && bytes > allowance.path_bytes) then
+    None
+  else
+    let allowance = { allowance with attempts = allowance.attempts - 1 } in
+    if new_path then
+      Some
+        {
+          allowance with
+          path_bytes = allowance.path_bytes - bytes;
+          paths = Paths.add path allowance.paths;
+        }
+    else Some allowance
+
 let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
-  let attempts = ref 4096 in
-  let path_bytes = ref (128 * 1024) in
-  let remaining = ref (max 0 ((64 * 1024 * 1024) - source_bytes)) in
-  let paths = ref Paths.empty in
-  let exhausted = ref false in
+  let allowance =
+    ref
+      {
+        attempts = 4096;
+        path_bytes = 128 * 1024;
+        source_bytes = max 0 ((64 * 1024 * 1024) - source_bytes);
+        paths = Paths.empty;
+        exhausted = false;
+      }
+  in
   (* The library files of one check are read once, as [ag2o check] reads
      them. *)
   let library =
@@ -124,21 +155,9 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
       syntax
   in
   let read = files.read in
-  (* Charge one lookup, and the spelling of a path not seen before. *)
-  let admit path =
-    let new_path = not (Paths.mem path !paths) in
-    let bytes = String.length path in
-    if !attempts = 0 || (new_path && bytes > !path_bytes) then false
-    else (
-      decr attempts;
-      if new_path then (
-        path_bytes := !path_bytes - bytes;
-        paths := Paths.add path !paths);
-      true)
-  in
   (* An open editor snapshot takes precedence over the file on disk. *)
   let source path =
-    let limit = min (16 * 1024 * 1024) !remaining in
+    let limit = min (16 * 1024 * 1024) !allowance.source_bytes in
     match overlay path with
     | Some source when Source.length source <= limit -> Ok (Some source)
     | Some _ -> Error (Check.Import_limit path)
@@ -147,16 +166,22 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
   let resolve =
     Check.resolve_import ~roots ~read:(fun candidate ->
         let path = normalize candidate in
-        if not (admit path) then (
-          exhausted := true;
-          Check.Refused (Import_limit path))
-        else
-          match source path with
-          | Ok None -> Check.Missing
-          | Ok (Some source) ->
-              remaining := !remaining - Source.length source;
-              Check.Loaded (path, source, Check.No_library)
-          | Error error -> Check.Refused error)
+        match admit !allowance path with
+        | None ->
+            allowance := { !allowance with exhausted = true };
+            Check.Refused (Import_limit path)
+        | Some charged -> (
+            allowance := charged;
+            match source path with
+            | Ok None -> Check.Missing
+            | Ok (Some source) ->
+                allowance :=
+                  {
+                    charged with
+                    source_bytes = charged.source_bytes - Source.length source;
+                  };
+                Check.Loaded (path, source, Check.No_library)
+            | Error error -> Check.Refused error))
   in
   let load name =
     match resolve name with
@@ -170,17 +195,13 @@ let with_loader ~(files @ local) ~overlay ~path ~source_bytes syntax check =
      rejected restoration rewinds it, so checking from scratch is charged as
      if nothing had been validated. *)
   let speculate () =
-    let saved = (!attempts, !path_bytes, !remaining, !paths, !exhausted) in
+    let saved = !allowance in
     let rewind () =
-      let attempts', path_bytes', remaining', paths', exhausted' = saved in
-      attempts := attempts';
-      path_bytes := path_bytes';
-      remaining := remaining';
-      paths := paths';
-      exhausted := exhausted';
+      allowance := saved;
       load
     in
     (load, rewind)
   in
   let result = check ~library:root_library ~load ~speculate syntax in
-  (result, if !exhausted then Exhausted else Paths !paths)
+  let { paths; exhausted; _ } = !allowance in
+  (result, if exhausted then Exhausted else Paths paths)
