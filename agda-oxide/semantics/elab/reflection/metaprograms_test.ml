@@ -281,6 +281,7 @@ use x = app
   Reflection_domains_test.register it;
   Reflection_definitions_test.register it;
   Reflection_holes_test.register it;
+  Clause_goals_test.register it;
   Reflection_queries_test.register it;
   Reflection_values_test.register it;
   Reflection_trials_test.register it;

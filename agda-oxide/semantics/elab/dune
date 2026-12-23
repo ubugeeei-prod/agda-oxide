@@ -120,6 +120,7 @@
   (reflection/reflection_definitions.agda as reflection_definitions.agda)
   (reflection/reflection_domains.agda as reflection_domains.agda)
   (reflection/reflection_holes.agda as reflection_holes.agda)
+  (reflection/clause_goals.agda as clause_goals.agda)
   (reflection/reflection_queries.agda as reflection_queries.agda)
   (reflection/tc_interpreter.agda as tc_interpreter.agda)
   (reflection/tc_operations.agda as tc_operations.agda)

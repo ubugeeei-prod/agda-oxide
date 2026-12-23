@@ -651,6 +651,6 @@ let written (r : Values.run) (ctx : Session.ctx) term value sort =
   | _ -> None
 
 let clause_type r ctx checked value sort =
-  match Queries.clause_type r ctx checked value sort with
+  match Clause_goals.recover r ctx checked value sort with
   | Some _ as result -> result
   | None -> written r ctx checked value sort

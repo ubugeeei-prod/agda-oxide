@@ -107,6 +107,7 @@
   reflection_domains_test
   reflection_definitions_test
   reflection_holes_test
+  clause_goals_test
   reflection_queries_test
   reflection_values_test
   reflection_trials_test
