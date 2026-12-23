@@ -79,6 +79,16 @@ let library_file libraries file =
   libraries.parsed <- files;
   parsed
 
+(* The only library file in [directory] and what it declares, if it can be
+   read and parsed. *)
+let library_in libraries directory =
+  match libraries.files.list_directory directory with
+  | Ok (Some { path; library_files = [ file ]; _ }) ->
+      let file = Filename.concat path file in
+      Result.to_option (library_file libraries file)
+      |> Option.map (fun library -> (file, library))
+  | _ -> None
+
 (* The libraries that a library in [directory] can depend on: those whose
    directories are beside it, each with one library file. Agda reads them
    from its libraries file instead. Files that cannot be read or parsed are
@@ -91,16 +101,7 @@ let known_libraries libraries directory =
         | Error _ -> []
         | Ok names ->
             List.filter_map
-              (fun name ->
-                match
-                  libraries.files.list_directory (Filename.concat root name)
-                with
-                | Ok (Some { path; library_files = [ file ]; _ }) -> (
-                    let file = Filename.concat path file in
-                    match library_file libraries file with
-                    | Ok library -> Some (file, library)
-                    | Error _ -> None)
-                | _ -> None)
+              (fun name -> library_in libraries (Filename.concat root name))
               names)
   in
   libraries.known <- entries;

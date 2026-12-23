@@ -194,16 +194,10 @@ module Hir = struct
       if remaining = 0 then raise (Term.Resource_exhausted Term.Depth);
       match Eval.force core value with
       | Term.VCon (id, fields) ->
-          Term.VCon
-            ( id,
-              List.map
-                (fun field ->
-                  {
-                    Term.operand_raw =
-                      deep (remaining - 1) (Eval.force_operand core field);
-                  })
-                fields )
+          Term.VCon (id, List.map (deep_field (remaining - 1)) fields)
       | other -> other
+    and deep_field remaining field =
+      { Term.operand_raw = deep remaining (Eval.force_operand core field) }
     in
     within_fuel core ~steps (fun () -> deep 100_000 (Eval.eval core [] term))
 
