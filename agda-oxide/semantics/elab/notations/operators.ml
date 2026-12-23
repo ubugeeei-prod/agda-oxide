@@ -47,85 +47,69 @@ let tree_of ?sections ?constructors e ctx (expr : Parse.expr) =
       Operator_readings.resolve_operators ?sections ?constructors e ctx atoms
   | _ -> Mixfix.Leaf expr
 
+(* Whether an atom names a constructor or a pattern synonym. *)
+let names_constructor e atom =
+  let is_constructor entity =
+    match Session.alias_target entity with
+    | Session.Constructors _ | Session.Synonym _ -> true
+    | _ -> false
+  in
+  match Session.find_entity e atom with
+  | Some (Session.Ambiguous entries) -> List.exists is_constructor entries
+  | Some entity -> is_constructor entity
+  | None -> false
+
+(* Whether a reading can be a pattern. A constructor or synonym can take
+   patterns as arguments. A qualified name can stand for one on its own, or
+   serve as an operator part, but cannot introduce a variable. *)
+let rec is_pattern e (tree : Parse.expr Mixfix.tree) =
+  match tree with
+  | Mixfix.Leaf ({ form = Parse.Ident; _ } as atom) when atom.first <> atom.last
+    ->
+      names_constructor e atom
+  | Mixfix.Leaf _ -> true
+  | Mixfix.Apply (Mixfix.Leaf ({ form = Parse.Ident; _ } as atom), arguments) ->
+      names_constructor e atom && List.for_all (is_pattern e) arguments
+  | Mixfix.Operator (_, _, arguments) -> List.for_all (is_pattern e) arguments
+  | Mixfix.Apply _ | Mixfix.Section _ | Mixfix.Section_ends _
+  | Mixfix.Section_holes _ | Mixfix.Section_operand _ ->
+      false
+
 (* An extended lambda defines a fresh function. Its left-hand side must
    resolve as an application of that head, left available here as an atom
    which never participates in names or fixities. *)
 let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
-  let module Notation = Operator_notations in
-  let module Readings = Operator_readings in
-  try
-    match atoms with
-    | [] -> []
-    | first :: _ ->
-        List.iter (fun _ -> Term.tick e.Session.core) atoms;
-        let head =
-          { Parse.first = first.first; last = first.first; form = Underscore }
-        in
-        let atoms = head :: atoms in
-        let tails = Notation.qualified_tails ~constructors:true e atoms in
-        let constructor_like atom =
-          let constructor entity =
-            match Session.alias_target entity with
-            | Session.Constructors _ | Session.Synonym _ -> true
-            | _ -> false
-          in
-          match Session.find_entity e atom with
-          | Some (Session.Ambiguous entries) -> List.exists constructor entries
-          | Some entity -> constructor entity
-          | None -> false
-        in
-        (* A constructor or synonym can take patterns as arguments. A
-           qualified name can stand for one on its own, or serve as an
-           operator part, but cannot introduce a variable. *)
-        let rec admissible (tree : Parse.expr Mixfix.tree) =
-          match tree with
-          | Mixfix.Leaf ({ form = Parse.Ident; _ } as atom)
-            when atom.first <> atom.last ->
-              constructor_like atom
-          | Mixfix.Leaf _ -> true
-          | Mixfix.Apply
-              (Mixfix.Leaf ({ form = Parse.Ident; _ } as atom), arguments) ->
-              constructor_like atom && List.for_all admissible arguments
-          | Mixfix.Operator (_, _, arguments) ->
-              List.for_all admissible arguments
-          | Mixfix.Apply _ | Mixfix.Section _ | Mixfix.Section_ends _
-          | Mixfix.Section_holes _ | Mixfix.Section_operand _ ->
-              false
-        in
-        let choice = function
-          | Mixfix.Apply (Mixfix.Leaf found, arguments) when found == head ->
-              if List.for_all admissible arguments then Some arguments else None
-          | _ -> None
-        in
-        let primary =
-          Mixfix.resolve
-            (Array.of_list
-               (List.map
-                  (Readings.classify ~constructors:true ~tails ~sections:false e
-                     ctx)
-                  atoms))
-        in
-        let rec choose selected = function
-          | [] -> (
-              match selected with
-              | Some arguments -> arguments
-              | None ->
-                  Session.fail e first.first
-                    "could not parse these lambda patterns")
-          | tree :: rest -> (
-              match (selected, choice tree) with
-              | _, None -> choose selected rest
-              | None, (Some _ as found) -> choose found rest
-              | Some _, Some _ ->
-                  Session.fail e first.first
-                    "ambiguous mixfix patterns in this lambda")
-        in
-        let selected =
-          match primary with Ok tree -> choice tree | Error _ -> None
-        in
-        choose selected
-          (Readings.readings ~constructors:true ~tails ~sections:false e ctx
-             atoms)
+  let read (first : Parse.expr) =
+    List.iter (fun _ -> Term.tick e.Session.core) atoms;
+    let head =
+      { Parse.first = first.first; last = first.first; form = Underscore }
+    in
+    let patterns = function
+      | Mixfix.Apply (Mixfix.Leaf found, arguments)
+        when found == head && List.for_all (is_pattern e) arguments ->
+          Some arguments
+      | _ -> None
+    in
+    let atoms = head :: atoms in
+    let tails = Operator_notations.qualified_tails ~constructors:true e atoms in
+    let classify =
+      Operator_readings.classify ~constructors:true ~tails ~sections:false e ctx
+    in
+    let names_first =
+      match Mixfix.resolve (Array.of_list (List.map classify atoms)) with
+      | Ok tree -> patterns tree
+      | Error _ -> None
+    in
+    let others =
+      Operator_readings.readings ~constructors:true ~tails ~sections:false e ctx
+        atoms
+    in
+    match Option.to_list names_first @ List.filter_map patterns others with
+    | [ arguments ] -> arguments
+    | [] -> Session.fail e first.first "could not parse these lambda patterns"
+    | _ -> Session.fail e first.first "ambiguous mixfix patterns in this lambda"
+  in
+  try match atoms with [] -> [] | first :: _ -> read first
   with Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
 let rec first_token e = function
