@@ -442,6 +442,7 @@ module Outer (T : Set) where
   Block_grouping_test.register it;
   Face_systems_test.register it;
   Declaration_lambdas_test.register it;
+  Lambda_deferral_test.register it;
   Lambda_trees_test.register ~without_k it;
   Lambda_captures_test.register ~without_k it;
   Local_declarations_test.register it;

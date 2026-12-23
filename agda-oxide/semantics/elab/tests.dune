@@ -490,6 +490,7 @@
   declaration_order_test
   block_frames_test
   declaration_lambdas_test
+  lambda_deferral_test
   lambda_trees_test
   lambda_captures_test
   clause_modules_test
