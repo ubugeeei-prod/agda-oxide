@@ -21,69 +21,72 @@ let has_open_parameters (e : Session.state) id =
       owner = id && Metas.has_open_meta e first limit)
     e.deferred
 
+(* Whether a clause only gives a value, without local definitions. *)
+let is_simple (clause : Parse.clause) =
+  clause.withs = [] && clause.rewrites = [] && clause.using_ = []
+  && clause.with_patterns = [] && clause.where_ = None && clause.rhs <> None
+
+(* Whether an argument in a clause head only binds a variable. *)
+let rec binds_variable e (atom : Parse.expr) =
+  match atom.form with
+  | Parse.Underscore -> true
+  | Parse.Ident -> (
+      atom.first = atom.last
+      &&
+      match Scope.find e.Session.scope (Session.text e atom.first) with
+      | Some { entity = Session.Constructors _ | Session.Synonym _; _ } -> false
+      | _ -> true)
+  (* A label selects a hidden argument. Only its value binds a variable.
+     The ordinary clause checker validates the label and visibility. *)
+  | Parse.Braces inner | Parse.Double_braces inner -> (
+      match inner.form with
+      | Parse.Named (_, ({ form = Parse.Ident | Parse.Underscore; _ } as value))
+        ->
+          binds_variable e value
+      | _ -> binds_variable e inner)
+  | _ -> false
+
+(* Whether the head of a clause is only a name. *)
+let is_name (head : Parse.expr) =
+  match head.form with
+  | Parse.Ident | Parse.Underscore -> head.first = head.last
+  | _ -> false
+
+(* Both [(f x) y] and [(x ⊕ y) z] group part of the clause head.
+   Match the declared name before checking the enclosed binders. *)
+let applies_in_parentheses e name (head : Parse.expr) =
+  let declared = Session.text e name in
+  let is_declared (atom : Parse.expr) =
+    atom.first = atom.last && String.equal (Session.text e atom.first) declared
+  in
+  match head.form with
+  | Parse.Ident -> is_declared head
+  | Parse.Raw_app (({ form = Parse.Ident; _ } as fn) :: arguments)
+    when is_declared fn ->
+      List.for_all (binds_variable e) arguments
+  | Parse.Raw_app [ left; ({ form = Parse.Ident; _ } as operator); right ]
+    when operator.first = operator.last -> (
+      match Mixfix.notation declared Mixfix.default_fixity with
+      | Some { leading = true; trailing = true; parts = [| part |]; _ } ->
+          String.equal (Session.text e operator.first) part
+          && binds_variable e left && binds_variable e right
+      | _ -> false)
+  | _ -> false
+
+(* Whether the head of a clause applies [name] to variables only. *)
+let applies_to_variables e name (head : Parse.expr) =
+  match head.form with
+  | Parse.Raw_app ({ form = Parse.Paren head; _ } :: arguments) ->
+      applies_in_parentheses e name head
+      && List.for_all (binds_variable e) arguments
+  | Parse.Raw_app atoms -> List.for_all (binds_variable e) atoms
+  | _ -> is_name head
+
 (* Before its last field a record may only open a module, name one, and give
    a simple definition: one clause that matches nothing, with a body and
    without local definitions. Upstream binds these by let in the type of
    the constructor, and a let takes nothing else. *)
 let rec before_field e (list : Parse.declaration list) =
-  let simple (clause : Parse.clause) =
-    clause.withs = [] && clause.rewrites = [] && clause.using_ = []
-    && clause.with_patterns = [] && clause.where_ = None && clause.rhs <> None
-  in
-  let rec variable (atom : Parse.expr) =
-    match atom.form with
-    | Parse.Underscore -> true
-    | Parse.Ident -> (
-        atom.first = atom.last
-        &&
-        match Scope.find e.Session.scope (Session.text e atom.first) with
-        | Some { entity = Session.Constructors _ | Session.Synonym _; _ } ->
-            false
-        | _ -> true)
-    (* A label selects a hidden argument. Only its value binds a variable.
-       The ordinary clause checker validates the label and visibility. *)
-    | Parse.Braces inner | Parse.Double_braces inner -> (
-        match inner.form with
-        | Parse.Named
-            (_, ({ form = Parse.Ident | Parse.Underscore; _ } as value)) ->
-            variable value
-        | _ -> variable inner)
-    | _ -> false
-  in
-  let defines (clause : Parse.clause) =
-    match clause.lhs.form with
-    | Parse.Ident | Parse.Underscore -> clause.lhs.first = clause.lhs.last
-    | _ -> false
-  in
-  (* Both [(f x) y] and [(x ⊕ y) z] group part of the clause head.
-     Match the declared name before checking the enclosed binders. *)
-  let parenthesized name (head : Parse.expr) =
-    let declared = Session.text e name in
-    let matches (atom : Parse.expr) =
-      atom.first = atom.last
-      && String.equal (Session.text e atom.first) declared
-    in
-    match head.form with
-    | Parse.Ident -> matches head
-    | Parse.Raw_app (({ form = Parse.Ident; _ } as fn) :: args) when matches fn
-      ->
-        List.for_all variable args
-    | Parse.Raw_app [ left; ({ form = Parse.Ident; _ } as op); right ]
-      when op.first = op.last -> (
-        match Mixfix.notation declared Mixfix.default_fixity with
-        | Some { leading = true; trailing = true; parts = [| part |]; _ } ->
-            String.equal (Session.text e op.first) part
-            && variable left && variable right
-        | _ -> false)
-    | _ -> false
-  in
-  let applies name (clause : Parse.clause) =
-    match clause.lhs.form with
-    | Parse.Raw_app ({ form = Parse.Paren head; _ } :: args) ->
-        parenthesized name head && List.for_all variable args
-    | Parse.Raw_app atoms -> List.for_all variable atoms
-    | _ -> defines clause
-  in
   match list with
   | [] -> ()
   | {
@@ -100,10 +103,10 @@ let rec before_field e (list : Parse.declaration list) =
   | { decl = Parse.Signature { names = [ name ]; _ }; _ }
     :: { decl = Parse.Clause clause; _ }
     :: rest
-    when simple clause && applies name clause ->
+    when is_simple clause && applies_to_variables e name clause.lhs ->
       before_field e rest
   | { decl = Parse.Clause clause; _ } :: rest
-    when simple clause && defines clause ->
+    when is_simple clause && is_name clause.lhs ->
       before_field e rest
   | declaration :: _ ->
       Session.fail e declaration.token
