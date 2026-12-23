@@ -280,9 +280,15 @@
  (modules positivity_graph_test)
  (libraries agx-semantics.positivity agx-test))
 
-(test
- (name positivity_datatypes_test)
- (modules positivity_datatypes_test)
+(tests
+ (names
+  positivity_datatypes_test
+  positivity_telescope_test
+  positivity_links_test)
+ (modules
+  positivity_datatypes_test
+  positivity_telescope_test
+  positivity_links_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

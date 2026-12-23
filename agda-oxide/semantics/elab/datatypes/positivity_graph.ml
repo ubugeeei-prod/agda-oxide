@@ -406,86 +406,85 @@ let describe_edge e edge =
       ( verb,
         text ^ " (" ^ String.concat " " (List.map (describe e) before) ^ ")" )
 
+(* The breadth-first distances from [start], and the edge that reaches each
+   node first. An edge of [next] leads to the node that [endpoint] gives. *)
+let search g start next endpoint =
+  let distance = Array.make g.count (-1) and via = Array.make g.count None in
+  let queue = Queue.create () in
+  distance.(start) <- 0;
+  Queue.add start queue;
+  while not (Queue.is_empty queue) do
+    let node = Queue.pop queue in
+    List.iter
+      (fun (edge : edge) ->
+        let reached = endpoint edge in
+        if distance.(reached) < 0 then (
+          distance.(reached) <- distance.(node) + 1;
+          via.(reached) <- Some edge;
+          Queue.add reached queue))
+      next.(node)
+  done;
+  (distance, via)
+
+let sorted_edges g =
+  let keys (edge : edge) = (g.keys.(edge.source), g.keys.(edge.target)) in
+  Hashtbl.fold (fun _ (edge : edge) edges -> edge :: edges) g.edges []
+  |> List.sort (fun a b -> compare (keys a) (keys b))
+
+(* The first of [edges] that is not strictly positive on a shortest walk,
+   given the distances of nodes from its start and to its end. *)
+let shortest_violation edges from_start to_end =
+  List.fold_left
+    (fun best (edge : edge) ->
+      let before = from_start.(edge.source) and after = to_end.(edge.target) in
+      if not_strictly_positive edge.label && before >= 0 && after >= 0 then
+        match best with
+        | Some (shortest, _) when shortest <= before + after -> best
+        | _ -> Some (before + after, edge)
+      else best)
+    None edges
+
+(* Consecutive edges with the same trail read as one. *)
+let rec join_trails = function
+  | a :: b :: rest when a.after = b.after -> join_trails (a :: rest)
+  | a :: rest -> a :: join_trails rest
+  | [] -> []
+
 (* A shortest walk from [goal] back to itself through an edge that is not
    strictly positive, as upstream's [productOfEdgesInBoundedWalk]. *)
 let reason g goal =
-  let count = g.count in
-  let outgoing = Array.make count [] and incoming = Array.make count [] in
-  let edges =
-    Hashtbl.fold (fun _ (edge : edge) acc -> edge :: acc) g.edges []
-    |> List.sort (fun a b ->
-           compare
-             (g.keys.(a.source), g.keys.(a.target))
-             (g.keys.(b.source), g.keys.(b.target)))
-  in
+  let outgoing = Array.make g.count [] and incoming = Array.make g.count [] in
+  let edges = sorted_edges g in
   List.iter
     (fun (edge : edge) ->
       outgoing.(edge.source) <- edge :: outgoing.(edge.source);
       incoming.(edge.target) <- edge :: incoming.(edge.target))
     (List.rev edges);
-  (* Breadth-first distances and the edge that reaches each node first. *)
-  let search start next endpoint =
-    let distance = Array.make count (-1) and via = Array.make count None in
-    let queue = Queue.create () in
-    distance.(start) <- 0;
-    Queue.add start queue;
-    while not (Queue.is_empty queue) do
-      let w = Queue.pop queue in
-      List.iter
-        (fun (edge : edge) ->
-          let v = endpoint edge in
-          if distance.(v) < 0 then (
-            distance.(v) <- distance.(w) + 1;
-            via.(v) <- Some edge;
-            Queue.add v queue))
-        next.(w)
-    done;
-    (distance, via)
-  in
   let from_goal, forward =
-    search goal outgoing (fun (edge : edge) -> edge.target)
+    search g goal outgoing (fun (edge : edge) -> edge.target)
   in
   let to_goal, backward =
-    search goal incoming (fun (edge : edge) -> edge.source)
+    search g goal incoming (fun (edge : edge) -> edge.source)
   in
-  let best =
-    List.fold_left
-      (fun best (edge : edge) ->
-        if
-          not_strictly_positive edge.label
-          && from_goal.(edge.source) >= 0
-          && to_goal.(edge.target) >= 0
-        then
-          let length = from_goal.(edge.source) + to_goal.(edge.target) in
-          match best with
-          | Some (shortest, _) when shortest <= length -> best
-          | _ -> Some (length, edge)
-        else best)
-      None edges
+  let via (edges : edge option array) node =
+    match edges.(node) with
+    | Some edge -> edge
+    | None -> raise (Term.Internal "positivity walk")
   in
-  match best with
+  let rec walk_to node walk =
+    if node = goal then walk
+    else
+      let edge = via forward node in
+      walk_to edge.source (edge :: walk)
+  in
+  let rec walk_from node =
+    if node = goal then []
+    else
+      let edge = via backward node in
+      edge :: walk_from edge.target
+  in
+  match shortest_violation edges from_goal to_goal with
   | None -> raise (Term.Internal "positivity walk")
   | Some (_, wrong) ->
-      let rec into node acc =
-        if node = goal then acc
-        else
-          match forward.(node) with
-          | Some edge -> into edge.source (edge :: acc)
-          | None -> raise (Term.Internal "positivity walk")
-      in
-      let rec out_of node acc =
-        if node = goal then List.rev acc
-        else
-          match backward.(node) with
-          | Some edge -> out_of edge.target (edge :: acc)
-          | None -> raise (Term.Internal "positivity walk")
-      in
-      let walk = into wrong.source [] @ (wrong :: out_of wrong.target []) in
-      (* Consecutive edges with the same trail read as one. *)
-      let rec unique = function
-        | a :: (b :: _ as rest) when a.after = b.after ->
-            unique (a :: List.tl rest)
-        | a :: rest -> a :: unique rest
-        | [] -> []
-      in
-      (wrong, unique walk)
+      let walk = walk_to wrong.source (wrong :: walk_from wrong.target) in
+      (wrong, join_trails walk)
