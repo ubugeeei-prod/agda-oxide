@@ -590,5 +590,8 @@ measured = size-of (primStringToList "héllo 𝔸gda") 0
                   lines
             | _ -> fail "two modules");
       RuntimeTest.register it;
-      Js_names_test.register it
+      Js_names_test.register it;
+      Js_expressions_test.register it;
+      Js_inline_test.register it;
+      Js_declarations_test.register it
   | _ -> fail "expected sample AG2O FFI_JS WEBIDL, or case PATH GROUP/NAME"

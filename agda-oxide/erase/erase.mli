@@ -222,6 +222,17 @@ val blocks : program -> string list
 val trusted : program -> string list
 (** The qualified names of the foreign bindings the program uses. *)
 
+(** {1 Traversal} *)
+
+val operands : expr -> expr list
+(** The expressions directly inside an expression, in evaluation order. *)
+
+val expressions : stmt -> expr list
+(** The expressions directly inside a statement, in evaluation order. *)
+
+val continuations : stmt -> stmt list
+(** The statements directly inside a statement, in the order of its arms. *)
+
 (** {1 Folds over the characters of a string} *)
 
 type string_fold = {
