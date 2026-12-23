@@ -217,6 +217,18 @@ type call_read = {
   call_bound : int;
 }
 
+module Inference_ids : module type of Set.MakePortable (Int)
+
+type call_inference = Unique | Marked of Inference_ids.t | Lossy
+
+type constant_read = {
+  constant_id : int;
+  constant_tree : tree;
+  constant_inference : call_inference;
+  constant_retains : bool;
+  constant_value : value;
+}
+
 type capture_pair =
   | Stable_capture of value * value
   | Solved_capture of value * value * int * int
@@ -245,6 +257,8 @@ type evaluation_scope = {
   mutable call_reads : call_read or_null array;
   mutable retained : call_read or_null array;
   mutable retained_at : int;
+  mutable constants : constant_read or_null array;
+  mutable constants_at : int;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -292,11 +306,6 @@ type evaluation_cache =
 val evaluation_cache : eval_mode -> evaluation_cache
 val evaluation_scope : unit -> evaluation_scope
 val fresh_evaluation_cache : evaluation_cache -> evaluation_cache
-
-module Inference_ids : module type of Set.MakePortable (Int)
-
-type call_inference = Unique | Marked of Inference_ids.t | Lossy
-
 val infer_arguments : call_inference -> Inference_ids.elt -> bool
 
 (** The embedded transport proof and the operations on its fibre. *)

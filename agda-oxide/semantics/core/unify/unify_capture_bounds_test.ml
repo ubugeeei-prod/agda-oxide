@@ -406,6 +406,7 @@ let register it =
                 ( 0,
                   [
                     Term.EApp { Term.operand_raw = child };
+                    Term.EApp { Term.operand_raw = variable 0 };
                     Term.EApp { Term.operand_raw = child };
                   ] )
           in

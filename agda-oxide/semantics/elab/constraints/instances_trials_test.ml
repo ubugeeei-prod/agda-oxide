@@ -155,8 +155,10 @@ test = run {wrap _}
           diagnostic.message
       in
       depth (check 1_000 "t");
-      assert_eq ~expected:Check.Resource (check 1_000 "(fork t t)").kind;
-      depth (check 100_000 "(fork t t)"));
+      (* Equal neighbors are copied once. *)
+      depth (check 1_000 "(fork t t)");
+      assert_eq ~expected:Check.Resource (check 1_000 "(fork t (wrap t))").kind;
+      depth (check 200_000 "(fork t (wrap t))"));
   it "should never use an instance that takes an explicit argument" (fun () ->
       rejects
         (classes

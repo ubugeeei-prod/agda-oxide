@@ -13,7 +13,7 @@ let register it =
     if n = 0 then Term.VLit (Term.Nat (Sys.opaque_identity 0))
     else
       let child = tree (n - 1) in
-      Term.VRigid (0, Term.spine_of [ child; child ])
+      Term.VRigid (0, Term.spine_of [ child; variable 0; child ])
   in
   it "should skip exactly one opening outside an unused point in either order"
     (fun () ->

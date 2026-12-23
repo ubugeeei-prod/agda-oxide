@@ -284,6 +284,19 @@ type call_read = {
   call_bound : int;
 }
 
+module Inference_ids = Set.MakePortable (Int)
+
+type call_inference = Unique | Marked of Inference_ids.t | Lossy
+
+(* The value of a definition without arguments. *)
+type constant_read = {
+  constant_id : int;
+  constant_tree : tree;
+  constant_inference : call_inference;
+  constant_retains : bool;
+  constant_value : value;
+}
+
 (* Stable pairs need no solutions. For a pair that read a solution,
    both the assignment count and the rollback epoch must still match. *)
 type capture_pair =
@@ -326,6 +339,11 @@ type evaluation_scope = {
      what they read. Decision 2331. *)
   mutable retained : call_read or_null array;
   mutable retained_at : int;
+  (* Values of definitions without arguments, one per bucket, shared by the
+     reads of one declaration while [constants_at] equals the retraction
+     count. *)
+  mutable constants : constant_read or_null array;
+  mutable constants_at : int;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -399,6 +417,8 @@ let evaluation_scope () =
     call_reads = [||];
     retained = [||];
     retained_at = -1;
+    constants = [||];
+    constants_at = -1;
     opening_at = -1;
     bounds_at = -1;
     reading_line = false;
@@ -426,10 +446,6 @@ let fresh_evaluation_cache = function
   | Uncached -> Uncached
   | Families cache -> evaluation_cache cache.mode
   | Projections _ -> evaluation_cache Projection
-
-module Inference_ids = Set.MakePortable (Int)
-
-type call_inference = Unique | Marked of Inference_ids.t | Lossy
 
 let infer_arguments mode id =
   match mode with
@@ -562,7 +578,9 @@ let release_instances st =
     st.instanced;
   st.instanced <- [];
   st.scope.retained <- [||];
-  st.scope.retained_at <- -1
+  st.scope.retained_at <- -1;
+  st.scope.constants <- [||];
+  st.scope.constants_at <- -1
 
 (* Withholding a definition can make a cached reduction unfold what the
    current scope may no longer see. *)

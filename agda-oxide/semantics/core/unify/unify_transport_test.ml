@@ -15,7 +15,7 @@ let register it =
     if n = 0 then Term.VLit (Term.Nat (Sys.opaque_identity leaf))
     else
       let child = tree (n - 1) leaf in
-      Term.VRigid (0, Term.spine_of [ child; child ])
+      Term.VRigid (0, Term.spine_of [ child; variable 0; child ])
   in
   let retry_fixture st =
     let add name definition =
@@ -144,13 +144,12 @@ let register it =
         let st = Term.create ~eval_mode ~max_steps:200_000 () in
         st.call_inference <- Term.Lossy;
         let m = Term.fresh_meta st in
+        let zero = Term.Body (Term.Lit (Term.Nat 0)) in
         let id =
           Term.add_global st ~name:"ignore" ~type_:set ~type_value:set_value
             (Term.Function
                {
-                 tree =
-                   Some
-                     (Term.Bind (Term.Bind (Term.Body (Term.Lit (Term.Nat 0)))));
+                 tree = Some (Term.Bind (Term.Bind (Term.Bind zero)));
                  constant = None;
                  builtin = None;
                })
@@ -159,7 +158,8 @@ let register it =
           if n = 0 then Term.VLit (Term.Nat x)
           else
             let p = build (n - 1) x in
-            Term.VCall (id, Term.spine_of [ p; p ], Term.VLit (Term.Nat 0))
+            let spine = Term.spine_of [ p; variable 0; p ] in
+            Term.VCall (id, spine, Term.VLit (Term.Nat 0))
         in
         let left = build 18 1 and right = build 18 2 in
         Eval.with_record_lines st (fun () ->

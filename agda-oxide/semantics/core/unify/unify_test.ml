@@ -11,6 +11,7 @@ let () =
   Unify_weakening_test.register it;
   Unify_snapshots_test.register it;
   Unify_transport_test.register it;
+  Unify_neighbors_test.register it;
   Unify_narrowing_test.register it;
   Unify_metavariables_test.register it;
   Unify_rigid_support_test.register it;

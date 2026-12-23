@@ -60,3 +60,50 @@ let save st ~epoch id arguments value =
     let table = reserve scope.retained id in
     scope.retained <- table;
     Calls.insert_at st table (start table id) ways id arguments value)
+
+(* A definition without arguments has one value while its tree stands.
+   Reading it again would build an equal graph that shares nothing with the
+   first, so a chain of definitions that each use the last one twice would
+   turn into a tree. Keep the newest value of each bucket. *)
+module Constants = struct
+  let buckets = 128
+
+  let shares st id =
+    id < st.Term.scope.completed_globals
+    && st.operand_capture = None
+    && (not st.scope.reading_line)
+    && (not st.scope.reading_endpoint)
+    && (match st.call_inference with
+       | Term.Unique | Term.Lossy -> true
+       | Term.Marked _ -> false)
+    && not (Eval_operands.rewriting_active st)
+
+  let find st id tree =
+    let scope = st.Term.scope in
+    if scope.constants_at <> st.retractions then Null
+    else
+      match scope.constants.(id land (buckets - 1)) with
+      | This read
+        when read.Term.constant_id = id && read.constant_tree == tree
+             && read.constant_inference = st.call_inference
+             && read.constant_retains = st.retain_calls ->
+          This read.constant_value
+      | _ -> Null
+
+  (* [epoch] is the retraction count when the evaluation started. *)
+  let save st ~epoch id tree value =
+    let scope = st.Term.scope in
+    if epoch = st.retractions then (
+      if scope.constants_at <> epoch then (
+        scope.constants <- Array.make buckets Null;
+        scope.constants_at <- epoch);
+      scope.constants.(id land (buckets - 1)) <-
+        This
+          {
+            Term.constant_id = id;
+            constant_tree = tree;
+            constant_inference = st.call_inference;
+            constant_retains = st.retain_calls;
+            constant_value = value;
+          })
+end

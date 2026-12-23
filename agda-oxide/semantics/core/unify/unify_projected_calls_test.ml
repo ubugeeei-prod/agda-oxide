@@ -239,7 +239,7 @@ let register it =
         if depth = 0 then variable 0
         else
           let child = tree (depth - 1) in
-          Term.VRigid (2, Term.spine_of [ child; child ])
+          Term.VRigid (2, Term.spine_of [ child; variable 0; child ])
       in
       let record = Eval.apply_global st name [ variable index; tree 16 ] in
       let args = [ variable 0; record ] in

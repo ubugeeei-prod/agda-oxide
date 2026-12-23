@@ -253,7 +253,7 @@ let register it =
         if n = 0 then variable 1
         else
           let child = tree (n - 1) in
-          Term.VRigid (1, spine [ child; child ])
+          Term.VRigid (1, spine [ child; variable 1; child ])
       in
       let full = Rename.rename_full st meta 2 in
       let sparse v = Rename.rename st meta 1 2 [ (1, 0) ] v in
@@ -303,9 +303,7 @@ let register it =
         if depth = 0 then leaf
         else
           let child = repeat (depth - 1) leaf in
-          Term.VCon
-            ( Term.erased,
-              [ { Term.operand_raw = child }; { Term.operand_raw = child } ] )
+          Term.VCon (Term.erased, cells [ child; leaf; child ])
       in
       let prefix = repeat 13 (variable 1) in
       let value =
@@ -338,7 +336,7 @@ let register it =
       if n = 0 then variable 1
       else
         let child = warm (n - 1) in
-        Term.VCon (Term.erased, cells [ child; child ])
+        Term.VCon (Term.erased, cells [ child; variable 1; child ])
     in
     Term.VCon (Term.erased, cells [ right; left; warm 12 ])
   in

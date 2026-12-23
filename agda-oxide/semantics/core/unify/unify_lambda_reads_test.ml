@@ -49,24 +49,23 @@ let register it =
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   (* A partial call with a large prefix followed by two copies of a
      lambda pair. The sides have different code, and each copy has a
-     newly constructed environment. *)
+     newly constructed environment. Equal neighbors are compared once, so no
+     tree repeats a node. *)
   let inspect_lambdas st ?(lossy = false) ?(call_arguments = fun _ -> None)
       ?(path = true) ?(first = Fun.id) ?(wrap = Fun.id) ?(height = 13)
       ?(prefix_size = 9) build =
     let rec tree n leaf =
-      if n = 0 then leaf
+      if n = 0 then
+        match leaf with
+        | Term.VRigid (x, spine) -> Term.VRigid (Sys.opaque_identity x, spine)
+        | leaf -> leaf
       else
-        let x = tree (n - 1) leaf in
-        Term.VRigid
-          ( 0,
-            [
-              Term.EApp { Term.operand_raw = x };
-              Term.EApp { Term.operand_raw = x };
-            ] )
+        let child () = Term.EApp { Term.operand_raw = tree (n - 1) leaf } in
+        Term.VRigid (0, [ child (); child () ])
     in
     let prefix () =
-      let root = tree height (variable (Sys.opaque_identity 1)) in
-      List.init prefix_size (fun _ -> Term.EApp { Term.operand_raw = root })
+      let root () = tree height (variable (Sys.opaque_identity 1)) in
+      List.init prefix_size (fun _ -> Term.EApp { Term.operand_raw = root () })
     in
     let binder = Term.explicit "x" in
     let left v =

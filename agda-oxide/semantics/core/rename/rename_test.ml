@@ -45,7 +45,7 @@ let () =
         if n = 0 then variable 0
         else
           let child = tree (n - 1) in
-          Term.VRigid (0, spine [ child; child ])
+          Term.VRigid (0, spine [ child; variable 0; child ])
       in
       let applied x =
         Term.VFlex (family, spine [ Term.VCon (7, cells [ x; variable 0 ]) ])

@@ -83,7 +83,7 @@ let register it =
         if depth = 0 then x
         else
           let child = tree (depth - 1) in
-          relation child child
+          relation child (relation x child)
       in
       ignore (read (family x (tree 4)));
       escapes (fun () -> read (family x (tree 14)));

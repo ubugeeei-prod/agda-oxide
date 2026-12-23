@@ -101,7 +101,7 @@ and eval st env term =
   (* Readback can share both occurrences of a large argument. In this
      binary call they are evaluated consecutively in the same environment.
      Preserve both argument positions, even when the function is stuck. *)
-  | Term.App (Term.App ((Term.Def _ as fn), (Term.App _ as x)), y)
+  | Term.App (Term.App (((Term.Def _ | Term.Con _) as fn), (Term.App _ as x)), y)
     when x == y && st.operand_capture = None && not (rewriting_active st) ->
       let arg = eval st env x in
       eval_application_from st env env 0 fn arg [ arg ]

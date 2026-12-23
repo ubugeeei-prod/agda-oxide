@@ -314,6 +314,15 @@ let apply_primitive (engine : Operands.engine) st id primitive arguments =
 let rec global_value (engine : Operands.engine) st id =
   match st.Term.globals.(id).Term.definition with
   | Term.Function { Term.constant = Some value; _ } -> value
+  | Term.Function { Term.tree = Some tree; _ }
+    when Retained.Constants.shares st id -> (
+      match Retained.Constants.find st id tree with
+      | This value -> value
+      | Null ->
+          let epoch = st.retractions in
+          let value = apply_global engine st id [] in
+          Retained.Constants.save st ~epoch id tree value;
+          value)
   | Term.Function _ -> apply_global engine st id []
   | Term.Primitive Term.Level_zero -> Term.zero_level
   | Term.Axiom when Operands.rewriting_active st ->

@@ -23,6 +23,7 @@ module Injectivity = Unify_injectivity
 module Interval = Unify_interval
 module LevelOrder = Unify_level_order
 module Metavariables = Unify_metavariables
+module Neighbors = Unify_neighbors
 module PathLines = Unify_path_lines
 module Paths = Unify_paths
 module ProjectedCalls = Unify_projected_calls
@@ -199,9 +200,10 @@ and unify_values st (mode @ local) level left right =
   | [], [] -> ()
   | left :: left_rest, right :: right_rest ->
       unify_values st mode level left_rest right_rest;
-      unify st mode level
-        (Eval.force_operand st left)
-        (Eval.force_operand st right)
+      let left = Eval.force_operand st left in
+      let right = Eval.force_operand st right in
+      if not (Neighbors.repeats_field st left right left_rest right_rest) then
+        unify st mode level left right
   | _ -> raise Term.Mismatch
 
 (* [compareElims] starts a new problem for each compared argument.
@@ -228,7 +230,8 @@ and unify_spine st (mode @ local) level left right =
       let left = Eval.force_operand st left in
       let right = Eval.force_operand st right in
       unify_spine st mode level left_rest right_rest;
-      unify_argument st mode level left right
+      if not (Neighbors.repeats_argument st left right left_rest right_rest)
+      then unify_argument st mode level left right
   | Term.EProj (left, _) :: left_rest, Term.EProj (right, _) :: right_rest ->
       if left <> right then raise Term.Mismatch;
       unify_spine st mode level left_rest right_rest

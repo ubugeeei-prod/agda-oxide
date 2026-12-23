@@ -79,6 +79,7 @@ let register it =
           ( 0,
             [
               Term.EApp { Term.operand_raw = child };
+              Term.EApp { Term.operand_raw = variable 0 };
               Term.EApp { Term.operand_raw = child };
             ] )
     in
@@ -108,7 +109,7 @@ let register it =
       if n = 0 then Term.VLit (Term.Nat (Sys.opaque_identity k))
       else
         let child = tree (n - 1) k in
-        Term.VRigid (0, Term.spine_of [ child; child ])
+        Term.VRigid (0, Term.spine_of [ child; variable 0; child ])
     in
     let make ?(n = 18) ?(x = 0) ?(y = 0) arguments =
       let spine t p =

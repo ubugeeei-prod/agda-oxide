@@ -2,12 +2,13 @@ let assert_eq, fail = Test.(assert_eq, fail)
 
 (* A balanced neutral tree of the given depth. Each copy shares its own
    subtrees, but two copies share nothing, so a structural comparison of
-   two copies visits every path. *)
+   two copies visits every path. Equal neighbors would be compared once. *)
 let rec tree depth =
   if depth = 0 then Term.VRigid (0, [])
   else
     let child = { Term.operand_raw = tree (depth - 1) } in
-    Term.VRigid (1, [ Term.EApp child; Term.EApp child ])
+    let between = { Term.operand_raw = Term.VRigid (0, []) } in
+    Term.VRigid (1, [ Term.EApp child; Term.EApp between; Term.EApp child ])
 
 let call id arguments result =
   Term.VCall

@@ -12,7 +12,7 @@ let register it =
         if n = 0 then variable 1
         else
           let child = tree (n - 1) in
-          Term.VRigid (1, spine [ child; child ])
+          Term.VRigid (1, spine [ child; variable 1; child ])
       in
       let large = tree 16 in
       let inner x = Term.VCall (17, spine [ x ], large) in

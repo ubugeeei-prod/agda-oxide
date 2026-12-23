@@ -53,6 +53,21 @@ let family_nodes = 8192
 
 exception Wait_for_head
 
+(* A capture records each operand that it reads, and rewriting reads terms
+   again, so both keep separate copies. *)
+let shares_copies st =
+  st.Term.operand_capture = None && not (Eval.rewriting_active st)
+
+(* Whether the argument before this one is the same value. *)
+let repeats st argument = function
+  | Term.EApp next :: _ ->
+      Eval.force_operand st next == argument && shares_copies st
+  | _ -> false
+
+let last_argument = function
+  | Term.App (_, argument) -> argument
+  | _ -> raise (Term.Internal "an application without its argument")
+
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
@@ -407,6 +422,8 @@ and rename_spine ?(receiver = false) st meta domain codomain (inverse @ local)
       let fn = rename_spine st meta domain codomain inverse head rest in
       let arg =
         match (inverse, head, argument) with
+        (* Copy equal neighbors once, so the copy shares them too. *)
+        | _ when repeats st argument rest -> last_argument fn
         | Sparse (_, Refined (slot, record, _)), Term.Meta _, Term.VCon _
           when record == argument ->
             (* A nested meta can be applied to the very same refined
@@ -441,7 +458,14 @@ and rename_fields st meta domain codomain (inverse @ local) constructor =
       let head =
         rename_fields st meta domain codomain inverse constructor rest
       in
-      Term.App (head, rename_with st meta domain codomain inverse field)
+      let field =
+        match rest with
+        | next :: _ when Eval.force_operand st next == field && shares_copies st
+          ->
+            last_argument head
+        | _ -> rename_with st meta domain codomain inverse field
+      in
+      Term.App (head, field)
 
 and rename_atoms st meta domain codomain (inverse @ local) = function
   | [] -> []

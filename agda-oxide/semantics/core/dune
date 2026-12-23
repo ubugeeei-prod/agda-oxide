@@ -110,6 +110,7 @@
   unify_metavariables
   unify_solutions
   unify_path_lines
+  unify_neighbors
   unify_paths
   unify_polarity
   unify_projected_calls
@@ -233,6 +234,7 @@
   unify_weakening_test
   unify_snapshots_test
   unify_transport_test
+  unify_neighbors_test
   unify_narrowing_test
   unify_metavariables_test
   unify_solutions_test
@@ -375,6 +377,7 @@
   unify/unify_bodies.agda
   unify/unify_weakening.agda
   unify/unify_snapshots.agda
+  unify/unify_neighbors.agda
   unify/unify_transport.agda
   unify/unify_trials.agda
   unify/unify_variance.agda
