@@ -23,7 +23,9 @@ let () =
   Unify_lambda_reads_test.register it;
   Unify_evidence_test.register it;
   Unify_arguments_test.register it;
+  Unify_polarity_test.register it;
   Unify_variance_test.register it;
+  Unify_flexible_test.register it;
   Unify_conversion_test.register it;
   Unify_singletons_test.register it;
   Unify_level_order_test.register it;

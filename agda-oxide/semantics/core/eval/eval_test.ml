@@ -27,6 +27,7 @@ let () =
   Eval_interval_test.register it;
   Eval_identity_test.register it;
   Eval_faces_test.register it;
+  Eval_split_compositions_test.register it;
   Eval_quotation_test.register_growth it;
   Eval_limits_test.register it;
   Eval_retained_test.register it;

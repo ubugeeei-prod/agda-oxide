@@ -164,6 +164,7 @@
   eval_interval_test
   eval_identity_test
   eval_faces_test
+  eval_split_compositions_test
   eval_glue_test
   eval_fibres_test
   eval_function_test
@@ -212,7 +213,9 @@
   unify_lambda_reads_test
   unify_evidence_test
   unify_arguments_test
+  unify_polarity_test
   unify_variance_test
+  unify_flexible_test
   unify_conversion_test
   unify_singletons_test
   unify_level_order_test

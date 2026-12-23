@@ -14,6 +14,7 @@ module Arguments = Unify_arguments
 module ClauseHeads = Unify_clause_heads
 module Conversion = Unify_conversion
 module Faces = Unify_faces
+module Flexible = Unify_flexible
 module Inference = Unify_inference
 module Injectivity = Unify_injectivity
 module Interval = Unify_interval
