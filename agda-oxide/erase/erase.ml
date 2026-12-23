@@ -1,30 +1,16 @@
 include Erase_ir
+module Context = Erase_context
+module Relevance = Erase_relevance
 module Classification = Erase_classify
 module Terms = Erase_terms
 
-let refuse, name, definition, short_name =
-  Classification.(refuse, name, definition, short_name)
+let refuse, spend, name, definition = Context.(refuse, spend, name, definition)
+let short_name, enqueue, canonical = Context.(short_name, enqueue, canonical)
 
-let ( spend,
-      ends_in_sort,
-      natural_datatype,
-      boolean_datatype,
-      retained_count,
-      enqueue ) =
-  Classification.
-    ( spend,
-      ends_in_sort,
-      natural_datatype,
-      boolean_datatype,
-      retained_count,
-      enqueue )
+let ends_in_sort, erasable, retained_count =
+  Relevance.(ends_in_sort, erasable, retained_count)
 
-let canonical, erasable, pointfree_telescope =
-  Classification.(canonical, erasable, pointfree_telescope)
-
-let datatype_info, classify, context =
-  Classification.(datatype_info, classify, context)
-
+let classify = Classification.classify
 let trim = String.trim
 
 (* The text between [{-#] and [#-}], split at the first run of blanks. *)
@@ -94,9 +80,9 @@ let foreign_pragmas ?(backend = "JS") ~module_name ~path source =
 
 (* {1 Lowering} *)
 
-let builtin_type (ctx : Classification.context) id =
-  if natural_datatype ctx id then Some Ty_natural
-  else if boolean_datatype ctx id then Some Ty_boolean
+let builtin_type (ctx : Context.context) id =
+  if Context.natural_datatype ctx id then Some Ty_natural
+  else if Context.boolean_datatype ctx id then Some Ty_boolean
   else
     match definition ctx id with
     | _, Term.Primitive (Term.Text_type Term.String_type) -> Some Ty_string
@@ -179,9 +165,7 @@ let rec ty_of ctx env term =
         Ty_closure (argument, ty_of ctx (Ty_unknown :: env) codomain)
     | _ -> Ty_unknown
   in
-  match spine term [] with
-  | ty -> ty
-  | exception Classification.Refuse _ -> Ty_unknown
+  match spine term [] with ty -> ty | exception Context.Refuse _ -> Ty_unknown
 
 let generic_name used name =
   let base =
@@ -241,14 +225,14 @@ let export_type ctx ~arity ~mask type_ =
   else (Ty_function (params, result), generic)
 
 let datatype_declaration ctx data =
-  let info = datatype_info ctx data in
+  let info = Context.datatype_info ctx data in
   let generics = generic_parameters ctx data in
   let names = List.filter_map Fun.id generics in
   let constructors =
     Array.to_list info.constructors
     |> List.filter_map (fun id ->
            match (classify ctx id, definition ctx id) with
-           | ( Classification.Constructor_def { arity; mask; shape },
+           | ( Context.Constructor_def { arity; mask; shape },
                (type_, Term.Constructor c) ) ->
                let rec params index env type_ =
                  match type_ with
@@ -276,7 +260,7 @@ let datatype_declaration ctx data =
                in
                Some (short_name (name ctx id), shape, field 0 env [] fields)
            | _ -> None
-           | exception Classification.Refuse _ -> None)
+           | exception Context.Refuse _ -> None)
   in
   { data_id = data; data_name = name ctx data; generics = names; constructors }
 
@@ -300,7 +284,7 @@ let collect_datatypes ctx exports =
             (fun (_, _, fields) ->
               List.iter (fun ty -> List.iter visit (referenced [] ty)) fields)
             declaration.constructors
-      | exception Classification.Refuse _ -> ())
+      | exception Context.Refuse _ -> ())
   in
   List.iter (fun export -> List.iter visit (referenced [] export.ty)) exports;
   List.sort (fun a b -> compare a.data_id b.data_id) !found
@@ -341,11 +325,11 @@ let top_level_names checked ~module_name =
   |> List.sort_uniq String.compare
 
 let closed_value checked term =
-  let ctx = context checked no_foreign in
+  let ctx = Context.create checked no_foreign in
   match Terms.lower ctx [] term with
   | value ->
       if ctx.queue = [] then Ok value else Error "the value calls a definition"
-  | exception Classification.Refuse message -> Error message
+  | exception Context.Refuse message -> Error message
 
 let rec unknown_in = function
   | Ty_unknown -> true
@@ -388,17 +372,16 @@ let export ctx id =
   (* A function whose arguments are all erased runs when the module is
      imported, so one that only refutes an absurd argument, such as
      [⊥-elim], is not exported. *)
-  | Classification.Function_def { arity; mask }
-  | Classification.Selector { arity; mask; _ }
+  | (Context.Function_def { arity; mask } | Context.Selector { arity; mask; _ })
     when arity > 0 && retained_count mask = 0 ->
       None
-  | Classification.Function_def { arity; mask }
-  | Classification.Selector { arity; mask; _ } ->
+  | Context.Function_def { arity; mask } | Context.Selector { arity; mask; _ }
+    ->
       enqueue ctx id;
       let type_ =
         match definition ctx id with
         | type_, Term.Function { tree = Some tree; _ } ->
-            pointfree_telescope ctx type_ tree
+            Classification.pointfree_telescope ctx type_ tree
         | type_, _ -> type_
       in
       let ty, generic = export_type ctx ~arity ~mask type_ in
@@ -407,7 +390,7 @@ let export ctx id =
 
 (* Lower every queued definition and those that they queue, in order of
    identifiers. *)
-let lower_queued (ctx : Classification.context) =
+let lower_queued (ctx : Context.context) =
   let lowered = Hashtbl.create 64 in
   let rec drain () =
     match ctx.queue with
@@ -422,8 +405,7 @@ let lower_queued (ctx : Classification.context) =
   Hashtbl.fold (fun _ definition acc -> definition :: acc) lowered []
   |> List.sort (fun a b -> compare a.id b.id)
 
-let lower_once ?roots ~foreign (ctx : Classification.context) checked
-    ~module_name =
+let lower_once ?roots ~foreign (ctx : Context.context) checked ~module_name =
   try
     if Check.Hir.rewriting_active checked then
       refuse "the module has active rewrite rules";
@@ -443,7 +425,7 @@ let lower_once ?roots ~foreign (ctx : Classification.context) checked
         trusted;
       }
   with
-  | Classification.Refuse message -> Error message
+  | Context.Refuse message -> Error message
   | Term.Resource_exhausted _ ->
       Error "the checker's budget ran out while lowering"
 
@@ -456,7 +438,7 @@ let lower_once ?roots ~foreign (ctx : Classification.context) checked
    A program with foreign bindings keeps everything, since foreign code may
    inspect any value. Values of a datatype in Prop are always erased. *)
 let lower ?roots ?(foreign = no_foreign) checked ~module_name =
-  let first = context checked foreign in
+  let first = Context.create checked foreign in
   match lower_once ?roots ~foreign first checked ~module_name with
   | Error _ as error -> error
   | Ok program when program.trusted <> [] -> Ok program
@@ -485,7 +467,7 @@ let lower ?roots ?(foreign = no_foreign) checked ~module_name =
         | _ -> ()
       done;
       let rec iterate rounds =
-        let ctx = context checked foreign in
+        let ctx = Context.create checked foreign in
         Hashtbl.iter (fun id () -> Hashtbl.replace ctx.uninspected id ()) erased;
         let result = lower_once ?roots ~foreign ctx checked ~module_name in
         let kept =

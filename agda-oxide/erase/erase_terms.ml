@@ -1,18 +1,16 @@
 module Ir = Erase_ir
+module Context = Erase_context
+module Relevance = Erase_relevance
 module Classification = Erase_classify
 
 let refuse, fresh, spend, name, definition =
-  Classification.(refuse, fresh, spend, name, definition)
+  Context.(refuse, fresh, spend, name, definition)
 
-let canonical, uninspected, datatype_of, erasable, datatype_info =
-  Classification.(canonical, uninspected, datatype_of, erasable, datatype_info)
+let datatype_info, inspect, enqueue = Context.(datatype_info, inspect, enqueue)
+let record_fields, retained_count = Relevance.(record_fields, retained_count)
 
-let natural_datatype, boolean_datatype, record_fields =
-  Classification.(natural_datatype, boolean_datatype, record_fields)
-
-let classify, constructor_tag, retained_count, enqueue, apply_rest, saturate =
-  Classification.
-    (classify, constructor_tag, retained_count, enqueue, apply_rest, saturate)
+let classify, apply_rest, saturate =
+  Classification.(classify, apply_rest, saturate)
 
 let literal (literal : Term.literal) : Ir.literal =
   match literal with
@@ -38,19 +36,14 @@ let rec lookup env index =
 (* The record that a projection of type [type_] takes apart. *)
 let rec projected_record = function
   | Term.Pi (binder, domain, _) when binder.visibility = Term.Explicit ->
-      Classification.type_head domain
+      Relevance.type_head domain
   | Term.Pi (_, _, codomain) -> projected_record codomain
   | _ -> None
-
-(* The code matches on or projects from [data], so a later pass must not
-   erase it. *)
-let inspect (ctx : Classification.context) data =
-  Hashtbl.replace ctx.inspected (canonical ctx data) ()
 
 let field_name names field =
   if field < Array.length names then names.(field) else None
 
-let rec lower (ctx : Classification.context) env term : Ir.expr =
+let rec lower (ctx : Context.context) env term : Ir.expr =
   lower_spine ctx env term []
 
 and lower_spine ctx env term args =
@@ -101,12 +94,12 @@ and project ctx value field projection =
       | Some name ->
           (* The position counts only the retained fields before it. *)
           let earlier = Array.sub names 0 field in
-          let position = Array.length (Classification.retained earlier) in
+          let position = Array.length (Relevance.retained earlier) in
           Ir.Field (value, position, name)
       | None -> Ir.Erased)
 
 and global ctx id args =
-  match (classify ctx id : Classification.classification) with
+  match (classify ctx id : Context.classification) with
   | Type_like | Erased_def -> Ir.Erased
   | Foreign_def code -> apply_rest (Ir.Foreign code) args
   | Selector { arity; scrutinee; on_false; on_true; _ }
@@ -188,10 +181,10 @@ let scrutinee_local { env; size; _ } slot =
     refuse "a split outside the case tree's scope";
   lookup env (size - 1 - slot)
 
-let switch_kind (ctx : Classification.context) data (info : Term.datatype) :
+let switch_kind (ctx : Context.context) data (info : Term.datatype) :
     Ir.switch_kind =
-  if natural_datatype ctx data then Natural_switch
-  else if boolean_datatype ctx data then Boolean_switch
+  if Context.natural_datatype ctx data then Natural_switch
+  else if Context.boolean_datatype ctx data then Boolean_switch
   else if info.record then Record_split
   else Tagged_switch
 
@@ -209,7 +202,7 @@ let numbered_fields mask =
     mask
 
 (* The tag that selects a constructor's branch and the fields it binds. *)
-let branch_shape (ctx : Classification.context) ~data ~ordinal id
+let branch_shape (ctx : Context.context) ~data ~ordinal id
     (kind : Ir.switch_kind) =
   let is_second constructors =
     match constructors with Some (_, second) -> id = second | None -> false
@@ -221,8 +214,7 @@ let branch_shape (ctx : Classification.context) ~data ~ordinal id
   | Record_split -> (0, record_fields ctx data)
   | Tagged_switch -> (
       match classify ctx id with
-      | Classification.Constructor_def { mask; _ } ->
-          (ordinal, numbered_fields mask)
+      | Context.Constructor_def { mask; _ } -> (ordinal, numbered_fields mask)
       | _ -> refuse "a constructor branch")
 
 (* Bind the fields of a branch, with fresh locals for the retained ones. *)
@@ -246,7 +238,7 @@ let present_branches branches =
          Option.map (fun (count, subtree) -> (ordinal, count, subtree)) branch)
   |> List.filter_map Fun.id
 
-let rec lower_tree (ctx : Classification.context) scope bound tree : Ir.stmt =
+let rec lower_tree (ctx : Context.context) scope bound tree : Ir.stmt =
   spend ctx;
   match tree with
   | Term.Body term when bound.taken < scope.arity ->
@@ -349,10 +341,10 @@ and split ctx scope bound ~scrutinee data present =
   let default = if complete then None else Some Ir.Unreachable in
   Ir.Switch { scrutinee; datatype = data; kind; arms; default }
 
-let lower_definition (ctx : Classification.context) id : Ir.definition =
+let lower_definition (ctx : Context.context) id : Ir.definition =
   match classify ctx id with
-  | Classification.Function_def { arity; mask }
-  | Classification.Selector { arity; mask; _ } -> (
+  | Context.Function_def { arity; mask } | Context.Selector { arity; mask; _ }
+    -> (
       match definition ctx id with
       | _, Term.Function { tree = Some tree; _ } ->
           let parameters = Array.init arity (fun _ -> fresh ctx) in
@@ -370,5 +362,3 @@ let lower_definition (ctx : Classification.context) id : Ir.definition =
           }
       | _ -> refuse (name ctx id ^ " has no clauses to compile"))
   | _ -> refuse (name ctx id ^ " is not a function")
-
-(* {2 Types for declarations} *)

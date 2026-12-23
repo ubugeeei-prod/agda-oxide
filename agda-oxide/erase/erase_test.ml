@@ -81,6 +81,9 @@ let run () =
 
 let () =
   run ();
+  Erase_context_test.run ();
+  Erase_relevance_test.run ();
+  Erase_primitives_test.run ();
   Erase_classify_test.run ();
   Erase_ir_test.run ();
   Erase_terms_test.run ()
