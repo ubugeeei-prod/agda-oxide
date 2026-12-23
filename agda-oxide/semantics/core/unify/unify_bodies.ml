@@ -300,3 +300,37 @@ let same_body st ~project ~depth ~remaining left right =
   left == right
   || project && depth > 0 && remaining > 0 && can_compare_copies st
      && copied_body st depth (min 4096 remaining) left right
+
+(* A signature read back twice gives two copies of the syntax of a lambda
+   over the same captured values. Lossy sessions keep such proofs inside
+   calls, where opening the lambda compares their normal forms. Identical
+   captures and identical syntax agree in every mode, so solve nothing.
+   The syntax of one proof can have fifty million nodes, most of them
+   shared, and still be far smaller than its normal form. *)
+let copied_steps = 16_777_216
+
+let copied_closure st (l : Term.closure) (r : Term.closure) =
+  let rec same_cells n xs ys =
+    xs == ys
+    || n > 0
+       &&
+       match (xs, ys) with
+       | x :: xs, y :: ys ->
+           (x == y || x.Term.operand_raw == y.Term.operand_raw)
+           && same_cells (n - 1) xs ys
+       | _ -> false
+  in
+  st.Term.call_inference = Term.Lossy
+  && st.faces.path >= 0
+  && st.fuel <= st.scope.capture_after
+  && st.operand_capture = None
+  && (not (st.scope.reading_line || st.scope.reading_endpoint))
+  && (not (Eval.rewriting_active st))
+  && l.body != r.body && same_cells 64 l.env r.env
+  &&
+  let start = st.fuel in
+  copied_body st 1024 copied_steps l.body r.body
+  ||
+  (* Do at least as much ordinary work before the next attempt. *)
+  (st.scope.capture_after <- st.fuel - max 256 (start - st.fuel);
+   false)

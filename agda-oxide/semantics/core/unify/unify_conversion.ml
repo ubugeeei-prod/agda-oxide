@@ -184,8 +184,9 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
        lambda reads still require solution-independent captures. *)
     | Term.VLam (a, l), Term.VLam (b, r)
       when a == b
-           && Unify_bodies.candidate st l r
-           && Spines.same_captures st l r ->
+           && (Unify_bodies.copied_closure st l r
+              || (Unify_bodies.candidate st l r && Spines.same_captures st l r)
+              ) ->
         ()
     | Term.VLam (a, l), Term.VLam (b, r) ->
         unify_lambdas engine st mode level a l b r

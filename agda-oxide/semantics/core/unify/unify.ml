@@ -12,6 +12,7 @@ include Unify_path_lines
 include Unify_paths
 include Unify_level_order
 module Arguments = Unify_arguments
+module Bodies = Unify_bodies
 module ClauseHeads = Unify_clause_heads
 module ClauseResults = Unify_clause_results
 module Conversion = Unify_conversion

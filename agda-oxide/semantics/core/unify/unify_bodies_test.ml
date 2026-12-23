@@ -359,6 +359,31 @@ let register it =
           st.rewriting <-
             { Term.no_rewriting with heads = [: 0 :]; rules = [: [] :] };
           decline ()));
+  it "should accept a copied lambda over the same captures in a lossy session"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      st.faces <- { st.faces with path = 0 };
+      let env = cells [ variable 0; variable 1 ] in
+      let closed n i = { Term.body = apply_many n (Term.Var i); env } in
+      let compare = Unify.Bodies.copied_closure st in
+      let decline l r = require (not (compare l r)) "unexpected shortcut" in
+      decline (closed 4 1) (closed 4 1);
+      Eval.with_record_lines st (fun () ->
+          Term.charge st 8192;
+          require (compare (closed 4 1) (closed 4 1)) "missed a copy";
+          let moved = { (closed 4 1) with env = cells [ variable 1 ] } in
+          decline (closed 4 1) moved;
+          (* A failed attempt waits for as much ordinary work. *)
+          decline (closed 4 1) (closed 4 0);
+          decline (closed 4 1) (closed 4 1);
+          Term.charge st 256;
+          require (compare (closed 4 1) (closed 4 1)) "never tried again";
+          st.scope.reading_line <- true;
+          decline (closed 4 1) (closed 4 1);
+          st.scope.reading_line <- false;
+          st.call_inference <- Term.Unique;
+          decline (closed 4 1) (closed 4 1)));
   it "should solve a different capture through the ordinary conversion"
     (fun () ->
       let st = Term.create () in
