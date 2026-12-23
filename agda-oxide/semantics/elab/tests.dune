@@ -112,6 +112,8 @@
   reflection_values_test
   reflection_trials_test
   tc_operations_test
+  hole_runs_test
+  macros_test
   tc_interpreter_test
   reflected_lambdas_test
   reflected_terms_test

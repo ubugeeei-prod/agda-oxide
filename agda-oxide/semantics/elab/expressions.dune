@@ -206,6 +206,8 @@
   reflection_domains
   reflection_definitions
   reflection_checks
+  hole_runs
+  macros
   tc_interpreter
   tc_operations)
  (private_modules
@@ -222,6 +224,8 @@
   reflection_domains
   reflection_definitions
   reflection_checks
+  hole_runs
+  macros
   tc_interpreter
   tc_operations)
  (libraries
