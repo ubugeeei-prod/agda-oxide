@@ -4,6 +4,7 @@
    keep their binders. *)
 
 module Copies = Applied_copies
+module Parameters = Applied_parameters
 
 (* The type of a member after its first [count] domains, the last of them
    made an instance argument. *)
@@ -64,7 +65,7 @@ let apply (e : Session.state) namespace (ctx : Session.ctx) token
     | None ->
         Option.map
           (fun (_, prefix, count) -> (prefix, count))
-          (Copies.parameters contents)
+          (Parameters.parameters contents)
   in
   match section with
   | None ->

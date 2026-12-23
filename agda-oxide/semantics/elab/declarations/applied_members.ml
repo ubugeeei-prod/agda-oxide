@@ -2,6 +2,7 @@
 
 module Arguments = Applied_arguments
 module Copies = Applied_copies
+module Parameters = Applied_parameters
 
 (* An application whose arguments have been elaborated, once for all of the
    copies. *)
@@ -12,7 +13,7 @@ type application = {
   namespace : string option;
   contents : Session.entity Scope.t;  (** the applied module *)
   filtered : Session.entity Scope.t;  (** what of it the application names *)
-  section : Copies.section;
+  section : Parameters.section;
   given : Term.term list;  (** the arguments in telescope order *)
   values : Term.value list;
   supplied : int;
@@ -203,7 +204,7 @@ let record_field application member copy ~depth =
     when depth = 0 && namespace = None
          && member.consumed = position + 1
          && is_last_variable application position
-         && Copies.scoped_receiver e ctx record position ->
+         && Parameters.scoped_receiver e ctx record position ->
       Session.Ids.replace session.field_scoped copy (record, ctx.level - 1)
   | None, _ -> inherit_enclosing_record ()
 
@@ -317,7 +318,7 @@ and enclosing_copy application depth data =
     copy
   in
   Option.map copy
-    (Copies.enclosing_parameters e contents data ~prefix ~supplied)
+    (Parameters.enclosing_parameters e contents data ~prefix ~supplied)
 
 (* A name in scope of the module. A datatype may have been copied already
    for its constructors. *)
@@ -326,12 +327,12 @@ let copy_name_in_scope application owner depth name entity =
   let copy = copy_entity application depth name in
   match entity with
   | Session.Global { id; parameters; reexported = false; _ }
-    when depth > 0 && parameters > 0 && Copies.foreign_field e contents owner id
-    ->
+    when depth > 0 && parameters > 0
+         && Parameters.foreign_field e contents owner id ->
       entity
   | Session.Global { id; prefix; parameters; reexported = true }
     when depth > 0 && parameters = section.count -> (
-      match Copies.record_parameters e owner id with
+      match Parameters.record_parameters e owner id with
       | Some arity when arity > prefix + section.count ->
           copy (Session.global_entity id prefix (arity - prefix))
       | _ -> copy entity)
@@ -351,6 +352,6 @@ let copy_scope application =
     ~section:
       (Applied_sections.copy_sections e ctx contents ~prefix:section.prefix
          values)
-    ~independent:(Copies.independent_section e contents)
+    ~independent:(Parameters.independent_section e contents)
     (copy_name_in_scope application)
     filtered

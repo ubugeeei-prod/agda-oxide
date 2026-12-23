@@ -1,7 +1,9 @@
 (* Module application specializes definitions. Forwarded names,
    constructors and pattern synonyms keep their original identities. *)
 
+include Applied_parameters
 include Applied_copies
+include Applied_aliases
 include Applied_arguments
 
 (* Apply [head] to hidden arguments that the application leaves out, while

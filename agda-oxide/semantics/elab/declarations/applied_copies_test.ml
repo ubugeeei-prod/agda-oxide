@@ -327,40 +327,6 @@ module N = Family numbers
         (family
        ^ "module One = N.Fiber 1\ncheck : One.value ≡ 1\ncheck = refl\n");
       rejects (family ^ "module Wrong = N.Fiber true\n") "Bool !=< Nat");
-  it "should keep a publicly opened record module applicable locally" (fun () ->
-      let source =
-        {|{-# OPTIONS --safe --without-K #-}
-module Wrapper (A : Set) where
-open import Agda.Builtin.Nat using (Nat)
-module M (n : Nat) where
-  record R : Set where
-    field a : Nat
-open M public renaming (module R to S)
-f : ∀ n → M.R n → Nat
-f n r = let open S |}
-      in
-      accepts ~bare:true (source ^ "r in a\n");
-      rejects ~bare:true (source ^ "n in a\n") "Nat !=< R";
-      rejects ~bare:true (source ^ "n r in a\n") "Nat !=< R");
-  it "should retain the record receiver after applying its re-exporter"
-    (fun () ->
-      let source =
-        {|{-# OPTIONS --safe --without-K #-}
-module Foreign where
-open import Agda.Builtin.Nat using (Nat)
-module Wrapper (A : Set) where
-  module M (n : Nat) where
-    record R : Set where
-      field a : A
-  open M public renaming (module R to S)
-module Applied = Wrapper Nat
-f : ∀ n → Applied.M.R n → Nat
-f n r = let open Applied.|}
-      in
-      accepts ~bare:true (source ^ "S r in a\n");
-      accepts ~bare:true (source ^ "M.R r in a\n");
-      rejects ~bare:true (source ^ "S n in a\n") "Nat !=< R";
-      rejects ~bare:true (source ^ "S r r in a\n") "not a function type");
   it "should preserve a pending instance on a re-exported record module"
     (fun () ->
       let source instances =
@@ -382,31 +348,6 @@ f n r = let open Applied.R r in a
       accepts ~bare:true (source "instance\n  z : Nat\n  z = zero\n");
       rejects ~bare:true (source "") "No instance of type Nat");
   Applied_members_test.register it;
-  it "should specialize only the lexical captures of a re-export" (fun () ->
-      accepts
-        {|
-module Parent (base : ℕ) where
-  module Original (x : ℕ) where
-    from-original : ℕ
-    from-original = base + x
-  module Container (k : ℕ) where
-    open Original public
-    own : ℕ
-    own = base + k
-  anchor : ℕ
-  anchor = base
-
-module Direct = Parent.Container 4 5
-keeps-foreign : Direct.from-original 6 ≡ 10
-keeps-foreign = refl
-gets-both : Direct.own ≡ 9
-gets-both = refl
-
-module Applied = Parent 4
-module Then = Applied.Container 5
-same-foreign : Then.from-original 6 ≡ 10
-same-foreign = refl
-|});
   it "should leave an import out of the module whose name it starts with"
     (fun () ->
       (* Agda keeps imported paths apart from modules: applying the record
@@ -564,62 +505,4 @@ module O = N ℕ
 |}
       in
       accepts (applied ^ "y : ℕ → ℕ\ny x = O.⟪ x ⟫\n");
-      accepts (applied ^ "open O\ny : ℕ → ℕ\ny x = ⟪ x ⟫\n"));
-  it "should reject copying an abstract record whose constructor is hidden"
-    (fun () ->
-      (* Pinned Agda 2.8.0 reports NotInScope for the constructor at each
-         rejected application below and checks each accepted one. *)
-      let inner named =
-        "module Inner (A : Set₁) where\n\
-        \  abstract\n\
-        \    record Pair : Set₁ where\n"
-        ^ (if named then "      constructor pair\n" else "")
-        ^ "      field\n        fst : A\n"
-      in
-      let hidden = "the constructor of an abstract record" in
-      rejects
-        (inner false ^ "module M = Inner Set\n")
-        ("Inner.Pair.constructor, " ^ hidden);
-      rejects (inner true ^ "open Inner Set\n") ("Inner.pair, " ^ hidden);
-      (* An alias copies too, and so does a re-export. *)
-      rejects
-        (inner false ^ "module Outer where\n  open Inner Set public\n"
-       ^ "module M = Outer\n")
-        hidden;
-      (* A named constructor is reachable from abstract definitions in the
-         module around its record's; [Pair.constructor] only within it. *)
-      let in_abstract named =
-        inner named
-        ^ "abstract\n\
-          \  f : Set₁\n\
-          \  f = Set\n\
-          \    where\n\
-          \      module M = Inner Set\n"
-      in
-      accepts (in_abstract true);
-      rejects (in_abstract false) hidden;
-      (* Abstract data hides its constructors from the copy, and a filtered
-         application or the record's own module copies no constructor. *)
-      accepts
-        "module Inner where\n\
-        \  abstract\n\
-        \    data Box : Set₁ where\n\
-        \      box : Set → Box\n\
-         module M = Inner\n";
-      accepts
-        (inner false
-       ^ "  x : Set₁\n\
-         \  x = A\n\
-          module M = Inner Set using (x)\n\
-          module N = Inner.Pair\n");
-      let library =
-        ( "Sealed",
-          "module Sealed where\n\
-           abstract\n\
-          \  record Pair : Set₁ where\n\
-          \    constructor pair\n\
-          \    field\n\
-          \      fst : Set\n" )
-      in
-      rejects ~modules:[ library ] "import Sealed\nmodule M = Sealed\n"
-        ("Sealed.pair, " ^ hidden))
+      accepts (applied ^ "open O\ny : ℕ → ℕ\ny x = ⟪ x ⟫\n"))

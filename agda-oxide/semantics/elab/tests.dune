@@ -342,6 +342,8 @@
   applied_instances_test
   applied_sections_test
   applied_members_test
+  applied_parameters_test
+  applied_aliases_test
   applied_copies_test)
  (libraries
   agx-source-cases

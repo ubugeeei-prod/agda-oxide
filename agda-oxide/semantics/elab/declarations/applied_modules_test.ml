@@ -3,6 +3,8 @@ let describe = Test.describe
 let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
+  Applied_parameters_test.register it;
+  Applied_aliases_test.register it;
   Applied_copies_test.register it;
   it "should retain a checked local builder when opening a record module"
     (fun () ->
@@ -234,43 +236,6 @@ module _ (d : Nat) (A B C : Carrier) where
           Source_cases.accepts ~bare:true (source argument "A");
           Source_cases.rejects ~bare:true (source argument "B") "!=<")
         [ "d"; "(suc d)" ]);
-  it "should keep the arguments of a foreign submodule under a public open"
-    (fun () ->
-      let source member expected =
-        Printf.sprintf
-          {|
-module Test where
-open import Agda.Builtin.Nat using (Nat)
-open import Agda.Builtin.Equality using (_≡_; refl)
-module Base where
-%s
-  module At (n : Nat) where
-    value : Nat
-    value = n
-module Export (m : Nat) where
-  open Base public
-  module Own (n : Nat) where
-    first : Nat
-    first = m
-    second : Nat
-    second = n
-module Applied = Export 1
-module Chosen = Applied.At 2
-module Local = Applied.Own 3
-first : Local.first ≡ 1
-first = refl
-second : Local.second ≡ 3
-second = refl
-check : Chosen.value ≡ %d
-check = refl
-|}
-          member expected
-      in
-      List.iter
-        (fun member ->
-          Source_cases.accepts ~bare:true (source member 2);
-          Source_cases.rejects ~bare:true (source member 1) "!=<")
-        [ ""; "  a : Nat\n  a = 4" ]);
   it "should specialize the declared field type of a reexported variable"
     (fun () ->
       let source argument =
@@ -431,23 +396,6 @@ test x = M.Get.value x
       in
       Source_cases.accepts (source "Bool");
       Source_cases.rejects (source "ℕ") "!=<");
-  it "should preserve a foreign record parameter under a public open" (fun () ->
-      let source result =
-        {|
-module Base where
-  record R (A : Set) : Set where
-    field get : A
-module Outer (B : Set) where
-  open Base public
-module Inner (X Y : Set) where
-  open Outer X
-  use : R Y → |}
-        ^ result ^ {|
-  use = R.get
-|}
-      in
-      Source_cases.accepts (source "Y");
-      Source_cases.rejects (source "X") "!=<");
   it "should recover a re-exported record's own receiver" (fun () ->
       let accepts, rejects = Source_cases.(accepts, rejects) in
       let source receiver name =
