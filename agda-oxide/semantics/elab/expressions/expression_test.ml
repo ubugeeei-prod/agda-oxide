@@ -9,6 +9,7 @@ let () =
   Expression_binders_and_do_test.register it;
   Expression_codomain_test.register it;
   Expression_conversion_test.register it;
+  Inferred_types_test.register it;
   Expression_arguments_test.register it;
   Expression_binders_test.register it;
   Expression_records_test.register it;
