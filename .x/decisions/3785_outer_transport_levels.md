@@ -14,6 +14,6 @@ Also accept the identity on a prefix of the context. The level then still
 does not mention the argument of the Pi.
 
 The small test is rejected without this change. With
-[decision 3784](3784_records_from_target.md), the helper `computeSubst`
+[decision 3786](3786_records_from_target.md), the helper `computeSubst`
 passes. The module still exhausts its budget where it uses that helper, at
 33:14.
