@@ -1,0 +1,10 @@
+Cubical/Algebra/CommAlgebra/AsModule.agda
+Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra.agda
+Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/Properties.agda
+Cubical/Algebra/CommAlgebra/AsModule/Ideal.agda
+Cubical/Algebra/CommAlgebra/AsModule/Instances/Initial.agda
+Cubical/Algebra/CommAlgebra/AsModule/Kernel.agda
+Cubical/Algebra/CommAlgebra/AsModule/Properties.agda
+Cubical/Algebra/CommAlgebra/AsModule/QuotientAlgebra.agda
+Cubical/Algebra/CommRing/Quotient/IdealSum.agda
+Cubical/Homotopy/Serre/LastMinuteLemmas/FinLemmas.agda

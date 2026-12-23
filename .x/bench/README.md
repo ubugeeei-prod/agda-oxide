@@ -1271,6 +1271,8 @@
 
 [Recover a projected carrier before a local split](history/2026_12_20_cubical_ordinal/README.md) checks both ordinal sources in four modes after recovering the constructor domain.
 
+[Keep family calls in inferred types](history/2026_12_23_cubical_family_calls/README.md) checks ten more Cubical sources in four modes and rechecks the earlier 1,056.
+
 [Check well-order simulations on upstream Cubical](history/2026_12_20_cubical_simulation/README.md) checks 288 definitions in four modes and brings the upstream ledger to 1,054 files.
 
 [Share costly calls when comparing structure paths](history/2026_12_20_cubical_algebra_univalence/README.md) checks 100 definitions in Cubical Algebra.Univalence in four modes.
