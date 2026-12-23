@@ -2,6 +2,65 @@ module Interval = Eval_interval
 module Literals = Eval_literals
 module Operands = Eval_operands
 
+(* Reduce a natural to a Unicode scalar as Agda does. A surrogate becomes
+   the replacement character. *)
+let scalar_of_natural number =
+  let scalar =
+    match number with
+    | Term.Nat n -> n mod 0x110000
+    | _ -> (
+        (* [natural_div_mod] divides by the successor of its argument. *)
+        match Term.natural_div_mod number (Term.Nat 0x10ffff) with
+        | _, Term.Nat n -> n
+        | _ -> raise (Term.Internal "character remainder"))
+  in
+  if scalar >= 0xd800 && scalar <= 0xdfff then 0xfffd else scalar
+
+(* Split a string into its first character and the rest. The rest shares
+   its bytes until less than half of them are still in use. *)
+let uncons_text st ~just ~pair bytes start =
+  let head = Utf8.decode bytes ~offset:start in
+  if head.#scalar < 0 then
+    raise (Term.Internal "invalid UTF-8 in a checked string");
+  let start = start + head.#width in
+  let suffix = String.length bytes - start in
+  let tail =
+    if start >= suffix then (
+      Term.charge st suffix;
+      Term.text (String.sub bytes start suffix))
+    else Term.Text (bytes, start)
+  in
+  let tail = Term.VLit tail in
+  Term.VCon
+    ( just,
+      [
+        {
+          Term.operand_raw =
+            Term.VCon
+              ( pair,
+                [
+                  { Term.operand_raw = tail };
+                  { Term.operand_raw = Term.VLit (Term.Character head.#scalar) };
+                ] );
+        };
+      ] )
+
+let append_text st left left_start right right_start =
+  let size = String.length left - left_start in
+  let added = String.length right - right_start in
+  if added > Sys.max_string_length - size then
+    raise (Term.Resource_exhausted Term.Literal);
+  Term.charge st (size + added);
+  let joined =
+    if left_start = 0 && right_start = 0 then left ^ right
+    else
+      let output = Bytes.create (size + added) in
+      Bytes.blit_string left left_start output 0 size;
+      Bytes.blit_string right right_start output size added;
+      Bytes.unsafe_to_string output
+  in
+  Term.VLit (Term.text joined)
+
 let rec apply_strict (engine : Operands.engine) st id strict arguments =
   match arguments with
   | _ :: _ :: _ :: _ :: input :: continuation :: rest ->
@@ -67,17 +126,7 @@ and apply_text (engine : Operands.engine) st id operation arguments =
           Term.VLit (Term.Nat scalar)
       | Term.Nat_to_char, Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number)
         ->
-          let scalar =
-            match number with
-            | Term.Nat n -> n mod 0x110000
-            | _ -> (
-                match Term.natural_div_mod number (Term.Nat 0x10ffff) with
-                | _, Term.Nat n -> n
-                | _ -> raise (Term.Internal "character remainder"))
-          in
-          Term.VLit
-            (Term.Character
-               (if scalar >= 0xd800 && scalar <= 0xdfff then 0xfffd else scalar))
+          Term.VLit (Term.Character (scalar_of_natural number))
       | Term.Show_nat, Term.VLit (Term.Nat number) ->
           Term.VLit (Term.text (string_of_int number))
       | Term.Show_nat, Term.VLit (Term.Wide_nat number) ->
@@ -103,34 +152,7 @@ and apply_text (engine : Operands.engine) st id operation arguments =
           Term.VCon (nothing, [])
       | ( Term.String_uncons { Term.just; Term.pair; _ },
           Term.VLit (Term.Text (bytes, start)) ) ->
-          let head = Utf8.decode bytes ~offset:start in
-          if head.#scalar < 0 then
-            raise (Term.Internal "invalid UTF-8 in a checked string");
-          let start = start + head.#width in
-          let suffix = String.length bytes - start in
-          let tail =
-            if start >= suffix then (
-              Term.charge st suffix;
-              Term.text (String.sub bytes start suffix))
-            else Term.Text (bytes, start)
-          in
-          let tail = Term.VLit tail in
-          Term.VCon
-            ( just,
-              [
-                {
-                  Term.operand_raw =
-                    Term.VCon
-                      ( pair,
-                        [
-                          { Term.operand_raw = tail };
-                          {
-                            Term.operand_raw =
-                              Term.VLit (Term.Character head.#scalar);
-                          };
-                        ] );
-                };
-              ] )
+          uncons_text st ~just ~pair bytes start
       | ( Term.Show_int { positive; negative },
           Term.VCon (constructor, [ magnitude ]) )
         when constructor = positive || constructor = negative -> (
@@ -172,20 +194,7 @@ and apply_text (engine : Operands.engine) st id operation arguments =
       | ( Term.String_append,
           Term.VLit (Term.Text (left, left_start)),
           Term.VLit (Term.Text (right, right_start)) ) ->
-          let size = String.length left - left_start in
-          let added = String.length right - right_start in
-          if added > Sys.max_string_length - size then
-            raise (Term.Resource_exhausted Term.Literal);
-          Term.charge st (size + added);
-          let joined =
-            if left_start = 0 && right_start = 0 then left ^ right
-            else
-              let output = Bytes.create (size + added) in
-              Bytes.blit_string left left_start output 0 size;
-              Bytes.blit_string right right_start output size added;
-              Bytes.unsafe_to_string output
-          in
-          Term.VLit (Term.text joined)
+          append_text st left left_start right right_start
       | ( Term.String_equal,
           Term.VLit (Term.Text (left, left_start)),
           Term.VLit (Term.Text (right, right_start)) ) ->
