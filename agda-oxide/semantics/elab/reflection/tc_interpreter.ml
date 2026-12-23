@@ -178,7 +178,7 @@ and perform (r : Tc_run.t) ctx ~computation ~id operation arguments
   | "AGDATCMWITHNORMALISATION", [ _; _; flag; task ] ->
       proceed_result r ctx (normalising r ctx flag task) continuations
   | "AGDATCMWITHREDUCEDEFS", [ _; _; options; task ] -> (
-      match Reflection_definitions.reduce r ctx options task with
+      match Selected_projections.reduce r ctx options task with
       | Projected result -> proceed r ctx result continuations
       | Exclude excluded when excluded = r.excluded ->
           run r ctx task continuations

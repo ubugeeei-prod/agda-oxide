@@ -166,9 +166,7 @@ let first_of attempts = List.find_map (fun attempt -> attempt ()) attempts
 
 let reduce (r : Tc_run.t) ctx source term value type_ =
   if Queries.can_reflect r source then
-    match
-      Reflection_definitions.applied_field ~reduce:true r ctx term value type_
-    with
+    match Applied_fields.reflect ~reduce:true r ctx term value type_ with
     | Some field -> Some (Session.eval r.e ctx field)
     | None ->
         let copied = Written_equalities.expand_copies r ctx term in

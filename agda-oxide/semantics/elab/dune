@@ -215,6 +215,8 @@
   (reflection/written_equalities.agda as written_equalities.agda)
   (reflection/reflection_datatypes.agda as reflection_datatypes.agda)
   (reflection/reflection_definitions.agda as reflection_definitions.agda)
+  (reflection/applied_fields.agda as applied_fields.agda)
+  (reflection/selected_projections.agda as selected_projections.agda)
   (reflection/reflection_domains.agda as reflection_domains.agda)
   (reflection/resolved_arguments.agda as resolved_arguments.agda)
   (reflection/reconstructed_constructors.agda

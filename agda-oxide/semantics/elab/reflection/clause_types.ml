@@ -87,8 +87,7 @@ let flexible_result (r : Tc_run.t) (ctx : Session.ctx) (p : Session.problem)
   let core = r.e.core in
   let apply source =
     Option.bind (Written_equalities.solved r ctx source value) (fun source ->
-        Reflection_definitions.applied_field ~reduce:false r ctx source value
-          sort)
+        Applied_fields.reflect ~reduce:false r ctx source value sort)
   in
   match p.rows with
   | [ { rhs = { node = { body = Some body; _ }; _ }; _ } ]
