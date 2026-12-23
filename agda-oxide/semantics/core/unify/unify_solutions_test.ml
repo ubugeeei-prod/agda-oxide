@@ -19,6 +19,67 @@ let session eval_mode =
 let modes = [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]
 
 let register it =
+  it "should inspect deferred calls behind a solution without solving inputs"
+    (fun () ->
+      let set, eval, function_of =
+        Unify_fixture_test.(set, eval, function_of)
+      in
+      let check eval_mode =
+        let st, meta = session eval_mode in
+        st.retain_calls <- true;
+        let binder = Term.explicit "x" in
+        let arrow a b = Term.Pi (binder, a, b) in
+        let fn = arrow set set in
+        let axiom name type_ =
+          let id =
+            Term.add_global st ~name ~type_ ~type_value:(eval st [] type_)
+              Term.Axiom
+          in
+          Term.VDef (id, [])
+        in
+        let a = axiom "A" set and f = axiom "f" fn and g = axiom "g" fn in
+        let eta value =
+          eval st [ value ]
+            (Term.Lam (binder, Term.App (Term.Var 1, Term.Var 0)))
+        in
+        let rec bind n ty tree =
+          if n = 0 then function_of st "last" ty tree
+          else bind (n - 1) (arrow set ty) (Term.Bind tree)
+        in
+        let callee =
+          bind 4 (arrow fn fn) (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let call first last =
+          let arguments = Term.spine_of [ first; a; a; a; last ] in
+          let reduct = Atomic.make None in
+          let image = Term.VPending { callee; arguments; reduct } in
+          (Term.VCall (callee, arguments, image), reduct)
+        in
+        let compare first last reverse =
+          let left, l = call first last in
+          let right, r = call a (eta f) in
+          let id = Term.fresh_meta st in
+          Unify.set_solution st id right;
+          let alias = Term.VFlex (id, []) in
+          let x, y = if reverse then (alias, left) else (left, alias) in
+          let same =
+            Unify.check_spine st Unify.Solve 0 (Term.spine_of [ x ])
+              (Term.spine_of [ y ])
+          in
+          (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
+        in
+        Eval.with_record_lines st (fun () ->
+            assert_eq ~expected:(true, false, false) (compare a f false);
+            assert_eq ~expected:(true, false, false) (compare a f true);
+            assert_eq ~expected:(false, true, true) (compare a g false);
+            assert_eq ~expected:(true, true, true)
+              (compare (Term.VFlex (meta, [])) f false);
+            assert_eq ~expected:false (Term.meta_solved st meta);
+            assert_eq ~expected:[] st.postponed;
+            assert_eq ~expected:0 st.depth)
+      in
+      List.iter check modes);
   it "should share a repeated proof without expanding it first" (fun () ->
       let check eval_mode =
         let st, meta = session eval_mode in

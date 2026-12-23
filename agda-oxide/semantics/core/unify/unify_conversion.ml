@@ -189,6 +189,7 @@ let pending_pattern engine st (mode @ local) level left right =
       | Term.VCall (other, _, _) as image when id = other -> (
           let a, b = if call == left then (call, image) else (image, call) in
           Unify_calls.same_call st a b
+          || Unify_calls.inspected_call engine st mode level a b
           ||
           match mode with
           | Spines.Read ->
