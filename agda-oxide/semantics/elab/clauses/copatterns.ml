@@ -76,9 +76,11 @@ let refute_missing (e : Session.state) head missing =
   in
   List.iter define missing
 
-let projected, branch_fields, nested_branches, mixed_branches =
-  Copatterns_mixed_heads.
-    (projected, branch_fields, nested_branches, mixed_branches)
+let branch_fields, nested_branches =
+  Copatterns_branch_fields.(branch_fields, nested_branches)
+
+let projected, mixed_branches =
+  Copatterns_mixed_heads.(projected, mixed_branches)
 
 type plan = Copatterns_plan.t = {
   missing : Copatterns_plan.missing list;

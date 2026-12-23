@@ -553,6 +553,8 @@
  (public_name agx-semantics.copatterns)
  (modules
   copatterns
+  copatterns_sibling_arguments
+  copatterns_branch_fields
   copatterns_mixed_heads
   copatterns_path_fields
   copatterns_face_fields

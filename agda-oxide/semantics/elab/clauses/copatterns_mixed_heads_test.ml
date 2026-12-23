@@ -30,33 +30,6 @@ law k x y = refl
       accepts ~bare:true ~options complete;
       rejects ~bare:true ~options prefix "no clause defines the field snd";
       rejects ~bare:true ~options (prefix ^ "snd (f (suc n) k p) = p\n") "!=<");
-  it "should check the first pair in each branch before its dependent law"
-    (fun () ->
-      let prefix =
-        {|
-open import Agda.Builtin.Sigma
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Equality
-ap : {A B : Set} (f : A → B) {x y : A} → x ≡ y → f x ≡ f y
-ap f refl = refl
-data T : Set where
-  root step : Nat → T
-P = Σ Nat (λ _ → Nat)
-law : (m : Nat) (v : T) → Σ P (λ x → x ≡ x)
-fst (fst (law m (root n))) = zero
-snd (fst (law m (root n))) = m
-snd (law m (root n)) = refl
-|}
-      in
-      let pair = "fst (law m (step n)) = suc n , suc m\n" in
-      let law value =
-        "snd (law m (step n)) = ap (λ y → suc n , " ^ value ^ ") refl\n"
-      in
-      accepts ~bare:true ~options (prefix ^ pair ^ law "suc y");
-      rejects ~bare:true ~options (prefix ^ pair ^ law "suc (suc y)") "!=<";
-      rejects ~bare:true ~options
-        (prefix ^ law "suc y" ^ pair)
-        "unsolved metavariable");
   it "should keep a parenthesized variable in its projection clause" (fun () ->
       let source =
         {|
@@ -75,66 +48,6 @@ check = refl
       rejects ~bare:true ~options
         (source ^ "bad : pack zero 2 ≡ (zero , 1)\nbad = refl\n")
         "!=<");
-  it "should split a dependent pair before checking a nested path field"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --cubical #-}\n" in
-      let source first second =
-        {|
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Cubical.Path using (_≡_)
-open import Agda.Primitive.Cubical using (primINeg; primIMax)
-open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
-open import Agda.Builtin.Unit using (⊤; tt)
-isContr : Set → Set
-isContr A = Σ A (λ a → (b : A) → a ≡ b)
-P : Nat → Set
-P n = Σ (⊤ → Nat) (λ f → f tt ≡ n)
-law : (n : Nat) → isContr (P n)
-fst (law zero) = (λ _ → zero) , (λ _ → zero)
-snd (law zero) (f , p) i = (λ _ → p (primINeg i)) , (λ j → p (primIMax (primINeg i) j))
-fst (law (suc n)) = (λ _ → suc n) , (λ _ → suc n)
-fst (snd (law (suc n)) f i) x = |}
-        ^ first ^ "\n" ^ second
-      in
-      let at = "snd f (primINeg i)" in
-      let second =
-        "snd (snd (law (suc n)) f i) j = snd f (primIMax (primINeg i) j)\n"
-      in
-      accepts ~options ~bare:true (source at second);
-      rejects ~options ~bare:true (source "snd f i" second) "at the endpoint";
-      rejects ~options ~bare:true (source at "")
-        "no clause defines the field snd");
-  it "should align a named implicit before splitting a trailing field argument"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --cubical #-}\n" in
-      let source first second =
-        {|
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Bool using (Bool; true; false)
-record R : Set where
-  constructor mk
-  field
-    f : Bool → Nat
-    g : Nat
-open R using (f; g)
-test : {A : Nat} → Nat → Nat → R
-|}
-        ^ first ^ "\n" ^ second
-        ^ {|
-g (test {A = a} zero n) = a
-test (suc m) n = mk (λ _ → n) m
-|}
-      in
-      let first = "f (test zero n) false = n" in
-      let second = "f (test {A = a} zero n) true = a" in
-      accepts ~bare:true ~options (source first second);
-      accepts ~bare:true ~options
-        (source "f (test {A = a} zero n) false = a" "f (test zero n) true = n");
-      rejects ~bare:true ~options (source first "")
-        "incomplete pattern matching";
-      rejects ~bare:true ~options
-        (source "f (test zero n) false = a" second)
-        "not in scope: a");
   it "should expose the centre of a named branch at the path endpoints"
     (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
@@ -161,40 +74,6 @@ snd (snd (law (suc n)) f i) j = snd f (primIMax (primINeg i) j)
       in
       accepts ~bare:true ~options (source "snd f (primINeg i)");
       rejects ~bare:true ~options (source "snd f i") "at the endpoint");
-  it "should align several named implicits across nested projections" (fun () ->
-      let source first second =
-        {|
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Sigma using (Σ; _,_; fst; snd)
-Pair : Set
-Pair = Σ Nat (λ _ → Nat)
-test : {A B : Nat} → Nat → Σ Nat (λ _ → Nat → Pair)
-fst (test {A = a} {B = b} zero) = a
-snd (test {A = a} {B = b} zero) m = b , m
-|}
-        ^ first ^ "\n" ^ second ^ "\n"
-      in
-      let first =
-        {|fst (test {A = a} {B = b} (suc n)) = a
-fst (snd (test {A = a} {B = b} (suc n)) m) = b|}
-      in
-      let last rhs = "snd (snd (test (suc n)) m) = " ^ rhs in
-      accepts ~bare:true ~options (source first (last "n"));
-      accepts ~bare:true ~options
-        (source first "snd (snd (test {A = a} (suc n)) m) = a");
-      accepts ~bare:true ~options
-        (source {|fst (test (suc n)) = n
-fst (snd (test (suc n)) m) = m|}
-           "snd (snd (test {A = a} {B = b} (suc n)) m) = a");
-      let rejects_name name =
-        rejects ~bare:true ~options
-          (source first (last name))
-          "no clause defines the field snd"
-      in
-      rejects_name "a";
-      rejects_name "b";
-      rejects ~bare:true ~options (source first "")
-        "no clause defines the field snd");
   let mixed_record endpoint f g law =
     {|
 open import Agda.Builtin.Cubical.Path
@@ -402,47 +281,6 @@ R.f (test (suc n) (suc m)) = m
 R.g (test (suc k) zero) = suc n
 R.g (test (suc n) (suc m)) = n
 |});
-  it "should share a written implicit pattern without capturing another field"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --cubical #-}\n" in
-      let source ?(outer = "") first second =
-        {|
-open import Agda.Builtin.Nat
-record R (A : Set) : Set where
-  constructor mk
-  field f g : A → A
-|}
-        ^ outer
-        ^ {|
-test : {A : Set} → Nat → R A
-test zero = mk (λ x → x) (λ x → x)
-R.f (test |}
-        ^ first ^ "\nR.g (test " ^ second ^ "\n"
-      in
-      let plain = "(suc n)) = λ x → x" in
-      let named = "{A = A} (suc n)) = λ (x : A) → x" in
-      let unbound = "(suc n)) = λ (x : A) → x" in
-      accepts ~bare:true ~options (source plain named);
-      accepts ~bare:true ~options (source named plain);
-      accepts ~bare:true ~options
-        (source plain "{A = B} (suc n)) = λ (x : B) → x");
-      rejects ~bare:true ~options
-        (source plain "{B = A} (suc n)) = λ (x : A) → x")
-        "unexpected hidden argument pattern";
-      rejects ~bare:true ~options (source unbound named) "not in scope: A";
-      let local = {|(suc n)) = ident
-  where
-  ident : A → A
-  ident x = x|} in
-      rejects ~bare:true ~options (source local named) "not in scope: A";
-      rejects ~bare:true ~options (source named local)
-        "no clause defines the field g";
-      rejects ~bare:true ~options
-        (source ~outer:"A : Set\nA = Nat\n" unbound named)
-        "Nat !=< A";
-      rejects ~bare:true ~options
-        (source plain "{A = A} (suc n)) = λ (x : A) → zero")
-        "Nat !=< A");
   it "should project fields written as operands of a clause-head operator"
     (fun () ->
       let source result clause =
