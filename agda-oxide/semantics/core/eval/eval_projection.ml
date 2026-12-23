@@ -214,16 +214,7 @@ and project (engine : Operands.engine) st record field projection =
     when match st.globals.(id).Term.definition with
          | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
          | _ -> false ->
-      let base = Operands.force_operand st base in
-      let face = Operands.force_operand st face in
-      let family = Operands.force_operand st family in
-      Term.enter st;
-      let result =
-        Fields.project_transport engine st ~defer:true id spine family face base
-          field projection
-      in
-      st.depth <- st.depth - 1;
-      result
+      transported_field engine st id spine family face base field projection
   | Term.VDef
       ( id,
         ([
@@ -234,21 +225,8 @@ and project (engine : Operands.engine) st record field projection =
            Term.EApp _;
          ] as spine) )
     when id >= 0 && id = st.faces.hcomp && st.operand_capture = None
-         && not (Operands.rewriting_active st) -> (
-      match engine.force st (Operands.force_operand st carrier) with
-      | Term.VDef (head, parameters)
-        when head >= 0 && not st.globals.(head).Term.sealed ->
-          let base = Operands.force_operand st base in
-          let sides = Operands.force_operand st sides in
-          let face = Operands.force_operand st face in
-          Term.enter st;
-          let result =
-            Compositions.project_composition engine st id spine head parameters
-              face sides base field projection
-          in
-          st.depth <- st.depth - 1;
-          result
-      | _ -> Term.VDef (id, Term.EProj (field, projection) :: spine))
+         && not (Operands.rewriting_active st) ->
+      composed_field engine st id spine carrier face sides base field projection
   | Term.VDef (id, spine) ->
       let stuck = Term.VDef (id, Term.EProj (field, projection) :: spine) in
       rewrite_projection engine st record projection stuck
@@ -256,75 +234,112 @@ and project (engine : Operands.engine) st record field projection =
       match engine.force st record with
       | Term.VFlex (meta, spine) ->
           Term.VFlex (meta, Term.EProj (field, projection) :: spine)
-      | Term.VBlocked (id, spine, blocker) as forced -> (
-          let mapped =
-            match spine with
-            | Term.EApp arg
-              :: Term.EApp cast
-              :: Term.EApp _ :: Term.EApp _
-              :: Term.EApp motive
-              :: prefix
-              when blocker = Term.rigid && id >= 0 && field = 0 -> (
-                match Operands.observed st (Operands.force_operand st cast) with
-                | Term.VDef
-                    ( transport,
-                      [
-                        Term.EApp { Term.operand_raw = Term.VCon (con, []) };
-                        Term.EApp face;
-                        Term.EApp family;
-                        Term.EApp _;
-                      ] )
-                  when let face = Operands.force_operand st face in
-                       transport >= 0
-                       && transport = st.faces.transport
-                       && (match (Term.global st transport).Term.definition with
-                          | Term.Primitive (Term.Kan (Term.Transport, names)) ->
-                              Interval.path_transport_ready st names
-                          | _ -> false)
-                       && st.operand_capture = None
-                       && (not (Operands.rewriting_active st))
-                       && List.compare_length_with prefix 32 <= 0
-                       && List.for_all
-                            (function Term.EApp _ -> true | _ -> false)
-                            prefix
-                       && Interval.interval_endpoint st (engine.force st face)
-                          = Some Term.Interval_zero ->
-                    let arg = Operands.force_operand st arg in
-                    let family = Operands.force_operand st family in
-                    let motive = Operands.force_operand st motive in
-                    Term.enter st;
-                    let result =
-                      project_identity_cast engine st id (List.length prefix)
-                        con family motive arg projection
-                    in
-                    st.depth <- st.depth - 1;
-                    result
-                | _ -> Null)
-            | _ -> Null
-          in
-          let mapped =
-            match mapped with
-            | Null when blocker = Term.rigid ->
-                project_split engine st id spine field projection
-            | _ -> mapped
-          in
-          match mapped with
-          | This value -> value
-          | Null -> (
-              match
-                if blocker = Term.rigid then
-                  project_copattern engine st id spine field
-                else None
-              with
-              | Some value -> value
-              | None ->
-                  let stuck =
-                    Term.VBlocked
-                      (id, Term.EProj (field, projection) :: spine, blocker)
-                  in
-                  rewrite_projection engine st forced projection stuck))
+      | Term.VBlocked (id, spine, blocker) as blocked ->
+          blocked_field engine st blocked id spine blocker field projection
       | reduced -> project engine st reduced field projection)
   | _ -> raise (Term.Internal "projected a value that is not a record")
+
+and transported_field (engine : Operands.engine) st id spine family face base
+    field projection =
+  let base = Operands.force_operand st base in
+  let face = Operands.force_operand st face in
+  let family = Operands.force_operand st family in
+  Term.enter st;
+  let result =
+    Fields.project_transport engine st ~defer:true id spine family face base
+      field projection
+  in
+  st.depth <- st.depth - 1;
+  result
+
+(* Project a composition of records through its component. *)
+and composed_field (engine : Operands.engine) st id spine carrier face sides
+    base field projection =
+  match engine.force st (Operands.force_operand st carrier) with
+  | Term.VDef (head, parameters)
+    when head >= 0 && not st.globals.(head).Term.sealed ->
+      let base = Operands.force_operand st base in
+      let sides = Operands.force_operand st sides in
+      let face = Operands.force_operand st face in
+      Term.enter st;
+      let result =
+        Compositions.project_composition engine st id spine head parameters face
+          sides base field projection
+      in
+      st.depth <- st.depth - 1;
+      result
+  | _ -> Term.VDef (id, Term.EProj (field, projection) :: spine)
+
+(* An identity eliminator applied to a cast can project its result first. *)
+and cast_field (engine : Operands.engine) st id spine field projection =
+  match spine with
+  | Term.EApp arg
+    :: Term.EApp cast
+    :: Term.EApp _ :: Term.EApp _
+    :: Term.EApp motive
+    :: prefix
+    when id >= 0 && field = 0 -> (
+      match Operands.observed st (Operands.force_operand st cast) with
+      | Term.VDef
+          ( transport,
+            [
+              Term.EApp { Term.operand_raw = Term.VCon (con, []) };
+              Term.EApp face;
+              Term.EApp family;
+              Term.EApp _;
+            ] )
+        when let face = Operands.force_operand st face in
+             transport >= 0
+             && transport = st.faces.transport
+             && (match (Term.global st transport).Term.definition with
+                | Term.Primitive (Term.Kan (Term.Transport, names)) ->
+                    Interval.path_transport_ready st names
+                | _ -> false)
+             && st.operand_capture = None
+             && (not (Operands.rewriting_active st))
+             && List.compare_length_with prefix 32 <= 0
+             && List.for_all
+                  (function Term.EApp _ -> true | _ -> false)
+                  prefix
+             && Interval.interval_endpoint st (engine.force st face)
+                = Some Term.Interval_zero ->
+          let arg = Operands.force_operand st arg in
+          let family = Operands.force_operand st family in
+          let motive = Operands.force_operand st motive in
+          Term.enter st;
+          let result =
+            project_identity_cast engine st id (List.length prefix) con family
+              motive arg projection
+          in
+          st.depth <- st.depth - 1;
+          result
+      | _ -> Null)
+  | _ -> Null
+
+(* Only a rigid blocker is final. A call waiting on anything else can still
+   reduce, so none of the rules for a neutral call apply. *)
+and blocked_field (engine : Operands.engine) st blocked id spine blocker field
+    projection =
+  let image =
+    if blocker <> Term.rigid then Null
+    else
+      match cast_field engine st id spine field projection with
+      | This _ as value -> value
+      | Null -> (
+          match project_split engine st id spine field projection with
+          | This _ as value -> value
+          | Null -> (
+              match project_copattern engine st id spine field with
+              | Some value -> This value
+              | None -> Null))
+  in
+  match image with
+  | This value -> value
+  | Null ->
+      let stuck =
+        Term.VBlocked (id, Term.EProj (field, projection) :: spine, blocker)
+      in
+      rewrite_projection engine st blocked projection stuck
 
 (* A projected recursor can take parameters before the argument
    that splits. Its application spine lists the latest argument first,
