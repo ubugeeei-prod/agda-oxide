@@ -4,7 +4,7 @@
 include Applied_parameters
 include Applied_copies
 include Applied_aliases
-include Applied_arguments
+module MemberSignatures = Member_signatures
 
 (* Apply [head] to hidden arguments that the application leaves out, while
    its telescope takes them without further checks. *)
@@ -87,14 +87,14 @@ let elaborate_application ~(apply_arguments @ local portable) ~namespace
     (e : Session.state) (ctx : Session.ctx) token ~contents ~filtered section
     arguments : Applied_members.application =
   let { head; head_type; prefix; count } = section in
-  let arguments = Applied_arguments.module_arguments e ctx arguments in
+  let arguments = Section_operands.read e ctx arguments in
   check_arity e token section (List.length arguments);
   let mark = Term.meta_count e.core in
   let compact =
     if prefix > 0 then None
     else
       Option.bind
-        (Applied_arguments.record_parameters e ctx contents head count arguments)
+        (Opened_records.parameters e ctx contents head count arguments)
         (supply_hidden e ctx head head_type)
   in
   let fn, fn_type = Option.value compact ~default:(head, head_type) in

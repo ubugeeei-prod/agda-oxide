@@ -3,6 +3,9 @@ let describe = Test.describe
 let () =
   describe "applied_modules" @@ fun it ->
   Applied_arguments_test.register it;
+  Section_operands_test.register it;
+  Member_signatures_test.register it;
+  Opened_records_test.register it;
   Applied_parameters_test.register it;
   Applied_aliases_test.register it;
   Applied_copies_test.register it;

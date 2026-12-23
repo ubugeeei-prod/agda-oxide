@@ -4,33 +4,39 @@ module applied_arguments where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
+open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.Nat using () renaming (Nat to ℕ)
 
--- Only complete readings retaining the synthetic module head count.
--- Once two such readings exist the argument list is ambiguous.
-module Readings (Arguments : Set) where
-  data Candidate : Set where
-    discarded : Candidate
-    kept : Arguments → Candidate
+-- The arguments that the members of an applied module can share. A
+-- definition applied to variables keeps its name in their signatures.
+data Term : Set where
+  var def : ℕ → Term
+  app : Term → Term → Term
+  other : ℕ → Term
 
-  data Result : Set where
-    missing ambiguous : Result
-    unique : Arguments → Result
+builder : Term → Maybe Term
+builder (def id) = just (def id)
+builder (app fn (var index)) with builder fn
+... | just fn = just (app fn (var index))
+... | nothing = nothing
+builder _ = nothing
 
-  scan : Result → List Candidate → Result
-  scan ambiguous _ = ambiguous
-  scan missing [] = missing
-  scan (unique xs) [] = unique xs
-  scan missing (discarded ∷ rest) = scan missing rest
-  scan (unique xs) (discarded ∷ rest) = scan (unique xs) rest
-  scan missing (kept xs ∷ rest) = scan (unique xs) rest
-  scan (unique _) (kept _ ∷ rest) = ambiguous
+data Builder : Term → Set where
+  name : ∀ id → Builder (def id)
+  apply : ∀ {fn} → Builder fn → ∀ index → Builder (app fn (var index))
 
-  discard-neutral : ∀ choice rest →
-    scan choice (discarded ∷ rest) ≡ scan choice rest
-  discard-neutral missing rest = refl
-  discard-neutral (unique _) rest = refl
-  discard-neutral ambiguous rest = refl
+-- Whatever is kept is the argument as written, and it has the shape.
+builder-same : ∀ term {kept} → builder term ≡ just kept → kept ≡ term
+builder-same (def id) refl = refl
+builder-same (app fn (var index)) accepted with builder fn in head
+builder-same (app fn (var index)) refl | just kept
+  rewrite builder-same fn head = refl
 
-  second-is-ambiguous : ∀ xs ys rest →
-    scan missing (kept xs ∷ kept ys ∷ rest) ≡ ambiguous
-  second-is-ambiguous xs ys rest = refl
+builder-shape : ∀ term {kept} → builder term ≡ just kept → Builder term
+builder-shape (def id) _ = name id
+builder-shape (app fn (var index)) accepted with builder fn in head
+... | just _ = apply (builder-shape fn head) index
+
+builder-complete : ∀ {term} → Builder term → builder term ≡ just term
+builder-complete (name id) = refl
+builder-complete (apply fn index) rewrite builder-complete fn = refl

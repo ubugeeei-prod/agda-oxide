@@ -291,6 +291,9 @@
  (modules
   applied_modules_test
   applied_arguments_test
+  section_operands_test
+  member_signatures_test
+  opened_records_test
   applied_instances_test
   applied_sections_test
   applied_members_test

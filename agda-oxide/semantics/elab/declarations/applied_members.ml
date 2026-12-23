@@ -1,6 +1,5 @@
 (* The members of an applied module, copied at the module's arguments. *)
 
-module Arguments = Applied_arguments
 module Copies = Applied_copies
 module Parameters = Applied_parameters
 
@@ -121,7 +120,7 @@ let substitutions application member =
 let member_type application member =
   let { e; ctx; named; _ } = application in
   let specialize arguments =
-    Arguments.specialized_member_type e.core ~shift:(ctx.level > 0) arguments
+    Member_signatures.specialized e.core ~shift:(ctx.level > 0) arguments
       (if Option.is_some named then member.consumed else member.taken)
       (Term.global e.core member.id).Term.type_
   in
@@ -165,14 +164,14 @@ let record_section_type application member copy type_ ~depth ~as_bound ~closed =
     | Some (_, position) -> position >= member.consumed + remaining
     | None ->
         depth > 0 && member.wanted > remaining
-        && Arguments.record_method e member.wanted type_
+        && Opened_records.is_method e member.wanted type_
   in
   match contents.telescope with
   | Some parent
     when remaining > 0 && (not member.reexported) && belongs_to_record () ->
       let section_type =
-        Arguments.inherit_visibility e token ~skip:member.consumed ~remaining
-          parent type_
+        Member_signatures.inherit_visibility e token ~skip:member.consumed
+          ~remaining parent type_
       in
       if section_type != type_ || closed != as_bound then
         remember (Context.close ctx section_type)

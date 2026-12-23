@@ -372,6 +372,9 @@
   applied_copies
   applied_aliases
   applied_arguments
+  section_operands
+  member_signatures
+  opened_records
   applied_instances
   applied_members)
  (private_modules
@@ -380,6 +383,9 @@
   applied_copies
   applied_aliases
   applied_arguments
+  section_operands
+  member_signatures
+  opened_records
   applied_instances
   applied_members)
  (libraries
