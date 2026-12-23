@@ -11,6 +11,11 @@ let header =
 
 let run tactic = header ^ "x : ℕ\nx = unquote (λ h → " ^ tactic ^ ")\n"
 
+(* The operations of the monad with a pattern for a visible argument. *)
+let operations =
+  header
+  ^ "pattern vArg′ x = arg (arg-info visible (modality relevant quantity-ω)) x\n"
+
 let generating =
   header
   ^ "open import Agda.Builtin.Sigma\n\

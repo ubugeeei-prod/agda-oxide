@@ -64,7 +64,10 @@
   written_equalities
   product_components
   hole_runs
+  waiting_instances
   macros
+  quoted_operands
+  awaited_goals
   tc_interpreter
   pending_checks
   tc_operations)
@@ -117,7 +120,10 @@
   written_equalities
   product_components
   hole_runs
+  waiting_instances
   macros
+  quoted_operands
+  awaited_goals
   tc_interpreter
   pending_checks
   tc_operations)

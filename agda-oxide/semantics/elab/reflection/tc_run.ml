@@ -217,6 +217,11 @@ let caught r = { r with handled = true }
 (* Whether every definition may be unfolded. *)
 let unrestricted r = r.excluded = No_exclusions
 
+(* Whether solutions are neither being tried nor captured, so that waiting
+   constraints can be settled for good. *)
+let settles (e : Session.state) =
+  e.core.solution_trail = None && e.core.operand_capture = None
+
 (* Whether [ctx] is the context where the metaprogram was called. *)
 let at_origin r (ctx : Session.ctx) = ctx.env == r.origin.env
 

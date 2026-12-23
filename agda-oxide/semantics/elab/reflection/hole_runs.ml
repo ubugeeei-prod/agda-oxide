@@ -43,9 +43,9 @@ let capture_operands e (execute @ local) =
         execute
   | None -> execute ()
 
+(* Agda's [isDefined] for each name the declaration told. *)
 let check_generated ({ e; token; _ } as r : Tc_run.t)
     (generation : Tc_run.generation) =
-  (* Agda's [isDefined] for each name the declaration told. *)
   List.iter
     (fun id ->
       let spelling = Reflection_declarations.spelling_of r id in
@@ -62,120 +62,6 @@ let check_generated ({ e; token; _ } as r : Tc_run.t)
         | _ -> ())
     (List.rev generation.told)
 
-(* Keep other instance goals pending. A second binder tactic may itself
-   need to see an unsolved instance. Retain the recorded terms of nested
-   witnesses, including their hidden lambda binders. *)
-let quoted_instance (r : Tc_run.t) (ctx : Context.t) first_meta m spine instance
-    ty =
-  let e = r.e in
-  let core = e.core in
-  let unavailable () =
-    Session.unsupported e r.token "quotation of a blocked instance"
-  in
-  let owned, earlier =
-    List.partition
-      (fun goal ->
-        Term.tick core;
-        Metas.instance_meta goal >= first_meta)
-      e.instance_obligations
-  in
-  e.instance_obligations <- owned;
-  Fun.protect
-    ~finally:(fun () ->
-      e.instance_obligations <- e.instance_obligations @ earlier)
-    (fun () -> Metas.settle_pending ~defer:true e);
-  let witness id args =
-    match Session.Ids.find_opt e.session.instance_terms id with
-    | Some (count, term) when List.compare_length_with args count = 0 ->
-        Some (Quotation.substitute core args term)
-    | _ -> None
-  in
-  let expand head args =
-    match head with
-    | Term.Meta id when id >= first_meta -> witness id (List.rev args)
-    | _ -> None
-  in
-  let variable = function
-    | Term.EApp arg -> (
-        match Eval.force_operand core arg with
-        | Term.VRigid (i, []) when i >= 0 && i < ctx.level ->
-            Term.var (ctx.level - 1 - i)
-        | _ -> unavailable ())
-    | _ -> unavailable ()
-  in
-  match witness m (List.map variable spine) with
-  | None -> unavailable ()
-  | Some term -> (
-      let term =
-        Quotation.map_variables ~expand core (fun d i -> Term.var (d + i)) term
-      in
-      let term, numbers =
-        Quotation.instance_source e r.token ctx.level ctx.env term
-      in
-      if
-        not
-          (Unify.convertible core ctx.level instance (Session.eval e ctx term))
-      then unavailable ();
-      let kit = { r.kit with instance_binders = true } in
-      match Resolved_arguments.instance_term r ctx kit term ty with
-      | Some source ->
-          let source =
-            if numbers then Resolved_arguments.withhold_numbers r ctx source
-            else source
-          in
-          Session.eval e ctx source
-      | None -> unavailable ())
-
-(* A final omitted tactic can explicitly block on an instance whose
-   carrier is determined by the result path. Try both the family and
-   endpoints transactionally before retrying that instance. *)
-let path_result (e : Session.state) ctx hole = function
-  | Some (closure, expected) when Options.cubical e.options <> `None -> (
-      let result = Eval.instantiate e.core closure (Session.eval e ctx hole) in
-      match (Session.path_type e result, Session.path_type e expected) with
-      | Some _, Some _ ->
-          Unify.try_equate e.core ctx.Context.level result expected
-      | _ -> false)
-  | _ -> false
-
-(* Only the initial bind prefix is replayable. A tactic can ask for an
-   earlier instance and immediately block on that same meta. Keep its
-   argument list opaque during this probe. No TC operation is executed. *)
-let waiting_instance (r : Tc_run.t) ctx result hole computation =
-  let e = r.e in
-  let core = e.core in
-  let waits next m =
-    let meta = Term.Lit (Term.Metavariable m) in
-    let reflected =
-      Session.eval e ctx
-        (Quotation.construct r.kit.meta [ meta; Term.Def Term.erased ])
-    in
-    match Values.operation r (Eval.apply core next reflected) with
-    | Some "AGDATCMBLOCK", [ _; _; blocker ] ->
-        Values.blocker_meta r blocker = Some m
-    | _ -> false
-  in
-  let rec prefix fuel (continuations : Tc_run.continuation) value =
-    match (Values.operation r value, continuations) with
-    | (Some "AGDATCMBIND", [ _; _; _; _; first; next ]), _ when fuel > 0 ->
-        prefix (fuel - 1) (Then (next, continuations)) first
-    | ( (Some "AGDATCMQUOTETERM", [ _; ty; (Term.VFlex (m, spine) as instance) ]),
-        Then (next, _) )
-      when (not (Term.meta_solved core m)) && waits next m ->
-        let first_meta = Term.meta_count core in
-        if
-          not
-            (Instances.resolve_blocker e m
-            || (path_result e ctx hole result && Instances.resolve_blocker e m)
-            )
-        then None
-        else
-          Some
-            (quoted_instance r ctx first_meta m spine instance ty, continuations)
-    | _ -> None
-  in
-  prefix 8 Done computation
-
 (* Agda's [unquoteTactic]: run [tactic] on [hole], a new metavariable of
    [type_] applied to the context, reflected as [meta x []]. *)
 let execute_on_hole ~omitted ~result (r : Tc_run.t) ctx (tactic @ local) hole
@@ -189,7 +75,7 @@ let execute_on_hole ~omitted ~result (r : Tc_run.t) ctx (tactic @ local) hole
         && e.instance_obligations <> []
         && Option.is_none e.core.solution_trail
         && Option.is_none e.core.operand_capture
-      then waiting_instance r ctx result hole (tactic reflected)
+      then Waiting_instances.resume r ctx result hole (tactic reflected)
       else None
     in
     capture_operands e (fun () ->

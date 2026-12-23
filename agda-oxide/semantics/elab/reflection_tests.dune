@@ -2,6 +2,9 @@
  (names
   metaprograms_test
   tc_run_test
+  quoted_operands_test
+  awaited_goals_test
+  waiting_instances_test
   pending_checks_test
   applied_fields_test
   selected_projections_test
@@ -37,6 +40,9 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  quoted_operands_test
+  awaited_goals_test
+  waiting_instances_test
   pending_checks_test
   applied_fields_test
   selected_projections_test
