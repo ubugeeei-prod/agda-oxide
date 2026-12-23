@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Solutions name large finished constants](history/2026_12_24_named_constants/README.md): a type of 24 Fibonacci levels needs 1,314 steps instead of 878,996.
+
 [Check the Kleisli restriction category](history/2026_12_24_categories_kleisli_restriction/README.md) brings agda-categories to 501 of 502.
 
 [Check counital copying in the Kleisli category](history/2026_12_24_categories_kleisli_counital_copy/README.md) brings agda-categories to 500 of 502.

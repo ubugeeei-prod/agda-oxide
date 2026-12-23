@@ -292,6 +292,7 @@ type call_inference = Unique | Marked of Inference_ids.t | Lossy
 type constant_read = {
   constant_id : int;
   constant_tree : tree;
+  constant_epoch : int;
   constant_inference : call_inference;
   constant_retains : bool;
   constant_value : value;
@@ -348,10 +349,15 @@ type evaluation_scope = {
   mutable retained : call_read or_null array;
   mutable retained_at : int;
   (* Values of definitions without arguments, one per bucket, shared by the
-     reads of one declaration while [constants_at] equals the retraction
-     count. *)
+     reads of one declaration while their [constant_epoch] equals the
+     retraction count. *)
   mutable constants : constant_read or_null array;
-  mutable constants_at : int;
+  (* Those with large values, across declarations. Types of finished
+     definitions hold these values too, so both stay one object. Dropped when
+     a definition is sealed or unsealed. *)
+  mutable kept_constants : constant_read or_null array;
+  (* The newest of them, whose names can stand for their values. *)
+  mutable large_constants : constant_read list;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -427,7 +433,8 @@ let evaluation_scope () =
     retained = [||];
     retained_at = -1;
     constants = [||];
-    constants_at = -1;
+    large_constants = [];
+    kept_constants = [||];
     opening_at = -1;
     bounds_at = -1;
     reading_line = false;
@@ -589,12 +596,16 @@ let release_instances st =
   st.instanced <- [];
   st.scope.retained <- [||];
   st.scope.retained_at <- -1;
-  st.scope.constants <- [||];
-  st.scope.constants_at <- -1
+  if Array.length st.scope.constants > 0 then st.scope.constants <- [||]
 
 (* Withholding a definition can make a cached reduction unfold what the
    current scope may no longer see. *)
 let withhold_definitions st = st.retractions <- st.retractions + 1
+
+(* Call when a definition is sealed or unsealed. *)
+let drop_kept_constants st =
+  st.scope.kept_constants <- [||];
+  st.scope.large_constants <- []
 
 let rec drop_settled_open boundary = function
   | id :: rest when id >= boundary -> drop_settled_open boundary rest

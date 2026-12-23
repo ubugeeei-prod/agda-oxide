@@ -53,21 +53,6 @@ let family_nodes = 8192
 
 exception Wait_for_head
 
-(* A capture records each operand that it reads, and rewriting reads terms
-   again, so both keep separate copies. *)
-let shares_copies st =
-  st.Term.operand_capture = None && not (Eval.rewriting_active st)
-
-(* Whether the argument before this one is the same value. *)
-let repeats st argument = function
-  | Term.EApp next :: _ ->
-      Eval.force_operand st next == argument && shares_copies st
-  | _ -> false
-
-let last_argument = function
-  | Term.App (_, argument) -> argument
-  | _ -> raise (Term.Internal "an application without its argument")
-
 (* Quote [value] from a context of [codomain] variables into the body of a
    solution with [domain] parameters. [Exit] asks the caller to wait. *)
 let rec rename_with st meta domain codomain (inverse @ local) value =
@@ -84,7 +69,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
       decr remaining
   | _ -> ());
   let read () =
-    match
+    let value =
       match value with
       | Term.VCall _ -> value
       (* Give a solved input the same bounded read as a direct call. *)
@@ -100,120 +85,131 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
           | Term.VCall _ as call -> call
           | image -> Eval.force_for_quote st image)
       | _ -> Eval.force_for_quote st value
-    with
-    | Term.VRigid (variable, spine) ->
-        rename_rigid st meta domain codomain inverse variable spine
-    | Term.VFlex (other, spine) -> (
-        if other = meta then reject_occurrence st spine;
-        match
-          match inverse with
-          | (Sparse (map, _) | Eta_pair (map, _, _))
-            when st.metas.(other).Term.frozen ->
-              position (frozen_key other) map
-          | _ -> Null
-        with
-        | This position -> Term.Var (domain - position - 1)
-        | Null ->
-            flexible st meta domain codomain inverse (Term.Meta other) spine)
-    (* Keep a scoped call. Recheck the complete image of an escaping
+    in
+    match Eval.Retained.Constants.name st value with
+    | This id -> Term.Def id
+    | Null -> (
+        match value with
+        | Term.VRigid (variable, spine) ->
+            rename_rigid st meta domain codomain inverse variable spine
+        | Term.VFlex (other, spine) -> (
+            if other = meta then reject_occurrence st spine;
+            match
+              match inverse with
+              | (Sparse (map, _) | Eta_pair (map, _, _))
+                when st.metas.(other).Term.frozen ->
+                  position (frozen_key other) map
+              | _ -> Null
+            with
+            | This position -> Term.Var (domain - position - 1)
+            | Null ->
+                flexible st meta domain codomain inverse (Term.Meta other) spine
+            )
+        (* Keep a scoped call. Recheck the complete image of an escaping
        projection or composition under the same inverse. *)
-    | Term.VCall (id, [], Term.VPending _)
-      when Eval.returns_recursive_field st id ->
-        (* Unfolding this closed constructor would repeat its own tail. *)
-        Term.tick st;
-        Term.Def id
-    | Term.VCall (id, spine, Term.VPending p)
-      when Eval.pending_index st id spine p ->
-        (* The dependent projection and its argument are checked calls.
+        | Term.VCall (id, [], Term.VPending _)
+          when Eval.returns_recursive_field st id ->
+            (* Unfolding this closed constructor would repeat its own tail. *)
+            Term.tick st;
+            Term.Def id
+        | Term.VCall (id, spine, Term.VPending p)
+          when Eval.pending_index st id spine p ->
+            (* The dependent projection and its argument are checked calls.
            Rename every operand under this same inverse before retaining. *)
-        Term.tick st;
-        flexible st meta domain codomain inverse (Term.Def id) spine
-    | Term.VCall (id, spine, result)
-      when match inverse with
-           | Sparse (_, Retain_calls _) | Retained_identity _ -> true
-           | _ -> false -> (
-        (* A nested call can stand for a large proof. Try its name
+            Term.tick st;
+            flexible st meta domain codomain inverse (Term.Def id) spine
+        | Term.VCall (id, spine, result)
+          when match inverse with
+               | Sparse (_, Retain_calls _) | Retained_identity _ -> true
+               | _ -> false -> (
+            (* A nested call can stand for a large proof. Try its name
            first, checking every argument under the same inverse.
            The fallback shares the remaining nodes with the spine. *)
-        let depth = st.depth in
-        try flexible st meta domain codomain inverse (Term.Def id) spine
-        with Exit ->
-          st.depth <- depth;
-          rename_with st meta domain codomain inverse result)
-    | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
-        match inverse with
-        | (Identity | Sparse (_, Direct))
-          when Calls.prefer_name st id spine
-               &&
-               match inverse with
-               | Identity -> Calls.prefer_identity id spine result
-               | _ -> true -> (
             let depth = st.depth in
-            let remaining = ref family_nodes in
-            let trial =
-              match inverse with
-              | Sparse (map, _) -> stack_ Sparse (map, Retain_calls remaining)
-              | _ -> stack_ Retained_identity remaining
-            in
-            try
-              flexible st meta domain codomain trial (Term.Def id) spine
-              [@nontail]
-            with Exit | Wait_for_head | Term.Mismatch ->
+            try flexible st meta domain codomain inverse (Term.Def id) spine
+            with Exit ->
               st.depth <- depth;
-              rename_unique_call st meta domain codomain inverse id spine result
-            )
-        | _ ->
-            rename_unique_call st meta domain codomain inverse id spine result)
-    | Term.VCall (id, spine, result) ->
-        rename_call st meta domain codomain inverse id spine result
-    | Term.VBlocked (id, (Term.EProj _ :: _ as spine), blocker)
-      when blocker = Term.rigid
-           && (match inverse with Identity -> true | _ -> false)
-           && Eval.Readback.can_close_handler st meta ->
-        flexible st meta domain codomain Projected_identity (Term.Def id) spine
-    | Term.VBlocked (id, spine, _) ->
-        flexible st meta domain codomain inverse (Term.Def id) spine
-    | Term.VPending _ -> assert false
-    | Term.VDef (id, spine)
-      when st.faces.path >= 0 && id <> Term.erased
-           && Eval.awaits_arguments st id ->
-        (* A checked definition waiting for an interval can discard
+              rename_with st meta domain codomain inverse result)
+        | Term.VCall (id, spine, result) when st.call_inference = Term.Unique
+          -> (
+            match inverse with
+            | (Identity | Sparse (_, Direct))
+              when Calls.prefer_name st id spine
+                   &&
+                   match inverse with
+                   | Identity -> Calls.prefer_identity id spine result
+                   | _ -> true -> (
+                let depth = st.depth in
+                let remaining = ref family_nodes in
+                let trial =
+                  match inverse with
+                  | Sparse (map, _) ->
+                      stack_ Sparse (map, Retain_calls remaining)
+                  | _ -> stack_ Retained_identity remaining
+                in
+                try
+                  flexible st meta domain codomain trial (Term.Def id) spine
+                  [@nontail]
+                with Exit | Wait_for_head | Term.Mismatch ->
+                  st.depth <- depth;
+                  rename_unique_call st meta domain codomain inverse id spine
+                    result)
+            | _ ->
+                rename_unique_call st meta domain codomain inverse id spine
+                  result)
+        | Term.VCall (id, spine, result) ->
+            rename_call st meta domain codomain inverse id spine result
+        | Term.VBlocked (id, (Term.EProj _ :: _ as spine), blocker)
+          when blocker = Term.rigid
+               && (match inverse with Identity -> true | _ -> false)
+               && Eval.Readback.can_close_handler st meta ->
+            flexible st meta domain codomain Projected_identity (Term.Def id)
+              spine
+        | Term.VBlocked (id, spine, _) ->
+            flexible st meta domain codomain inverse (Term.Def id) spine
+        | Term.VPending _ -> assert false
+        | Term.VDef (id, spine)
+          when st.faces.path >= 0 && id <> Term.erased
+               && Eval.awaits_arguments st id ->
+            (* A checked definition waiting for an interval can discard
            arguments when eta comparison supplies the point. *)
-        flexible st meta domain codomain inverse (Term.Def id) spine
-    | Term.VDef (id, spine) | Term.VField_transport (id, spine) ->
-        rename_spine st meta domain codomain inverse (Term.Def id) spine
-    | Term.VCon (constructor, fields) ->
-        rename_fields st meta domain codomain inverse constructor fields
-    | Term.VLam (binder, closure) -> (
-        let result =
-          (* A binary quotient handler takes three points and a path.
+            flexible st meta domain codomain inverse (Term.Def id) spine
+        | Term.VDef (id, spine) | Term.VField_transport (id, spine) ->
+            rename_spine st meta domain codomain inverse (Term.Def id) spine
+        | Term.VCon (constructor, fields) ->
+            rename_fields st meta domain codomain inverse constructor fields
+        | Term.VLam (binder, closure) -> (
+            let result =
+              (* A binary quotient handler takes three points and a path.
              Only try the bounded copy for this application shape. *)
-          match inverse with
-          | Projected_identity when Eval.Readback.handler_body closure.body ->
-              Eval.Readback.close_handler st meta domain binder closure
-          | _ -> Null
-        in
-        match result with
-        | This t -> t
-        | Null ->
-            Term.Lam
-              ( binder,
+              match inverse with
+              | Projected_identity when Eval.Readback.handler_body closure.body
+                ->
+                  Eval.Readback.close_handler st meta domain binder closure
+              | _ -> Null
+            in
+            match result with
+            | This t -> t
+            | Null ->
+                Term.Lam
+                  ( binder,
+                    rename_with st meta (domain + 1) (codomain + 1)
+                      (extend domain codomain inverse)
+                      (Eval.instantiate st closure (Term.VRigid (codomain, [])))
+                  ))
+        | Term.VPi (binder, type_, closure) ->
+            Term.Pi
+              ( rename_binder st meta domain codomain inverse binder closure,
+                rename_with st meta domain codomain inverse type_,
                 rename_with st meta (domain + 1) (codomain + 1)
                   (extend domain codomain inverse)
-                  (Eval.instantiate st closure (Term.VRigid (codomain, []))) ))
-    | Term.VPi (binder, type_, closure) ->
-        Term.Pi
-          ( rename_binder st meta domain codomain inverse binder closure,
-            rename_with st meta domain codomain inverse type_,
-            rename_with st meta (domain + 1) (codomain + 1)
-              (extend domain codomain inverse)
-              (Eval.instantiate st closure (Term.VRigid (codomain, []))) )
-    | Term.VSort sort ->
-        Term.Sort (rename_sort st meta domain codomain inverse sort)
-    | Term.VLit literal -> Term.Lit literal
-    | Term.VLevel (constant, atoms) ->
-        Eval.level_term constant
-          (rename_atoms st meta domain codomain inverse atoms)
+                  (Eval.instantiate st closure (Term.VRigid (codomain, []))) )
+        | Term.VSort sort ->
+            Term.Sort (rename_sort st meta domain codomain inverse sort)
+        | Term.VLit literal -> Term.Lit literal
+        | Term.VLevel (constant, atoms) ->
+            Eval.level_term constant
+              (rename_atoms st meta domain codomain inverse atoms))
   in
   let term =
     match inverse with
@@ -423,7 +419,7 @@ and rename_spine ?(receiver = false) st meta domain codomain (inverse @ local)
       let arg =
         match (inverse, head, argument) with
         (* Copy equal neighbors once, so the copy shares them too. *)
-        | _ when repeats st argument rest -> last_argument fn
+        | _ when Calls.repeats st argument rest -> Calls.last_argument fn
         | ( Sparse (_, Refined (slot, record, _)),
             (Term.Meta _ | Term.Def _),
             Term.VCon _ )
@@ -462,9 +458,9 @@ and rename_fields st meta domain codomain (inverse @ local) constructor =
       in
       let field =
         match rest with
-        | next :: _ when Eval.force_operand st next == field && shares_copies st
-          ->
-            last_argument head
+        | next :: _
+          when Eval.force_operand st next == field && Calls.shares_copies st ->
+            Calls.last_argument head
         | _ -> rename_with st meta domain codomain inverse field
       in
       Term.App (head, field)

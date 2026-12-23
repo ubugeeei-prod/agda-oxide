@@ -78,32 +78,91 @@ module Constants = struct
        | Term.Marked _ -> false)
     && not (Eval_operands.rewriting_active st)
 
+  let matching st table ~kept id tree =
+    match table.(id land (buckets - 1)) with
+    | This read
+      when read.Term.constant_id = id && read.constant_tree == tree
+           && (kept || read.constant_epoch = st.Term.retractions)
+           && read.constant_inference = st.Term.call_inference
+           && read.constant_retains = st.retain_calls ->
+        This read.constant_value
+    | _ -> Null
+
   let find st id tree =
     let scope = st.Term.scope in
-    if scope.constants_at <> st.retractions then Null
-    else
-      match scope.constants.(id land (buckets - 1)) with
-      | This read
-        when read.Term.constant_id = id && read.constant_tree == tree
-             && read.constant_inference = st.call_inference
-             && read.constant_retains = st.retain_calls ->
-          This read.constant_value
-      | _ -> Null
+    let recent =
+      if Array.length scope.constants = 0 then Null
+      else matching st scope.constants ~kept:false id tree
+    in
+    match recent with
+    | This _ -> recent
+    | Null when Array.length scope.kept_constants = 0 -> Null
+    | Null -> matching st scope.kept_constants ~kept:true id tree
+
+  let large = 256
+
+  (* What is left of [nodes] after counting the applications in [value] as a
+     tree. Only finished cells are read, and the count stops at zero. *)
+  let rec uncounted nodes = function
+    | Term.VDef (_, spine) -> uncounted_spine (nodes - 1) spine
+    | Term.VCon (_, fields) -> uncounted_fields (nodes - 1) fields
+    | _ -> nodes - 1
+
+  and uncounted_spine nodes = function
+    | Term.EApp argument :: rest when nodes > 0 ->
+        uncounted_spine (uncounted nodes argument.Term.operand_raw) rest
+    | _ -> nodes
+
+  and uncounted_fields nodes = function
+    | field :: rest when nodes > 0 ->
+        uncounted_fields (uncounted nodes field.Term.operand_raw) rest
+    | _ -> nodes
+
+  let rec take n = function
+    | x :: rest when n > 0 -> x :: take (n - 1) rest
+    | _ -> []
+
+  (* The name of a large constant whose value is this very object. A solution
+     that names it stays small and evaluates to the same object, where a copy
+     grows with the value written out. *)
+  let find_name st value =
+    let rec find = function
+      | [] -> Null
+      | read :: rest ->
+          if read.Term.constant_value == value then This read.constant_id
+          else find rest
+    in
+    match value with
+    | (Term.VDef (_, _ :: _) | Term.VCon (_, _ :: _)) when shares st (-1) ->
+        find st.Term.scope.large_constants
+    | _ -> Null
+
+  let[@inline always] name st value =
+    match st.Term.scope.large_constants with
+    | [] -> Null
+    | _ :: _ -> find_name st value
 
   (* [epoch] is the retraction count when the evaluation started. *)
   let save st ~epoch id tree value =
     let scope = st.Term.scope in
     if epoch = st.retractions then (
-      if scope.constants_at <> epoch then (
+      if Array.length scope.constants = 0 then
         scope.constants <- Array.make buckets Null;
-        scope.constants_at <- epoch);
-      scope.constants.(id land (buckets - 1)) <-
-        This
-          {
-            Term.constant_id = id;
-            constant_tree = tree;
-            constant_inference = st.call_inference;
-            constant_retains = st.retain_calls;
-            constant_value = value;
-          })
+      let read =
+        {
+          Term.constant_id = id;
+          constant_tree = tree;
+          constant_epoch = epoch;
+          constant_inference = st.call_inference;
+          constant_retains = st.retain_calls;
+          constant_value = value;
+        }
+      in
+      scope.constants.(id land (buckets - 1)) <- This read;
+      (* A trial may take back the solutions this value went through. *)
+      if st.solution_trail = None && uncounted large value <= 0 then (
+        if Array.length scope.kept_constants = 0 then
+          scope.kept_constants <- Array.make buckets Null;
+        scope.kept_constants.(id land (buckets - 1)) <- This read;
+        scope.large_constants <- read :: take 15 scope.large_constants))
 end

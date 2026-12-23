@@ -86,3 +86,18 @@ let reads_image st (inverse @ local) id spine result =
           data.defined && (not data.record) && data.indices > 0
       | _ -> false)
   | _ -> false
+
+(* A capture records each operand that it reads, and rewriting reads terms
+   again, so both keep separate copies. *)
+let shares_copies st =
+  st.Term.operand_capture = None && not (Eval.rewriting_active st)
+
+(* Whether the argument before this one is the same value. *)
+let repeats st argument = function
+  | Term.EApp next :: _ ->
+      Eval.force_operand st next == argument && shares_copies st
+  | _ -> false
+
+let last_argument = function
+  | Term.App (_, argument) -> argument
+  | _ -> raise (Term.Internal "an application without its argument")

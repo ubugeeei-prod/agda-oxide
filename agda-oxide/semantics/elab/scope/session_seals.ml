@@ -41,6 +41,7 @@ let withhold e id (seal : seal) =
         info.eta <- false
     | _ -> ());
     Term.withhold_definitions e.core;
+    Term.drop_kept_constants e.core;
     global.sealed <- true)
 
 let disclose e id (seal : seal) =
@@ -51,6 +52,7 @@ let disclose e id (seal : seal) =
     | Term.Datatype info -> info.Term.eta <- seal.eta
     | _ -> ());
     Ids.replace e.session.seals id { seal with withheld = None };
+    Term.drop_kept_constants e.core;
     global.sealed <- false)
 
 (* Withhold what the current scope may not see. *)

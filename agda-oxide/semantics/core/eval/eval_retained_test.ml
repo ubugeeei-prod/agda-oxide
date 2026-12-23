@@ -82,4 +82,43 @@ let register it =
       Term.retract st [] ~count;
       assert_eq ~expected:false (present 128 4);
       save 1 6;
-      assert_eq ~expected:Retained.least_buckets (buckets ()))
+      assert_eq ~expected:Retained.least_buckets (buckets ()));
+  it "should name a large constant until a definition is sealed" (fun () ->
+      let st = Term.create () in
+      let set = Term.Sort Term.Level_universe and set_value = Term.set_zero in
+      let add name definition =
+        Term.add_global st ~name ~type_:set ~type_value:set_value definition
+      in
+      let pair = add "Pair" Term.Axiom in
+      let constant body =
+        add "T"
+          (Term.Function
+             { tree = Some (Term.Body body); constant = None; builtin = None })
+      in
+      let twice id =
+        Term.App (Term.App (Term.Def pair, Term.Def id), Term.Def id)
+      in
+      let rec tower n id =
+        if n = 0 then id else tower (n - 1) (constant (twice id))
+      in
+      let small = tower 2 pair in
+      let large = tower 10 small in
+      st.scope.completed_globals <- Term.global_count st;
+      let read id = Eval.eval st [] (Term.Def id) in
+      let named value =
+        match Retained.Constants.name st value with This id -> id | Null -> -1
+      in
+      (* What a trial solved may be taken back, so its reads are not kept. *)
+      st.solution_trail <- Some [];
+      equal_int ~expected:(-1) (named (read large));
+      st.solution_trail <- None;
+      Term.withhold_definitions st;
+      let value = read large in
+      equal_int ~expected:large (named value);
+      equal_int ~expected:(-1) (named (read small));
+      Term.release_instances st;
+      Term.withhold_definitions st;
+      assert_eq ~expected:true (read large == value);
+      equal_int ~expected:large (named value);
+      Term.drop_kept_constants st;
+      equal_int ~expected:(-1) (named value))

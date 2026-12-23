@@ -77,3 +77,34 @@ module RetainedCalls (Epoch Call Result : Set)
   ... | just refl = table e (saved q v done ∷ entries)
   ... | nothing = table now (saved q v done ∷ [])
   save start now q v done t | nothing = t
+
+-- Large values of finished constants, kept across declarations. [run id] is
+-- the value of constant [id] under the current seals. The evaluator drops the
+-- table when a seal changes and saves nothing during a trial, so the model
+-- fixes [run]. [same] is physical equality: it may miss equal values. A
+-- solution that holds [named c] in place of a value evaluates to that value.
+module KeptConstants (Constant Value : Set) (run : Constant → Value)
+    (same : (v w : Value) → Maybe (v ≡ w)) where
+
+  data Kept : Set where
+    kept : (c : Constant) (v : Value) → run c ≡ v → Kept
+
+  data Solution : Set where
+    named : Constant → Solution
+    copied : Value → Solution
+
+  evaluate : Solution → Value
+  evaluate (named c) = run c
+  evaluate (copied v) = v
+
+  solve : List Kept → Value → Solution
+  solve [] v = copied v
+  solve (kept c w _ ∷ rest) v with same w v
+  ... | just _ = named c
+  ... | nothing = solve rest v
+
+  solve-agrees : ∀ table v → evaluate (solve table v) ≡ v
+  solve-agrees [] v = refl
+  solve-agrees (kept c w done ∷ rest) v with same w v
+  solve-agrees (kept c w done ∷ rest) .w | just refl = done
+  ... | nothing = solve-agrees rest v
