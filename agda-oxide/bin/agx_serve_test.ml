@@ -151,14 +151,19 @@ let open_stream port token =
       Unix.close events;
       raise error
 
-(* The bytes of address space that a Linux process has mapped. *)
+(* VmSize reports KiB regardless of the kernel's page size. *)
 let address_space pid =
-  match open_in (Printf.sprintf "/proc/%d/statm" pid) with
+  match open_in (Printf.sprintf "/proc/%d/status" pid) with
   | exception Sys_error _ -> None
   | channel ->
-      let pages = Scanf.sscanf (input_line channel) "%d" Fun.id in
-      close_in channel;
-      Some (pages * 4096)
+      let rec find () =
+        match input_line channel with
+        | line when String.starts_with ~prefix:"VmSize:" line ->
+            Scanf.sscanf line "VmSize: %d kB" (fun kib -> Some (kib * 1024))
+        | _ -> find ()
+        | exception End_of_file -> Test.fail "missing VmSize in process status"
+      in
+      Fun.protect ~finally:(fun () -> close_in channel) find
 
 (* Set the soft limit alone, so that it can be raised again. *)
 let limit_address_space pid limit =
@@ -342,10 +347,12 @@ let () =
       ignore (receive editor);
       send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
       let port, token = shown_address editor in
-      (* No stack fits in the address space the server already uses. Only
-         Linux lets a test lower that limit in a running process. *)
+      (* Leave room for the runtime to handle the failure and write the
+         refusal, but less than the stack of a new thread on Linux CI. *)
       (match address_space editor.pid with
-      | Some bytes when limit_address_space editor.pid (string_of_int bytes) ->
+      | Some bytes
+        when limit_address_space editor.pid (string_of_int (bytes + 1_048_576))
+        ->
           (* More clients than the connection limit: none may keep its place. *)
           for _ = 1 to 33 do
             require
