@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Various.Types2019 in TypeTopology](history/2026_12_23_type_topology_types_2019/README.md) brings the additional projects to 6,579 of 9,424.
+
 [Check the finite group theory index in agda-unimath](history/2026_12_23_unimath_finite_group_theory/README.md) brings the additional projects to 6,578 of 9,424.
 
 [Check the Simpson delooping in agda-unimath](history/2026_12_23_unimath_simpson_delooping/README.md) brings the additional projects to 6,577 of 9,424.

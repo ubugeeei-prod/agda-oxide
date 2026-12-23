@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Various/Types2019.lagda (0 definitions)

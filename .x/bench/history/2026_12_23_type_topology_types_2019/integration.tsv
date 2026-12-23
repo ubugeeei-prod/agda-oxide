@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Various/Types2019.lagda	0	241.78	142.35	2416508928	1212047437598
+cached	.x/fixtures/git/type_topology/source/Various/Types2019.lagda	0	171.95	143.28	2418704384	1213237060762
+native	.x/fixtures/git/type_topology/source/Various/Types2019.lagda	0	172.51	143.57	2421309440	1213352450286
+projection	.x/fixtures/git/type_topology/source/Various/Types2019.lagda	0	174.52	145.46	2240856064	1229706501797
