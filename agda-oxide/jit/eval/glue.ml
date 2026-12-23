@@ -205,58 +205,69 @@ let witnessed st env live i =
   | Term.VRigid (_, []) | Term.VDef (_, []) -> true
   | _ -> false
 
-let captures st (source : Term.closure) inputs =
-  let live = Eval.closure_slots source.body in
+(* Guard every slot that the inputs or the evaluated code read. *)
+let slot_captures st (source : Term.closure) inputs ~live ~consumer ~path =
   let env = source.env in
-  let index x = slot x 0 env in
-  let witnessed = witnessed st env live in
-  let #(fn, path) = path_site st source in
-  let from_slots () =
-    let arguments = List.map index inputs in
-    let retained = slot_mask arguments in
-    let #(needed, consumer, project, field) =
-      match path with
-      | This (Term.App _ as path) when List.for_all witnessed arguments ->
-          let #(project, field) = receiver retained path in
-          #(Eval.closure_slots path lor retained, fn, project, field)
-      | _ -> #(live lor retained, -1, -1, -1)
-    in
+  let arguments = List.map (fun x -> slot x 0 env) inputs in
+  let retained = slot_mask arguments in
+  let #(needed, consumer, project, field) =
+    match path with
+    | This (Term.App _ as path)
+      when List.for_all (witnessed st env live) arguments ->
+        let #(project, field) = receiver retained path in
+        #(Eval.closure_slots path lor retained, consumer, project, field)
+    | _ -> #(live lor retained, -1, -1, -1)
+  in
+  let required =
+    List.mapi
+      (fun i cell ->
+        if i = project then projected st field cell
+        else if uses needed i then Same cell
+        else if i = consumer then Identity
+        else Ignore)
+      env
+  in
+  (required, Slots arguments)
+
+(* The path in slot [at] is a global applied to the inputs. The first input
+   is the last application, witnessed by the path itself. Recheck the
+   witnesses for all the others. *)
+let spine_captures st (source : Term.closure) others ~live ~consumer ~at applied
+    =
+  let env = source.env in
+  let slots = List.map (fun x -> slot x 0 env) others in
+  let pins = slot_mask slots in
+  if (not (List.for_all (witnessed st env live) slots)) || uses pins at then
+    None
+  else
     let required =
       List.mapi
         (fun i cell ->
-          if i = project then projected st field cell
-          else if uses needed i then Same cell
+          if i = at then applied
+          else if uses pins i then Same cell
           else if i = consumer then Identity
           else Ignore)
         env
     in
-    (required, Slots arguments)
-  in
+    Some (required, Spine at)
+
+let captures st (source : Term.closure) inputs =
+  let live = Eval.closure_slots source.body in
+  let env = source.env in
+  let #(consumer, path) = path_site st source in
+  let from_slots () = slot_captures st source inputs ~live ~consumer ~path in
   match (path, inputs) with
-  | This (Term.Var n), _ :: tail when n > 1 && n <= List.length env -> (
-      let i = n - 1 in
-      match Eval.read_cell st env i with
+  | This (Term.Var n), _ :: others when n > 1 && n <= List.length env -> (
+      let at = n - 1 in
+      match Eval.read_cell st env at with
       | Term.VDef (head, spine)
         when head >= 0 && head < st.global_count
              && Eval.awaits_arguments st head
-             && matches_inputs spine inputs ->
-          (* The first input is the last application, witnessed by the
-              path itself. Recheck the witnesses for all the others. *)
-          let slots = List.map index tail in
-          let pins = slot_mask slots in
-          if (not (List.for_all witnessed slots)) || uses pins i then
-            from_slots ()
-          else
-            let required =
-              List.mapi
-                (fun j cell ->
-                  if i = j then Applied (head, spine)
-                  else if uses pins j then Same cell
-                  else if j = fn then Identity
-                  else Ignore)
-                env
-            in
-            (required, Spine i)
+             && matches_inputs spine inputs -> (
+          let applied = Applied (head, spine) in
+          match spine_captures st source others ~live ~consumer ~at applied with
+          | Some captured -> captured
+          | None -> from_slots ())
       | _ -> from_slots ())
   | _ -> from_slots ()
 
@@ -313,15 +324,26 @@ let endpoints_plan (st : Term.t) (names : Term.kan_names) field inputs
           | _ -> Centre centre)
       | _ -> Centre centre)
 
+let transport_primitive (st : Term.t) id names =
+  if id < 0 || id >= st.global_count then raise Exit;
+  let { Term.definition; sealed; _ } = st.globals.(id) in
+  match definition with
+  | Term.Primitive (Term.Kan (Term.Transport, system))
+    when system = names && not sealed ->
+      definition
+  | _ -> raise Exit
+
+let glue_kit (st : Term.t) head names =
+  if head < 0 || head >= st.global_count then raise Exit;
+  match st.globals.(head).definition with
+  | Term.Primitive (Term.Kan (Term.Glue_type kit, system)) when system = names
+    ->
+      kit
+  | _ -> raise Exit
+
 let prepare (st : Term.t) id names size family (source : Term.closure) cost
     depth_limit line =
-  if id < 0 || id >= st.global_count then raise Exit;
-  let primitive = st.globals.(id).definition in
-  (match primitive with
-  | Term.Primitive (Term.Kan (Term.Transport, system))
-    when system = names && not st.globals.(id).sealed ->
-      ()
-  | _ -> raise Exit);
+  let primitive = transport_primitive st id names in
   match line with
   | Term.VDef
       ( head,
@@ -333,46 +355,43 @@ let prepare (st : Term.t) id names size family (source : Term.closure) cost
           Term.EApp _;
           Term.EApp la;
         ] )
-    when head >= 0 && head < st.global_count
-         && List.compare_length_with source.env max_slots <= 0 -> (
-      match st.globals.(head).definition with
-      | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
-        when other = names && endpoints st size (Eval.force_operand st face)
-        -> (
-          match Eval.glue_image_field st kit.equiv_fun with
-          | Term.Field_call f -> (
-              let equiv = Eval.force_operand st equiv in
-              match Eval.glue_branches st names size family kit.snd equiv with
-              | #(This left, This right, inputs)
-                when budget max_nodes source.body >= 0 ->
-                  let level = slot la 0 inputs and type_ = slot a 0 inputs in
-                  let required, arguments = captures st source inputs in
-                  {
-                    scope = st.scope;
-                    solved = st.solved;
-                    faces = st.faces;
-                    transp_proof = st.transp_proof;
-                    demand_depth = st.demand_depth;
-                    level_universe = st.level_universe;
-                    depth_limit;
-                    cost;
-                    id;
-                    primitive;
-                    names;
-                    size;
-                    body = source.body;
-                    required;
-                    kit;
-                    endpoints =
-                      endpoints_plan st names f.field inputs la a left right;
-                    left;
-                    right;
-                    arguments;
-                    level;
-                    type_;
-                  }
-              | _ -> raise Exit)
-          | _ -> raise Exit)
+    when List.compare_length_with source.env max_slots <= 0 -> (
+      let kit = glue_kit st head names in
+      if not (endpoints st size (Eval.force_operand st face)) then raise Exit;
+      let field =
+        match Eval.glue_image_field st kit.equiv_fun with
+        | Term.Field_call { field; _ } -> field
+        | _ -> raise Exit
+      in
+      let equiv = Eval.force_operand st equiv in
+      match Eval.glue_branches st names size family kit.snd equiv with
+      | #(This left, This right, inputs) when budget max_nodes source.body >= 0
+        ->
+          let level = slot la 0 inputs and type_ = slot a 0 inputs in
+          let required, arguments = captures st source inputs in
+          {
+            scope = st.scope;
+            solved = st.solved;
+            faces = st.faces;
+            transp_proof = st.transp_proof;
+            demand_depth = st.demand_depth;
+            level_universe = st.level_universe;
+            depth_limit;
+            cost;
+            id;
+            primitive;
+            names;
+            size;
+            body = source.body;
+            required;
+            kit;
+            endpoints = endpoints_plan st names field inputs la a left right;
+            left;
+            right;
+            arguments;
+            level;
+            type_;
+          }
       | _ -> raise Exit)
   | _ -> raise Exit
 

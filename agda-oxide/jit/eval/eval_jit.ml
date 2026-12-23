@@ -319,6 +319,69 @@ let interpret p st env =
     st.depth <- st.depth - 1;
     This result)
 
+(* The source of [extends] for the value [g]. *)
+let extends_source =
+  "(match g with Term.VRigid _ -> true | Term.VDef (i, _) when i>=0 && \
+   i<st.Term.global_count -> (match st.Term.globals.(i).definition with \
+   Term.Axiom | Term.Datatype _ -> true | _ -> false) | _ -> false)"
+
+(* The source of [edge], with its answer in [answer]. *)
+let emit_edge source p ~head =
+  let out fmt = Printf.bprintf source fmt in
+  let last = Iarray.length p.inputs - 1 in
+  out "let f=Eval.read_cell st env %s in\n" head;
+  if last = 1 then out "let g=Eval.read_cell st env %d in\n" (slot p 0);
+  let x = Printf.sprintf "(Eval.read_cell st env %d)" (slot p last) in
+  let producer = if last = 0 then x else "(Eval.apply st g " ^ x ^ ")" in
+  out "let answer=match f with\n";
+  (match p.action with
+  | Forward ->
+      out "| Term.VLam (_, {body=Term.Var 0; _}) ->\n";
+      out "let v=%s in Term.enter st; st.Term.depth <- st.Term.depth - 1; v\n"
+        producer
+  | _ ->
+      out "| Term.VLam (_, {body=Term.Var k; env=c}) when k>0";
+      if last = 1 then out " && %s" extends_source;
+      out
+        " -> Term.enter st; let v=Eval.read_cell st c (k-1) in st.Term.depth \
+         <- st.Term.depth - 1; v\n");
+  out "| _ -> Eval.apply st f %s in\n" producer
+
+(* Bind each input, from the last to the first, and return their names. A
+   call of slots applies each to the answer of the next. *)
+let emit_inputs source p =
+  let out fmt = Printf.bprintf source fmt in
+  let n = Iarray.length p.inputs in
+  for i = n - 1 downto 0 do
+    out "let a%d=" i;
+    (match Iarray.get p.inputs i with
+    | Variable k when p.action = Apply && i < n - 1 ->
+        out "Eval.apply st (Eval.read_cell st env %d) a%d" k (i + 1)
+    | Variable k -> out "Eval.read_cell st env %d" k
+    | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
+    out " in\n"
+  done;
+  List.init n (Printf.sprintf "a%d")
+
+let emit_answer source p ~head =
+  let out fmt = Printf.bprintf source fmt in
+  match p.action with
+  | Forward | Discard -> emit_edge source p ~head
+  | Neutral _ ->
+      let app name = "Term.EApp {Term.operand_raw=" ^ name ^ "}" in
+      let spine = List.rev_map app (emit_inputs source p) in
+      out "let answer=Term.VDef (%s,[%s]) in\n" head (String.concat ";" spine)
+  | Apply ->
+      ignore (emit_inputs source p);
+      out "let answer=Eval.apply st (Eval.read_cell st env %s) a0 in\n" head
+  | Transport _ ->
+      let arguments = emit_inputs source p in
+      out
+        "let answer=Eval.apply_definition st %s \
+         st.Term.globals.(%s).definition [%s] in\n"
+        head head
+        (String.concat ";" arguments)
+
 (* Only bounded indices and fixed templates enter the generated function.
    Use explicit bindings to make order independent of OCaml argument order. *)
 let emit_function source p ~shared =
@@ -327,61 +390,7 @@ let emit_function source p ~shared =
   else out "(fun st env _operands -> Term.enter st;\n";
   if Iarray.length p.operands > 0 then
     out "let bound=Eval.bind_slice env [] [] in\n";
-  let head = if shared then "head" else string_of_int p.head in
-  (match p.action with
-  | Forward | Discard ->
-      let last = Iarray.length p.inputs - 1 in
-      out "let f=Eval.read_cell st env %s in\n" head;
-      if last = 1 then out "let g=Eval.read_cell st env %d in\n" (slot p 0);
-      let x = Printf.sprintf "(Eval.read_cell st env %d)" (slot p last) in
-      let producer = if last = 0 then x else "(Eval.apply st g " ^ x ^ ")" in
-      out "let answer=match f with\n";
-      (match p.action with
-      | Forward ->
-          out "| Term.VLam (_, {body=Term.Var 0; _}) ->\n";
-          out
-            "let v=%s in Term.enter st; st.Term.depth <- st.Term.depth - 1; v\n"
-            producer
-      | _ ->
-          out "| Term.VLam (_, {body=Term.Var k; env=c}) when k>0";
-          if last = 1 then
-            out
-              " && (match g with Term.VRigid _ -> true | Term.VDef (i, _) when \
-               i>=0 && i<st.Term.global_count -> (match \
-               st.Term.globals.(i).definition with Term.Axiom | Term.Datatype \
-               _ -> true | _ -> false) | _ -> false)";
-          out
-            " -> Term.enter st; let v=Eval.read_cell st c (k-1) in \
-             st.Term.depth <- st.Term.depth - 1; v\n");
-      out "| _ -> Eval.apply st f %s in\n" producer
-  | Neutral _ | Transport _ | Apply -> (
-      let n = Iarray.length p.inputs in
-      for i = n - 1 downto 0 do
-        out "let a%d=" i;
-        (match Iarray.get p.inputs i with
-        | Variable k when p.action = Apply && i < n - 1 ->
-            out "Eval.apply st (Eval.read_cell st env %d) a%d" k (i + 1)
-        | Variable k -> out "Eval.read_cell st env %d" k
-        | Evaluate k -> out "Eval.eval st bound (Iarray.get _operands %d)" k);
-        out " in\n"
-      done;
-      let names () = List.init n (Printf.sprintf "a%d") in
-      match p.action with
-      | Forward | Discard -> assert false
-      | Neutral _ ->
-          let spine =
-            let app name = "Term.EApp {Term.operand_raw=" ^ name ^ "}" in
-            String.concat ";" (List.rev_map app (names ()))
-          in
-          out "let answer=Term.VDef (%s,[%s]) in\n" head spine
-      | Apply ->
-          out "let answer=Eval.apply st (Eval.read_cell st env %s) a0 in\n" head
-      | Transport _ ->
-          out
-            "let answer=Eval.apply_definition st %s \
-             st.Term.globals.(%s).definition [%s] in\n"
-            head head
-            (String.concat ";" (names ()))));
+  emit_answer source p ~head:(if shared then "head" else string_of_int p.head);
   out "st.Term.depth <- st.Term.depth - 1; answer)"
 
 let emit p =
