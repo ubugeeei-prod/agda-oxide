@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesGiveStoneTypes.lagda (596 definitions)

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesGiveStoneTypes.lagda	596	20.07	12.18	459063296	105136953134
+cached	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesGiveStoneTypes.lagda	596	9.84	9.76	451690496	105114331877
+native	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesGiveStoneTypes.lagda	596	10.94	10.74	455262208	105155776604
+projection	.x/fixtures/git/type_topology/source/Ordinals/BrouwerCodesGiveStoneTypes.lagda	596	11.29	11.16	450117632	107924962440
