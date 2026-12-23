@@ -72,7 +72,7 @@
 
 (test
  (name admission_test)
- (modules admission_test)
+ (modules admission_test residual_test residual_sample_test)
  (libraries agx-jit.eval agx-test))
 
 (test
