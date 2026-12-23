@@ -486,28 +486,46 @@ let navigated navigate session recorder outcome =
   | Some navigate, _, _ -> navigate (no_navigation ())
   | None, _, _ -> ()
 
-let rec check_syntax ?library ?boundary ~session ~load ?solve ?interact ?observe
-    ?navigate ?recorder ~path syntax =
-  elaborate ?navigate ~path syntax (fun () ->
-      let session = session () in
-      let navigation =
-        Option.map
-          (fun _ ->
-            match recorder with
-            | Some recorder -> recorder ()
-            | None -> Resolutions.create ())
-          navigate
-      in
-      ( session,
-        navigation,
-        fun () ->
-          Elab.check ?boundary session ~load ?solve ?interact ?observe
-            ?navigation ?library ~path syntax ))
+let located ~path ~kind ~message (diagnostic : Elab.diagnostic) =
+  {
+    kind;
+    source = Some diagnostic.source;
+    file =
+      (if String.equal diagnostic.path path then None else Some diagnostic.path);
+    start = diagnostic.start;
+    length = diagnostic.length;
+    line = diagnostic.line;
+    column = diagnostic.column;
+    message;
+  }
+
+let unlocated ~kind ?file ?source message =
+  { kind; source; file; start = 0; length = 0; line = 1; column = 1; message }
+
+(* The diagnostic for what stopped an elaboration, if it is an error of the
+   source or its imports. *)
+let elaboration_failure ~path tokens = function
+  | Elab.Import_failed (Import_limit file as failure) ->
+      Some
+        (unlocated ~kind:(Import_error failure) ~file
+           "source byte budget exhausted")
+  | Elab.Import_failed (Import_read message as failure) ->
+      Some (unlocated ~kind:(Import_error failure) message)
+  | Elab.Module_exhausted (resource, diagnostic) ->
+      let message = resource_message resource in
+      Some (located ~path ~kind:Resource ~message diagnostic)
+  | Elab.Error diagnostic ->
+      Some (located ~path ~kind:Typing ~message:diagnostic.message diagnostic)
+  | Term.Internal message ->
+      Some
+        (unlocated ~kind:Typing ~source:(Lex.source tokens)
+           ("internal error: " ^ message))
+  | _ -> None
 
 (* Check [syntax] with the session, navigation, and elaboration that [start]
    gives, reporting what stops it as a diagnostic. A check that continues
    from a checkpoint starts with the checkpoint's session and navigation. *)
-and elaborate ?navigate ~path syntax start =
+let elaborate ?navigate ~path syntax start =
   let tokens = Parse.tokens syntax in
   let navigate_empty () =
     Option.iter (fun navigate -> navigate (no_navigation ())) navigate
@@ -525,74 +543,28 @@ and elaborate ?navigate ~path syntax start =
               raise error
           in
           let navigation = Option.bind navigate (fun _ -> navigation) in
-          try
-            let outcome = try Ok (run ()) with error -> Error error in
-            navigated navigate session navigation outcome;
-            let warnings =
-              match outcome with
-              | Ok warnings -> warnings
-              | Error error -> raise error
-            in
-            Ok { syntax; session; warnings }
-          with
-          | Elab.Import_failed failure ->
-              let file, message =
-                match failure with
-                | Import_limit path ->
-                    (Some path, "source byte budget exhausted")
-                | Import_read message -> (None, message)
-              in
-              Error
-                {
-                  kind = Import_error failure;
-                  file;
-                  message;
-                  source = None;
-                  start = 0;
-                  length = 0;
-                  line = 1;
-                  column = 1;
-                }
-          | Elab.Module_exhausted (resource, diagnostic) ->
-              Error
-                {
-                  kind = Resource;
-                  source = Some diagnostic.source;
-                  file =
-                    (if String.equal diagnostic.path path then None
-                     else Some diagnostic.path);
-                  start = diagnostic.start;
-                  length = diagnostic.length;
-                  line = diagnostic.line;
-                  column = diagnostic.column;
-                  message = resource_message resource;
-                }
-          | Elab.Error diagnostic ->
-              Error
-                {
-                  kind = Typing;
-                  source = Some diagnostic.source;
-                  file =
-                    (if String.equal diagnostic.path path then None
-                     else Some diagnostic.path);
-                  start = diagnostic.start;
-                  length = diagnostic.length;
-                  line = diagnostic.line;
-                  column = diagnostic.column;
-                  message = diagnostic.message;
-                }
-          | Term.Internal message ->
-              Error
-                {
-                  kind = Typing;
-                  source = Some (Lex.source tokens);
-                  file = None;
-                  start = 0;
-                  length = 0;
-                  line = 1;
-                  column = 1;
-                  message = "internal error: " ^ message;
-                }))
+          let outcome = try Ok (run ()) with error -> Error error in
+          navigated navigate session navigation outcome;
+          match outcome with
+          | Ok warnings -> Ok { syntax; session; warnings }
+          | Error error -> (
+              match elaboration_failure ~path tokens error with
+              | Some diagnostic -> Error diagnostic
+              | None -> raise error)))
+
+let check_syntax ?library ?boundary ~session ~load ?solve ?interact ?observe
+    ?navigate ?recorder ~path syntax =
+  elaborate ?navigate ~path syntax (fun () ->
+      let session = session () in
+      let recorder =
+        Option.value recorder ~default:(fun () -> Resolutions.create ())
+      in
+      let navigation = Option.map (fun _ -> recorder ()) navigate in
+      ( session,
+        navigation,
+        fun () ->
+          Elab.check ?boundary session ~load ?solve ?interact ?observe
+            ?navigation ?library ~path syntax ))
 
 let from_syntax ?eval_mode ?library ?(max_steps = 100_000_000) ?(safe = false)
     ?rewriting ?solve ?interact ?navigate ?(path = "<source>")

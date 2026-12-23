@@ -230,16 +230,7 @@ let resumption check ~document ?library ~navigating ~max_steps () =
 (* Whether every module the checkpoint's check loaded still resolves to the
    same file. Each lookup is charged to [load] as a check would charge it. *)
 let inputs_match (stored : stored) load =
-  List.for_all
-    (fun (input : Imports.import_input) ->
-      match load input.name with
-      | Request.Loaded (path, source, library) ->
-          String.equal path input.path
-          && library = input.library
-          && String.equal (Source.bytes source) (Source.bytes input.source)
-      | Request.Missing | Request.Conflicting_sources _ | Request.Refused _ ->
-          false)
-    stored.inputs
+  List.for_all (Imports.unchanged load) stored.inputs
 
 (* A module a checkpoint loaded changed: the file's other checkpoints
    loaded it too. *)

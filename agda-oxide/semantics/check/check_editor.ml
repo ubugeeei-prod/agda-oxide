@@ -118,6 +118,20 @@ let editor_statistics cache =
 
 let tally cache update = cache.statistics <- update cache.statistics
 
+let count_refusal cache =
+  tally cache (fun total -> { total with refusals = total.refusals + 1 })
+
+let remove cache entry =
+  cache.prefixes <- List.filter (fun other -> other != entry) cache.prefixes
+
+let least_recently_used cache =
+  List.fold_left
+    (fun oldest entry ->
+      match oldest with
+      | Some found when found.used <= entry.used -> oldest
+      | _ -> Some entry)
+    None cache.prefixes
+
 (* What the root contributes to its import prefix: its library flags, the
    names it imports, and the spelling of its significant tokens up to its
    last leading import, each preceded by its length. Comments and layout
@@ -165,31 +179,21 @@ let admit cache entry =
     && entry.entry_entries <= limits.max_entries
     && entry.entry_bytes <= limits.max_bytes
   in
-  if not alone then
-    tally cache (fun total -> { total with refusals = total.refusals + 1 })
-  else
-    let rec evict () =
-      if not (fits (editor_statistics cache)) then (
-        let oldest =
-          List.fold_left
-            (fun oldest entry ->
-              match oldest with
-              | Some found when found.used <= entry.used -> oldest
-              | _ -> Some entry)
-            None cache.prefixes
-        in
-        Option.iter
-          (fun oldest ->
-            cache.prefixes <-
-              List.filter (fun entry -> entry != oldest) cache.prefixes;
-            tally cache (fun total ->
-                { total with evictions = total.evictions + 1 }))
-          oldest;
-        evict ())
-    in
+  let rec evict () =
+    if not (fits (editor_statistics cache)) then (
+      Option.iter
+        (fun oldest ->
+          remove cache oldest;
+          tally cache (fun total ->
+              { total with evictions = total.evictions + 1 }))
+        (least_recently_used cache);
+      evict ())
+  in
+  if not alone then count_refusal cache
+  else (
     evict ();
     cache.prefixes <- entry :: cache.prefixes;
-    tally cache (fun total -> { total with captures = total.captures + 1 })
+    tally cache (fun total -> { total with captures = total.captures + 1 }))
 
 let touch cache entry =
   cache.clock <- cache.clock + 1;
@@ -214,8 +218,7 @@ let record_prefix ?library ?boundary cache ~session ?navigate ~path ~load ~key
         bytes := !bytes + Source.length source;
         if !loads > limits.max_inputs || !bytes > limits.max_bytes then (
           stop ();
-          tally cache (fun total ->
-              { total with refusals = total.refusals + 1 }))
+          count_refusal cache)
         else inputs := { Imports.name; path; source; library } :: !inputs
     | Request.Loaded _ | Request.Missing | Request.Conflicting_sources _
     | Request.Refused _ ->
@@ -251,9 +254,7 @@ let record_prefix ?library ?boundary cache ~session ?navigate ~path ~load ~key
               in
               touch cache entry;
               admit cache entry
-          | None ->
-              tally cache (fun total ->
-                  { total with refusals = total.refusals + 1 }));
+          | None -> count_refusal cache);
           stop ()
       | next :: rest, _ when String.equal observed next -> expected := rest
       | _ -> stop ()
@@ -262,124 +263,151 @@ let record_prefix ?library ?boundary cache ~session ?navigate ~path ~load ~key
   Request.check_syntax ?library ?boundary ~session ~load ~observe ~navigate
     ~recorder:record ~path syntax
 
+(* One editor check of a document. *)
+type editor_check = {
+  cache : editor_imports;
+  tracking : Checkpoints.check;
+  library : Request.library option;
+  interrupt : (unit -> bool) option;
+  navigate : (Request.navigation -> unit) option;
+  max_steps : int;
+  path : string;
+  speculate : unit -> Request.loader * (unit -> Request.loader);
+      (** A loader that probes imports, and the loader that replays them. *)
+  syntax : Parse.t;
+}
+
+let new_session { cache; max_steps; _ } () =
+  Elab.session ~eval_mode:cache.eval_mode ~max_steps ~safe:cache.safe
+    ~rewriting:cache.rewriting ()
+
+(* The recording loader and the boundary handler of a check that starts with
+   [inputs] already loaded. *)
+let started request inputs =
+  let recorded = Checkpoints.log request.cache.checkpoints inputs in
+  ( Checkpoints.recording recorded,
+    Checkpoints.boundary request.tracking ?interrupt:request.interrupt recorded
+  )
+
+let check_fresh ({ library; navigate; path; syntax; _ } as request) load =
+  let recording, boundary = started request [] in
+  Request.check_syntax ?library ~boundary ~session:(new_session request)
+    ~load:(recording (Request.with_embedded load))
+    ?navigate ~path syntax
+
+let check_recorded ({ library; navigate; path; syntax; _ } as request) ~key
+    names load =
+  let recording, boundary = started request [] in
+  record_prefix ?library ~boundary request.cache ~session:(new_session request)
+    ?navigate ~path
+    ~load:(recording (Request.with_embedded load))
+    ~key names syntax
+
+(* Whether a prefix fits the step budget and does not load the root itself. *)
+let applies { max_steps; path; syntax; _ } entry =
+  let root = Elab.root_name ~path syntax in
+  ImportSnapshot.serial_fits entry.checkpoint ~max_steps
+  && not
+       (List.exists
+          (fun (input : Imports.import_input) -> input.name = root)
+          entry.inputs)
+
+(* Check the root from the session restored after a prefix's imports. *)
+let check_restored ({ cache; library; navigate; path; syntax; _ } as request)
+    entry restored ~probe ~rewind =
+  touch cache entry;
+  tally cache (fun total -> { total with hits = total.hits + 1 });
+  let recording, boundary = started request entry.inputs in
+  match
+    Request.check_syntax ?library ~boundary
+      ~session:(fun () -> restored)
+      ~load:(recording probe) ?navigate
+      ~recorder:(fun () -> Resolutions.restore entry.sites)
+      ~path syntax
+  with
+  | Error { kind = Resource; _ } when cache.eval_mode <> Term.Reference ->
+      (* An evaluation cache starts empty in a restored session, so its step
+         count can differ. *)
+      check_fresh request (rewind ())
+  | result -> result
+
+let check_from_prefix ({ cache; max_steps; _ } as request) entry ~key names =
+  let probe, rewind = request.speculate () in
+  let probe = Request.with_embedded probe in
+  if not (List.for_all (Imports.unchanged probe) entry.inputs) then (
+    remove cache entry;
+    tally cache (fun total ->
+        { total with invalidations = total.invalidations + 1 });
+    check_recorded request ~key names (rewind ()))
+  else
+    match ImportSnapshot.restore_serial entry.checkpoint ~max_steps with
+    | None -> check_fresh request (rewind ())
+    | Some restored -> check_restored request entry restored ~probe ~rewind
+
+(* Check from the root's leading imports, reusing or recording their
+   prefix. *)
+let check_from_imports ({ cache; library; syntax; _ } as request) load =
+  let prefix = Elab.import_prefix syntax in
+  match prefix.imports with
+  | [] -> check_fresh request load
+  | names -> (
+      let key = editor_key ?library syntax prefix in
+      match List.find_opt (fun entry -> entry.key = key) cache.prefixes with
+      | None -> check_recorded request ~key names load
+      | Some entry when applies request entry ->
+          check_from_prefix request entry ~key names
+      | Some _ -> check_fresh request load)
+
+(* Check from a checkpoint inside the root, when every module its check loaded
+   is unchanged. *)
+let check_resumed ({ tracking; library; path; max_steps; _ } as request)
+    (stored : Checkpoints.stored) plan =
+  let probe, rewind = request.speculate () in
+  let probe = Request.with_embedded probe in
+  if not (Checkpoints.inputs_match stored probe) then (
+    Checkpoints.forget tracking;
+    check_from_imports request (rewind ()))
+  else
+    let recording, boundary = started request stored.inputs in
+    match
+      Elab.resume ~boundary plan ~max_steps ~load:(recording probe) ?library
+        ~path ()
+    with
+    | None -> check_from_imports request (rewind ())
+    | Some resumed ->
+        Checkpoints.resumed tracking stored;
+        Request.elaborate ?navigate:request.navigate ~path request.syntax
+          (fun () -> resumed)
+
 let from_syntax_editor ?library ?(further = false) ?interrupt cache ~max_steps
     ?navigate ~path ~load ~speculate syntax =
   Request.guard (fun () ->
-      let session () =
-        Elab.session ~eval_mode:cache.eval_mode ~max_steps ~safe:cache.safe
-          ~rewriting:cache.rewriting ()
-      in
       (* Checkpoints need the reference evaluator, whose steps do not depend
          on a cache that a copy starts without. *)
-      let check =
+      let tracking =
         Checkpoints.begin_check cache.checkpoints
           ~enabled:(cache.eval_mode = Term.Reference)
           ~further ~path syntax
       in
-      let started inputs =
-        let recorded = Checkpoints.log cache.checkpoints inputs in
-        ( Checkpoints.recording recorded,
-          Checkpoints.boundary check ?interrupt recorded )
+      let request =
+        {
+          cache;
+          tracking;
+          library;
+          interrupt;
+          navigate;
+          max_steps;
+          path;
+          speculate;
+          syntax;
+        }
       in
-      let fresh load =
-        let recording, boundary = started [] in
-        Request.check_syntax ?library ~boundary ~session
-          ~load:(recording (Request.with_embedded load))
-          ?navigate ~path syntax
+      (* The deepest checkpoint the text admits. *)
+      let resumption =
+        Option.bind tracking.document (fun document ->
+            Checkpoints.resumption tracking ~document ?library
+              ~navigating:(Option.is_some navigate) ~max_steps ())
       in
-      let from_imports load =
-        let prefix = Elab.import_prefix syntax in
-        match prefix.imports with
-        | [] -> fresh load
-        | names -> (
-            let key = editor_key ?library syntax prefix in
-            let record load =
-              let recording, boundary = started [] in
-              record_prefix ?library ~boundary cache ~session ?navigate ~path
-                ~load:(recording (Request.with_embedded load))
-                ~key names syntax
-            in
-            match
-              List.find_opt (fun entry -> entry.key = key) cache.prefixes
-            with
-            | None -> record load
-            | Some entry -> (
-                let root = Elab.root_name ~path syntax in
-                if
-                  (not (ImportSnapshot.serial_fits entry.checkpoint ~max_steps))
-                  || List.exists
-                       (fun (input : Imports.import_input) -> input.name = root)
-                       entry.inputs
-                then fresh load
-                else
-                  let probe, rewind = speculate () in
-                  let probe = Request.with_embedded probe in
-                  let matches (input : Imports.import_input) =
-                    match probe input.name with
-                    | Request.Loaded (path, source, library) ->
-                        String.equal path input.path
-                        && library = input.library
-                        && String.equal (Source.bytes source)
-                             (Source.bytes input.source)
-                    | Request.Missing | Request.Conflicting_sources _
-                    | Request.Refused _ ->
-                        false
-                  in
-                  if not (List.for_all matches entry.inputs) then (
-                    cache.prefixes <-
-                      List.filter (fun other -> other != entry) cache.prefixes;
-                    tally cache (fun total ->
-                        { total with invalidations = total.invalidations + 1 });
-                    record (rewind ()))
-                  else
-                    match
-                      ImportSnapshot.restore_serial entry.checkpoint ~max_steps
-                    with
-                    | None -> fresh (rewind ())
-                    | Some restored -> (
-                        touch cache entry;
-                        tally cache (fun total ->
-                            { total with hits = total.hits + 1 });
-                        let recording, boundary = started entry.inputs in
-                        match
-                          Request.check_syntax ?library ~boundary
-                            ~session:(fun () -> restored)
-                            ~load:(recording probe) ?navigate
-                            ~recorder:(fun () ->
-                              Resolutions.restore entry.sites)
-                            ~path syntax
-                        with
-                        | Error { kind = Resource; _ }
-                          when cache.eval_mode <> Term.Reference ->
-                            (* An evaluation cache starts empty in a restored
-                               session, so its step count can differ. *)
-                            fresh (rewind ())
-                        | result -> result)))
-      in
-      (* The deepest checkpoint the text admits, when every module its check
-         loaded is unchanged. *)
-      match check.document with
-      | None -> from_imports load
-      | Some document -> (
-          match
-            Checkpoints.resumption check ~document ?library
-              ~navigating:(Option.is_some navigate) ~max_steps ()
-          with
-          | None -> from_imports load
-          | Some (stored, plan) -> (
-              let probe, rewind = speculate () in
-              let probe = Request.with_embedded probe in
-              if not (Checkpoints.inputs_match stored probe) then (
-                Checkpoints.forget check;
-                from_imports (rewind ()))
-              else
-                let recording, boundary = started stored.inputs in
-                match
-                  Elab.resume ~boundary plan ~max_steps ~load:(recording probe)
-                    ?library ~path ()
-                with
-                | None -> from_imports (rewind ())
-                | Some resumed ->
-                    Checkpoints.resumed check stored;
-                    Request.elaborate ?navigate ~path syntax (fun () -> resumed)
-              )))
+      match resumption with
+      | None -> check_from_imports request load
+      | Some (stored, plan) -> check_resumed request stored plan)

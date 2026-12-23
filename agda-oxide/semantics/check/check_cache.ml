@@ -8,6 +8,16 @@ type import_input = {
   library : Request.library;
 }
 
+(* Whether an import still resolves to the same path, library, and bytes. The
+   lookup is charged to [load] as a check would charge it. *)
+let unchanged load (input : import_input) =
+  match load input.name with
+  | Request.Loaded (path, source, library) ->
+      String.equal path input.path
+      && library = input.library
+      && String.equal (Source.bytes source) (Source.bytes input.source)
+  | Request.Missing | Request.Conflicting_sources _ | Request.Refused _ -> false
+
 type 'snapshot import_prefix = {
   inputs : import_input list;
   snapshot : 'snapshot;
@@ -110,22 +120,14 @@ let reuse_import ?library ~session ~max_steps ~path ~load ~speculate ~fits
   else
     let probe, rewind = speculate () in
     let load = Request.with_embedded probe in
-    let matches (input : import_input) =
-      match load input.name with
-      | Request.Loaded (path, source, library) ->
-          String.equal path input.path
-          && String.equal (Source.bytes source) (Source.bytes input.source)
-          && library = input.library
-      | Request.Missing | Request.Conflicting_sources _ | Request.Refused _ ->
-          false
-    in
     let retry () =
       Request.check_syntax ?library ~session
         ~load:(Request.with_embedded (rewind ()))
         ~path syntax
     in
     let restored =
-      if List.for_all matches inputs then restore snapshot ~max_steps else None
+      if List.for_all (unchanged load) inputs then restore snapshot ~max_steps
+      else None
     in
     match restored with
     | Some session -> (
@@ -235,6 +237,22 @@ let rec retire_oldest_seen = function
       | Null, Seen -> This rest
       | Null, Saved _ -> Null)
 
+let remember_seen cache name =
+  let entries =
+    if List.length cache.entries < 8 then This cache.entries
+    else retire_oldest_seen cache.entries
+  in
+  match entries with
+  | Null -> ()
+  | This entries -> cache.entries <- (name, Seen) :: entries
+
+let save_prefix cache name prefix =
+  (match prefix with
+  | Some { snapshot; _ } when ImportSnapshot.is_large snapshot ->
+      cache.has_large <- true
+  | Some _ | None -> ());
+  cache.entries <- (name, Saved prefix) :: List.remove_assoc name cache.entries
+
 let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
   Request.guard (fun () ->
       let load = Request.with_embedded load in
@@ -249,36 +267,22 @@ let from_syntax_serial ?library cache ~max_steps ~path ~load ~speculate syntax =
       | None -> fresh ()
       | Some name -> (
           match List.assoc_opt name cache.entries with
-          | Some (Saved (Some prefix)) ->
-              reuse_import ?library ~session ~max_steps ~path ~load ~speculate
-                ~fits:ImportSnapshot.serial_fits
-                ~restore:ImportSnapshot.restore_serial syntax prefix
+          | None ->
+              remember_seen cache name;
+              fresh ()
           | Some Seen ->
+              let capture =
+                ImportSnapshot.capture_serial ~allow_large:(not cache.has_large)
+              in
               let publish = function
-                | Finished prefix ->
-                    Option.iter
-                      (fun saved ->
-                        if ImportSnapshot.is_large saved.snapshot then
-                          cache.has_large <- true)
-                      prefix;
-                    cache.entries <-
-                      (name, Saved prefix)
-                      :: List.remove_assoc name cache.entries
+                | Finished prefix -> save_prefix cache name prefix
                 | Pending | Unrequested -> ()
               in
               record_import ?library ~session ~path ~load ~name
                 ~demand:(fun () -> true)
-                ~capture:
-                  (ImportSnapshot.capture_serial
-                     ~allow_large:(not cache.has_large))
-                ~publish syntax
-          | None ->
-              let entries =
-                if List.length cache.entries < 8 then This cache.entries
-                else retire_oldest_seen cache.entries
-              in
-              (match entries with
-              | Null -> ()
-              | This entries -> cache.entries <- (name, Seen) :: entries);
-              fresh ()
-          | Some (Saved None) -> fresh ()))
+                ~capture ~publish syntax
+          | Some (Saved None) -> fresh ()
+          | Some (Saved (Some prefix)) ->
+              reuse_import ?library ~session ~max_steps ~path ~load ~speculate
+                ~fits:ImportSnapshot.serial_fits
+                ~restore:ImportSnapshot.restore_serial syntax prefix))
