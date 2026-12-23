@@ -130,6 +130,51 @@ let () =
               (fun (name, entry) -> (name, renumber name entry))
               (Names.bindings scope.names)))
         (Scope.rebind scope ~names:renumber ~modules:(fun _ inner -> inner)));
+  it "should append a scope as adding its names one by one would" (fun () ->
+      let random = Random.State.make [| 3 |] in
+      let pick n = Random.State.int random n in
+      let names =
+        [|
+          "a"; "b"; "c"; "_+_"; "_+_+_"; "+"; "_*_"; "if_then_"; "then_"; "z";
+        |]
+      in
+      let scope () =
+        let scope = ref (Scope.empty ()) in
+        for _ = 1 to pick 12 do
+          let name = names.(pick (Array.length names)) in
+          scope :=
+            if pick 5 = 0 then Scope.remove !scope name
+            else
+              Scope.add !scope name
+                (entry ~fixity:(fixity Mixfix.Left (float (pick 3))) (pick 100))
+        done;
+        !scope
+      in
+      for _ = 1 to 2000 do
+        let before = scope () and contents = scope () in
+        let shared = ref [] in
+        let expected =
+          Scope.fold_names contents before (fun name entry scope ->
+              Option.iter
+                (fun old -> shared := (name, old, entry) :: !shared)
+                (Scope.find scope name);
+              Scope.add scope name entry)
+        in
+        let appended, both = Scope.append before contents in
+        require (both = List.rev !shared) "names of both scopes in order";
+        Array.iter
+          (fun name ->
+            require
+              (Scope.find appended name = Scope.find expected name)
+              "bindings")
+          names;
+        List.iter
+          (fun part ->
+            require
+              (Scope.notations appended part = Scope.notations expected part)
+              "operators in the same order")
+          [ "+"; "*"; "if"; "then"; "a" ]
+      done);
   it "should ensure that later bindings shadow earlier ones" (fun () ->
       let scope = Scope.add (Scope.empty ()) "x" (entry 1) in
       let scope = Scope.add scope "y" (entry 2) in

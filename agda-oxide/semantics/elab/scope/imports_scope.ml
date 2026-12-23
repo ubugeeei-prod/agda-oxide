@@ -313,10 +313,9 @@ let bind_file e file path ~opened ~renamed ~exported selected =
         { Session.qualified_view = view; alias_paths }
         e.file_aliases
 
-(* Bring the names of an opened module into scope. What is opened [public]
-   becomes the module's own, so there a name that the module already exports
-   as something else is declared twice. *)
-let merge_names e token ~public (contents : Session.entity Scope.t) =
+(* Bring the names in one by one, up to the first that the module already
+   exports as something else. *)
+let merge_until_duplicate e token (contents : Session.entity Scope.t) =
   let add scope name (entry : Session.entity Scope.entry) =
     Scope.add scope name
       (match Scope.find scope name with
@@ -325,16 +324,54 @@ let merge_names e token ~public (contents : Session.entity Scope.t) =
   in
   Scope.fold_names contents ()
     (fun name (entry : Session.entity Scope.entry) () ->
-      (if public then
-         match Scope.find e.Session.exports name with
-         | Some existing
-           when not (compatible_export e existing.entity entry.entity) ->
-             Session.fail e token
-               ("duplicate definition of " ^ name
-              ^ ": the module already exports that name")
-         | _ -> ());
+      (match Scope.find e.Session.exports name with
+      | Some existing
+        when not (compatible_export e existing.entity entry.entity) ->
+          Session.fail e token
+            ("duplicate definition of " ^ name
+           ^ ": the module already exports that name")
+      | _ -> ());
       e.scope <- add e.scope name entry;
-      if public then e.exports <- add e.exports name entry)
+      e.exports <- add e.exports name entry)
+
+(* Overlay the names that the scope or the exports had before, in increasing
+   order and in the scope first, as [overlay] records what it combines. *)
+let rec overlay_shared e in_scope exported =
+  let overlaid scope (name, before, after) =
+    let entry = overlay e before after in
+    if entry == after then scope else Scope.replace scope name entry
+  in
+  match (in_scope, exported) with
+  | [], [] -> ()
+  | (name, _, _) :: _, ((other, _, _) as shared) :: rest
+    when Scope.compare_names name other > 0 ->
+      e.Session.exports <- overlaid e.Session.exports shared;
+      overlay_shared e in_scope rest
+  | shared :: rest, _ ->
+      e.scope <- overlaid e.scope shared;
+      overlay_shared e rest exported
+  | [], shared :: rest ->
+      e.exports <- overlaid e.exports shared;
+      overlay_shared e [] rest
+
+(* Bring the names of an opened module into scope. What is opened [public]
+   becomes the module's own, so there a name that the module already exports
+   as something else is declared twice. *)
+let merge_names e token ~public (contents : Session.entity Scope.t) =
+  let scope, in_scope = Scope.append e.Session.scope contents in
+  if not public then (
+    e.scope <- scope;
+    overlay_shared e in_scope [])
+  else
+    let exports, exported = Scope.append e.exports contents in
+    let is_compatible (_, (before : _ Scope.entry), (after : _ Scope.entry)) =
+      compatible_export e before.entity after.entity
+    in
+    if List.for_all is_compatible exported then (
+      e.scope <- scope;
+      e.exports <- exports;
+      overlay_shared e in_scope exported)
+    else merge_until_duplicate e token contents
 
 let merge_scope e token ~public contents =
   merge_names e token ~public contents;

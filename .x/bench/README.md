@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Opening modules by joining their names](history/2026_12_23_joined_names/README.md) needs 1.05% fewer instructions on real files and a quarter of the time for a chain of 1,000 re-exports.
+
 [Check the presheaf property re-exports](history/2026_12_23_categories_presheaf_properties/README.md) brings agda-categories to 495 of 502.
 
 [Termination of long rings of functions](history/2026_12_23_termination_rings/README.md) takes 0.06 s for 1,200 mutually recursive functions, where 600 used to exhaust the budget.

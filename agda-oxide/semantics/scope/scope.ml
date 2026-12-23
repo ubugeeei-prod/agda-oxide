@@ -104,6 +104,44 @@ let index names =
     (fun name entry parts -> index_parts parts name entry)
     names (no_names ())
 
+(* The operators of [contents] added to [parts] in increasing order. The
+   index can name bindings that were removed since. *)
+let append_parts parts contents =
+  let operators =
+    Names.fold
+      (fun _ names operators ->
+        List.fold_left
+          (fun operators name ->
+            match Names.find_opt name contents.names with
+            | Some entry -> Names.add name entry operators
+            | None -> operators)
+          operators names)
+      contents.parts (no_names ())
+  in
+  Names.fold
+    (fun name entry parts -> index_parts parts name entry)
+    operators parts
+
+(* [scope] with every name of [contents], which wins where both have one.
+   Those names follow in increasing order with both entries. Joining the maps
+   visits a small one against a large one instead of placing each name. *)
+let append scope contents =
+  let shared = ref [] in
+  let names =
+    Names.union
+      (fun name before after ->
+        shared := (name, before, after) :: !shared;
+        Some after)
+      scope.names contents.names
+  in
+  let by_name (left, _, _) (right, _, _) = compare_names left right in
+  ( { scope with names; parts = append_parts scope.parts contents },
+    List.sort by_name !shared )
+
+(* Give a name that is already bound another entry. *)
+let replace scope name entry =
+  { scope with names = Names.add name entry scope.names }
+
 (* The scope that adding the kept bindings in increasing order to an empty
    one builds, without comparing names to place them again. *)
 let filter scope ~names:keep_name ~modules:keep_module =
