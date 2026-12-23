@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Ordinals.index in TypeTopology](history/2026_12_23_type_topology_ordinals_index/README.md) brings the additional projects to 6,556 of 9,424.
+
 [Check SyntheticHomotopyTheory.index in TypeTopology](history/2026_12_23_type_topology_synthetic_homotopy/README.md) brings the additional projects to 6,555 of 9,424.
 
 [Check Circle.index in TypeTopology](history/2026_12_23_type_topology_circle_index/README.md) brings the additional projects to 6,554 of 9,424.
