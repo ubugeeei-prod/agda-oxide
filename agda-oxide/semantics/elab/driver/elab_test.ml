@@ -11,6 +11,7 @@ let () =
   Elab_glue_fibres_test.register it;
   Elab_session_test.register it;
   Elab_modules_test.register it;
+  File_headers_test.register it;
   Elab_checkpoints_test.register it;
   Elab_navigation_test.register it
 
