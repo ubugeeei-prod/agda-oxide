@@ -151,24 +151,29 @@ let open_stream port token =
       Unix.close events;
       raise error
 
-(* VmSize reports KiB regardless of the kernel's page size. *)
-let address_space pid =
-  match open_in (Printf.sprintf "/proc/%d/status" pid) with
-  | exception Sys_error _ -> None
-  | channel ->
-      let rec find () =
-        match input_line channel with
-        | line when String.starts_with ~prefix:"VmSize:" line ->
-            Scanf.sscanf line "VmSize: %d kB" (fun kib -> Some (kib * 1024))
-        | _ -> find ()
-        | exception End_of_file -> Test.fail "missing VmSize in process status"
-      in
-      Fun.protect ~finally:(fun () -> close_in channel) find
+(* Linux counts threads against the real user's process limit. Root is
+   exempt. Save the child's soft limit so finite limits work too. *)
+let thread_limit pid =
+  if Unix.getuid () = 0 then None
+  else
+    match open_in (Printf.sprintf "/proc/%d/limits" pid) with
+    | exception Sys_error _ -> None
+    | channel ->
+        let rec find () =
+          match input_line channel with
+          | line when String.starts_with ~prefix:"Max processes " line ->
+              Scanf.sscanf line "Max processes %s" (fun limit -> Some limit)
+          | _ -> find ()
+          | exception End_of_file -> Test.fail "missing process limit"
+        in
+        Fun.protect ~finally:(fun () -> close_in channel) find
 
-(* Set the soft limit alone, so that it can be raised again. *)
-let limit_address_space pid limit =
-  Sys.command (Printf.sprintf "prlimit --pid %d --as=%s: 2>/dev/null" pid limit)
-  = 0
+let set_thread_limit pid limit =
+  require
+    (Sys.command
+       (Printf.sprintf "prlimit --pid %d --nproc=%s:" pid (Filename.quote limit))
+    = 0)
+    "the child process limit is set"
 
 let () =
   describe "agx_serve" @@ fun it ->
@@ -347,13 +352,9 @@ let () =
       ignore (receive editor);
       send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
       let port, token = shown_address editor in
-      (* The runtime still needs space to allocate and collect during all
-         33 refusals. Budget less than a typical 8 MiB thread stack. *)
-      let headroom = 4 * 1024 * 1024 in
-      (match address_space editor.pid with
-      | Some bytes
-        when limit_address_space editor.pid (string_of_int (bytes + headroom))
-        ->
+      (match thread_limit editor.pid with
+      | Some limit ->
+          set_thread_limit editor.pid "0";
           (* More clients than the connection limit: none may keep its place. *)
           for _ = 1 to 33 do
             require
@@ -361,10 +362,8 @@ let () =
                  (read_all (connect port)))
               "a client without a thread is refused"
           done;
-          require
-            (limit_address_space editor.pid "unlimited")
-            "the limit is lifted"
-      | Some _ | None -> ());
+          set_thread_limit editor.pid limit
+      | None -> ());
       let events, _, _ = open_stream port token in
       Unix.close events;
       send editor {|{"jsonrpc":"2.0","id":2,"method":"shutdown"}|};
