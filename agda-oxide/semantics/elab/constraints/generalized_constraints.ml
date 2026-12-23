@@ -33,6 +33,42 @@ let projected_index (e : Session.state) held pending =
     && not (Eval.rewriting_active st)
   then List.iter retry pending
 
+(* The open metavariables of the postponed equations. *)
+let constrained_metas (e : Session.state) pending =
+  let constrained = Session.Ids.create 8 in
+  let add_side level value =
+    List.iter
+      (fun meta -> Session.Ids.replace constrained meta ())
+      (Terms.open_metas e (Eval.quote e.core level value))
+  in
+  List.iter
+    (fun (equation : Term.postponed) ->
+      Term.tick e.core;
+      add_side equation.level equation.left;
+      add_side equation.level equation.right)
+    pending;
+  constrained
+
+(* The open level of a carrier's universe, applied to the whole context. A
+   postponed application of [Q : A → Set p] can determine [p] only once [Q]
+   itself is rigid. *)
+let carrier_level (e : Session.state) (ctx : Session.ctx) type_ =
+  let core = e.core in
+  let level_of = function
+    | Term.VSort (Term.VUniverse level) -> (
+        match Eval.force core level with
+        | Term.VFlex (id, spine) when Terms.applies_context core ctx.level spine
+          ->
+            Some id
+        | _ -> None)
+    | _ -> None
+  in
+  match Eval.force core type_ with
+  | Term.VPi (_, _, body) ->
+      let variable = Term.VRigid (ctx.level, []) in
+      level_of (Eval.force core (Eval.instantiate core body variable))
+  | type_ -> level_of type_
+
 (* A postponed equation on a carrier can expose an equation between
    levels when the carrier is solved. In [Σ (carrier A) B], for example,
    the domain of B and A can have separate implicit levels until the
@@ -42,52 +78,22 @@ let partition (e : Session.state) (ctx : Session.ctx) ~dependency variables =
   match Term.postponed e.core with
   | [] -> ([], variables)
   | pending ->
-      let constrained = Session.Ids.create 8 in
-      let side level value =
-        let term = Eval.quote e.core level value in
-        List.iter
-          (fun m -> Session.Ids.replace constrained m ())
-          (Terms.open_metas e term)
-      in
-      List.iter
-        (fun (eq : Term.postponed) ->
-          Term.tick e.core;
-          side eq.level eq.left;
-          side eq.level eq.right)
-        pending;
+      let constrained = constrained_metas e pending in
       let levels = Session.Ids.create 4 in
-      let hold_level level =
-        match Eval.force e.core level with
-        | Term.VFlex (id, args) when Terms.applies_context e.core ctx.level args
-          ->
-            Session.Ids.replace levels id ()
-        | _ -> ()
-      in
       List.iter
-        (fun (m, _, ty) ->
+        (fun (meta, _, type_) ->
           Term.tick e.core;
-          if Session.Ids.mem constrained m then
-            match Eval.force e.core ty with
-            | Term.VSort (Term.VUniverse level) -> hold_level level
-            | Term.VPi (_, _, body) -> (
-                (* A postponed application of [Q : A → Set p] can
-                   determine [p] only once [Q] itself is rigid. *)
-                let result =
-                  Eval.instantiate e.core body (Term.VRigid (ctx.level, []))
-                in
-                match Eval.force e.core result with
-                | Term.VSort (Term.VUniverse level) -> hold_level level
-                | _ -> ())
-            | _ -> ())
+          if Session.Ids.mem constrained meta then
+            Option.iter
+              (fun level -> Session.Ids.replace levels level ())
+              (carrier_level e ctx type_))
         variables;
       (* A written variable remains rigid even when it names that level. *)
-      let held, fixed =
-        List.partition
-          (fun (m, name, _) ->
-            dependency name
-            && (Session.Ids.mem constrained m || Session.Ids.mem levels m))
-          variables
+      let is_held (meta, name, _) =
+        dependency name
+        && (Session.Ids.mem constrained meta || Session.Ids.mem levels meta)
       in
+      let held, fixed = List.partition is_held variables in
       projected_index e held pending;
       (held, fixed)
 

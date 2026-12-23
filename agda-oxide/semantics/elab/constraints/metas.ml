@@ -471,64 +471,70 @@ let finish_group ~wait_for (e : Session.state) =
              pending)
       then Session.fail e equation.origin "unsolved constraint"
 
+(* Size metavariables are solved once the declaration is checked;
+   outside a local block, those left unconstrained become ∞. *)
+let settle_sizes (e : Session.state) mark =
+  if !(e.size_constraints) <> [] || Sizes.active e then (
+    Sizes.solve
+      ~due:(fun meta -> meta >= mark)
+      e
+      ~default:(e.nesting = 0 && e.deferred = []);
+    settle_pending ~defer:false e)
+
+(* Require every metavariable created since [mark], or in the ranges [also]
+   that an earlier signature left open, to be solved. *)
+let require_solutions ~wait_for ~also ~owner (e : Session.state) mark in_range =
+  (* A signature's final search can use generalizable variables after
+     ordinary search has held them back. *)
+  let generalizing = Option.is_some e.generalizing in
+  (* A pattern lambda can finish during a signature or quoteTerm.
+     Keep the enclosing obligations until their owner finishes. *)
+  let complete =
+    e.nesting = 0 && e.deferred = [] && e.quoted_patterns = None
+    && not generalizing
+  in
+  let finish_search () =
+    if e.instance_obligations <> [] then (
+      finish_instances e (fun meta -> complete || in_range meta);
+      settle_pending ~defer:false e)
+  in
+  if generalizing then finish_search ();
+  let is_due obligation = in_range obligation.Session.constructor_meta in
+  force_lambdas ~defer:false e is_due;
+  (* Forcing a nested lambda can expose a pending motive. The enclosing
+     body checks its range. A prior signature must still finish here. *)
+  let owner_waits =
+    owner >= 0 && e.nesting > 0 && also = [] && pending_motive e owner
+  in
+  if not owner_waits then (
+    (* The body of a postponed lambda can fix the class parameters of an
+       earlier instance argument. Report unresolved goals after its check. *)
+    if not generalizing then finish_search ();
+    List.iter
+      (fun obligation ->
+        if is_due obligation then ambiguous_constructor e obligation)
+      e.constructor_obligations;
+    settle_level_equations ~also ~complete e mark;
+    List.iter (fun (first, limit) -> unsolved e first limit) also;
+    unsolved e mark (Term.meta_count e.core);
+    Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
+    if complete then finish_group ~wait_for e)
+
 (* Finish a declaration: settle type obligations, retry postponed equations,
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
    signature; the caller must check them then. *)
 let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
     (e : Session.state) mark =
-  let settle_and_retry () = settle_pending ~defer e in
   let in_range meta =
     meta >= mark
     || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
   in
-  settle_and_retry ();
+  settle_pending ~defer e;
   if Options.cumulativity e.options && Option.is_none e.cumulative_mutual then
     settle_default_levels ~defer e
       (List.fold_left (fun first (other, _) -> min first other) mark also)
       in_range;
   if not defer then (
-    (* Size metavariables are solved once the declaration is checked;
-       outside a local block, those left unconstrained become ∞. *)
-    if !(e.size_constraints) <> [] || Sizes.active e then (
-      Sizes.solve
-        ~due:(fun meta -> meta >= mark)
-        e
-        ~default:(e.nesting = 0 && e.deferred = []);
-      settle_and_retry ());
-    (* A signature's final search can use generalizable variables after
-       ordinary search has held them back. *)
-    let generalizing = Option.is_some e.generalizing in
-    (* A pattern lambda can finish during a signature or quoteTerm.
-       Keep the enclosing obligations until their owner finishes. *)
-    let complete =
-      e.nesting = 0 && e.deferred = [] && e.quoted_patterns = None
-      && not generalizing
-    in
-    let finish_search () =
-      if e.instance_obligations <> [] then (
-        finish_instances e (fun meta -> complete || in_range meta);
-        settle_and_retry ())
-    in
-    if generalizing then finish_search ();
-    (* Ranges left open by an earlier signature are due now as well. *)
-    let due_obligation o = in_range o.Session.constructor_meta in
-    force_lambdas ~defer e due_obligation;
-    (* Forcing a nested lambda can expose a pending motive. The enclosing
-       body checks its range. A prior signature must still finish here. *)
-    let owner_waits =
-      owner >= 0 && e.nesting > 0 && also = [] && pending_motive e owner
-    in
-    if not owner_waits then (
-      (* The body of a postponed lambda can fix the class parameters of an
-         earlier instance argument. Report unresolved goals after its check. *)
-      if not generalizing then finish_search ();
-      List.iter
-        (fun obligation ->
-          if due_obligation obligation then ambiguous_constructor e obligation)
-        e.constructor_obligations;
-      settle_level_equations ~also ~complete e mark;
-      List.iter (fun (first, limit) -> unsolved e first limit) also;
-      unsolved e mark (Term.meta_count e.core);
-      Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
-      if complete then finish_group ~wait_for e))
+    settle_sizes e mark;
+    require_solutions ~wait_for ~also ~owner e mark in_range)

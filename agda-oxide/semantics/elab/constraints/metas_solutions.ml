@@ -1,57 +1,66 @@
+(* How many obligations a search for a recorded universe inspects. *)
+let search_limit = 64
+
+(* Apply [visit] to the first obligations, until it returns [true]. *)
+let rec search core visit budget = function
+  | obligation :: rest when budget > 0 ->
+      Term.tick core;
+      if not (visit obligation) then search core visit (budget - 1) rest
+  | _ -> ()
+
+(* Equate [level], the open universe of [solution], with the one that an
+   older obligation recorded for the same type in an enclosing context. *)
+let reuse_level (e : Session.state) mark (ctx : Session.ctx) solution level
+    (other : Session.obligation) =
+  let core = e.core and outer = other.obligation_ctx in
+  let distance = ctx.level - outer.level in
+  match (other.obligation_meta, other.obligation_type) with
+  | Term.VFlex (id, _), expected
+    when id < mark && distance >= 0 && distance <= 16
+         && Context.drop distance ctx.env == outer.env
+         && Context.drop distance ctx.types == outer.types -> (
+      match expected with
+      | Term.VSort (Term.VUniverse known) ->
+          Unify.convertible core ctx.level solution other.obligation_meta
+          && Unify.try_equate core ctx.level level known
+      | Term.VPi _ when Term.meta_solved core id ->
+          Metas_families.family_level e ctx solution level other.obligation_meta
+            expected
+      | _ -> false)
+  | _ -> false
+
+let inherit_level (e : Session.state) mark (obligation : Session.obligation) =
+  let core = e.core and solution = obligation.obligation_meta in
+  match (solution, obligation.obligation_type) with
+  | Term.VFlex (id, _), Term.VSort (Term.VUniverse level)
+    when id >= mark && Term.meta_solved core id -> (
+      match Eval.force core level with
+      | Term.VFlex (fresh, _) when fresh >= mark ->
+          search core
+            (reuse_level e mark obligation.obligation_ctx solution level)
+            search_limit e.obligations
+      | _ -> ())
+  | _ -> ()
+
 (* A sealed signature can reuse an open carrier's recorded universe
    when its sort cannot yet be read back. Require equal types in the
    same environment and keep both obligations for the final check. *)
 let inherit_local_levels (e : Session.state) mark =
-  let st = e.core in
-  let rec find ctx solution level budget = function
-    | [] -> ()
-    | _ when budget = 0 -> ()
-    | other :: rest ->
-        Term.tick st;
-        let outer = other.Session.obligation_ctx in
-        let distance = ctx.Context.level - outer.level in
-        let found =
-          match (other.obligation_meta, other.obligation_type) with
-          | Term.VFlex (id, _), expected
-            when id < mark && distance >= 0 && distance <= 16
-                 && Context.drop distance ctx.env == outer.env
-                 && Context.drop distance ctx.types == outer.types -> (
-              match expected with
-              | Term.VSort (Term.VUniverse known) ->
-                  Unify.convertible st ctx.level solution other.obligation_meta
-                  && Unify.try_equate st ctx.level level known
-              | Term.VPi _ when Term.meta_solved st id ->
-                  Metas_families.family_level e ctx solution level
-                    other.obligation_meta expected
-              | _ -> false)
-          | _ -> false
-        in
-        if not found then find ctx solution level (budget - 1) rest
-  in
-  let rec inspect budget = function
-    | [] -> ()
-    | _ when budget = 0 -> ()
-    | o :: rest ->
-        Term.tick st;
-        (match (o.Session.obligation_meta, o.obligation_type) with
-        | Term.VFlex (id, _), Term.VSort (Term.VUniverse level)
-          when id >= mark && Term.meta_solved st id -> (
-            match Eval.force st level with
-            | Term.VFlex (fresh, _) when fresh >= mark ->
-                find o.obligation_ctx o.obligation_meta level 64 e.obligations
-            | _ -> ())
-        | _ -> ());
-        inspect (budget - 1) rest
-  in
+  let core = e.core in
   if
     e.defer_local_types
     && (not (Options.cumulativity e.options))
-    && st.operand_capture = None
-    && (not (Eval.rewriting_active st))
-    && Metas_checks.has_open_meta e mark (Term.meta_count st)
-  then inspect 64 e.obligations;
+    && core.operand_capture = None
+    && (not (Eval.rewriting_active core))
+    && Metas_checks.has_open_meta e mark (Term.meta_count core)
+  then
+    search core
+      (fun obligation ->
+        inherit_level e mark obligation;
+        false)
+      search_limit e.obligations;
   if not (Options.cumulativity e.options) then
-    Metas_universes.sealed_arguments st mark
+    Metas_universes.sealed_arguments core mark
 
 (* The unsolved metavariables that an obligation already covers. *)
 let covered_metas (e : Session.state) pending =
