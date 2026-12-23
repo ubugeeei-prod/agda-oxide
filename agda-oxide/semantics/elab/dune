@@ -19,6 +19,7 @@
   (declarations/applied_arguments.agda as applied_arguments.agda)
   (declarations/applied_copies.agda as applied_copies.agda)
   (expressions/auxiliary.agda as auxiliary.agda)
+  (expressions/binder_projection.agda as binder_projection.agda)
   (expressions/binders.agda as binders.agda)
   (clauses/clauses.agda as clauses.agda)
   (clauses/clauses_branches.agda as clauses_branches.agda)

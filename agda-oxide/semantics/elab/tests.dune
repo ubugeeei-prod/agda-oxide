@@ -296,8 +296,13 @@
 
 (test
  (name binders_test)
- (modules binders_test binders_implicit_differential_test)
- (libraries agx-source-cases agx-semantics.check agx-test))
+ (modules binders_test binder_projection_test binders_implicit_differential_test)
+ (libraries
+  agx-source-cases
+  agx-semantics.check
+  agx-semantics.binders
+  agx-semantics.term
+  agx-test))
 
 (test
  (name synonyms_test)

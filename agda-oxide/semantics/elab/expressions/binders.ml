@@ -231,6 +231,8 @@ let pattern_type e (ctx : Session.ctx) term type_ =
       Eval.quote_let core ctx.level type_
   | _ -> local_type e ctx type_
 
+let lambda_pattern_type = Binder_projection.lambda_pattern_type
+
 let bind_pattern ?(lambda = false) e ctx tree term type_ =
   (* Consecutive let patterns can shadow each other, but each pattern
      must bind each name at most once. *)
@@ -240,7 +242,7 @@ let bind_pattern ?(lambda = false) e ctx tree term type_ =
       let define spelling =
         let id =
           let ty =
-            if lambda then Session.quote e ctx type_
+            if lambda then lambda_pattern_type e.core ctx.level term type_
             else pattern_type e ctx term type_
           in
           Session.add_function e ctx spelling ty

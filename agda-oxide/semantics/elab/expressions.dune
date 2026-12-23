@@ -304,7 +304,7 @@
 (library
  (name binders)
  (public_name agx-semantics.binders)
- (modules binders inferred_types)
+ (modules binders binder_projection inferred_types)
  (libraries
   agx-mixfix
   agx-syntax.lex

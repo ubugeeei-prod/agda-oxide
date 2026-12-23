@@ -3,6 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "binders" @@ fun it ->
+  Binder_projection_test.register it;
   it "should resolve a private record pattern from the let scrutinee" (fun () ->
       let source field =
         Printf.sprintf
