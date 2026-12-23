@@ -265,7 +265,9 @@ let compile_branches ~compile split ({ id; cases; indexed } as datatype) =
   let refinements = ref None in
   let note_refinements ordinal (ctx : Session.ctx) =
     match
-      Elimination.index_refinements e p.ctx (ctx.level - 1 - variable) ctx
+      Clauses_index_refinements.index_refinements e p.ctx
+        (ctx.level - 1 - variable)
+        ctx
     with
     | [] -> ()
     | found ->

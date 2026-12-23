@@ -265,6 +265,7 @@
   clauses_boundaries_test
   clauses_checked_bodies_test
   clauses_reachable_rows_test
+  clauses_index_refinements_test
   clauses_proof_elimination_test
   clauses_coverage_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))

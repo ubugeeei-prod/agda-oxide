@@ -34,6 +34,7 @@
   (clauses/clauses_split.agda as clauses_split.agda)
   (clauses/clauses_refinement.agda as clauses_refinement.agda)
   (clauses/clauses_literals.agda as clauses_literals.agda)
+  (clauses/clauses_index_refinements.agda as clauses_index_refinements.agda)
   (clauses/clauses_proof_elimination.agda as clauses_proof_elimination.agda)
   (clauses/point_endpoints.agda as point_endpoints.agda)
   (clauses/clauses_checked_bodies.agda as clauses_checked_bodies.agda)

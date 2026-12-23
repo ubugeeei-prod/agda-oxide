@@ -63,33 +63,6 @@ count r with view r
       in
       accepts (source "(row n)");
       rejects (source "(row (suc n))") "termination checking failed for count");
-  it "should retain data index refinements containing eta records" (fun () ->
-      let options = "{-# OPTIONS --erasure --erase-record-parameters #-}\n" in
-      let source call =
-        {|
-record Token : Set where
-  constructor token
-  field @0 val : ℕ
-
-data Chain : (@0 ns : List Token) → Set where
-  stop : Chain []
-  next : ∀ {@0 tail} (@0 n : ℕ) → Chain tail → Chain (token n ∷ tail)
-
-record Packed (@0 A : Set) (P : @0 A → Set) : Set where
-  constructor pack
-  field
-    @0 key : A
-    value : P key
-
-pattern wrap x = record { key = _ ; value = x }
-
-count : Packed (List Token) Chain → ℕ
-count (wrap stop) = zero
-count (wrap (next n rest)) = suc (count (wrap |}
-        ^ call ^ "))\n"
-      in
-      accepts ~options (source "rest");
-      rejects ~options (source "(next n rest)") "does not decrease");
   it "should preserve descent through a projected function field" (fun () ->
       let options = "{-# OPTIONS --safe --cubical #-}\n" in
       let program argument =

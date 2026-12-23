@@ -99,99 +99,101 @@ let retry_projected_domain (e : Session.state) domain =
       Metas.settle_pending ~defer:true e
   | _ -> ()
 
+(* Whether a split of the datatype needs a fibrant motive. *)
+let needs_fibrant_motive e data =
+  Options.two_level e.Session.options
+  && (match Session.datatype_of e data with
+     | Some { Term.record = false; _ } -> true
+     | _ -> false)
+  && Indices.datatype_sort_is e data (function
+       | Term.VUniverse _ | Term.VOmega _ -> true
+       | _ -> false)
+
+(* Whether the type is fibrant, or the interval where [allow_interval]. *)
+let is_fibrant (e : Session.state) ctx ~allow_interval type_ =
+  match Option.map (Eval.force e.core) (Session.type_of e ctx type_) with
+  | Some
+      (Term.VSort
+        ( Term.VUniverse _ | Term.VOmega _ | Term.VProposition _
+        | Term.VProposition_omega _ )) ->
+      true
+  | Some (Term.VSort Term.VInterval_universe) -> allow_interval
+  | _ -> false
+
+(* Whether an unannotated binder still owes the universe of the metavariable
+   [meta], applied to [args]. *)
+let owes_binder_universe (e : Session.state) meta args =
+  let same_shape a b =
+    Term.tick e.core;
+    match (a, b) with Term.EApp _, Term.EApp _ -> true | _ -> false
+  in
+  List.exists
+    (fun (obligation : Session.obligation) ->
+      Term.tick e.core;
+      match (obligation.obligation_meta, obligation.obligation_type) with
+      | Term.VFlex (id, original), Term.VSort (Term.VUniverse _) ->
+          obligation.obligation_binder && id = meta
+          && List.equal same_shape original args
+      | _ -> false)
+    e.obligations
+
+(* The codomain of a function type, under a fresh variable. *)
+let codomain (e : Session.state) (ctx : Session.ctx) binder domain body =
+  let inner = Session.bind e ctx "" binder domain in
+  (inner, Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
+
+(* A trailing unannotated binder can have a known sort before its
+   domain is solved. Its own outstanding universe obligation still
+   checks the solution. The interval exception for these binders is
+   also a permitted domain. Inspect the codomain under a fresh slot. *)
+let is_pending_function (e : Session.state) (p : Session.problem) =
+  match Eval.force e.core p.target with
+  | Term.VPi (binder, domain, body) when e.defer_local_types -> (
+      match Eval.force e.core domain with
+      | Term.VFlex (meta, args) when owes_binder_universe e meta args -> (
+          let inner, result = codomain e p.ctx binder domain body in
+          match
+            Option.map (Eval.force e.core) (Session.type_of e inner result)
+          with
+          | Some (Term.VSort (Term.VUniverse _ | Term.VOmega _)) -> true
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* A level metavariable in the codomain can block the exact sort of
+   a Pi. Two ordinary fibrant sorts still form a fibrant function
+   type at every level, including a dependent omega. The interval
+   domain exception does not extend to an unknown codomain level. *)
+let is_fibrant_function (e : Session.state) (p : Session.problem) =
+  match Eval.force e.core p.target with
+  | Term.VPi (binder, domain, body)
+    when is_fibrant e p.ctx ~allow_interval:false domain ->
+      let inner, result = codomain e p.ctx binder domain body in
+      is_fibrant e inner ~allow_interval:false result
+  | _ -> false
+
 (* Agda checks both the motive and the telescope after the scrutinee.
    A pending argument is still part of the motive's function type. *)
 let check_fibrant_split e (p : Session.problem) variable data token =
-  if
-    Options.two_level e.Session.options
-    && (match Session.datatype_of e data with
-       | Some { Term.record = false; _ } -> true
-       | _ -> false)
-    && Indices.datatype_sort_is e data (function
-         | Term.VUniverse _ | Term.VOmega _ -> true
-         | _ -> false)
-  then (
-    let permitted ctx ~domain type_ =
-      match Option.map (Eval.force e.core) (Session.type_of e ctx type_) with
-      | Some
-          (Term.VSort
-            ( Term.VUniverse _ | Term.VOmega _ | Term.VProposition _
-            | Term.VProposition_omega _ )) ->
-          true
-      | Some (Term.VSort Term.VInterval_universe) -> domain
-      | _ -> false
-    in
-    (* A trailing unannotated binder can have a known sort before its
-       domain is solved. Its own outstanding universe obligation still
-       checks the solution. The interval exception for these binders is
-       also a permitted domain. Inspect the codomain under a fresh slot. *)
-    let pending_binder () =
-      match Eval.force e.core p.target with
-      | Term.VPi (binder, domain, body) when e.defer_local_types -> (
-          match Eval.force e.core domain with
-          | Term.VFlex (meta, args)
-            when List.exists
-                   (fun obligation ->
-                     Term.tick e.core;
-                     match
-                       ( obligation.Session.obligation_meta,
-                         obligation.obligation_type )
-                     with
-                     | Term.VFlex (id, original), Term.VSort (Term.VUniverse _)
-                       ->
-                         obligation.obligation_binder && id = meta
-                         && List.equal
-                              (fun a b ->
-                                Term.tick e.core;
-                                match (a, b) with
-                                | Term.EApp _, Term.EApp _ -> true
-                                | _ -> false)
-                              original args
-                     | _ -> false)
-                   e.obligations -> (
-              let inner = Session.bind e p.ctx "" binder domain in
-              let result =
-                Eval.instantiate e.core body (Term.VRigid (p.ctx.level, []))
-              in
-              match
-                Option.map (Eval.force e.core) (Session.type_of e inner result)
-              with
-              | Some (Term.VSort (Term.VUniverse _ | Term.VOmega _)) -> true
-              | _ -> false)
-          | _ -> false)
-      | _ -> false
-    in
-    let reject target =
-      raise
-        (Undecided_split
-           ( token,
-             "Cannot eliminate fibrant type "
-             ^ Session.show e p.ctx (Context.slot_type p.ctx variable)
-             ^ " unless " ^ target ^ " is also fibrant" ))
-    in
-    (* A level metavariable in the codomain can block the exact sort of
-       a Pi. Two ordinary fibrant sorts still form a fibrant function
-       type at every level, including a dependent omega. The interval
-       domain exception does not extend to an unknown codomain level. *)
-    let fibrant_function () =
-      match Eval.force e.core p.target with
-      | Term.VPi (binder, domain, body)
-        when permitted p.ctx ~domain:false domain ->
-          let inner = Session.bind e p.ctx "" binder domain in
-          permitted inner ~domain:false
-            (Eval.instantiate e.core body (Term.VRigid (p.ctx.level, [])))
-      | _ -> false
-    in
+  let reject target =
+    raise
+      (Undecided_split
+         ( token,
+           "Cannot eliminate fibrant type "
+           ^ Session.show e p.ctx (Context.slot_type p.ctx variable)
+           ^ " unless " ^ target ^ " is also fibrant" ))
+  in
+  if needs_fibrant_motive e data then (
     if
       not
-        (permitted p.ctx ~domain:false p.target
-        || pending_binder () || fibrant_function ())
+        (is_fibrant e p.ctx ~allow_interval:false p.target
+        || is_pending_function e p || is_fibrant_function e p)
     then reject "target type";
     let rec check count = function
-      | ty :: rest when count > 0 ->
+      | type_ :: rest when count > 0 ->
           Term.tick e.core;
-          if not (permitted p.ctx ~domain:true ty) then
-            reject ("context type " ^ Session.show e p.ctx ty);
+          if not (is_fibrant e p.ctx ~allow_interval:true type_) then
+            reject ("context type " ^ Session.show e p.ctx type_);
           check (count - 1) rest
       | _ -> ()
     in
@@ -343,89 +345,6 @@ let empty_argument e (p : Session.problem) =
     else find (slot + 1)
   in
   find p.flexible
-
-(* Keep data shapes and variables determined by index equations on variables
-   that were already in scope. Newly introduced fields have their own branch
-   slots. *)
-let index_refinements (e : Session.state) (before : Session.ctx) split
-    (after : Session.ctx) =
-  let fields = after.Context.level - before.Context.level in
-  (* Under --sized-types the successor of sizes is a constructor here, as
-     in Agda's termination checker ([termToPattern]). *)
-  let successor =
-    match Session.builtin e "SIZESUC" with
-    | Some id when Options.sized_types e.options -> id
-    | _ -> -1
-  in
-  let rec structural ?(dots = true) value =
-    Term.tick e.core;
-    match Eval.force e.core value with
-    | Term.VLit (Term.Nat _ | Term.Wide_nat _) | Term.VRigid (_, []) -> true
-    | Term.VDef (id, [ Term.EApp inner ]) when id = successor ->
-        let inner = Eval.force_operand e.core inner in
-        structural ~dots inner
-    | Term.VBlocked (id, (_ :: _ as spine), k)
-      when dots && k = Term.rigid && id >= 0 && e.core.faces.path < 0
-           && Session.Ids.length e.session.higher_inductive = 0
-           && Session.copied_from e.session id < 0
-           && (not (Session.Ids.mem e.session.fields id))
-           && (not (Session.Ids.mem e.session.inline id))
-           && (not (Eval.rewriting_active e.core))
-           && not (Term.global e.core id).Term.sealed -> (
-        (* Agda's [termToPattern] retains a rigid application as a dot.
-           A checked index can identify that whole application, never one
-           of its arguments. Preserve only first-order inputs. *)
-        match (Term.global e.core id).Term.definition with
-        | Term.Function { tree = Some _; builtin = None; _ } ->
-            List.for_all
-              (function
-                | Term.EApp arg ->
-                    structural ~dots:false (Eval.force_operand e.core arg)
-                | Term.EProj _ -> false)
-              spine
-        | _ -> false)
-    | Term.VCon (id, args) -> (
-        let constructor = Session.constructor_of e id in
-        match Session.datatype_of e constructor.Term.datatype with
-        | Some info
-          when (not info.Term.record)
-               || Term.eta_record e.core constructor.datatype
-                  && not
-                       (Session.Ids.mem e.session.coinductive
-                          constructor.datatype) ->
-            (* An eta wrapper preserves the shapes in its fields, even at the
-               root of an index. Only data inside it can witness descent. *)
-            List.length args = constructor.fields
-            && Eval.for_all_values e.core (structural ~dots) args
-        | _ -> false)
-    | _ -> false
-  in
-  let rec collect index found before_bound after_bound values =
-    match (before_bound, after_bound, values) with
-    | [], [], [] -> List.rev found
-    | was_bound :: before, bound :: after_bound, value :: values ->
-        let value = Eval.force_operand e.core value in
-        Term.tick e.core;
-        let found =
-          if was_bound && (not bound) && index <> split then
-            match Eval.force e.core value with
-            | ( Term.VLit (Term.Nat _ | Term.Wide_nat _)
-              | Term.VCon _ | Term.VDef _ | Term.VBlocked _ ) as shape
-              when structural shape ->
-                (index, Session.quote e after shape) :: found
-            (* An index equation can also identify two variables. *)
-            | Term.VRigid (_, []) as alias ->
-                (index, Session.quote e after alias) :: found
-            | _ -> found
-          else found
-        in
-        collect (index + 1) found before after_bound values
-    | _ -> raise (Term.Internal "index refinement context")
-  in
-  let after_bound = Context.drop fields after.bound in
-  if after_bound == before.bound then []
-  else
-    collect fields [] before.bound after_bound (Context.drop fields after.env)
 
 (* The branch environment also contains fields from earlier splits.
    Keep their refined constructors in the owner's argument slots, but
