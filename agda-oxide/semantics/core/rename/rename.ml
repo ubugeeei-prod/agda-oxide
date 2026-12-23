@@ -618,7 +618,8 @@ let refined_solution ~fixed st meta level spine value @ local =
   | Some (arity, map, slot, record) ->
       let body =
         match value with
-        | Term.VDef _ when fixed && st.faces.path < 0 -> (
+        | _ when fixed && st.faces.path < 0 && Rename_refined.family st value
+          -> (
             let reads = stack_ Refined (slot, record, ref family_nodes) in
             try
               rename_with st meta arity level

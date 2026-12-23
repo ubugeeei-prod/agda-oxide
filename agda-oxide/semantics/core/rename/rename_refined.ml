@@ -1,5 +1,22 @@
 module Inverse = Rename_inverse
 
+(* A sealed family can retain its argument without exposing any clauses.
+   A blocked match on another function does not have this property. *)
+let family st = function
+  | Term.VDef _ -> true
+  | Term.VBlocked (id, _, blocker)
+    when id >= 0 && id < Term.global_count st && blocker = Term.undefined id
+    -> (
+      match Term.global st id with
+      | {
+       sealed = true;
+       definition = Function { tree = None; builtin = None; _ };
+       _;
+      } ->
+          true
+      | _ -> false)
+  | _ -> false
+
 (* Extend [initial] with the untouched projections of one variable that the
    fields of [constructor] at [slot] are, last field first. A field can be a
    constant only when it is fixed, or waits on a rigid match. *)

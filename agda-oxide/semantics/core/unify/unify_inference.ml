@@ -181,7 +181,11 @@ let candidate st projection same level meta spine value =
         | Term.VRigid
             (_, ([] | [ Term.EProj _ ] | [ Term.EProj _; Term.EApp _ ])) ) )
       when (match value with
-           | Term.VBlocked (_, _, reason) -> reason = Term.rigid
+           | Term.VBlocked (id, _, reason) ->
+               reason = Term.rigid
+               || id >= 0
+                  && reason = Term.undefined id
+                  && Unify_rigid_support.sealed_blocker st id reason
            | _ -> true)
            &&
            match

@@ -125,6 +125,17 @@ let register it =
         in
         let apply arg = Term.App (Term.Def typ, arg) in
         assert_eq ~expected:(apply (Term.Var 2)) (body (result config));
+        let family =
+          add "Family"
+            (Term.Function { tree = None; builtin = None; constant = None })
+        in
+        let call blocker arg = Term.VBlocked (family, spine [ arg ], blocker) in
+        let opaque = call (Term.undefined family) in
+        escapes (fun () -> body (opaque config));
+        (Term.global st family).sealed <- true;
+        assert_eq
+          ~expected:(Term.App (Term.Def family, Term.Var 2))
+          (body (opaque config));
         assert_eq
           ~expected:(apply (Term.App (Term.Meta other, Term.Var 2)))
           (body (nested config));
@@ -139,6 +150,10 @@ let register it =
             result (variable 0);
             result (value tail);
             result (value (variable 2));
+            opaque tail;
+            opaque (value tail);
+            call (Term.undefined typ) config;
+            call other config;
             nested (value (variable 2));
           ];
         Term.restore_depth st 0;
