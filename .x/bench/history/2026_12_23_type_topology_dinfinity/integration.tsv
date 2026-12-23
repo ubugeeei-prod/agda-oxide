@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/DomainTheory/Bilimits/Dinfinity.lagda	949	23.96	20.13	400375808	155326938765
+cached	.x/fixtures/git/type_topology/source/DomainTheory/Bilimits/Dinfinity.lagda	949	24.03	20.10	403537920	155307923327
+native	.x/fixtures/git/type_topology/source/DomainTheory/Bilimits/Dinfinity.lagda	949	21.69	19.32	403734528	155210509970
+projection	.x/fixtures/git/type_topology/source/DomainTheory/Bilimits/Dinfinity.lagda	949	22.01	20.13	406241280	157226272969
