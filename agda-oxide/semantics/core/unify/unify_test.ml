@@ -19,6 +19,7 @@ let () =
   Unify_intersection_test.register it;
   Unify_injectivity_test.register it;
   Unify_clause_heads_test.register it;
+  Unify_clause_results_test.register it;
   Unify_relations_test.register it;
   Unify_lambda_reads_test.register it;
   Unify_evidence_test.register it;
