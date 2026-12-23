@@ -390,6 +390,21 @@ let clause_head st slots body =
       | _ -> Head_unknown)
   | head, _ -> head
 
+(* A variable that the indices of a constructor fix is a dot pattern, as
+   upstream's [DotP]. Return the cells to clear after the branch. *)
+let force_indices st slots refinements =
+  List.filter_map
+    (fun (index, term) ->
+      Term.tick st;
+      match List.nth_opt slots index with
+      | Some (Argument (_, cell) | Field cell)
+        when (match !cell with Hole -> true | _ -> false)
+             && not (mentions_cell cell slots term) ->
+          cell := Forced (term, slots);
+          Some cell
+      | _ -> None)
+    refinements
+
 (* Upstream [checkInjectivity]: the clauses by result head, or [None]. A
    function needs a clause with a proper match, that is on a datatype other
    than an eta record or on a literal, and at most one clause whose head is
@@ -447,25 +462,11 @@ let clause_inverse st id =
                         let slots =
                           List.rev_map (fun field -> Field field) fields @ slots
                         in
-                        (* A variable that the indices of the constructor fix
-                           is a dot pattern, as upstream's [DotP]. *)
                         let forced =
                           match index_refinements with
                           | None -> []
                           | Some refinements ->
-                              List.filter_map
-                                (fun (index, term) ->
-                                  Term.tick st;
-                                  match List.nth_opt slots index with
-                                  | Some (Argument (_, cell) | Field cell)
-                                    when (match !cell with
-                                         | Hole -> true
-                                         | _ -> false)
-                                         && not (mentions_cell cell slots term)
-                                    ->
-                                      cell := Forced (term, slots);
-                                      Some cell
-                                  | _ -> None)
+                              force_indices st slots
                                 (Iarray.get refinements ordinal)
                         in
                         walk slots arguments matching subtree;

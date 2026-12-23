@@ -469,6 +469,107 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
     | Term.EProj _ :: Term.EApp _ :: _ -> true
     | _ -> false
   in
+  (* The other side eliminates a variable: [?m spine = source elims]. *)
+  let eliminated_variable same level meta spine source elims value =
+    (match elims with
+    | Term.EApp _ :: _ ->
+        (* [?F Γ (?x Γ)] shares Γ for pruning rigid arguments on
+           the right. Assignment still needs the original spine. *)
+        (match spine with
+        | Term.EApp arg :: rest
+          when Rename.full_context (level - 1) rest && applied_receiver elims
+          -> (
+            match force arg with
+            | Term.VFlex (other, args)
+              when other <> meta
+                   && Rename.full_context (level - 1)
+                        (Eval.observed_spine st args) ->
+                Metavariables.restrict_datatype_arguments ~projection
+                  ~shared_scope:true st level meta rest value
+            | _ -> false)
+        | _ -> false)
+        || Unify_projected_calls.mapped_fields same st level meta spine source
+             elims
+        || Metavariables.restrict_datatype_arguments ~projection st level meta
+             spine value
+    | _ -> false)
+    || (match Rename.sibling_field ~projection st meta level spine value with
+       | Some { arity; body } -> Metavariables.install st meta arity body
+       | None -> false)
+    || prune_field level meta spine source value
+    ||
+    match elims with
+    | [ Term.EProj (field, id) ] -> project_input meta spine source field id
+    | _ -> false
+  in
+  (* The newest argument of [?m] can determine the solution by its shape. *)
+  let newest_argument level meta spine argument rest value =
+    let argument = Eval.force_operand st argument in
+    match (Eval.force st argument, value) with
+    | Term.VRigid (source, [ Term.EProj _ ]), Term.VDef (id, [ _; _; _; _ ])
+      when id = st.faces.path ->
+        prune_field level meta spine source value
+    (* A single-field eta projection can supply its whole record. *)
+    | ( (Term.VRigid (source, [ Term.EProj (0, id) ]) as field),
+        Term.VRigid (variable, []) )
+      when source = variable -> (
+        match projection id with
+        | Some (data, 0) when Term.eta_record st data ->
+            let info = Term.datatype_info st data in
+            info.Term.defined
+            && Array.length info.projections = 1
+            && info.projections.(0) = id
+            && (not (Term.irrelevant_field info 0))
+            && Metavariables.assign st level meta spine
+                 (Term.VCon
+                    (info.constructors.(0), [ { Term.operand_raw = field } ]))
+        | _ -> false)
+    | Term.VCon (constructor, fields), result
+      when match result with
+           | Term.VRigid (_, []) -> true
+           | Term.VDef (data, []) when data = Term.level_zero -> true
+           | Term.VDef (data, _) when data <> Term.erased -> (
+               match (Term.global st data).Term.definition with
+               | Term.Datatype _ -> true
+               | _ -> false)
+           | _ -> false ->
+        independent level meta value ~extra:1 constructor fields rest
+    | Term.VRigid (last, []), Term.VRigid (source, []) when last <> source -> (
+        match rest with
+        | Term.EApp record :: args -> (
+            let record = Eval.force_operand st record in
+            match Eval.force st record with
+            | Term.VCon (constructor, (_ :: _ as fields)) ->
+                independent level meta value ~extra:2 constructor fields args
+            | _ -> false)
+        | _ -> false)
+    | Term.VRigid (source, [ Term.EProj (field, _) ]), Term.VPi _
+      when field < 4096
+           && List.exists
+                (function
+                  | Term.EApp { Term.operand_raw = Term.VRigid (whole, []) } ->
+                      whole = source
+                  | _ -> false)
+                rest -> (
+        (* Prefer the explicit field argument when the result can be
+           renamed without referring to the whole record. *)
+        match Rename.invert st rest with
+        | None -> false
+        | Some (arity, map) ->
+            let rec remove_record (map @ local) = exclave_
+              match map with
+              | [] -> []
+              | (key, _) :: rest when key = source -> remove_record rest
+              | entry :: rest -> entry :: remove_record rest
+            in
+            let map =
+              stack_
+                ((Rename.projected_key source field, arity) :: remove_record map)
+            in
+            Metavariables.install st meta (arity + 1)
+              (Rename.rename st meta (arity + 1) level map value))
+    | _ -> false
+  in
   let candidate same level meta spine value =
     if st.metas.(meta).Term.kept || st.metas.(meta).Term.frozen then false
     else
@@ -520,40 +621,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           true
       | _, Term.VBlocked (_, _, blocker) when blocker = Term.rigid ->
           projected_call same level meta spine value
-      | _, Term.VRigid (source, (_ :: _ as elims)) -> (
-          (match elims with
-          | Term.EApp _ :: _ ->
-              (* [?F Γ (?x Γ)] shares Γ for pruning rigid arguments on
-                 the right. Assignment still needs the original spine. *)
-              (match spine with
-              | Term.EApp arg :: rest
-                when Rename.full_context (level - 1) rest
-                     && applied_receiver elims -> (
-                  match force arg with
-                  | Term.VFlex (other, args)
-                    when other <> meta
-                         && Rename.full_context (level - 1)
-                              (Eval.observed_spine st args) ->
-                      Metavariables.restrict_datatype_arguments ~projection
-                        ~shared_scope:true st level meta rest value
-                  | _ -> false)
-              | _ -> false)
-              || Unify_projected_calls.mapped_fields same st level meta spine
-                   source elims
-              || Metavariables.restrict_datatype_arguments ~projection st level
-                   meta spine value
-          | _ -> false)
-          || (match
-                Rename.sibling_field ~projection st meta level spine value
-              with
-             | Some { arity; body } -> Metavariables.install st meta arity body
-             | None -> false)
-          || prune_field level meta spine source value
-          ||
-          match elims with
-          | [ Term.EProj (field, id) ] ->
-              project_input meta spine source field id
-          | _ -> false)
+      | _, Term.VRigid (source, (_ :: _ as elims)) ->
+          eliminated_variable same level meta spine source elims value
       (* Ordinary solving already follows rigid type constructors, but
          only this retry knows which of their arguments are applications
          of a record projection under a sum or function type. *)
@@ -562,78 +631,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                spine value ->
           true
       | ( Term.EApp argument :: rest,
-          (Term.VDef _ | Term.VPi _ | Term.VRigid (_, [])) ) -> (
-          let argument = Eval.force_operand st argument in
-          match (Eval.force st argument, value) with
-          | ( Term.VRigid (source, [ Term.EProj _ ]),
-              Term.VDef (id, [ _; _; _; _ ]) )
-            when id = st.faces.path ->
-              prune_field level meta spine source value
-          (* A single-field eta projection can supply its whole record. *)
-          | ( (Term.VRigid (source, [ Term.EProj (0, id) ]) as field),
-              Term.VRigid (variable, []) )
-            when source = variable -> (
-              match projection id with
-              | Some (data, 0) when Term.eta_record st data ->
-                  let info = Term.datatype_info st data in
-                  info.Term.defined
-                  && Array.length info.projections = 1
-                  && info.projections.(0) = id
-                  && (not (Term.irrelevant_field info 0))
-                  && Metavariables.assign st level meta spine
-                       (Term.VCon
-                          ( info.constructors.(0),
-                            [ { Term.operand_raw = field } ] ))
-              | _ -> false)
-          | Term.VCon (constructor, fields), result
-            when match result with
-                 | Term.VRigid (_, []) -> true
-                 | Term.VDef (data, []) when data = Term.level_zero -> true
-                 | Term.VDef (data, _) when data <> Term.erased -> (
-                     match (Term.global st data).Term.definition with
-                     | Term.Datatype _ -> true
-                     | _ -> false)
-                 | _ -> false ->
-              independent level meta value ~extra:1 constructor fields rest
-          | Term.VRigid (last, []), Term.VRigid (source, []) when last <> source
-            -> (
-              match rest with
-              | Term.EApp record :: args -> (
-                  let record = Eval.force_operand st record in
-                  match Eval.force st record with
-                  | Term.VCon (constructor, (_ :: _ as fields)) ->
-                      independent level meta value ~extra:2 constructor fields
-                        args
-                  | _ -> false)
-              | _ -> false)
-          | Term.VRigid (source, [ Term.EProj (field, _) ]), Term.VPi _
-            when field < 4096
-                 && List.exists
-                      (function
-                        | Term.EApp
-                            { Term.operand_raw = Term.VRigid (whole, []) } ->
-                            whole = source
-                        | _ -> false)
-                      rest -> (
-              (* Prefer the explicit field argument when the result can be
-                 renamed without referring to the whole record. *)
-              match Rename.invert st rest with
-              | None -> false
-              | Some (arity, map) ->
-                  let rec remove_record (map @ local) = exclave_
-                    match map with
-                    | [] -> []
-                    | (key, _) :: rest when key = source -> remove_record rest
-                    | entry :: rest -> entry :: remove_record rest
-                  in
-                  let map =
-                    stack_
-                      ((Rename.projected_key source field, arity)
-                      :: remove_record map)
-                  in
-                  Metavariables.install st meta (arity + 1)
-                    (Rename.rename st meta (arity + 1) level map value))
-          | _ -> false)
+          (Term.VDef _ | Term.VPi _ | Term.VRigid (_, [])) ) ->
+          newest_argument level meta spine argument rest value
       | _ -> false
   in
   let rec search same = function
