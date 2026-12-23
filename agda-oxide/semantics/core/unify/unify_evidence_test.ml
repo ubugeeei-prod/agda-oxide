@@ -13,6 +13,34 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should only observe projected family arguments during inspection"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.retain_calls <- true;
+        st.call_inference <- Term.Unique;
+        let nat, _, _ = naturals st in
+        let type_ = Term.Pi (Term.explicit "n", Term.Def nat, Term.Def nat) in
+        let callee =
+          function_of st "id" type_ (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let arguments = Term.spine_of [ variable 0 ] in
+        let reduct = Atomic.make None in
+        let pending = Term.VPending { callee; arguments; reduct } in
+        let spine = Term.spine_of [ Term.VCall (callee, arguments, pending) ] in
+        let compare (mode @ local) =
+          assert_eq ~expected:false
+            (Unify.Spines.projected_family st mode spine spine)
+        in
+        compare Unify.Read;
+        compare Unify.Solve;
+        assert_eq ~expected:None (Atomic.get reduct);
+        compare (Unify.inspect st);
+        require (Option.is_some (Atomic.get reduct)) "skipped inspection"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should prune a projected function only with an independent prefix"
     (fun () ->
       let st = Term.create () in

@@ -539,11 +539,8 @@ let same_projected_relation_under st ~deferred_left partner ~body ~env ~fresh
   if deferred_left then same_projected_relation_in st delayed partner ~receiver
   else same_projected_relation_in st partner delayed ~receiver
 
-(* A datatype can take a projected relation as its final parameter.
-   Discharge the application together only for a short rigid prefix.
-   Comparing these variables and single projections cannot request
-   solving or change the answer for any later parameter. Both spines are
-   observed. *)
+(* A projected final relation can be compared with its short rigid prefix.
+   Observed variables and single projections never request solving. *)
 let rec same_rigid_parameters remaining left right =
   match (left, right) with
   | [], [] -> true
@@ -560,12 +557,14 @@ let rec same_rigid_parameters remaining left right =
   | _ -> false
 
 let projected_family st (mode @ local) left right =
-  match (mode, Eval.observed_spine st left, Eval.observed_spine st right) with
-  | ( Inspect _,
-      Term.EApp { Term.operand_raw = Term.VLam (_, l) } :: xs,
-      Term.EApp { Term.operand_raw = Term.VLam (_, r) } :: ys ) ->
-      same_projected_relation st l r && same_rigid_parameters 8 xs ys
-  | _ -> false
+  match mode with
+  | Read | Solve -> false
+  | Inspect _ -> (
+      match (Eval.observed_spine st left, Eval.observed_spine st right) with
+      | ( Term.EApp { Term.operand_raw = Term.VLam (_, l) } :: xs,
+          Term.EApp { Term.operand_raw = Term.VLam (_, r) } :: ys ) ->
+          same_projected_relation st l r && same_rigid_parameters 8 xs ys
+      | _ -> false)
 
 (* Congruence is sufficient even if transporting the function would
    expand a large dependent type. Never solve its inputs by inversion.
