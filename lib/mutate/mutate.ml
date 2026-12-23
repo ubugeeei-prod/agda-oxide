@@ -120,11 +120,6 @@ let mutation ~capacities (expression : Parsetree.expression) =
       ({ pexp_desc = Pexp_ident { txt = Lident "not"; _ }; _ }, [ (Nolabel, _) ])
     ->
       Some (expression, Flip, "not removed")
-  | Pexp_apply
-      ( { pexp_desc = Pexp_ident { txt = Lident operator; _ }; _ },
-        [ (Nolabel, left); (Nolabel, right) ] ) ->
-      binary operator (span_of left.pexp_loc) (span_of right.pexp_loc)
-      |> Option.map (fun (kind, description) -> (expression, kind, description))
   | Pexp_apply ({ pexp_desc = Pexp_ident { txt = name; _ }; _ }, arguments)
     when List.mem (last_name name) [ "create"; "make" ] ->
       List.iter
@@ -132,6 +127,11 @@ let mutation ~capacities (expression : Parsetree.expression) =
           Hashtbl.replace capacities argument.pexp_loc.loc_start ())
         arguments;
       None
+  | Pexp_apply
+      ( { pexp_desc = Pexp_ident { txt = Lident operator; _ }; _ },
+        [ (Nolabel, left); (Nolabel, right) ] ) ->
+      binary operator (span_of left.pexp_loc) (span_of right.pexp_loc)
+      |> Option.map (fun (kind, description) -> (expression, kind, description))
   | Pexp_ifthenelse (condition, _, _)
     when not (marked condition.pexp_attributes) ->
       Some (condition, Flip, "condition negated")

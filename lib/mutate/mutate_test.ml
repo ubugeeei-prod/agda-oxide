@@ -41,6 +41,8 @@ let () =
       equal_strings ~expected:[]
         (descriptions "let t = Hashtbl.create 8\nlet a = Array.make 1024 None\n");
       equal_strings ~expected:[]
+        (descriptions "let t = create 8\nlet a = make 1024 None\n");
+      equal_strings ~expected:[]
         (descriptions "let[@no_mutation] hash x = x * 31 + 7\n");
       equal_strings ~expected:[ "1 -> 2" ]
         (descriptions "let k = (65599 [@no_mutation]) + 1\n"
