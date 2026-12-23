@@ -36,6 +36,41 @@ let awaits_argument st id =
   | Term.Function { Term.tree = Some _; _ } -> true
   | _ -> false
 
+(* Whether [left = right] applies the path application [line] to the variable
+   [level], against a rigid call that takes the point [point] and then the
+   same variable. *)
+let compares_line st level point line left right =
+  match (Eval.observed st left, Eval.observed st right) with
+  | ( Term.VBlocked
+        (id, Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: args, _),
+      Term.VBlocked
+        ( _,
+          Term.EApp { Term.operand_raw = Term.VRigid (y, []) }
+          :: Term.EApp { Term.operand_raw = Term.VRigid (k, []) }
+          :: _,
+          reason ) ) ->
+      id = st.Term.faces.path_elim
+      && args == line && x = level && y = level && k = point
+      && reason = Term.rigid
+  | _ -> false
+
+(* The equation postponed since [pending] that compares [line] at the variable
+   [level]. *)
+let line_equation st level point line pending =
+  let rec find = function
+    | (eq : Term.postponed) :: rest as all when all != pending ->
+        Term.tick st;
+        if
+          (not eq.Term.guarded)
+          && eq.level = level + 1
+          && (compares_line st level point line eq.left eq.right
+             || compares_line st level point line eq.right eq.left)
+        then Some eq
+        else find rest
+    | _ -> None
+  in
+  find st.Term.postponed
+
 (* Comparing two copies of the same Pi body can expose [(?p @ i) x]
    only after evaluating [(q @ i) x] to a stuck helper. Recover [q]
    from the other closure only if the new equations actually compare
@@ -43,6 +78,14 @@ let awaits_argument st id =
    faces, must agree. Leave all constraints for the ordinary retry. *)
 let recover_function_line ~(unify : Spines.convert) st level pending left right
     =
+  let solve meta args fn prefix boundary (eq : Term.postponed) =
+    let declared = Spines.applied_type st (Term.global st fn) prefix in
+    unify st Spines.Read level declared
+      (Term.VDef (st.Term.faces.path, boundary));
+    if not (Metavariables.assign st level meta args (Term.VDef (fn, prefix)))
+    then raise Term.Mismatch;
+    unify st Spines.Read eq.level eq.left eq.right
+  in
   let recover flex named =
     match
       ( Eval.observed st (Eval.force st flex),
@@ -62,56 +105,20 @@ let recover_function_line ~(unify : Spines.convert) st level pending left right
            && List.compare_length_with boundary 4 = 0
            && fn >= 0 && awaits_argument st fn -> (
         let path = Eval.force_operand st path in
-        let observes a b =
-          match (Eval.observed st a, Eval.observed st b) with
-          | ( Term.VBlocked
-                ( id,
-                  Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: args,
-                  _ ),
-              Term.VBlocked
-                ( _,
-                  Term.EApp { Term.operand_raw = Term.VRigid (y, []) }
-                  :: Term.EApp { Term.operand_raw = Term.VRigid (k, []) }
-                  :: _,
-                  reason ) ) ->
-              id = elim && args == line && x = level && y = level && k = i
-              && reason = Term.rigid
+        let earlier argument =
+          Term.tick st;
+          match argument with
+          | Term.EApp { Term.operand_raw = Term.VRigid (k, []) } -> k < i
           | _ -> false
         in
-        let rec find = function
-          | (eq : Term.postponed) :: rest as all when all != pending ->
-              Term.tick st;
-              if
-                (not eq.Term.guarded)
-                && eq.level = level + 1
-                && (observes eq.left eq.right || observes eq.right eq.left)
-              then Some eq
-              else find rest
-          | _ -> None
-        in
-        match (Eval.observed st (Eval.force st path), find st.postponed) with
-        | Term.VFlex (meta, args), Some eq
-          when List.for_all
-                 (fun arg ->
-                   Term.tick st;
-                   match arg with
-                   | Term.EApp { Term.operand_raw = Term.VRigid (k, []) } ->
-                       k < i
-                   | _ -> false)
-                 args ->
+        match
+          ( Eval.observed st (Eval.force st path),
+            line_equation st level i line pending )
+        with
+        | Term.VFlex (meta, args), Some eq when List.for_all earlier args ->
             ignore
               (Trials.trial ~commit:true st (fun () ->
-                   let declared =
-                     Spines.applied_type st (Term.global st fn) prefix
-                   in
-                   unify st Spines.Read level declared
-                     (Term.VDef (st.faces.path, boundary));
-                   if
-                     not
-                       (Metavariables.assign st level meta args
-                          (Term.VDef (fn, prefix)))
-                   then raise Term.Mismatch;
-                   unify st Spines.Read eq.Term.level eq.left eq.right))
+                   solve meta args fn prefix boundary eq))
         | _ -> ())
     | _ -> ()
   in

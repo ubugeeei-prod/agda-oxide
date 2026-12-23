@@ -54,23 +54,71 @@ let map_sides st map sides =
   in
   Eval.eval st (Eval.Build.environment builder) term
 
+(* The names shared by the composition [comp] and the transport. *)
+let composition_names st comp transport =
+  match
+    ( (Term.global st comp).Term.definition,
+      (Term.global st transport).Term.definition )
+  with
+  | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)),
+      Term.Primitive (Term.Kan (Term.Transport, other)) )
+    when names = other ->
+      names
+  | _ -> raise Term.Mismatch
+
+(* The datatype, face, sides and base of a composition. *)
+let composed_argument st comp argument =
+  match Eval.observed st (Eval.force st argument) with
+  | Term.VDef
+      ( op,
+        [
+          Term.EApp base; Term.EApp sides; Term.EApp face; Term.EApp carrier; _;
+        ] )
+    when op = comp ->
+      let source =
+        match Eval.force st (Eval.force_operand st carrier) with
+        | Term.VDef (id, _) -> id
+        | _ -> raise Term.Mismatch
+      in
+      let base = Eval.force_operand st base in
+      let sides = Eval.force_operand st sides in
+      let face = Eval.force_operand st face in
+      (source, face, sides, base)
+  | _ -> raise Term.Mismatch
+
+(* The universe level of an eta record or a nonindexed datatype. *)
+let data_level st = function
+  | Term.VDef (id, args)
+    when (not (Term.global st id).Term.sealed)
+         && (Term.eta_record st id
+            ||
+            match (Term.global st id).Term.definition with
+            | Term.Datatype
+                {
+                  Term.defined = true;
+                  Term.indices = 0;
+                  Term.record = false;
+                  _;
+                } ->
+                true
+            | _ -> false) -> (
+      match Spines.applied_type st (Term.global st id) args with
+      | Term.VSort (Term.VUniverse u) -> u
+      | _ -> raise Term.Mismatch)
+  | _ -> raise Term.Mismatch
+
+let constant_line value =
+  Term.VLam
+    ( Term.explicit "i",
+      { Term.env = [ { Term.operand_raw = value } ]; Term.body = Term.Var 1 } )
+
 (* For a constant motive Agda maps the split over the sides and
    base using primComp. For an eta record or a nonindexed datatype,
    reconstruct that clause only against its expanded hcomp. The
    transport of a point constructor can already have reduced. *)
 let composition st level fn prefix arg comp transport =
   let entry = Term.global st fn in
-  let names =
-    match
-      ( (Term.global st comp).Term.definition,
-        (Term.global st transport).Term.definition )
-    with
-    | ( Term.Primitive (Term.Kan (Term.Homogeneous_composition, names)),
-        Term.Primitive (Term.Kan (Term.Transport, other)) )
-      when names = other ->
-        names
-    | _ -> raise Term.Mismatch
-  in
+  let names = composition_names st comp transport in
   (* A function-valued split may be applied to a point after composition.
      Keep that application outside comp so transport still sees it. *)
   let arg, prefix, rest =
@@ -78,74 +126,27 @@ let composition st level fn prefix arg comp transport =
     | Term.VCon _, Term.EApp x :: xs -> (Eval.force_operand st x, xs, [ arg ])
     | _ -> (arg, prefix, [])
   in
-  let source, face, sides, base =
-    match Eval.observed st (Eval.force st arg) with
-    | Term.VDef
-        ( op,
-          [
-            Term.EApp base;
-            Term.EApp sides;
-            Term.EApp face;
-            Term.EApp carrier;
-            _;
-          ] )
-      when op = comp ->
-        let source =
-          match Eval.force st (Eval.force_operand st carrier) with
-          | Term.VDef (id, _) -> id
-          | _ -> raise Term.Mismatch
-        in
-        let base = Eval.force_operand st base in
-        let sides = Eval.force_operand st sides in
-        let face = Eval.force_operand st face in
-        (source, face, sides, base)
-    | _ -> raise Term.Mismatch
-  in
+  let source, face, sides, base = composed_argument st comp arg in
   let target = split_target st level entry prefix source base in
-  let data_level = function
-    | Term.VDef (id, args)
-      when (not (Term.global st id).Term.sealed)
-           && (Term.eta_record st id
-              ||
-              match (Term.global st id).Term.definition with
-              | Term.Datatype
-                  {
-                    Term.defined = true;
-                    Term.indices = 0;
-                    Term.record = false;
-                    _;
-                  } ->
-                  true
-              | _ -> false) -> (
-        match Spines.applied_type st (Term.global st id) args with
-        | Term.VSort (Term.VUniverse u) -> u
-        | _ -> raise Term.Mismatch)
-    | _ -> raise Term.Mismatch
-  in
   let universe =
     match (target, rest) with
     | Term.VPi ({ visibility = Term.Explicit; _ }, dom, body), [ x ]
       when not (Term.free_in 0 body.body) ->
         Eval.level_maximum st
-          (data_level (Eval.force st dom))
-          (data_level (Eval.force st (Eval.instantiate st body x)))
-    | _, [] -> data_level target
+          (data_level st (Eval.force st dom))
+          (data_level st (Eval.force st (Eval.instantiate st body x)))
+    | _, [] -> data_level st target
     | _ -> raise Term.Mismatch
-  in
-  let constant v =
-    Term.VLam
-      ( Term.explicit "i",
-        { Term.env = [ { Term.operand_raw = v } ]; Term.body = Term.Var 1 } )
   in
   let map = Term.VDef (fn, prefix) in
   let mapped = map_sides st map sides in
-  let rhs =
+  let result =
     match
       Eval.heterogeneous_composition st ~transport ~composition:comp names
-        (constant universe) (constant target) face mapped
+        (constant_line universe) (constant_line target) face mapped
         (Eval.apply st map base) rest
     with
-    | Term.VDef (id, rhs) when id = comp -> rhs
+    | Term.VDef (id, spine) when id = comp -> spine
     | _ -> raise Term.Mismatch
   in
-  #(names.Term.endpoints, rhs)
+  #(names.Term.endpoints, result)
