@@ -87,6 +87,7 @@
  (name nat_jit_test)
  (modules
   nat_jit_test
+  nat_jit_block_test
   nat_jit_support_test
   nat_jit_plan_test
   nat_jit_stride_test
