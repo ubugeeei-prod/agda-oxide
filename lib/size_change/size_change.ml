@@ -98,10 +98,16 @@ let create ?(cutoff = 0) ?(max_edges = 20_000) ?(max_compositions = 1_000_000)
 
 let edges graph = graph.count
 
+(* A proof visits each call a few times for each argument that it tries. The
+   bound leaves room for that and stays proportional to the calls. *)
+let search_budget count = Int.max (Int.min 131_072 (1024 * count)) (64 * count)
+
 let strict_cycles ~first ~spend graph =
   let calls = graph.calls in
-  first >= 0 && graph.count <= 512
-  && Strict_cycles.hold ~first ~spend (Pairs.bindings calls)
+  first >= 0 && graph.count <= 16_384
+  && Strict_cycles.hold ~first ~spend
+       ~budget:(search_budget graph.count)
+       (Pairs.bindings calls)
   && calls == graph.calls
 
 let charge graph amount =

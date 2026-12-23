@@ -151,7 +151,7 @@ let rec prove search ~nested (calls : calls) =
       trial (Hashtbl.find nodes caller) (Matrix.columns seed - 1)
   | _ -> raise Blocked
 
-let hold ~first ~spend calls =
-  match prove { first; budget = 131_072; spend } ~nested:false calls with
+let hold ~first ~budget ~spend calls =
+  match prove { first; budget; spend } ~nested:false calls with
   | () -> true
   | exception (Limit | Blocked) -> false

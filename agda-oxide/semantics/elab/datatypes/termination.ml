@@ -13,10 +13,12 @@ module Shape = Termination_shape
 module SizeChange = Size_change
 
 (* Whether every cycle of calls in the graph descends, or else the caller to
-   blame. *)
+   blame. A ring of functions has a closure that is cubic in its length, and
+   one argument that descends all around proves it in linear time. Closing a
+   handful of calls is cheaper than looking for that argument. *)
 let undecreasing_caller core graph =
   if
-    SizeChange.edges graph >= 128
+    SizeChange.edges graph >= 16
     && SizeChange.strict_cycles ~first:1 ~spend:(Term.charge core) graph
   then None
   else SizeChange.check graph

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Termination of long rings of functions](history/2026_12_23_termination_rings/README.md) takes 0.06 s for 1,200 mutually recursive functions, where 600 used to exhaust the budget.
+
 [Check the functor category re-exports](history/2026_12_23_categories_functor_properties/README.md) brings agda-categories to 494 of 502.
 
 [Values that repeat a neighbor](history/2026_12_23_equal_neighbors/README.md) are compared and copied once: a pair nested 40 times takes 24 MB instead of exhausting its budget at 4,091 MB.

@@ -47,8 +47,8 @@ let () =
       rejects [ (1, 1, [ [ s ] ]); (3, 3, [ [ w ] ]) ];
       rejects [ (1, 1, [ [ s ] ]); (1, 1, [ [ u ] ]) ];
       rejects [ (1, 1, [ List.init 65 (fun _ -> s) ]) ];
-      let many = List.init 513 (fun i -> (i, (i + 1) mod 513, [ [ s ] ])) in
-      rejects many;
+      let ring n = List.init n (fun i -> (i, (i + 1) mod n, [ [ s ] ])) in
+      rejects (ring 16_385);
       let g = graph [ (0, 0, [ [ s ] ]) ] in
       raises ~expected:"Exit"
         ~matches:(function Exit -> true | _ -> false)
@@ -56,6 +56,50 @@ let () =
           ignore
             (Size_change.strict_cycles ~first:0 ~spend:(fun _ -> raise Exit) g));
       assert_eq ~expected:None (Size_change.check g));
+  it "should prove a long ring in work proportional to its calls" (fun () ->
+      let u, w, s = Size_change.(unknown, le, lt) in
+      let proof n relation =
+        let calls = List.init n (fun i -> (i, (i + 1) mod n, relation i)) in
+        let spent = ref 0 in
+        let spend cost = spent := !spent + cost in
+        let proved = Size_change.strict_cycles ~first:0 ~spend (graph calls) in
+        (proved, !spent)
+      in
+      List.iter
+        (fun n ->
+          let once i = [ [ (if i = 0 then s else w) ] ] in
+          let proved, spent = proof n once in
+          assert_eq ~expected:true proved;
+          require (spent <= 16 * n) "linear work";
+          let pairs i = [ [ (if i = 0 then s else w); u ]; [ u; w ] ] in
+          let proved, spent = proof n pairs in
+          assert_eq ~expected:true proved;
+          require (spent <= 32 * n) "linear work after a failed selection";
+          assert_eq ~expected:false (fst (proof n (fun _ -> [ [ w ] ]))))
+        [ 16; 100; 1000; 16_384 ]);
+  it "should agree with closure on random graphs of a few functions" (fun () ->
+      let random = Random.State.make [| 5 |] in
+      let pick n = Random.State.int random n in
+      let cells = Size_change.[| unknown; le; le; lt; lt; d (-1) |] in
+      let witnesses, failures = (ref 0, ref 0) in
+      for _ = 1 to 4000 do
+        let n = 2 + pick 4 and width = 1 + pick 3 in
+        let g = Size_change.create () in
+        for i = 0 to n + pick 4 do
+          let caller = if i < n then i else pick n in
+          let callee = if i < n then (i + 1) mod n else pick n in
+          Size_change.add g ~caller ~callee
+            (Size_change.matrix ~rows:width ~columns:width (fun _ _ ->
+                 cells.(pick (Array.length cells))))
+        done;
+        let proved = Size_change.strict_cycles ~first:0 ~spend:ignore g in
+        let result = Size_change.check g in
+        if proved then (
+          incr witnesses;
+          assert_eq ~expected:None result);
+        if Option.is_some result then incr failures
+      done;
+      require (!witnesses > 50 && !failures > 50) "exercise both outcomes");
   it "should agree with closure on generated pairs of small matrices" (fun () ->
       let cells =
         [|
