@@ -1,6 +1,48 @@
 let share_annotation = Expression_context.share_annotation
 let clause_operand = Expression_waiting.clause_operand
 
+(* Whether the sort of a domain can be Prop, LevelUniv or IUniv. *)
+let has_other_sorts (e : Session.state) =
+  Options.prop e.options || e.core.level_universe
+  || Options.cubical e.options <> `None
+
+(* The sort of a domain that was left open until the codomain was checked. *)
+let recovered_sort (e : Session.state) ctx name domain =
+  (* The type of a projected domain can wait for the instance
+     giving the receiver its carrier. Retry before introducing
+     a fresh level which would escape the enclosing lambda. *)
+  let inferred_type =
+    match Session.type_of e ctx domain with
+    | None
+      when e.instance_obligations <> []
+           && Options.cubical e.options <> `None
+           && Option.is_none e.core.solution_trail
+           && Metas.settle_instances e ->
+        Metas.retry_equations e;
+        Session.type_of e ctx domain
+    | other -> other
+  in
+  match Option.map (Eval.force e.core) inferred_type with
+  | Some (Term.VSort sort) -> sort
+  | _ ->
+      Term.set_origin e.core name;
+      let sort = Term.VUniverse (Metas.fresh_universe_level e ctx) in
+      Metas.expect_meta_type ~binder:true e ctx name domain (Term.VSort sort);
+      sort
+
+(* Pending equations from a nested quantifier can expose a rigid
+   occurrence of this level. Replay them before strengthening
+   would move the result level out of the binder's scope. *)
+let settle_level_codomain (e : Session.state) ctx domain codomain_sort =
+  if
+    (not e.sorts_unused)
+    && Term.postponed e.core <> []
+    && (match Eval.force e.core domain with
+       | Term.VDef (id, []) -> id = Term.level_type
+       | _ -> false)
+    && Session.open_codomain_level e ctx codomain_sort
+  then Metas.settle_pending ~defer:true e
+
 (* A binder's written type is checked in compile-time mode. *)
 let rec annotation_type (rules : Expression_context.checker) e ctx annotation =
   Session.erased_position e true (fun () ->
@@ -191,23 +233,53 @@ and instance_domain ?(parameter = false) e ctx (annotation : Parse.expr) domain
          instance argument has no effect."
   | None -> ()
 
+(* The domain of a binder: its term, its sort unless it is still open, its
+   value, and what the later binders of a group with one annotation share. *)
+and binder_domain (rules : Expression_context.checker) ~shared e ctx
+    (bound : Operators.bound_name) rest =
+  (* One written hole covers the whole group. As with an omitted
+     domain, its sort may be Prop, LevelUniv or IUniv. A use of the
+     binder in the codomain can determine it, so recover the sort after
+     checking the codomain. *)
+  let open_domain () =
+    let term = Session.fresh_meta e ctx in
+    (term, None, Session.eval e ctx term)
+  in
+  match bound.annotation with
+  | Some annotation ->
+      let term, sort, domain =
+        match shared with
+        | Some (previous, (domain, sort)) when previous == annotation ->
+            (Session.quote e ctx domain, sort, domain)
+        | _ when has_other_sorts e && annotation.form = Parse.Underscore ->
+            Term.set_origin e.core annotation.first;
+            open_domain ()
+        | _ ->
+            let term, sort = check_type rules e ctx annotation in
+            (term, Some sort, Session.eval e ctx term)
+      in
+      if bound.visibility = Term.Instance then
+        instance_domain e ctx annotation domain;
+      (term, sort, domain, share_annotation annotation (domain, sort) rest)
+  | None when has_other_sorts e ->
+      let term, sort, domain = open_domain () in
+      (term, sort, domain, None)
+  | None ->
+      let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+      let term =
+        Metas.typed_meta ~unused_domain_sort:e.sorts_unused e ctx bound.token
+          (Term.VSort sort)
+      in
+      (term, Some sort, Session.eval e ctx term, None)
+
 and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
     body =
   match names with
   | [] -> check_type rules e ctx body
-  | {
-      Operators.token = name;
-      spelling;
-      visibility;
-      annotation;
-      irrelevant;
-      quantity;
-      pattern;
-      tactic;
-    }
-    :: rest ->
+  | (bound : Operators.bound_name) :: rest ->
+      let { Operators.token = name; spelling; visibility; _ } = bound in
       Term.set_origin e.Session.core name;
-      let erased = Parse.is_erased quantity in
+      let erased = Parse.is_erased bound.quantity in
       (* Agda's [checkTacticAttribute]: a tactic is checked against
          [Term → TC ⊤] before the domain, in the context of the binder. *)
       let tactic =
@@ -215,61 +287,25 @@ and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
           (fun (tactic : Parse.expr) ->
             rules.check e ctx tactic
               (Session.eval e ctx (Quotation.tactic_type e tactic.first)))
-          (Metas.hidden_tactic e visibility tactic)
+          (Metas.hidden_tactic e visibility bound.tactic)
       in
-      let domain_term, domain_sort, domain, shared =
-        (* The domain of an erased argument is checked in compile-time mode. *)
-        Session.erased_position e erased @@ fun () ->
-        match annotation with
-        | Some annotation ->
-            let term, sort, domain =
-              match shared with
-              | Some (previous, (domain, sort)) when previous == annotation ->
-                  (Session.quote e ctx domain, sort, domain)
-              (* One written hole covers the whole group. As with an omitted
-                 domain, its sort may be Prop, LevelUniv or IUniv. Recover the
-                 sort after checking the codomain below. *)
-              | _
-                when (Options.prop e.options || e.core.level_universe
-                     || Options.cubical e.options <> `None)
-                     && annotation.Parse.form = Parse.Underscore ->
-                  Term.set_origin e.core annotation.first;
-                  let term = Session.fresh_meta e ctx in
-                  (term, None, Session.eval e ctx term)
-              | _ ->
-                  let term, sort = check_type rules e ctx annotation in
-                  (term, Some sort, Session.eval e ctx term)
-            in
-            if visibility = Term.Instance then
-              instance_domain e ctx annotation domain;
-            (term, sort, domain, share_annotation annotation (domain, sort) rest)
-        | None
-          when Options.prop e.options || e.core.level_universe
-               || Options.cubical e.options <> `None ->
-            (* A use of the binder in the codomain can determine its domain
-               to be a proposition, Level or the interval. *)
-            let term = Session.fresh_meta e ctx in
-            (term, None, Session.eval e ctx term, None)
-        | None ->
-            let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
-            let term =
-              Metas.typed_meta ~unused_domain_sort:e.sorts_unused e ctx name
-                (Term.VSort sort)
-            in
-            (term, Some sort, Session.eval e ctx term, None)
+      (* The domain of an erased argument is checked in compile-time mode. *)
+      let domain_term, known_sort, domain, shared =
+        Session.erased_position e erased (fun () ->
+            binder_domain rules ~shared e ctx bound rest)
       in
       let irrelevant =
-        irrelevant
+        bound.irrelevant
         ||
-        match domain_sort with
+        match known_sort with
         | Some sort -> Session.proposition_domain e ctx sort domain
         | None -> false
       in
       let label, pattern =
-        match pattern with
+        match bound.pattern with
         | Some { Parse.form = Parse.Named (label, _); _ } ->
             (Session.text e label, None)
-        | _ -> (spelling, pattern)
+        | pattern -> (spelling, pattern)
       in
       let binder =
         { (Term.explicit label) with visibility; irrelevant; erased; tactic }
@@ -280,55 +316,22 @@ and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
           (if spelling = "_" then "" else spelling)
           binder domain
       in
+      let check_codomain inner = pi_type rules ~shared e inner rest body in
       let codomain_term, codomain_sort =
         match pattern with
-        | None -> pi_type rules ~shared e inner rest body
+        | None -> check_codomain inner
         | Some pattern ->
-            Binders.scoped_pattern e inner pattern domain (fun inner ->
-                pi_type rules ~shared e inner rest body)
+            Binders.scoped_pattern e inner pattern domain check_codomain
       in
-      (* Pending equations from a nested quantifier can expose a rigid
-         occurrence of this level. Replay them before strengthening
-         would move the result level out of the binder's scope. *)
-      if
-        (not e.sorts_unused)
-        && Term.postponed e.core <> []
-        && (match Eval.force e.core domain with
-           | Term.VDef (id, []) -> id = Term.level_type
-           | _ -> false)
-        && Session.open_codomain_level e ctx codomain_sort
-      then Metas.settle_pending ~defer:true e;
-      let inferred = Option.is_none domain_sort in
+      settle_level_codomain e ctx domain codomain_sort;
       let domain_sort =
-        match domain_sort with
+        match known_sort with
         | Some sort -> sort
-        | None -> (
-            (* The type of a projected domain can wait for the instance
-               giving the receiver its carrier. Retry before introducing
-               a fresh level which would escape the enclosing lambda. *)
-            let inferred_type =
-              match Session.type_of e ctx domain with
-              | None
-                when e.instance_obligations <> []
-                     && Options.cubical e.options <> `None
-                     && Option.is_none e.core.solution_trail
-                     && Metas.settle_instances e ->
-                  Metas.retry_equations e;
-                  Session.type_of e ctx domain
-              | other -> other
-            in
-            match Option.map (Eval.force e.core) inferred_type with
-            | Some (Term.VSort sort) -> sort
-            | _ ->
-                Term.set_origin e.core name;
-                let sort = Term.VUniverse (Metas.fresh_universe_level e ctx) in
-                Metas.expect_meta_type ~binder:true e ctx name domain
-                  (Term.VSort sort);
-                sort)
+        | None -> recovered_sort e ctx name domain
       in
       let binder =
         if
-          inferred && Options.prop e.options
+          Option.is_none known_sort && Options.prop e.options
           && Session.proposition_domain e ctx domain_sort domain
         then { binder with Term.irrelevant = true }
         else binder
