@@ -18,6 +18,7 @@ let () =
   Unify_retry_test.register it;
   Unify_inference_test.register it;
   Unify_intersection_test.register it;
+  Unify_clause_inversion_test.register it;
   Unify_injectivity_test.register it;
   Unify_clause_heads_test.register it;
   Unify_clause_results_test.register it;

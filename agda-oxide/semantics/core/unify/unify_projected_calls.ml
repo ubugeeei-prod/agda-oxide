@@ -16,7 +16,9 @@ let under_inversion st (run @ local) =
   let depth = st.Term.inversion_depth in
   st.inversion_depth <- depth + 1;
   match run () with
-  | () -> st.inversion_depth <- depth
+  | result ->
+      st.inversion_depth <- depth;
+      result
   | exception error ->
       st.inversion_depth <- depth;
       raise error

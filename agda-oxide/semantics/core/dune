@@ -91,6 +91,7 @@
   unify_calls
   unify_clause_heads
   unify_clause_results
+  unify_clause_inversion
   unify_conversion
   unify_face_branches
   unify_face_restriction
@@ -235,6 +236,7 @@
   unify_retry_test
   unify_inference_test
   unify_intersection_test
+  unify_clause_inversion_test
   unify_injectivity_test
   unify_clause_heads_test
   unify_clause_results_test
@@ -340,6 +342,7 @@
   unify/unify_glue.agda
   unify/unify_inference.agda
   unify/unify_intersection.agda
+  unify/unify_clause_inversion.agda
   unify/unify_injectivity.agda
   unify/unify_interval.agda
   unify/unify_level_completeness.agda

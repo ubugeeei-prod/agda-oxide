@@ -6,6 +6,8 @@ module Spines = Unify_spines
 module Trials = Unify_trials
 module Variance = Unify_variance
 
+let invert_clause = Unify_clause_inversion.invert_clause
+
 let cancel_offsets st left right =
   match (Eval.observed st left, Eval.observed st right) with
   | ( Term.VDef
@@ -175,10 +177,40 @@ let compare_unapplied (engine : Spines.engine) st level id spine ~count clauses
       | exception Term.Mismatch -> false)
   | _ -> false
 
+(* Compare the arguments of two calls when no clause returns the same head,
+   and otherwise invert the only clause that can return the head of [other]. *)
+let invert_by_head (engine : Spines.engine) st level id spine blocker arguments
+    results other =
+  let reduces_to_self = ClauseResults.can_return id results in
+  match Eval.force st other with
+  | Term.VBlocked (other_id, other_spine, other_blocker)
+    when other_id = id
+         && Variance.fixed_for_spine st other_blocker
+         && not reduces_to_self ->
+      engine.unify_stuck_spines st Spines.Solve level id spine other_spine;
+      true
+  | _ -> (
+      match ClauseResults.value_head st other with
+      | None -> false
+      | Some (ClauseHeads.Head_constant head) when head = id && reduces_to_self
+        ->
+          false
+      | Some head -> (
+          match
+            List.filter
+              (fun (found, _) ->
+                found = head || found = ClauseHeads.Head_unknown)
+              results
+          with
+          | [] -> raise Term.Mismatch
+          | [ (_, clause) ] ->
+              invert_clause engine st level id spine blocker arguments clause
+                other
+          | _ -> false))
+
 (* Upstream [useInjectivity] for [f us = v] with [f us] blocked on a
    metavariable and [v] not. Returns whether the equation was handled. *)
-let rec use_injectivity (engine : Spines.engine) st level id spine blocker other
-    =
+let use_injectivity (engine : Spines.engine) st level id spine blocker other =
   (* Agda makes a function with rewrite rules not injective. *)
   if Term.rewrite_uninvertible st id then false
   else
@@ -213,205 +245,10 @@ let rec use_injectivity (engine : Spines.engine) st level id spine blocker other
                         (ClauseHeads.observable_pair st id count results other)
               ->
                 false
-            | results -> (
-                let depth = st.inversion_depth in
-                st.inversion_depth <- depth + 1;
-                match
-                  invert_by_head engine st level id spine blocker arguments
-                    results other
-                with
-                | handled ->
-                    st.inversion_depth <- depth;
-                    handled
-                | exception error ->
-                    st.inversion_depth <- depth;
-                    raise error)))
-
-(* Compare the arguments of two calls when no clause returns the same head,
-   and otherwise invert the only clause that can return the head of [other]. *)
-and invert_by_head (engine : Spines.engine) st level id spine blocker arguments
-    results other =
-  let reduces_to_self = ClauseResults.can_return id results in
-  match Eval.force st other with
-  | Term.VBlocked (other_id, other_spine, other_blocker)
-    when other_id = id
-         && Variance.fixed_for_spine st other_blocker
-         && not reduces_to_self ->
-      engine.unify_stuck_spines st Spines.Solve level id spine other_spine;
-      true
-  | _ -> (
-      match ClauseResults.value_head st other with
-      | None -> false
-      | Some (ClauseHeads.Head_constant head) when head = id && reduces_to_self
-        ->
-          false
-      | Some head -> (
-          match
-            List.filter
-              (fun (found, _) ->
-                found = head || found = ClauseHeads.Head_unknown)
-              results
-          with
-          | [] -> raise Term.Mismatch
-          | [ (_, clause) ] ->
-              invert_clause engine st level id spine blocker arguments clause
-                other
-          | _ -> false))
-
-(* Upstream [invertFunction]: equate the blocked arguments with the clause's
-   patterns, with fresh metavariables for its variables, and compare the
-   unfolded call with [other]. If the call does not unfold, the assignments
-   are undone and the equation waits. A mismatch fails the equation, as no
-   other clause could produce the head of [other]. *)
-and invert_clause (engine : Spines.engine) st level id spine blocker arguments
-    (clause : ClauseHeads.clause) other =
-  let context =
-    let rec go variable spine =
-      if variable = level then spine
-      else
-        go (variable + 1)
-          (Term.EApp { Term.operand_raw = Term.VRigid (variable, []) } :: spine)
-    in
-    go 0 []
-  in
-  (* Upstream makes the pattern variables metavariables over the whole
-     context and prunes them when the solution of a blocking metavariable
-     cannot see it. Giving a variable the arguments of the metavariable it
-     is first compared with is the result of that pruning. *)
-  let variables = Array.make clause.variables None in
-  let rec build scope = function
-    | ClauseHeads.Any number -> (
-        match variables.(number) with
-        | Some value -> value
-        | None ->
-            let value = Term.VFlex (Term.fresh_meta st, scope) in
-            variables.(number) <- Some value;
-            value)
-    | ClauseHeads.Literal literal -> Term.VLit literal
-    | ClauseHeads.Constructor (constructor, patterns) ->
-        Term.VCon
-          ( constructor,
-            List.rev_map
-              (fun pattern -> { Term.operand_raw = build scope pattern })
-              patterns )
-    | ClauseHeads.Dot (term, bounds) ->
-        Eval.eval st (List.map (bound scope) bounds) term
-  and bound scope = function
-    | ClauseHeads.Pattern pattern -> { Term.operand_raw = build scope pattern }
-    | ClauseHeads.Let (term, bounds) ->
-        { Term.operand_raw = Eval.eval st (List.map (bound scope) bounds) term }
-    | ClauseHeads.Unused -> { Term.operand_raw = Term.VLit (Term.Nat 0) }
-  in
-
-  let compare ~dots position pattern =
-    let argument = List.nth arguments position in
-    match pattern with
-    | ClauseHeads.Any number when not dots -> (
-        (* A variable stands for its argument unless a pattern has already
-           used it. *)
-        match variables.(number) with
-        | None -> variables.(number) <- Some argument
-        | Some value -> engine.unify st Spines.Solve level argument value)
-    | (ClauseHeads.Constructor _ | ClauseHeads.Literal _) when not dots ->
-        let scope =
-          match Eval.force st argument with
-          | Term.VFlex (_, scope) -> scope
-          | _ -> context
-        in
-        engine.unify st Spines.Solve level argument (build scope pattern)
-    | ClauseHeads.Dot _ when dots ->
-        engine.unify st Spines.Solve level argument (build context pattern)
-    | ClauseHeads.Any _ | ClauseHeads.Constructor _ | ClauseHeads.Literal _
-    | ClauseHeads.Dot _ ->
-        ()
-  in
-  (* Upstream compares the arguments with the patterns at the function's
-     type. A constructor's implicit field that its datatype's indices fix,
-     as [n] in [suc {n} zero : Fin 2], is a dot pattern there; here it is
-     solved by comparing the constructor's type with the argument's. *)
-  let rec along position type_ check = function
-    | [] -> type_
-    | argument :: rest -> (
-        match Eval.force st type_ with
-        | Term.VPi (_, domain, closure) ->
-            check position argument domain;
-            along (position + 1)
-              (Eval.instantiate st closure argument)
-              check rest
-        | _ -> type_)
-  in
-  let rec typed_constructor _ value type_ =
-    match (Eval.force st value, Eval.force st type_) with
-    | Term.VCon (constructor, fields), (Term.VDef (data, spine) as expected)
-      when (Term.constructor_info st constructor).Term.datatype = data -> (
-        let rec take count = function
-          | Term.EApp argument :: rest when count > 0 ->
-              let argument = Eval.force_operand st argument in
-              argument :: take (count - 1) rest
-          | _ -> []
-        in
-        let parameters =
-          take (Term.datatype_info st data).Term.parameters (List.rev spine)
-        in
-        let applied =
-          along 0 (Term.global st constructor).Term.type_value
-            (fun _ _ _ -> ())
-            parameters
-        in
-        let result =
-          along 0 applied typed_constructor (Eval.rev_values st fields [])
-        in
-        let depth = st.Term.depth in
-        try engine.unify st Spines.Solve level result expected
-        with Term.Mismatch -> st.depth <- depth)
-    | _ -> ()
-  in
-  let typed_constructors () =
-    ignore
-      (along 0 (Term.global st id).Term.type_value
-         (fun position argument domain ->
-           match List.nth_opt clause.patterns position with
-           | Some (ClauseHeads.Constructor _) ->
-               typed_constructor position argument domain
-           | _ -> ())
-         arguments)
-  in
-  let outer = st.solution_trail in
-  let count = st.meta_count and solved = st.solved in
-  let postponed = st.postponed and depth = st.depth and origin = st.origin in
-  let rollback () =
-    Term.retract st (Option.get st.solution_trail) ~count;
-    st.solved <- solved;
-    st.postponed <- postponed;
-    st.depth <- depth;
-    st.origin <- origin;
-    st.solution_trail <- outer
-  in
-  let commit () =
-    match outer with
-    | None -> st.solution_trail <- None
-    | Some earlier ->
-        st.solution_trail <- Some (Option.get st.solution_trail @ earlier)
-  in
-  st.solution_trail <- Some [];
-  match
-    (* Dot patterns come last, once the variables they use stand for
-       parts of the arguments. *)
-    List.iteri (compare ~dots:false) clause.patterns;
-    List.iteri (compare ~dots:true) clause.patterns;
-    typed_constructors ();
-    Eval.force st (Term.VBlocked (id, spine, blocker))
-  with
-  | Term.VBlocked (again, _, _) when again = id ->
-      rollback ();
-      false
-  | reduced ->
-      commit ();
-      engine.unify st Spines.Solve level reduced other;
-      true
-  | exception error ->
-      rollback ();
-      raise error
+            | results ->
+                Unify_projected_calls.under_inversion st (fun () ->
+                    invert_by_head engine st level id spine blocker arguments
+                      results other)))
 
 let unify_partial_functions (engine : Spines.engine) st (mode @ local) level
     left left_spine right right_spine =
