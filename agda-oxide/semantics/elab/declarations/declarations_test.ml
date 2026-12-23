@@ -310,7 +310,7 @@ instance
     [] → zero
     (x ∷ xs) → suc (go xs)
 |});
-  Declaration_blocks_test.register_instances ~without_k it;
+  Block_instances_test.register ~without_k it;
   it "should recognize a datatype at the generalized level of its parameter"
     (fun () ->
       let options =
@@ -601,7 +601,9 @@ test p = use path
   Declaration_order_test.register_mutual it;
   Declaration_modules_test.register it;
   Declaration_order_test.register_fixities it;
-  Declaration_blocks_test.register_sealing it;
+  Signature_blocks_test.register it;
+  Declared_sorts_test.register it;
+  Sealed_blocks_test.register it;
   it "should unfold a signature let while keeping abstract bodies sealed"
     (fun () ->
       let calls argument =

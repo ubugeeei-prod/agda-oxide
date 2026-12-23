@@ -33,7 +33,6 @@ and top_level ?boundary ?resume e ctx list =
 
 and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
     (declaration : Parse.declaration) =
-  let module Blocks = Declaration_blocks in
   let module Modules = Declaration_modules in
   let token = declaration.token in
   match declaration.decl with
@@ -61,10 +60,10 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
   | Parse.Block (kind, inner) -> (
       match kind with
       | Parse.Postulate ->
-          forbid_postulates e token;
-          postulates e ctx postulate_mode inner
-      | Parse.Primitive -> Blocks.primitives e ctx token inner
-      | Parse.Variable -> Blocks.variables e ctx inner
+          Signature_blocks.forbid_postulates e token;
+          Signature_blocks.postulates e ctx postulate_mode inner
+      | Parse.Primitive -> Signature_blocks.primitives e ctx token inner
+      | Parse.Variable -> Signature_blocks.variables e ctx inner
       | Parse.Private ->
           let private_ = e.private_ in
           e.private_ <- true;
@@ -85,7 +84,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
       | Parse.Overlap ->
           Session.unsupported e token "overlapping instance fields"
       | Parse.Abstract ->
-          sealed_block e Session.Sealing_abstract (fun () ->
+          Sealed_blocks.check e Session.Sealing_abstract (fun () ->
               ignore (declarations_in_block e ctx inner))
       | Parse.Opaque ->
           let rec clauses names (inner : Parse.declaration list) =
@@ -95,8 +94,8 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
             | rest -> (names, rest)
           in
           let names, inner = clauses [] inner in
-          let block = opaque_block e ctx names in
-          sealed_block e (Session.Sealing_opaque block) (fun () ->
+          let block = Sealed_blocks.open_opaque e ctx names in
+          Sealed_blocks.check e (Session.Sealing_opaque block) (fun () ->
               ignore (declarations_in_block e ctx inner))
       | Parse.Instance_block -> instances e ctx token inner
       | Parse.Field ->
@@ -193,10 +192,6 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses e ctx
   | Parse.Open { name; arguments; directive } ->
       Modules.open_module e ctx token ~name ~arguments ~directive
 
-and sealed_block = Declaration_blocks.sealed_block
-and opaque_block = Declaration_blocks.opaque_block
-and opaque_original = Declaration_blocks.opaque_original
-
 and declarations_in_block e ctx inner =
   (* Keyword blocks share the surrounding scope and pending signatures. The
      names they define hide variables after the block as well. *)
@@ -208,13 +203,9 @@ and declarations_in_block e ctx inner =
   e.defined <- hidden @ defined;
   ctx
 
-and forbid_postulates = Declaration_blocks.forbid_postulates
-and postulates = Declaration_blocks.postulates
-
 and instances e ctx token (inner : Parse.declaration list) =
-  let module Blocks = Declaration_blocks in
   let local = e.Session.nesting <> 0 && e.private_ in
-  let inner = Blocks.instance_members e ~local inner in
+  let inner = Block_instances.members e ~local inner in
   let pending = e.pending and defined = e.defined in
   e.defined <- [];
   let block = e.instance_block and declared = e.instance_declared in
@@ -226,9 +217,9 @@ and instances e ctx token (inner : Parse.declaration list) =
         (* A preceding open can supply names to a postulate, and its
            name must remain out of scope for earlier clauses. *)
         declarations_hiding ~postulate_mode:`Instance_block e ctx inner
-          (Blocks.register_binding e ctx ~local))
+          (Block_instances.register_binding e ctx ~local))
   in
-  Blocks.register_instances e ctx token ~local ~pending names;
+  Block_instances.register e ctx token ~local ~pending names;
   e.instance_declared <- declared;
   e.defined <- names @ defined
 
@@ -326,7 +317,7 @@ and mutual e ctx (inner : Parse.declaration list) =
         Some { declaration with decl = Parse.Block (Parse.Private, inner) }
     | Parse.Block (Parse.Abstract, inner) ->
         let kept = ref [] in
-        sealed_block e Session.Sealing_abstract (fun () ->
+        Sealed_blocks.check e Session.Sealing_abstract (fun () ->
             kept := List.filter_map header inner);
         let inner = !kept in
         Some { declaration with decl = Parse.Block (Parse.Abstract, inner) }

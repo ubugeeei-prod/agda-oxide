@@ -124,7 +124,7 @@ let trigger options (warning : Warnings.name) =
   (* Raised where a tactic attribute is read, as in Agda's scope checker. *)
   | UselessTactic -> Decided
   | EmptyConstructor | InvalidConstructorBlock -> Around [ lone_constructors ]
-  (* [Declaration_blocks.variables] checks the elaborated signature or
+  (* [Signature_blocks.variables] checks the elaborated signature or
      refuses unresolved generalization under fatal warnings. *)
   | CantGeneralizeOverSorts -> Decided
   | UselessMacro -> Around [ "macro" ]

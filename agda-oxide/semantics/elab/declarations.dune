@@ -380,7 +380,10 @@
   face_systems
   block_grouping
   declaration_order
-  declaration_blocks
+  sealed_blocks
+  declared_sorts
+  signature_blocks
+  block_instances
   declaration_modules
   lambda_trees
   lambda_captures

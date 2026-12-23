@@ -509,7 +509,10 @@
  (name declarations_test)
  (modules
   declarations_test
-  declaration_blocks_test
+  sealed_blocks_test
+  declared_sorts_test
+  signature_blocks_test
+  block_instances_test
   block_grouping_test
   face_systems_test
   declaration_order_test

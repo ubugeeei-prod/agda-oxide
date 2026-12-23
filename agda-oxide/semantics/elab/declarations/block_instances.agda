@@ -1,6 +1,6 @@
 {-# OPTIONS --safe --without-K #-}
 
-module declaration_blocks where
+module block_instances where
 
 open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
