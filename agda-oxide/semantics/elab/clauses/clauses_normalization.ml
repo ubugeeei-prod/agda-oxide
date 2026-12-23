@@ -238,6 +238,9 @@ let specialize_row e p opened (row : Session.row) =
       { row with Session.active = row.active @ later })
     matched
 
+(* Bind each field of a known constructor to a defined slot, and drop the
+   rows that name another constructor. Returns [bounds] with the terms of the
+   new slots, newest first. *)
 let open_known (e : Session.state) (p : Session.problem) bounds known =
   let { slot; constructor; fields; token } = known in
   let info = Session.constructor_of e constructor in

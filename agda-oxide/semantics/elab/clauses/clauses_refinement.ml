@@ -73,9 +73,6 @@ let select_literal e (p : Session.problem) slot literal =
       retain [] row.Session.active)
     p.rows
 
-(* Decompose constructor patterns against slots whose value is already a
-   constructor: bind each field to a defined slot and drop rows that name
-   another constructor. Returns the terms of the new slots in creation order. *)
 (* Agda's rule for a match on an erased argument at run time: at most one
    case may be possible. Without K, the datatype must not be indexed, and
    unless it is a record with eta-equality, --erased-matches must be on. *)
@@ -184,94 +181,104 @@ let fields_take_names core ctx ~flexible (written : string or_null array) last =
 (* Ellipses retain the source tokens of the inherited patterns. Names
    written in the clause take precedence over those inherited from earlier
    clauses, regardless of how the auxiliary telescope orders their slots.
-   Names inherited from an earlier abstraction yield to pattern variables. *)
+   Names inherited from an earlier abstraction yield to pattern variables.
+   Return the name written for each slot, by index, and the last such index. *)
+let written_names (e : Session.state) (p : Session.problem) (row : Session.row)
+    =
+  let ctx = p.ctx and bindings = row.bindings in
+  let written : string or_null array = Array.make ctx.Context.level Null in
+  let clause = row.rhs.node.token in
+  let env = Eval.observed_fields e.core ctx.env in
+  let[@zero_alloc strict] same_forced_variable left right =
+    left <> right
+    &&
+    let from_left = bare_rigid_at (ctx.level - 1 - left) env in
+    from_left >= 0 && from_left = bare_rigid_at (ctx.level - 1 - right) env
+  in
+  (* Return both list cursors when a repeated name needs conversion.
+     Resume just past that pair so later repeats are still checked. *)
+  let[@zero_alloc] rec record last pending candidates =
+    match pending with
+    | [] -> #(last, [], [])
+    | (binding : Session.binding) :: rest -> (
+        match candidates with
+        | [] ->
+            let index = ctx.level - 1 - binding.slot in
+            written.(index) <- This binding.name;
+            record (max last index) rest bindings
+        | other :: tail
+          when other != binding && String.equal binding.name other.Session.name
+          ->
+            let inherited = List.memq binding p.inherited in
+            let other_inherited = List.memq other p.inherited in
+            if inherited <> other_inherited then
+              if inherited then record last rest bindings
+              else record last pending tail
+            else if
+              binding.token = other.token
+              || (not inherited) && binding.token >= clause
+                 && other.token >= clause
+            then
+              if same_forced_variable binding.slot other.slot then
+                record last pending tail
+              else #(last, pending, candidates)
+            else if other.token > binding.token then record last rest bindings
+            else record last pending tail
+        | _ :: tail -> record last pending tail)
+  in
+  let rec resume last pending candidates =
+    match record last pending candidates with
+    | #(last, _, []) -> last
+    | #(last, (binding :: _ as pending), other :: tail) ->
+        if same_refinement e ctx binding.slot other.slot then
+          resume last pending tail
+        else
+          Session.fail e binding.token
+            ("repeated pattern variable: " ^ binding.name)
+    | #(_, [], _ :: _) -> assert false
+  in
+  let last = resume (-1) bindings bindings in
+  #(written, last)
+
+(* Give the slots their written names, up to the index [last]. *)
+let with_written_names ctx (written : string or_null array) last =
+  (* Only the written prefix needs new list cells. The same replacements
+     update lookup names and binders without changing telescope identity. *)
+  let[@tail_mod_cons] rec names index original =
+    if index > last then original
+    else
+      match original with
+      | [] -> raise (Term.Internal "missing context name")
+      | name :: rest ->
+          let name =
+            match written.(index) with Null -> name | This name -> name
+          in
+          name :: names (index + 1) rest
+  in
+  let[@tail_mod_cons] rec binders index (original : Term.binder list) =
+    if index > last then original
+    else
+      match original with
+      | [] -> raise (Term.Internal "missing context binder")
+      | binder :: rest ->
+          let binder =
+            match written.(index) with
+            | Null -> binder
+            | This name when String.equal name binder.Term.name -> binder
+            | This name -> { binder with Term.name }
+          in
+          binder :: binders (index + 1) rest
+  in
+  let ctx = Context.with_names ctx (names 0 ctx.names) in
+  { ctx with Context.binders = binders 0 ctx.Context.binders }
+
+(* Show the slots under the names that the patterns of a row give them. *)
 let name_slots (e : Session.state) (p : Session.problem) (row : Session.row) =
-  let ctx = p.ctx in
   match row.bindings with
-  | [] -> ctx
-  | bindings ->
-      let written : string or_null array = Array.make ctx.Context.level Null in
-      let clause = row.rhs.node.token in
-      let env = Eval.observed_fields e.core ctx.env in
-      let[@zero_alloc strict] same_forced_variable left right =
-        left <> right
-        &&
-        let from_left = bare_rigid_at (ctx.level - 1 - left) env in
-        from_left >= 0 && from_left = bare_rigid_at (ctx.level - 1 - right) env
-      in
-      (* Return both list cursors when a repeated name needs conversion.
-         Resume just past that pair so later repeats are still checked. *)
-      let[@zero_alloc] rec record last pending candidates =
-        match pending with
-        | [] -> #(last, [], [])
-        | (binding : Session.binding) :: rest -> (
-            match candidates with
-            | [] ->
-                let index = ctx.level - 1 - binding.slot in
-                written.(index) <- This binding.name;
-                record (max last index) rest bindings
-            | other :: tail
-              when other != binding
-                   && String.equal binding.name other.Session.name ->
-                let inherited = List.memq binding p.inherited in
-                let other_inherited = List.memq other p.inherited in
-                if inherited <> other_inherited then
-                  if inherited then record last rest bindings
-                  else record last pending tail
-                else if
-                  binding.token = other.token
-                  || (not inherited) && binding.token >= clause
-                     && other.token >= clause
-                then
-                  if same_forced_variable binding.slot other.slot then
-                    record last pending tail
-                  else #(last, pending, candidates)
-                else if other.token > binding.token then
-                  record last rest bindings
-                else record last pending tail
-            | _ :: tail -> record last pending tail)
-      in
-      let rec resume last pending candidates =
-        match record last pending candidates with
-        | #(last, _, []) -> last
-        | #(last, (binding :: _ as pending), other :: tail) ->
-            if same_refinement e ctx binding.slot other.slot then
-              resume last pending tail
-            else
-              Session.fail e binding.token
-                ("repeated pattern variable: " ^ binding.name)
-        | #(_, [], _ :: _) -> assert false
-      in
-      let last = resume (-1) bindings bindings in
-      (* Only the written prefix needs new list cells. The same replacements
-         update lookup names and binders without changing telescope identity. *)
-      let[@tail_mod_cons] rec names index original =
-        if index > last then original
-        else
-          match original with
-          | [] -> raise (Term.Internal "missing context name")
-          | name :: rest ->
-              let name =
-                match written.(index) with Null -> name | This name -> name
-              in
-              name :: names (index + 1) rest
-      in
-      let[@tail_mod_cons] rec binders index (original : Term.binder list) =
-        if index > last then original
-        else
-          match original with
-          | [] -> raise (Term.Internal "missing context binder")
-          | binder :: rest ->
-              let binder =
-                match written.(index) with
-                | Null -> binder
-                | This name when String.equal name binder.Term.name -> binder
-                | This name -> { binder with Term.name }
-              in
-              binder :: binders (index + 1) rest
-      in
-      let ctx = Context.with_names ctx (names 0 ctx.names) in
-      let ctx = { ctx with Context.binders = binders 0 ctx.Context.binders } in
+  | [] -> p.ctx
+  | _ :: _ ->
+      let #(written, last) = written_names e p row in
+      let ctx = with_written_names p.ctx written last in
       fields_take_names e.core ctx ~flexible:p.flexible written last
 
 (* Agda's check in [bindLHSVars]: a variable written in the clause whose type
@@ -340,75 +347,87 @@ let absurd_shadowing e ctx (row : Session.row) token =
          row.rest
   then Session.undecided e token PatternShadowsConstructor
 
+(* The clauses do not fix a constructor for the hidden index. *)
+exception Not_inferred
+
+(* The hidden pattern variable that is the last index of the datatype at
+   [slot], when it ranges over a datatype without indices. *)
+let hidden_index (e : Session.state) (p : Session.problem) slot =
+  let index =
+    match Eval.force e.core (Context.slot_type p.ctx slot) with
+    | Term.VDef (data, Term.EApp arg :: _) when data >= 0 -> (
+        match (Session.datatype_of e data, Eval.force_operand e.core arg) with
+        | Some { Term.indices; _ }, Term.VRigid (i, [])
+          when indices > 0 && i >= p.flexible && i < slot ->
+            i
+        | _ -> raise Not_inferred)
+    | _ -> raise Not_inferred
+  in
+  let binder = Context.slot_binder p.ctx index in
+  if
+    binder.visibility <> Term.Implicit
+    || binder.erased || binder.irrelevant
+    || not (Context.slot_bound p.ctx index)
+  then raise Not_inferred;
+  (match Eval.force e.core (Context.slot_type p.ctx index) with
+  | Term.VDef (id, _) when id >= 0 -> (
+      match Session.datatype_of e id with
+      | Some { Term.record = false; indices = 0; defined = true; _ } -> ()
+      | _ -> raise Not_inferred)
+  | _ -> raise Not_inferred);
+  index
+
+(* The constructor that a clause ending in () infers for [index], and its
+   fields. The clause matches only [slot], on one possible constructor. *)
+let inferred_constructor (e : Session.state) slot index cases
+    (row : Session.row) =
+  Term.tick e.core;
+  if row.rhs.node.body <> None || row.rhs.node.children <> [] then
+    raise Not_inferred;
+  match row.active with
+  | [ (Session.P_con (ids, [], _), s) ] when s = slot -> (
+      let found = ref None in
+      Array.iter
+        (fun (id, _, result) ->
+          Term.tick e.core;
+          if List.mem id ids then
+            match result with
+            | Indices.Refined (ctx, _) when Option.is_none !found ->
+                found := Patterns.canonical e ctx index
+            | _ -> raise Not_inferred)
+        cases;
+      match !found with Some shape -> shape | None -> raise Not_inferred)
+  | _ -> raise Not_inferred
+
 (* A clause ending in () can still block coverage on a hidden index.
    Agda retains a constructor inferred for that index when one of its
    fields binds a variable. A closed index is only a dot pattern. *)
 let absurd_index (e : Session.state) (p : Session.problem) slot =
-  let exception Skip in
+  let fresh arg =
+    Term.tick e.core;
+    match Eval.force_operand e.core arg with
+    | Term.VRigid (i, []) -> i >= p.ctx.level
+    | _ -> false
+  in
   try
-    let index =
-      match Eval.force e.core (Context.slot_type p.ctx slot) with
-      | Term.VDef (data, Term.EApp arg :: _) when data >= 0 -> (
-          match (Session.datatype_of e data, Eval.force_operand e.core arg) with
-          | Some { Term.indices; _ }, Term.VRigid (i, [])
-            when indices > 0 && i >= p.flexible && i < slot ->
-              i
-          | _ -> raise Skip)
-      | _ -> raise Skip
-    in
-    let binder = Context.slot_binder p.ctx index in
-    if
-      binder.visibility <> Term.Implicit
-      || binder.erased || binder.irrelevant
-      || not (Context.slot_bound p.ctx index)
-    then raise Skip;
-    (match Eval.force e.core (Context.slot_type p.ctx index) with
-    | Term.VDef (id, _) when id >= 0 -> (
-        match Session.datatype_of e id with
-        | Some { Term.record = false; indices = 0; defined = true; _ } -> ()
-        | _ -> raise Skip)
-    | _ -> raise Skip);
+    let index = hidden_index e p slot in
     let cases =
       match Indices.constructor_cases e p slot with
       | Some (_, cases) -> cases
-      | None -> raise Skip
-    in
-    let inferred (row : Session.row) =
-      Term.tick e.core;
-      if row.rhs.node.body <> None || row.rhs.node.children <> [] then
-        raise Skip;
-      match row.active with
-      | [ (Session.P_con (ids, [], _), s) ] when s = slot -> (
-          let found = ref None in
-          Array.iter
-            (fun (id, _, result) ->
-              Term.tick e.core;
-              if List.mem id ids then
-                match result with
-                | Indices.Refined (ctx, _) when Option.is_none !found ->
-                    found := Patterns.canonical e ctx index
-                | _ -> raise Skip)
-            cases;
-          match !found with Some shape -> shape | None -> raise Skip)
-      | _ -> raise Skip
+      | None -> raise Not_inferred
     in
     let first, later =
       match p.rows with
       | first :: (_ :: _ as later) -> (first, later)
-      | _ -> raise Skip
+      | _ -> raise Not_inferred
     in
+    let inferred = inferred_constructor e slot index cases in
     let head, fields = inferred first in
-    let fresh arg =
-      Term.tick e.core;
-      match Eval.force_operand e.core arg with
-      | Term.VRigid (i, []) -> i >= p.ctx.level
-      | _ -> false
-    in
-    if not (List.exists fresh fields) then raise Skip;
+    if not (List.exists fresh fields) then raise Not_inferred;
     let heads = List.map (fun row -> fst (inferred row)) later in
-    if List.mem head heads then raise Skip;
+    if List.mem head heads then raise Not_inferred;
     Some (index, head :: heads)
-  with Skip -> None
+  with Not_inferred -> None
 
 let available_pair (e : Session.state) (p : Session.problem) variable slot =
   slot >= p.flexible && slot < p.ctx.level && slot <> variable
