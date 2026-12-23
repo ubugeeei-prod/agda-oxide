@@ -22,6 +22,8 @@ let register it =
             Term.VCall (id, Term.spine_of (prefix @ [ y ]), y)
         in
         let short = call 32 and long = call 33 in
+        let five = call 5 and six = call 6 in
+        let c, _, _ = pair st ~irrelevant:false in
         st.scope.completed_globals <- Term.global_count st;
         let x = variable 0 and y = variable 1 in
         Eval.with_record_lines st (fun () ->
@@ -37,7 +39,17 @@ let register it =
                 (Term.spine_of [ long y result ]) [@nontail]
             in
             assert_eq ~expected:true (compare y);
-            assert_eq ~expected:false (compare x))
+            assert_eq ~expected:false (compare x);
+            st.call_inference <- Term.Lossy;
+            let probe v =
+              let read = Unify.inspect_with ~stop_on_replay:true st in
+              Unify.congruent Unify.engine st read 2 v v [@nontail]
+            in
+            let both = Term.VCon (c, Unify_fixture_test.cells [ x; y ]) in
+            assert_eq ~expected:true (probe (five x y));
+            assert_eq ~expected:false (probe (six x y));
+            assert_eq ~expected:false (probe (six x both));
+            assert_eq ~expected:true (inspect six))
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);

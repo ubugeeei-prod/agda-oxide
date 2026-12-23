@@ -247,6 +247,21 @@ let[@inline] can_compare_copies st =
   && st.operand_capture = None
   && not (Eval.rewriting_active st)
 
+(* A bounded read can spend its whole allowance on hidden inputs of
+   a product or projection. Prefer the two fields or the eliminations
+   of a common variable when the builder has a long argument list. *)
+let small_images (st : Term.t) id xs ys left right =
+  match (left, right) with
+  | Term.VCon (a, [ _; _ ]), Term.VCon (b, [ _; _ ])
+  | Term.VRigid (a, _), Term.VRigid (b, _) ->
+      a = b && id >= 0
+      && id < st.scope.completed_globals
+      && st.faces.path < 0 && st.retain_calls
+      && (not (Term.global st id).sealed)
+      && List.compare_length_with xs 6 >= 0
+      && List.compare_length_with ys 6 >= 0
+  | _ -> false
+
 let[@inline] candidate st (l : Term.closure) (r : Term.closure) =
   st.Term.fuel <= st.scope.capture_after
   && st.scope.opening_at >= 0

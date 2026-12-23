@@ -582,16 +582,16 @@ let same_field_transport engine st level left right =
       equal
   | _ -> false
 
-(* Keep one inspection so evidence anywhere still requests replay.
-   Before a solution changes, limit optional congruence to 32 arguments.
-   Long captured environments can duplicate whole proofs at every step.
-   A bypass or mismatch leaves the ordinary image comparison in charge. *)
+(* Share the replay request across arguments. On a bypass or mismatch
+   ordinary conversion still checks the two images. *)
 let congruent engine st (mode @ local) level left right =
   match (mode, left, right) with
-  | Inspect _, Term.VCall (i, xs, _), Term.VCall (j, ys, _)
+  | Inspect p, Term.VCall (i, xs, x), Term.VCall (j, ys, y)
     when i = j
-         && (st.Term.call_inference = Term.Lossy
-            || st.faces.path < 0 && st.retain_calls && i >= 0
+         && (if st.Term.call_inference = Term.Lossy then
+               p.stop_at < 0 || not (Unify_bodies.small_images st i xs ys x y)
+             else
+               st.faces.path < 0 && st.retain_calls && i >= 0
                && i < st.scope.completed_globals
                && (Unify_bodies.can_compare_copies st
                   ||
