@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/orientations-complete-undirected-graph.lagda.md	115	203.56	64.14	1012547584	556178464226
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/orientations-complete-undirected-graph.lagda.md	115	116.07	64.94	1014841344	556552191950
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/orientations-complete-undirected-graph.lagda.md	115	138.92	66.36	1009909760	556630340861
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics/orientations-complete-undirected-graph.lagda.md	115	115.00	66.34	980156416	563824437483

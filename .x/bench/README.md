@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check orientations of complete graphs in agda-unimath](history/2026_12_23_unimath_graph_orientations/README.md) brings the additional projects to 6,566 of 9,424.
+
 [Check Grothendieck groups in agda-unimath](history/2026_12_23_unimath_grothendieck_groups/README.md) brings the additional projects to 6,565 of 9,424.
 
 [Check Locales.LawsonLocale.SharpElementsCoincideWithSpectralPoints in TypeTopology](history/2026_12_23_type_topology_sharp_elements/README.md) brings the additional projects to 6,564 of 9,424.
