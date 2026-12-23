@@ -62,7 +62,7 @@ let with_names ctx names =
 (* Reclosing the context can change the codomain. Drop its level and the
    tactic, which only runs for omitted arguments of the original Pi. *)
 let context_binder (binder : Term.binder) =
-  match (binder.Term.tactic, binder.transport_levels) with
+  match (binder.tactic, binder.transport_levels) with
   | None, Term.Unknown_levels -> binder
   | _ ->
       {
@@ -130,30 +130,30 @@ let quote core ctx value = Eval.quote core ctx.level value
 let display ctx =
   let shown = Array.make ctx.level "" in
   let used = Hashtbl.create 16 in
-  let rec choose name suffix =
+  let rec with_subscript name suffix =
     let candidate = name ^ Print.subscript suffix in
-    if Hashtbl.mem used candidate then choose name (suffix + 1) else candidate
+    if Hashtbl.mem used candidate then with_subscript name (suffix + 1)
+    else candidate
   in
-  let rec assign level binders env =
+  let take_name name =
+    let name =
+      if name = "" || name = "_" || not (Hashtbl.mem used name) then name
+      else with_subscript name 1
+    in
+    Hashtbl.replace used name ();
+    name
+  in
+  let rec assign level (binders : Term.binder list) (env : Term.operand list) =
     match (binders, env) with
-    | (binder : Term.binder) :: binders, value :: env when level >= 0 ->
-        (* Display only: a cell that is not a plain variable takes no name. *)
-        let value = value.Term.operand_raw in
+    | binder :: binders, cell :: env when level >= 0 ->
         assign (level - 1) binders env;
         shown.(level) <-
-          (match value with
-          | Term.VRigid (target, []) when target = level ->
-              let name = binder.Term.name in
-              let name =
-                if name = "" || name = "_" || not (Hashtbl.mem used name) then
-                  name
-                else choose name 1
-              in
-              Hashtbl.replace used name ();
-              name
-          | Term.VRigid (target, []) when target < level && target >= 0 ->
+          (* Display only: a cell that is not a plain variable takes no name. *)
+          (match cell.operand_raw with
+          | VRigid (target, []) when target = level -> take_name binder.name
+          | VRigid (target, []) when target < level && target >= 0 ->
               shown.(target)
-          | _ -> binder.Term.name)
+          | _ -> binder.name)
     | _ -> ()
   in
   assign (ctx.level - 1) ctx.binders ctx.env;
@@ -223,13 +223,12 @@ let erase_from level ctx =
 (* The same context with its erased variables out of the scope of new
    metavariables. *)
 let without_erased ctx =
-  if List.exists (fun (binder : Term.binder) -> binder.Term.erased) ctx.binders
-  then
+  if List.exists (fun (binder : Term.binder) -> binder.erased) ctx.binders then
     {
       ctx with
       bound =
         List.map2
-          (fun bound (binder : Term.binder) -> bound && not binder.Term.erased)
+          (fun bound (binder : Term.binder) -> bound && not binder.erased)
           ctx.bound ctx.binders;
     }
   else ctx
@@ -261,121 +260,139 @@ let hide names ctx =
 let refresh core ctx value =
   Eval.eval core ctx.env (Eval.quote core ctx.level value)
 
-(* Partial splits keep their slot for undetermined projections. Start
-   at the oldest partial record that can mention newer fields. *)
+(* The oldest of [slot] and the slots that no longer stand for themselves,
+   which are the definitions and the variables refined earlier. *)
+let oldest_refined ctx slot =
+  let rec walk level oldest (env : Term.operand list) bound =
+    match (env, bound) with
+    | [], [] -> oldest
+    | { operand_raw = VRigid (self, []) } :: env, true :: bound
+      when self = level ->
+        walk (level - 1) oldest env bound
+    | _ :: env, _ :: bound -> walk (level - 1) (min level oldest) env bound
+    | _ -> 0
+  in
+  walk (ctx.level - 1) slot ctx.env ctx.bound
+
+(* Whether evaluation of the types in [ctx] depends on nothing but its slots,
+   so that a type older than every refined slot stays as it is. *)
+let has_ordinary_types (core : Term.t) ctx =
+  ctx.level <= 64
+  && core.call_inference = Unique
+  && core.faces.path < 0
+  && core.operand_capture = None
+  && (not core.scope.reading_line)
+  && (not core.scope.reading_endpoint)
+  && not (Eval.rewriting_active core)
+
+(* Give [slot] the definition [value] and renew what can mention it. The slots
+   from [flexible] on can. A [fresh] slot is mentioned by no type yet.
+
+   A partial split passes [keep_bound]: its slot still stands for the
+   projections it leaves undetermined. Later refinements then start at the
+   oldest partial record, which can mention newer fields. *)
 let refine core ctx ?(keep_bound = false) ?(fresh = false) ~flexible slot value
     =
   let index = ctx.level - 1 - slot in
-  let env =
-    List.mapi
-      (fun i v -> if i = index then { Term.operand_raw = value } else v)
-      ctx.env
+  let replace_at_index replacement list =
+    List.mapi (fun i kept -> if i = index then replacement else kept) list
   in
+  let env = replace_at_index { Term.operand_raw = value } ctx.env in
   let bound =
-    if keep_bound then ctx.bound
-    else List.mapi (fun i b -> if i = index then false else b) ctx.bound
+    if keep_bound then ctx.bound else replace_at_index false ctx.bound
   in
   let first_partial =
     if keep_bound then min slot ctx.first_partial else ctx.first_partial
   in
+  (* How many of the newest slots, and of their types, to renew. *)
   let recent = ctx.level - min flexible first_partial in
-  (* Definitions and earlier refinements can refer to newer fields.
-     Stop at the first slot that is no longer its own variable. *)
-  let ordinary =
-    ctx.level <= 64 && first_partial = max_int && (not keep_bound)
-    && core.Term.call_inference = Term.Unique
-    && core.faces.path < 0
-    && core.operand_capture = None
-    && (not core.scope.reading_line)
-    && (not core.scope.reading_endpoint)
-    && not (Eval.rewriting_active core)
+  let is_ordinary =
+    first_partial = max_int && (not keep_bound) && has_ordinary_types core ctx
   in
-  let type_limit =
-    if ordinary && fresh then 0
-    else if ordinary then
-      let rec earlier pos first env bound =
-        match (env, bound) with
-        | [], [] -> first
-        | { Term.operand_raw = Term.VRigid (i, []) } :: env, true :: bound
-          when i = pos ->
-            earlier (pos - 1) first env bound
-        | _ :: env, _ :: bound -> earlier (pos - 1) (min first pos) env bound
-        | _ -> 0
-      in
-      min recent (ctx.level - earlier (ctx.level - 1) slot ctx.env ctx.bound)
-    else recent
+  let recent_types =
+    if not is_ordinary then recent
+    else if fresh then 0
+    else min recent (ctx.level - oldest_refined ctx slot)
   in
   (* A later split can revisit an earlier field's entire proof.
      Keep completed calls and substitute through their arguments. *)
-  let unique : Eval.Quotation.retention =
-    if ordinary && type_limit > index + 1 && core.scope.completed_globals > 0
+  let retention : Eval.Quotation.retention =
+    if
+      is_ordinary
+      && recent_types > index + 1
+      && core.scope.completed_globals > 0
     then Completed
     else Records
   in
   let types = Eval.Quotation.shared () and cells = Eval.Quotation.shared () in
-  let renew i value =
-    if i < type_limit then
-      Eval.quote_type types unique core ctx.level value |> Eval.eval core env
-    else value
+  let renew_type i type_ =
+    if i < recent_types then
+      Eval.quote_type types retention core ctx.level type_ |> Eval.eval core env
+    else type_
   in
-  (* A partial refinement can still refer to projections of the old slot.
-     Re-evaluating that slot's new value would just read those fields back. *)
-  let keep = if keep_bound then index else -1 in
+  let renew_cell i cell =
+    (* A partial refinement can still refer to projections of the old slot.
+       Re-evaluating that slot's new value would just read those fields back. *)
+    let is_partial = keep_bound && i = index in
+    if i < recent && not is_partial then
+      Aliases.renew ~shared:cells core ctx.level env bound ctx.binders cell
+    else cell
+  in
   {
     ctx with
     first_partial;
-    env =
-      List.mapi
-        (fun i cell ->
-          if i < recent && i <> keep then
-            Aliases.renew ~shared:cells core ctx.level env bound ctx.binders
-              cell
-          else cell)
-        env;
-    types = List.mapi renew ctx.types;
+    env = List.mapi renew_cell env;
+    types = List.mapi renew_type ctx.types;
     bound;
   }
 
 let mentions core ctx slot value =
   Term.free_in (ctx.level - 1 - slot) (Eval.quote core ctx.level value)
 
+(* Visit the level of every free variable of [term], a term over [size] slots.
+
+   [record_slot] holds an eta record one of whose fields is being solved. Its
+   projections below [before_field] do not depend on that field. In a nested
+   pair, neither do the heads after fewer than [before_tail] tails. *)
 let (iter_free_levels @ portable) ?(record_slot = -1) ?(before_field = 0)
     ?(before_tail = 0) size (visit @ local) term =
+  let is_record depth index =
+    index >= depth && size - 1 - (index - depth) = record_slot
+  in
   (* In a chain of dependent pairs only heads strictly before the
      target are independent of it. The final tail can still depend on it. *)
-  let rec earlier depth remaining = function
-    | Term.Var i -> i >= depth && size - 1 - (i - depth) = record_slot
-    | Term.Proj (parent, 1, _) when remaining > 1 ->
-        earlier depth (remaining - 1) parent
+  let rec is_earlier_tail depth remaining (term : Term.term) =
+    match term with
+    | Var index -> is_record depth index
+    | Proj (parent, 1, _) when remaining > 1 ->
+        is_earlier_tail depth (remaining - 1) parent
     | _ -> false
   in
-  let rec go depth = function
-    | Term.Var index -> if index >= depth then visit (size - 1 - (index - depth))
-    | Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
-    | Term.Sort
-        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+  let rec go depth (term : Term.term) =
+    match term with
+    | Var index -> if index >= depth then visit (size - 1 - (index - depth))
+    | Def _ | Con _ | Meta _ | Lit _
+    | Sort
+        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+        | Level_universe | Size_universe ) ->
         ()
-    | Term.Lam (_, body) -> go (depth + 1) body
-    | Term.Pi (_, domain, body) ->
+    | Lam (_, body) -> go (depth + 1) body
+    | Pi (_, domain, body) ->
         go depth domain;
         go (depth + 1) body
-    | Term.App (fn, argument) ->
+    | App (fn, argument) ->
         go depth fn;
         go depth argument
-    | Term.Proj (parent, 0, _)
-      when before_tail > 0 && earlier depth before_tail parent ->
+    | Proj (parent, 0, _)
+      when before_tail > 0 && is_earlier_tail depth before_tail parent ->
         ()
-    | Term.Proj (Term.Var index, field, _)
-      when field < before_field && index >= depth
-           && size - 1 - (index - depth) = record_slot ->
+    | Proj (Var index, field, _)
+      when field < before_field && is_record depth index ->
         (* In an eta record telescope an earlier projection is independent
            of the field being solved, also under a local binder. *)
         ()
-    | Term.Proj (record, _, _) -> go depth record
-    | Term.Sort
-        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
-        go depth level
+    | Proj (record, _, _) -> go depth record
+    | Sort (Universe level | Proposition level | Strict level) -> go depth level
   in
   go 0 term [@nontail]
 
@@ -426,7 +443,7 @@ let close_above level ctx term =
 (* As in Agda's hideOrKeepInstance, ordinary parameters become implicit
    and instance parameters remain available to instance search. *)
 let hide_parameter (binder : Term.binder) =
-  match binder.Term.visibility with
+  match binder.visibility with
   | Term.Explicit -> { binder with Term.visibility = Term.Implicit }
   | Term.Implicit | Term.Instance -> binder
 
