@@ -514,6 +514,58 @@ let register it =
       let long () = List.init 65 (fun i -> argument (variable i)) in
       assert_eq ~expected:false (Unify.matching_spines st (long ()) (long ()));
       assert_eq ~expected:0 (Array.length st.Term.scope.captures));
+  it "should compare deferred inputs after solving without opening equal images"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let binder = Term.explicit "x" in
+        let arrow a b = Term.Pi (binder, a, b) in
+        let fn = arrow set set in
+        let rec bind n ty body =
+          if n = 0 then function_of st "last" ty body
+          else bind (n - 1) (arrow set ty) (Term.Bind body)
+        in
+        let callee =
+          bind 4 (arrow fn fn) (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let eta i =
+          eval st
+            [ variable i ]
+            (Term.Lam (binder, Term.App (Term.Var 1, Term.Var 0)))
+        in
+        let call first last =
+          let arguments =
+            Term.spine_of [ first; variable 0; variable 0; variable 0; last ]
+          in
+          let reduct = Atomic.make None in
+          let image = Term.VPending { callee; arguments; reduct } in
+          (Term.spine_of [ Term.VCall (callee, arguments, image) ], reduct)
+        in
+        let compare first i =
+          let left, l = call (variable 0) (variable 1) in
+          let right, r = call first (eta i) in
+          let same = Unify.check_spine st Unify.Solve 3 left right in
+          (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
+        in
+        let m = Term.fresh_meta st in
+        Eval.with_record_lines st (fun () ->
+            assert_eq ~expected:(true, true, true) (compare (variable 0) 1);
+            Unify.set_solution st m set_value;
+            assert_eq ~expected:(true, false, false) (compare (variable 0) 1);
+            assert_eq ~expected:(false, true, true) (compare (variable 0) 2);
+            assert_eq ~expected:(true, true, true) (compare (variable 2) 1);
+            let hole = Term.fresh_meta st in
+            assert_eq ~expected:(true, true, true)
+              (compare (Term.VFlex (hole, [])) 1);
+            assert_eq ~expected:false (Term.meta_solved st hole);
+            assert_eq ~expected:[] st.postponed;
+            equal_int ~expected:0 st.depth)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should space failed probes by work and reset on an exact hit" (fun () ->
       let st = Term.create () in
       let mode = Unify.inspect st in
