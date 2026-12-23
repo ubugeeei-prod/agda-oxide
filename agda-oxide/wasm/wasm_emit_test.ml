@@ -248,6 +248,7 @@ let () =
                 lines)
         [ WasmEmit.Js_strings; WasmEmit.Owned_strings ]
   in
+  Surrogates_test.check compare;
   Strings_test.check compare;
   Limbs_test.check compare;
   Control_test.check compare;

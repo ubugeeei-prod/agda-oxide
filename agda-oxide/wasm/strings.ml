@@ -262,10 +262,7 @@ let decode m b ~string ~index ~length ~code ~width =
   i32_const b 1;
   local_set b width;
   local_get b code;
-  i32_const b 0xfc00;
-  i32_and b;
-  i32_const b 0xd800;
-  i32_eq b;
+  Surrogates.is_high b;
   local_get b index;
   i32_const b 1;
   i32_add b;
@@ -281,23 +278,10 @@ let decode m b ~string ~index ~length ~code ~width =
       call b (string_unit m);
       local_set b low;
       local_get b low;
-      i32_const b 0xfc00;
-      i32_and b;
-      i32_const b 0xdc00;
-      i32_eq b;
+      Surrogates.is_low b;
       if_else b None
         (fun () ->
-          local_get b code;
-          i32_const b 0xd800;
-          i32_sub b;
-          i32_const b 10;
-          Builder.i32_shl b;
-          local_get b low;
-          i32_const b 0xdc00;
-          i32_sub b;
-          i32_add b;
-          i32_const b 0x10000;
-          i32_add b;
+          Surrogates.combine b ~high:code ~low;
           local_set b code;
           i32_const b 2;
           local_set b width)
@@ -362,24 +346,12 @@ let buffer_push m =
 let buffer_push_code m =
   helper m "buffer push code" [ Builder.I32 ] [] (fun _ b ->
       let push = buffer_push m in
-      local_get b 0;
-      i32_const b 0xffff;
-      Builder.i32_gt_u b;
+      Surrogates.needs_pair b 0;
       if_else b None
         (fun () ->
-          local_get b 0;
-          i32_const b 0x10000;
-          i32_sub b;
-          i32_const b 10;
-          Builder.i32_shr_u b;
-          i32_const b 0xd800;
-          Builder.i32_or b;
+          Surrogates.high_of b 0;
           call b push;
-          local_get b 0;
-          i32_const b 0x3ff;
-          i32_and b;
-          i32_const b 0xdc00;
-          Builder.i32_or b;
+          Surrogates.low_of b 0;
           call b push)
         (fun () ->
           local_get b 0;

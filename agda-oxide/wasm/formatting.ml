@@ -293,10 +293,7 @@ let to_list m ~nil ~cons =
           call b (string_unit m);
           local_set b code;
           local_get b code;
-          i32_const b 0xfc00;
-          i32_and b;
-          i32_const b 0xdc00;
-          i32_eq b;
+          Surrogates.is_low b;
           local_get b i;
           i32_const b 0;
           i32_gt_u b;
@@ -308,22 +305,9 @@ let to_list m ~nil ~cons =
               i32_sub b;
               call b (string_unit m);
               Builder.local_tee b high;
-              i32_const b 0xfc00;
-              i32_and b;
-              i32_const b 0xd800;
-              i32_eq b;
+              Surrogates.is_high b;
               when_ b (fun () ->
-                  local_get b high;
-                  i32_const b 0xd800;
-                  i32_sub b;
-                  i32_const b 10;
-                  Builder.i32_shl b;
-                  local_get b code;
-                  i32_const b 0xdc00;
-                  i32_sub b;
-                  i32_add b;
-                  i32_const b 0x10000;
-                  i32_add b;
+                  Surrogates.combine b ~high ~low:code;
                   local_set b code;
                   decrease b i ~by:1));
           construct_fields b ~datatype:primitive_datatype ~tag:cons ~arity:2
@@ -363,9 +347,7 @@ let from_list m ~cons =
       walk (fun () ->
           local_get b n;
           i32_const b 1;
-          local_get b code;
-          i32_const b 0xffff;
-          i32_gt_u b;
+          Surrogates.needs_pair b code;
           i32_add b;
           i32_add b;
           local_set b n);
@@ -382,25 +364,11 @@ let from_list m ~cons =
         increase b n ~by:1
       in
       walk (fun () ->
-          local_get b code;
-          i32_const b 0xffff;
-          i32_gt_u b;
+          Surrogates.needs_pair b code;
           if_else b None
             (fun () ->
-              set (fun () ->
-                  local_get b code;
-                  i32_const b 0x10000;
-                  i32_sub b;
-                  i32_const b 10;
-                  Builder.i32_shr_u b;
-                  i32_const b 0xd800;
-                  i32_or b);
-              set (fun () ->
-                  local_get b code;
-                  i32_const b 0x3ff;
-                  i32_and b;
-                  i32_const b 0xdc00;
-                  i32_or b))
+              set (fun () -> Surrogates.high_of b code);
+              set (fun () -> Surrogates.low_of b code))
             (fun () -> set (fun () -> local_get b code)));
       local_get b units;
       local_get b n;

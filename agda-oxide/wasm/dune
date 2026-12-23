@@ -4,6 +4,7 @@
  (modules
   wasm_emit
   builder
+  surrogates
   control
   strings
   limbs
@@ -19,6 +20,7 @@
   assembly)
  (private_modules
   builder
+  surrogates
   control
   strings
   limbs
@@ -42,6 +44,7 @@
  (modules
   wasm_emit_test
   builder_test
+  surrogates_test
   control_test
   strings_test
   limbs_test
@@ -70,6 +73,7 @@
  (files
   assembly.agda
   builder.agda
+  surrogates.agda
   characters.agda
   control.agda
   conversion.agda
