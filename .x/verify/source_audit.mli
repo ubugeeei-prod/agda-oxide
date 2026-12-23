@@ -16,5 +16,9 @@ val check_imports : string -> unit
     an [open] without an explicit [using] list in an Agda source. A path ending
     in [.agda] is read as Agda; every other path as OCaml. *)
 
+val references : string -> string list
+(** The names of the modules outside an OCaml implementation that it refers to,
+    in sorted order, as ocamldep reports them. *)
+
 exception Rejected of string
 (** The first violation the audit found. *)

@@ -197,6 +197,14 @@ beside the corresponding source. [Fixtures](fixtures/README.md) retain their
 licenses and pinned revisions. [Benchmarks](bench/README.md) preserve raw samples;
 [remote validation](remote_development.md) describes the CI and Testbox workflow.
 
+## Test modules
+
+Dune silently leaves out a test module that no root of its stanza reaches.
+`./x check` and `dune build @lint` reject such a module. Register its cases
+from the root, directly or through another test module. Run
+`opam exec --switch=. -- dune exec .x/verify/verify.exe -- test-modules` for
+the audit alone.
+
 ## Source size
 
 Keep handwritten source files within 666 physical lines, including tests,

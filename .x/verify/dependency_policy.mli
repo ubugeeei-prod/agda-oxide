@@ -15,3 +15,8 @@ val check_report : t -> string -> (unit, string) result
 val development_path : string -> bool
 (** Whether a workspace-relative path belongs to a development component. The
     production I/O audit uses the same boundary. *)
+
+val stanzas : read:(string -> string) -> string -> (Sexp.t list, string) result
+(** The forms of one Dune file, with each static [include] replaced by the forms
+    of the file it names. An include that leaves the directory or that includes
+    another file is an error. *)

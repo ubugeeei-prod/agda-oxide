@@ -28,6 +28,7 @@ type action =
   | Lines
   | Dependencies
   | Io_boundaries
+  | Test_modules
   | Licenses
 
 type t = {
@@ -44,7 +45,7 @@ type command =
 
 let usage =
   "Usage: verify \
-   <all|native|proofs|self|fixtures|oracle|naming|lines|dependencies|io-boundaries|licenses> \
+   <all|native|proofs|self|fixtures|oracle|naming|lines|dependencies|io-boundaries|test-modules|licenses> \
    [--agda PATH]\n\
    all, native, and proofs also accept [--full] [--no-cache].\n\
    oracle also accepts [--features [FILTER]] [--jobs N]: check only the owned\n\
@@ -74,6 +75,7 @@ let action = function
   | "lines" -> Some Lines
   | "dependencies" -> Some Dependencies
   | "io-boundaries" -> Some Io_boundaries
+  | "test-modules" -> Some Test_modules
   | "licenses" -> Some Licenses
   | _ -> None
 

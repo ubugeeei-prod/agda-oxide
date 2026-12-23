@@ -372,6 +372,16 @@ let check_io_boundary path =
 
 let check_io_boundaries paths = List.iter check_io_boundary paths
 
+(* [Depend] is the analysis of ocamldep, which Dune uses to choose the modules
+   it links. A local module that shadows another file's is no reference. *)
+let references path =
+  let lexbuf = Lexing.from_string (read_file path) in
+  Location.init lexbuf path;
+  Depend.free_structure_names := Depend.String.Set.empty;
+  Depend.add_implementation Depend.String.Map.empty
+    (Parse.implementation lexbuf);
+  Depend.String.Set.elements !Depend.free_structure_names
+
 (* The compiler represents both [let open M in e] and [M.(e)] as
    [Pexp_open]. Only the qualified form starts at the module path.
    Parentheses around the entire expression can change [pexp_loc]. *)

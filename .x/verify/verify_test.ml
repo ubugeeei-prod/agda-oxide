@@ -264,6 +264,31 @@ module T (let open F using (value)) where
                   ".x/x.agda";
                 ];
               require (not (contains rules ".x/fixtures/git/")) rules));
+      it "should lint the reachability of the test modules" (fun () ->
+          with_specifications (fun _ ->
+              Unix.mkdir "lib" 0o700;
+              require
+                (not
+                   (contains (run_with_exit 0 [ "check-rules" ]).stdout
+                      "test-modules"))
+                "a workspace without test stanzas needs no rule";
+              Exec.write_file ".x/dune"
+                "(test (name x_test) (modules x_test y_test))";
+              Exec.write_file ".x/y_test.ml" "let register it = it\n";
+              let rules = (run_with_exit 0 [ "check-rules" ]).stdout in
+              List.iter
+                (fun part -> require (contains rules part) rules)
+                [
+                  "verify.exe} test-modules";
+                  "\"../.x/dune\"";
+                  "\"../.x/y_test.ml\"";
+                ];
+              let result = run_with_exit 1 [ "test-modules" ] in
+              require
+                (contains result.stderr ".x/dune: test x_test never runs y_test")
+                result.stderr;
+              Exec.write_file ".x/x_test.ml" "let () = Y_test.register ()\n";
+              ignore (run_with_exit 0 [ "test-modules" ])));
       it "should allow process handles only at the production root" (fun () ->
           with_specifications (fun _ ->
               Unix.mkdir "lib" 0o700;

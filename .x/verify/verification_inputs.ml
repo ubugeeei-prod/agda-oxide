@@ -159,6 +159,45 @@ let proof_targets () =
     targets;
   targets
 
+(* The Dune files of the workspace, among them those that others include. *)
+let dune_files files =
+  List.filter
+    (fun path -> Filename.basename path = "dune" || suffix ".dune" path)
+    files
+
+let workspace_files () =
+  let site = if Sys.file_exists "web" then [ "web" ] else [] in
+  let root = if Sys.file_exists "dune" then [ "dune" ] else [] in
+  root
+  @ List.concat_map files (implementation_roots @ site)
+  @ Inventory.owned_fixtures ()
+
+(* Every test stanza of the workspace. Forms of an included file belong to the
+   Dune file that includes it. *)
+let test_stanzas files =
+  dune_files files
+  |> List.filter (fun path -> Filename.basename path = "dune")
+  |> List.concat_map (fun dune ->
+         match Test_modules.read ~read:read_file ~files dune with
+         | Ok stanzas -> stanzas
+         | Error message -> fail message)
+
+let check_test_modules () =
+  let stanzas = test_stanzas (workspace_files ()) in
+  match Test_modules.check ~references:Source_audit.references stanzas with
+  | Ok count -> count
+  | Error message -> fail message
+
+(* What [check_test_modules] reads, or nothing in a workspace without tests. *)
+let test_module_sources () =
+  let files = workspace_files () in
+  match test_stanzas files with
+  | [] -> []
+  | stanzas ->
+      dune_files files
+      @ List.sort_uniq String.compare
+          (List.concat_map Test_modules.sources stanzas)
+
 let io_sources () =
   List.concat_map files [ "agda-oxide"; "lib" ]
   |> List.filter (fun path ->

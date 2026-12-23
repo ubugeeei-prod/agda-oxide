@@ -44,3 +44,10 @@ let implementations () =
   if implementations = [] then
     Logged_command.fail "no implementations discovered";
   implementations
+
+let owned_fixtures () =
+  if not (Sys.file_exists ".x/fixtures") then []
+  else
+    sorted_entries ".x/fixtures"
+    |> List.filter (fun name -> name <> "git" && name <> ".snap")
+    |> List.concat_map (fun name -> files (Filename.concat ".x/fixtures" name))

@@ -121,18 +121,15 @@ let line_violations ~read paths =
 let check_lines () =
   (* The general inventory skips the entire fixture tree. Include its
      harnesses and owned examples without descending into gitlinks. *)
-  let fixtures =
-    Inventory.sorted_entries ".x/fixtures"
-    |> List.filter (fun name -> name <> "git" && name <> ".snap")
-    |> List.map (Filename.concat ".x/fixtures")
-  in
   let root =
     Inventory.sorted_entries "."
     |> List.filter (fun path ->
            path = ".github"
            || (authored_source path && not (Sys.is_directory path)))
   in
-  let paths = List.concat_map files (root @ audited_roots @ fixtures) in
+  let paths =
+    List.concat_map files (root @ audited_roots) @ Inventory.owned_fixtures ()
+  in
   match line_violations ~read:read_file paths with
   | [] -> ()
   | violations ->

@@ -317,6 +317,7 @@ let print_check_rules () =
   print_string
     (Check_rules.libraries ~modules:library_modules
        (resolved_agda_libraries ()));
+  print_string (Check_rules.test_modules (Inputs.test_module_sources ()));
   print_string (audit "io-audit" (Inputs.io_sources ()));
   print_string (audit "import-audit" (Inputs.import_sources ()))
 
@@ -378,6 +379,9 @@ let perform ({ action; agda; mode; scope } : Invocation.t) =
   | Io_boundaries ->
       audit progress "Check production I/O boundaries" (fun () ->
           Source_audit.check_io_boundaries (Inputs.io_sources ()))
+  | Test_modules ->
+      phase progress "Check that every test module runs" (fun () ->
+          Printf.sprintf "%d test modules" (Inputs.check_test_modules ()))
   | Licenses ->
       phase progress "Check crate licenses" (fun () ->
           Printf.sprintf "%d locked packages"

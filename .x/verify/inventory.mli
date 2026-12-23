@@ -6,6 +6,10 @@ val files : string -> string list
     path order. [.git], [_build], and [__pycache__] directories are skipped, and
     so is [.x/fixtures], whose pinned trees have their own checks. *)
 
+val owned_fixtures : unit -> string list
+(** The files below [.x/fixtures] outside its pinned trees and snapshots: the
+    fixture harnesses, their Dune files and the owned examples. *)
+
 val implementation_roots : string list
 (** The directories that hold implementations: those of [lib], [agda-oxide], and
     [.x] that exist when the program starts. *)

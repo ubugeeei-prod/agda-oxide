@@ -32,6 +32,8 @@ and action =
   | Lines  (** Check all authored sources against the final line limit. *)
   | Dependencies
   | Io_boundaries
+  | Test_modules
+      (** Check that a root of its stanza reaches each test module. *)
   | Licenses
 
 and oracle_scope = { selection : oracle_selection; jobs : int }

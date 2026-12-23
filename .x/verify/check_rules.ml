@@ -109,6 +109,16 @@ let libraries ~modules resolved =
     resolved;
   Buffer.contents buffer
 
+let test_modules = function
+  | [] -> ""
+  | sources ->
+      let buffer = Buffer.create 65536 in
+      rule buffer ~alias:"lint"
+        ~action:
+          "(ignore-stdout (run %{exe:../.x/verify/verify.exe} test-modules))"
+        sources;
+      Buffer.contents buffer
+
 let lint ~action sources =
   let module Directories = Map.Make (String) in
   let groups =

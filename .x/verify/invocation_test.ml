@@ -15,6 +15,9 @@ let () =
   it "should select the strict source line audit" (fun () ->
       assert_eq ~expected:(verify Lines) (Invocation.parse [ "lines" ]);
       assert_eq ~expected:None (Invocation.parse [ "lines"; "--full" ]));
+  it "should select the audit of the test modules" (fun () ->
+      assert_eq ~expected:(verify Test_modules)
+        (Invocation.parse [ "test-modules" ]));
   it "should let --no-cache win over --full in either order" (fun () ->
       assert_eq ~expected:(verify ~mode:Full Native)
         (Invocation.parse [ "native"; "--full" ]);

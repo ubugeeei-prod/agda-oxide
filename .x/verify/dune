@@ -24,6 +24,7 @@
   agx-dev.proof_stamp
   agx-dev.source_audit
   agx-dev.agda_library
+  agx-dev.test_modules
   agx-dev.workspace_audit
   agx-text-scan
   unix))
@@ -110,6 +111,17 @@
  (name inventory_test)
  (modules inventory_test)
  (libraries agx-dev.inventory agx-exec agx-test))
+
+(library
+ (name test_modules)
+ (public_name agx-dev.test_modules)
+ (modules test_modules)
+ (libraries agx-dev.dependency_policy agx-sexp))
+
+(test
+ (name test_modules_test)
+ (modules test_modules_test)
+ (libraries agx-dev.source_audit agx-dev.test_modules agx-exec agx-test))
 
 (library
  (name workspace_audit)
@@ -268,6 +280,13 @@
    (glob_files_rec ../../../web/*.mli)
    (glob_files_rec ../../*.ml)
    (glob_files_rec ../../*.mli)
+   ../../../dune
+   (glob_files_rec ../../../lib/dune)
+   (glob_files_rec ../../../agda-oxide/dune)
+   (glob_files_rec ../../../agda-oxide/*.dune)
+   (glob_files_rec ../../../web/dune)
+   (glob_files_rec ../../../web/*.dune)
+   (glob_files_rec ../../dune)
    (sandbox always))
   (action
    (with-stdout-to

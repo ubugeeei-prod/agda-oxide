@@ -20,3 +20,7 @@ val libraries :
 val lint : action:string -> string list -> string
 (** One [@lint] rule per directory that runs [action] on its sources. An Agda
     source includes its sibling [.agda] files in the same rule. *)
+
+val test_modules : string list -> string
+(** The [@lint] rule that runs [verify test-modules] on the Dune files and the
+    sources of the test modules that they list. No rule without sources. *)
