@@ -486,6 +486,7 @@
   declarations_test
   declaration_blocks_test
   block_grouping_test
+  face_systems_test
   declaration_order_test
   declaration_lambdas_test
   lambda_captures_test

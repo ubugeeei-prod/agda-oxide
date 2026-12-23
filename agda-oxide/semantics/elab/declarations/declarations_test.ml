@@ -594,6 +594,7 @@ test p = use path
       rejects ~bare:true ~options (path "suc zero") "at the endpoint i0";
       rejects ~bare:true ~options (path "p i") "at the endpoint i1");
   Block_grouping_test.register it;
+  Face_systems_test.register it;
   Declaration_lambdas_test.register it;
   Lambda_captures_test.register ~without_k it;
   Declaration_order_test.register_mutual it;
