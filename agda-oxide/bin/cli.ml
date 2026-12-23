@@ -25,10 +25,11 @@ let native_entry checked path =
   in
   find (Check.Hir.global_count checked - 1)
 
-let with_native_entry ~path ~display ~check source use =
-  let* checked = check source in
+let with_native_entry sources (input : CliCheck.input) use =
+  let display = input.display in
+  let* checked = CliCheck.check_source sources input in
   let* entry =
-    match native_entry checked path with
+    match native_entry checked input.path with
     | Some entry -> Ok entry
     | None ->
         Error (CliCheck.Native_rejection (display, "expected a top-level main"))
@@ -51,7 +52,8 @@ module LosslessDump = Lossless_dump
 
 (* A rejected parse still dumps its tokens, unless parsing ran out of
    resources. *)
-let dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source =
+let dump_lossless ~max_bytes ~max_dump_bytes
+    ({ path; display; source } : CliCheck.input) =
   let tokens = Lex.scan_literate ~path ~max_bytes source in
   try
     match Check.parse tokens with
@@ -70,18 +72,18 @@ module ClifDump = Clif_dump
 module NatJit = Nat_jit
 module NatErased = Nat_erased
 
-let dump_ir ~path ~display ~max_bytes ~check
-    ({ stage; unary; arena; max_dump_bytes } : Request.dump_request) source =
-  let dump_resource message = Error (resource_failure display message) in
+let dump_ir (sources : CliCheck.sources)
+    ({ stage; unary; arena; max_dump_bytes } : Request.dump_request)
+    (input : CliCheck.input) =
   match stage with
-  | Lossless -> dump_lossless ~path ~display ~max_bytes ~max_dump_bytes source
-  | Hir -> (
-      let* checked = check source in
-      match HirDump.render ~max_bytes:max_dump_bytes checked with
-      | Ok text -> Ok text
-      | Error error -> dump_resource (HirDump.error_message error))
+  | Lossless -> dump_lossless ~max_bytes:sources.max_bytes ~max_dump_bytes input
+  | Hir ->
+      let* checked = CliCheck.check_source sources input in
+      HirDump.render ~max_bytes:max_dump_bytes checked
+      |> Result.map_error (fun error ->
+             resource_failure input.display (HirDump.error_message error))
   | Clif ->
-      with_native_entry ~path ~display ~check source
+      with_native_entry sources input
         (if unary then
            NatJit.dump ~front_end:NatErased.front_end ~arena
              ~max_bytes:max_dump_bytes
@@ -91,13 +93,13 @@ let dump_ir ~path ~display ~max_bytes ~check
    request. Checking steps are budgeted per module, as for [check]. *)
 type search_budget = { mutable search : int; mutable goals : int }
 
-let prove_source ~files ~max_bytes ~includes budget search ~path ~display source
-    =
+let prove_source (sources : CliCheck.sources) search (input : CliCheck.input) =
+  let display = input.display in
   let+ result =
-    CliCheck.with_parsed_source ~files ~max_bytes ~includes budget ~path
-      ~display source (fun ~library ~load syntax ->
-        Prove.from_syntax ~library ~max_steps:budget.steps ~path ~load
-          ~max_search:search.search ~max_goals:search.goals syntax)
+    CliCheck.with_parsed_source sources input (fun ~library ~load syntax ->
+        Prove.from_syntax ~library ~max_steps:sources.budget.steps
+          ~path:input.path ~load ~max_search:search.search
+          ~max_goals:search.goals syntax)
   in
   search.search <- result.remaining_search;
   search.goals <- search.goals - List.length result.solutions;
@@ -143,7 +145,8 @@ let lint_diagnosis ~display ~source (diagnostic : Lint.diagnostic) =
     fixes;
   }
 
-let lint_source ~mode ~color ~display ~source tokens =
+let lint_tokens ({ mode; color } : CliCheck.presentation) ~display ~source
+    tokens =
   let result = Lint.inspect tokens in
   List.iter
     (fun diagnostic ->
@@ -231,22 +234,25 @@ let styled = function
   | Never -> false
 
 (* Formatting and linting need only lexically valid tokens. *)
-let scan_lexically ~path ~max_bytes ~display source =
-  let tokens = Lex.scan_literate ~path ~max_bytes source in
+let scan_lexically (sources : CliCheck.sources)
+    ({ path; display; source } : CliCheck.input) =
+  let tokens = Lex.scan_literate ~path ~max_bytes:sources.max_bytes source in
   match Check.lexical_diagnostic tokens with
   | None -> Ok tokens
   | Some diagnostic -> Error (diagnostic_failure display diagnostic)
 
-(* Write the formatted source, or with [check] only report whether it
-   differs. *)
-let format_source ~path ~max_bytes ~check ~display source =
-  let* tokens = scan_lexically ~path ~max_bytes ~display source in
-  if check then
-    if Fmt.plan tokens = [] then Ok ()
-    else Error (CliCheck.Needs_formatting display)
-  else (
-    Io.write Io.Stdout (Fmt.render tokens);
-    Ok ())
+let format_source sources input =
+  let+ tokens = scan_lexically sources input in
+  Io.write Io.Stdout (Fmt.render tokens)
+
+let check_formatting sources (input : CliCheck.input) =
+  let* tokens = scan_lexically sources input in
+  if Fmt.plan tokens = [] then Ok ()
+  else Error (CliCheck.Needs_formatting input.display)
+
+let lint_source presentation sources (input : CliCheck.input) =
+  let* tokens = scan_lexically sources input in
+  lint_tokens presentation ~display:input.display ~source:input.source tokens
 
 module JsEmit = Js_emit
 module WasmEmit = Wasm_emit
@@ -283,19 +289,18 @@ let wasm_artifacts ~module_name ~output ~reject program =
        Promise<WebAssembly.Exports>;\n" );
   ]
 
-let compile_web ~wasm ~roots ~output ~files ~max_bytes ~includes budget ~path
-    ~display source =
+let compile_web ~(web : Request.web) ~roots ~output sources
+    ({ path; display; source } as input : CliCheck.input) =
   let imports = ref [] in
   let observe ~module_name ~path text =
     imports := (module_name, path, text) :: !imports
   in
-  let* checked =
-    CliCheck.check_source ~observe ~files ~max_bytes ~includes budget ~path
-      ~display source
-  in
+  let* checked = CliCheck.check_source ~observe sources input in
   let module_name = Check.module_name ~path (Check.syntax checked) in
   let backend, language =
-    if wasm then ("WASM", "WebAssembly") else ("JS", "JavaScript")
+    match web with
+    | Request.Wasm -> ("WASM", "WebAssembly")
+    | Request.Js -> ("JS", "JavaScript")
   in
   let reject message =
     CliCheck.Native_rejection
@@ -319,117 +324,100 @@ let compile_web ~wasm ~roots ~output ~files ~max_bytes ~includes budget ~path
       checked ~module_name
     |> Result.map_error reject
   in
-  if wasm then wasm_artifacts ~module_name ~output ~reject program
-  else
-    let emitted = JsEmit.emit ~module_name (Erase.lift program) in
-    Ok
-      [
-        (output, emitted.javascript);
-        (declaration_path output, emitted.declarations);
-      ]
+  match web with
+  | Request.Wasm -> wasm_artifacts ~module_name ~output ~reject program
+  | Request.Js ->
+      let emitted = JsEmit.emit ~module_name (Erase.lift program) in
+      Ok
+        [
+          (output, emitted.javascript);
+          (declaration_path output, emitted.declarations);
+        ]
+
+let output_failure output message =
+  CliCheck.Io_failure (one_line output, message)
 
 let execute ~reader
-    ({
-       command;
-       max_bytes;
-       max_total_bytes;
-       max_steps;
-       includes;
-       use_libraries;
-       diagnostic_mode;
-       color;
-     } :
+    ({ max_bytes; max_total_bytes; max_steps; includes; _ } as request :
       Request.request) =
-  let color = styled color in
-  let budget : CliCheck.budget =
-    { steps = max_steps; bytes = max_total_bytes }
+  let use_libraries = request.use_libraries in
+  let presentation : CliCheck.presentation =
+    { mode = request.diagnostic_mode; color = styled request.color }
   in
-  let reads = CliCheck.files_of_read ~use_libraries { read = Io.read } in
-  let check ~path ~display =
-    CliCheck.check_source ~files:reads ~max_bytes ~includes budget ~path
-      ~display
+  let sources : CliCheck.sources =
+    {
+      files = CliCheck.files_of_read ~use_libraries { read = Io.read };
+      max_bytes;
+      includes;
+      budget = { steps = max_steps; bytes = max_total_bytes };
+    }
   in
-  let process = CliCheck.process ~max_bytes budget in
-  let process_inputs = CliCheck.process_inputs ~max_bytes budget in
-  let format ~check ~path ~display source =
-    format_source ~path ~max_bytes ~check ~display source
+  let finish = CliCheck.finish presentation in
+  let process run file = CliCheck.process sources run file |> finish in
+  let process_inputs run files =
+    CliCheck.process_inputs sources run files |> finish
   in
-  let finish = CliCheck.finish ~mode:diagnostic_mode ~color in
-  let process_native ~produce ~publish file =
+  (* Compile a checked main with [produce], and publish what it gives. *)
+  let process_native produce ~publish file =
     process
-      (fun ~path ~display source ->
-        let* output =
-          with_native_entry ~path ~display ~check:(check ~path ~display) source
-            produce
-        in
-        publish output)
+      (fun input ->
+        let* product = with_native_entry sources input produce in
+        publish product)
       file
-    |> finish
   in
-  match command with
-  | Check { files; jobs; safe; rewriting; eval_mode } ->
-      CliCheck.run ~reader ~reads ~use_libraries ~mode:diagnostic_mode ~color
-        ~jobs ~max_bytes ~max_total_bytes ~max_steps ~includes ~safe ~rewriting
-        ~eval_mode budget files
-  | Format file -> process (format ~check:false) file |> finish
-  | Check_format files -> process_inputs (format ~check:true) files |> finish
-  | Lint files ->
-      process_inputs
-        (fun ~path ~display source ->
-          let* tokens = scan_lexically ~path ~max_bytes ~display source in
-          lint_source ~mode:diagnostic_mode ~color ~display ~source tokens)
-        files
-      |> finish
+  match request.command with
+  | Check { files; jobs; options } ->
+      let batch : CliCheck.batch =
+        {
+          max_bytes;
+          max_total_bytes;
+          max_steps;
+          includes;
+          use_libraries;
+          options;
+        }
+      in
+      CliCheck.run presentation batch sources ~reader ~jobs files
+  | Format file -> process (format_source sources) file
+  | Check_format files -> process_inputs (check_formatting sources) files
+  | Lint files -> process_inputs (lint_source presentation sources) files
   | Prove { files; max_search } ->
-      let search = { search = max_search; goals = 64 } in
       process_inputs
-        (prove_source ~files:reads ~max_bytes ~includes budget search)
+        (prove_source sources { search = max_search; goals = 64 })
         files
-      |> finish
-  | Run_naturals (file, inputs, arena) ->
+  | Run_naturals { file; inputs; arena } ->
+      process_native (run_naturals inputs arena) ~publish:publish_stdout file
+  | Run { file; argument; vector } ->
       process_native
-        ~produce:(run_naturals inputs arena)
-        ~publish:publish_stdout file
-  | Run (file, argument, vector) ->
-      process_native
-        ~produce:(run_main ~argument ~vector)
+        (run_main ~argument ~vector)
         ~publish:(fun value -> publish_stdout (native_value_text value))
         file
   | Build_object { file; unary; arena } ->
       process_native
-        ~produce:(host_object ~unary ~arena)
-        ~publish:(fun obj -> publish_stdout obj.Lower.bytes)
+        (host_object ~unary ~arena)
+        ~publish:(fun object_file -> publish_stdout object_file.bytes)
         file
   | Build { file; output; unary; arena } ->
       process_native
-        ~produce:(host_object ~unary ~arena)
+        (host_object ~unary ~arena)
         ~publish:(fun object_file ->
           Io.link ~output object_file
-          |> Result.map_error (fun message ->
-                 CliCheck.Io_failure (one_line output, message)))
+          |> Result.map_error (output_failure output))
         file
-  | Build_web { file; output; roots; wasm } ->
+  | Build_web { file; output; roots; web } ->
       process
-        (fun ~path ~display source ->
-          let* artifacts =
-            compile_web ~wasm ~roots ~output ~files:reads ~max_bytes ~includes
-              budget ~path ~display source
-          in
-          Io.write_files artifacts
-          |> Result.map_error (fun message ->
-                 CliCheck.Io_failure (one_line output, message)))
+        (fun input ->
+          let* artifacts = compile_web ~web ~roots ~output sources input in
+          Io.write_files artifacts |> Result.map_error (output_failure output))
         file
-      |> finish
-  | Dump (request, file) ->
+  | Dump (dump, file) ->
       process
-        (fun ~path ~display source ->
-          let+ text =
-            dump_ir ~path ~display ~max_bytes ~check:(check ~path ~display)
-              request source
-          in
-          write_stdout text)
+        (fun input -> Result.map write_stdout (dump_ir sources dump input))
         file
-      |> finish
+
+(* Failures outside a request that chose a presentation. *)
+let write_plain_failure failure =
+  write_failure (format_failure { mode = Diag.Rich; color = false } failure)
 
 let clean ~dry_run =
   match Io.clean ~dry_run with
@@ -442,7 +430,7 @@ let clean ~dry_run =
         | Io.Clean_limit -> CliCheck.Tooling_limit "clean"
         | Io.Clean_io message -> CliCheck.Io_failure ("clean", message)
       in
-      write_failure (format_failure ~mode:Diag.Rich ~color:false failure)
+      write_plain_failure failure
 
 let main ~reader arguments =
   let print_line text =
@@ -548,5 +536,4 @@ let run ~reader ~console arguments =
       in
       match result with
       | Ok status -> status
-      | Error failure ->
-          write_failure (format_failure ~mode:Diag.Rich ~color:false failure))
+      | Error failure -> write_plain_failure failure)

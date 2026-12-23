@@ -52,6 +52,12 @@ let diagnostic_failure ?(recovered_output = "") display diagnostic =
 let resource_failure display message =
   diagnostic_failure display (Check.resource_diagnostic message)
 
+(* How diagnostics are written. *)
+type presentation = { mode : Diag.mode; color : bool }
+
+(* One source of a request: its path, its name in messages, and its text. *)
+type input = { path : string; display : string; source : Source.t }
+
 let with_source ~read_source ~max_bytes budget path use =
   let display = if path = "-" then "<stdin>" else one_line path in
   let input = if path = "-" then Io.Stdin else Io.File path in
@@ -60,7 +66,7 @@ let with_source ~read_source ~max_bytes budget path use =
     |> Result.map_error (read_failure display)
   in
   budget.bytes <- budget.bytes - Source.length source;
-  use ~display source
+  use { path; display; source }
 
 (* The reads that checking a source performs: imported modules, and the
    directories and library files that decide which library owns a module. *)
@@ -80,6 +86,15 @@ let files_of_read ~use_libraries ({ read } : Io.read) =
     use_libraries;
   }
 
+(* What the sources of a request are loaded with: the reads allowed, the byte
+   limit of each file, the explicit include directories, and the budget. *)
+type sources = {
+  files : files;
+  max_bytes : int;
+  includes : string list;
+  budget : budget;
+}
+
 (* The library files met while checking one source. *)
 type libraries = { files : files; owners : OwningLibrary.t }
 
@@ -94,7 +109,7 @@ let library libraries ~module_name path : Check.library * string list =
 (* Imported modules are files below the checked file's module root, an include
    directory of its library, or an explicit include directory. Their bytes
    count against the same input budget. *)
-let loader ~libraries ~max_bytes ~includes budget path syntax =
+let loader ~libraries ~includes { max_bytes; budget; _ } path syntax =
   let roots = Check.import_roots ~path ~includes syntax in
   let resolve =
     Check.resolve_import ~roots ~read:(fun candidate ->
@@ -117,8 +132,8 @@ let loader ~libraries ~max_bytes ~includes budget path syntax =
       ->
         reply
 
-let render_source_diagnostic ?(severity = Diag.Error) ~mode ~color ~kind display
-    (diagnostic : Check.diagnostic) =
+let render_source_diagnostic ?(severity = Diag.Error) { mode; color } ~kind
+    display (diagnostic : Check.diagnostic) =
   let display =
     match diagnostic.file with Some file -> one_line file | None -> display
   in
@@ -150,9 +165,9 @@ let render_source_diagnostic ?(severity = Diag.Error) ~mode ~color ~kind display
 let source_budget_exhausted display =
   Printf.sprintf "%s: resource: source byte budget exhausted\n" display
 
-let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
+let render_diagnostic presentation display (diagnostic : Check.diagnostic) =
   let render ~kind ~status =
-    (status, render_source_diagnostic ~mode ~color ~kind display diagnostic)
+    (status, render_source_diagnostic presentation ~kind display diagnostic)
   in
   match diagnostic.kind with
   | Check.Lexical -> render ~kind:"lexical" ~status:rejected_status
@@ -164,16 +179,56 @@ let render_diagnostic ~mode ~color display (diagnostic : Check.diagnostic) =
   | Check.Import_error (Import_read message) ->
       (io_status, "ag2o: io: " ^ one_line message ^ "\n")
 
+(* The rejection of a module whose name does not lead from an include directory
+   to its file, placed at the name in the module header. *)
+let misnamed_module ~path ~display syntax =
+  let tokens = Parse.tokens syntax in
+  let first =
+    match Parse.header syntax with Some (name, _) -> name.first | None -> 0
+  in
+  let position = Lex.token tokens first in
+  let message =
+    Printf.sprintf
+      "[ModuleNameDoesntMatchFileName] The module name %s does not match the \
+       file name under the supplied include directories"
+      (Check.module_name ~path syntax)
+  in
+  diagnostic_failure display
+    {
+      Check.kind = Typing;
+      source = Some (Lex.source tokens);
+      file = None;
+      start = position.#start;
+      length = position.#length;
+      line = position.#line;
+      column = position.#column;
+      message;
+    }
+
 (* An explicit include containing the input can supply its module root.
    Includes outside the input tree remain import-only fallbacks. Preserve
    library ownership and the implicit root for commands without includes. *)
-let check_module_root files ~includes ~path ~display syntax =
+let check_module_root { files; includes; _ } { path; display; _ } syntax =
+  let canonical path =
+    files.canonical_directory path |> Result.map_error (read_failure display)
+  in
+  let rec search ~file ~root ~contained = function
+    | [] ->
+        if contained then Error (misnamed_module ~path ~display syntax)
+        else Ok ()
+    | include_ :: rest -> (
+        let* candidate = canonical include_ in
+        match candidate with
+        | Some directory when String.equal directory root -> Ok ()
+        | Some directory ->
+            let prefix = Filename.concat directory "" in
+            let contained = contained || String.starts_with ~prefix file in
+            search ~file ~root ~contained rest
+        | None -> search ~file ~root ~contained rest)
+  in
   if files.use_libraries || includes = [] || Lex.source_suffix path = None then
     Ok ()
   else
-    let canonical path =
-      files.canonical_directory path |> Result.map_error (read_failure display)
-    in
     let* directory = canonical (Filename.dirname path) in
     match directory with
     | None -> Error (Io_failure (display, "source directory no longer exists"))
@@ -182,74 +237,36 @@ let check_module_root files ~includes ~path ~display syntax =
         let root =
           List.hd (Check.import_roots ~path:file ~includes:[] syntax)
         in
-        let rec search contained = function
-          | include_ :: rest -> (
-              let* candidate = canonical include_ in
-              match candidate with
-              | Some dir when String.equal dir root -> Ok ()
-              | Some dir ->
-                  search
-                    (contained
-                    || String.starts_with ~prefix:(Filename.concat dir "") file
-                    )
-                    rest
-              | None -> search contained rest)
-          | [] when not contained -> Ok ()
-          | [] ->
-              let tokens = Parse.tokens syntax in
-              let first =
-                match Parse.header syntax with
-                | Some (name, _) -> name.first
-                | None -> 0
-              in
-              let pos = Lex.token tokens first in
-              let message =
-                Printf.sprintf
-                  "[ModuleNameDoesntMatchFileName] The module name %s does not \
-                   match the file name under the supplied include directories"
-                  (Check.module_name ~path syntax)
-              in
-              Error
-                (diagnostic_failure display
-                   {
-                     Check.kind = Typing;
-                     source = Some (Lex.source tokens);
-                     file = None;
-                     start = pos.#start;
-                     length = pos.#length;
-                     line = pos.#line;
-                     column = pos.#column;
-                     message;
-                   })
-        in
-        search false includes
+        search ~file ~root ~contained:false includes
 
-let with_parsed_source ?observe ~files ~max_bytes ~includes budget ~path
-    ~display source run =
+(* Call [observe] with each import that [load] finds. *)
+let observed observe load name =
+  let reply = load name in
+  (match reply with
+  | Check.Loaded (path, text, _) -> observe ~module_name:name ~path text
+  | Check.Missing | Check.Conflicting_sources _ | Check.Refused _ -> ());
+  reply
+
+let with_parsed_source ?observe sources ({ path; display; source } as input) run
+    =
   let* syntax =
-    Result.bind (Check.scan ~path ~max_bytes source) Check.parse
+    Result.bind
+      (Check.scan ~path ~max_bytes:sources.max_bytes source)
+      Check.parse
     |> Result.map_error (diagnostic_failure display)
   in
-  let* () = check_module_root files ~includes ~path ~display syntax in
-  let libraries = libraries files in
+  let* () = check_module_root sources input syntax in
+  let libraries = libraries sources.files in
   let library, library_includes =
     library libraries ~module_name:(Check.module_name ~path syntax) path
   in
   let load =
-    loader ~libraries ~max_bytes
-      ~includes:(library_includes @ includes)
-      budget path syntax
+    loader ~libraries
+      ~includes:(library_includes @ sources.includes)
+      sources path syntax
   in
   let load =
-    match observe with
-    | None -> load
-    | Some observe ->
-        fun name ->
-          let reply = load name in
-          (match reply with
-          | Check.Loaded (path, text, _) -> observe ~module_name:name ~path text
-          | Check.Missing | Check.Conflicting_sources _ | Check.Refused _ -> ());
-          reply
+    match observe with None -> load | Some observe -> observed observe load
   in
   Result.map_error (diagnostic_failure display) (run ~library ~load syntax)
 
@@ -285,14 +302,15 @@ type import_cache =
   | Concurrent of Check.import_cache
   | Sequential of Check.serial_import_cache
 
-let check_source ?observe ?eval_mode ?cache ?(safe = false) ?rewriting ~files
-    ~max_bytes ~includes budget ~path ~display source =
-  with_parsed_source ?observe ~files ~max_bytes ~includes budget ~path ~display
-    source (fun ~library ~load syntax ->
+let check_source ?observe ?cache ?(options = Request.default_check_options)
+    sources ({ path; _ } as input) =
+  let budget = sources.budget in
+  with_parsed_source ?observe sources input (fun ~library ~load syntax ->
       match cache with
       | None ->
-          Check.from_syntax ?eval_mode ~library ~max_steps:budget.steps ~safe
-            ?rewriting ~path ~load syntax
+          let { Request.safe; rewriting; eval_mode } = options in
+          Check.from_syntax ~eval_mode ~library ~max_steps:budget.steps ~safe
+            ~rewriting ~path ~load syntax
       | Some (Concurrent cache) ->
           Check.from_syntax_cached ~library cache ~max_steps:budget.steps ~path
             ~load
@@ -304,34 +322,26 @@ let check_source ?observe ?eval_mode ?cache ?(safe = false) ?rewriting ~files
             ~speculate:(speculate_imports budget load)
             syntax)
 
-(* Keep JSON diagnostics free of unstructured reflection output. *)
-let check_summary ~mode ~color display result =
+(* The text of a checked file for standard error and standard output. JSON
+   diagnostics stay free of unstructured reflection output. *)
+let check_summary presentation display result =
   let trace =
-    match mode with
-    | Diag.Json -> ""
+    match presentation.mode with
+    | Diag.Json -> []
     | _ ->
-        let messages = Check.debug_messages result in
-        String.concat "" (List.map (fun s -> one_line s ^ "\n") messages)
+        List.map
+          (fun message -> one_line message ^ "\n")
+          (Check.debug_messages result)
   in
-  ( trace
-    ^ String.concat ""
-        (List.map
-           (render_source_diagnostic ~severity:Warning ~mode ~color
-              ~kind:"warning" display)
-           (Check.warnings result)),
+  let warnings =
+    List.map
+      (render_source_diagnostic ~severity:Warning presentation ~kind:"warning"
+         display)
+      (Check.warnings result)
+  in
+  ( String.concat "" (trace @ warnings),
     Printf.sprintf "checked %s (%d definitions)\n" display
       (Check.declarations result) )
-
-let check_file ~mode ~color ~cache ~(reader : Io.reader) ~use_libraries
-    ~max_bytes ~includes budget path =
-  with_source ~read_source:reader.read ~max_bytes budget path
-    (fun ~display source ->
-      let files = files_of_read ~use_libraries { read = reader.read } in
-      let+ result =
-        check_source ~cache:(Concurrent cache) ~files ~max_bytes ~includes
-          budget ~path ~display source
-      in
-      check_summary ~mode ~color display result)
 
 let write_flushed stream text =
   Io.write stream text;
@@ -349,7 +359,7 @@ let publish_stdout text =
 
 type report = { status : int; out : string; err : string }
 
-let format_failure ~mode ~color failure =
+let format_failure presentation failure =
   let report status err = { status; out = ""; err } in
   match failure with
   | Source_limit display ->
@@ -358,7 +368,7 @@ let format_failure ~mode ~color failure =
       report io_status
         (Printf.sprintf "%s: io: %s\n" display (one_line message))
   | Diagnostic { display; diagnostic; recovered_output } ->
-      let status, err = render_diagnostic ~mode ~color display diagnostic in
+      let status, err = render_diagnostic presentation display diagnostic in
       { status; out = recovered_output; err }
   | Tooling_limit display ->
       report resource_status
@@ -366,7 +376,7 @@ let format_failure ~mode ~color failure =
   | Native_rejection (display, message) ->
       (* A rejected main concerns the whole module, so it has no span. *)
       report rejected_status
-        (render_source_diagnostic ~mode ~color ~kind:"native" display
+        (render_source_diagnostic presentation ~kind:"native" display
            { (Check.resource_diagnostic message) with kind = Check.Typing })
   | Needs_formatting display ->
       report rejected_status (Printf.sprintf "%s: needs formatting\n" display)
@@ -382,17 +392,44 @@ let write_failure { status; out; err } =
   if err <> "" then write_flushed Io.Stderr err;
   status
 
+(* The request a batch of files is checked for. [max_total_bytes] bounds each
+   file with its imports when files are checked on several domains. *)
+type batch = {
+  max_bytes : int;
+  max_total_bytes : int;
+  max_steps : int;
+  includes : string list;
+  use_libraries : bool;
+  options : Request.check_options;
+}
+
+let check_file presentation batch ~cache ~(reader : Io.reader) path =
+  let budget = { steps = batch.max_steps; bytes = batch.max_total_bytes } in
+  with_source ~read_source:reader.read ~max_bytes:batch.max_bytes budget path
+    (fun input ->
+      let files =
+        files_of_read ~use_libraries:batch.use_libraries { read = reader.read }
+      in
+      let sources =
+        {
+          files;
+          max_bytes = batch.max_bytes;
+          includes = batch.includes;
+          budget;
+        }
+      in
+      let+ result = check_source ~cache:(Concurrent cache) sources input in
+      check_summary presentation input.display result)
+
 (* Keep source and budget ownership on each worker. Return bounded diagnostic
    text and publish the results in input order on the calling domain. *)
-let check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes
-    ~max_total_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode files =
+let check_files presentation batch ~reader ~jobs files =
+  let { Request.safe; rewriting; eval_mode } = batch.options in
   let cache = Check.import_cache ~safe ~rewriting ~eval_mode () in
   Parallel.map ~max_workers:jobs
     (fun path ->
-      check_file ~mode ~color ~cache ~reader ~use_libraries ~max_bytes ~includes
-        { steps = max_steps; bytes = max_total_bytes }
-        path
-      |> Result.map_error (format_failure ~mode ~color))
+      check_file presentation batch ~cache ~reader path
+      |> Result.map_error (format_failure presentation))
     files
 
 (* Standard input is read on the calling domain, so only requests that name
@@ -403,7 +440,8 @@ let parallel_files ~jobs ({ first; rest } : Request.input_files) =
   else None
 
 (* An import's checked image can first help its third use. *)
-let serial_cache ~safe ~rewriting ~eval_mode (files : Request.input_files) =
+let serial_cache { Request.safe; rewriting; eval_mode }
+    (files : Request.input_files) =
   match files.rest with
   | [] | [ _ ] -> None
   | _ ->
@@ -425,42 +463,34 @@ let publish_checked results =
   | Ok () -> 0
   | Error report -> write_failure report
 
-let process ~max_bytes budget run path =
-  with_source ~read_source:Io.read ~max_bytes budget path
-    (fun ~display source ->
-      try run ~path ~display source
+let process { max_bytes; budget; _ } run path =
+  with_source ~read_source:Io.read ~max_bytes budget path (fun input ->
+      try run input
       with Lex.Resource_exhausted _ | Fmt.Resource_exhausted ->
-        Error (Tooling_limit display))
+        Error (Tooling_limit input.display))
 
-let process_inputs ~max_bytes budget run ({ first; rest } : Request.input_files)
-    =
-  let process = process ~max_bytes budget run in
+let process_inputs sources run ({ first; rest } : Request.input_files) =
+  let process = process sources run in
   let* () = process first in
   process_files process rest
 
-let finish ~mode ~color = function
+let finish presentation = function
   | Ok () -> 0
-  | Error failure -> write_failure (format_failure ~mode ~color failure)
+  | Error failure -> write_failure (format_failure presentation failure)
 
-let run ~reader ~reads ~use_libraries ~mode ~color ~jobs ~max_bytes
-    ~max_total_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode budget
-    files =
+let run presentation batch sources ~reader ~jobs files =
   let jobs =
     match jobs with Some value -> value | None -> Parallel.available ()
   in
   match parallel_files ~jobs files with
   | Some paths ->
-      check_files ~reader ~use_libraries ~mode ~color ~jobs ~max_bytes
-        ~max_total_bytes ~max_steps ~includes ~safe ~rewriting ~eval_mode paths
-      |> publish_checked
+      check_files presentation batch ~reader ~jobs paths |> publish_checked
   | None ->
-      let cache = serial_cache ~safe ~rewriting ~eval_mode files in
-      process_inputs ~max_bytes budget
-        (fun ~path ~display source ->
-          let+ checked =
-            check_source ~eval_mode ?cache ~safe ~rewriting ~files:reads
-              ~max_bytes ~includes budget ~path ~display source
-          in
-          write_checked (check_summary ~mode ~color display checked))
+      let options = batch.options in
+      let cache = serial_cache options files in
+      process_inputs sources
+        (fun input ->
+          let+ checked = check_source ?cache ~options sources input in
+          write_checked (check_summary presentation input.display checked))
         files
-      |> finish ~mode ~color
+      |> finish presentation

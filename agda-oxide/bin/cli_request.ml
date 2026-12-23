@@ -65,27 +65,37 @@ type input_files = { first : string; rest : string list }
 module NatJit = Nat_jit
 module RuntimeJit = Runtime_jit
 
+type check_options = {
+  safe : bool;
+  rewriting : bool;
+  eval_mode : Term.eval_mode;
+}
+
+let default_check_options =
+  { safe = false; rewriting = false; eval_mode = Term.Reference }
+
+(* The languages a build writes modules for. *)
+type web = Js | Wasm
+
 type command =
-  | Check of {
-      files : input_files;
-      jobs : int option;
-      safe : bool;
-      rewriting : bool;
-      eval_mode : Term.eval_mode;
-    }
+  | Check of { files : input_files; jobs : int option; options : check_options }
   | Format of string
   | Check_format of input_files
   | Lint of input_files
   | Prove of { files : input_files; max_search : int }
-  | Run of string * bool option * RuntimeJit.vector option
-  | Run_naturals of string * int array * int
+  | Run of {
+      file : string;
+      argument : bool option;
+      vector : RuntimeJit.vector option;
+    }
+  | Run_naturals of { file : string; inputs : int array; arena : int }
   | Build_object of { file : string; unary : bool; arena : int }
   | Build of { file : string; output : string; unary : bool; arena : int }
   | Build_web of {
       file : string;
       output : string;
       roots : string list option;
-      wasm : bool;
+      web : web;
     }
   | Dump of dump_request * string
 
@@ -113,7 +123,6 @@ type settings = {
   mutable includes : string list;
   mutable use_libraries : bool;
   mutable files : string list;
-  mutable eval_mode : Term.eval_mode;
   mutable argument : bool option;
   mutable vector : RuntimeJit.vector option;
   mutable naturals : int array option;
@@ -122,12 +131,10 @@ type settings = {
   mutable check_format : bool;
   mutable max_search : int;
   mutable jobs : int option;
-  mutable safe : bool;
-  mutable rewriting : bool;
+  mutable check_options : check_options;
   mutable max_dump_bytes : int;
   mutable output : string option;
-  mutable target_js : bool;
-  mutable target_wasm : bool;
+  mutable web : web option;
   mutable roots : string list;
   mutable diagnostic_mode : Diag.mode;
   mutable color : color;
@@ -141,7 +148,6 @@ let default_settings () =
     includes = [];
     use_libraries = true;
     files = [];
-    eval_mode = Term.Reference;
     argument = None;
     vector = None;
     naturals = None;
@@ -150,12 +156,10 @@ let default_settings () =
     check_format = false;
     max_search = 4096;
     jobs = None;
-    safe = false;
-    rewriting = false;
+    check_options = default_check_options;
     max_dump_bytes = dump_byte_limit;
     output = None;
-    target_js = false;
-    target_wasm = false;
+    web = None;
     roots = [];
     diagnostic_mode = Diag.Rich;
     color = Auto;
@@ -216,7 +220,109 @@ let arena_option settings =
         settings.arena <- bytes),
     "N Arena bytes for each input of a --nat program (default 1048576)" )
 
+(* An option that may be given once. *)
+let once previous message =
+  if Option.is_some previous then raise (Arg.Bad message)
+
+let check_mode_options settings =
+  let update change = settings.check_options <- change settings.check_options in
+  let eval_mode = function
+    | "cached" -> Term.Cached
+    | "native" -> Term.Native
+    | "projection" -> Term.Projection
+    | _ -> Term.Reference
+  in
+  [
+    ( "--eval-mode",
+      Arg.Symbol
+        ( [ "reference"; "cached"; "native"; "projection" ],
+          fun name ->
+            update (fun options -> { options with eval_mode = eval_mode name })
+        ),
+      "MODE Select the type-checking evaluator (default: reference)" );
+    ( "--jobs",
+      Arg.Int
+        (fun value ->
+          if value <= 0 then raise (Arg.Bad "jobs must be positive");
+          settings.jobs <- Some value),
+      "N Check files on up to N domains (default: all available)" );
+    ( "--safe",
+      Arg.Unit (fun () -> update (fun options -> { options with safe = true })),
+      " Apply safe mode to every checked module" );
+    ( "--rewriting",
+      Arg.Unit
+        (fun () -> update (fun options -> { options with rewriting = true })),
+      " Enable rewrite rules by default in every checked module" );
+  ]
+
+let build_options settings =
+  let web = function "js" -> Some Js | "wasm" -> Some Wasm | _ -> None in
+  [
+    unary_option settings;
+    arena_option settings;
+    ( "-o",
+      Arg.String (fun path -> settings.output <- Some path),
+      "PATH New executable, or the ES module with --target js" );
+    ( "--target",
+      Arg.Symbol
+        ([ "native"; "js"; "wasm" ], fun target -> settings.web <- web target),
+      "TARGET native (default), js or wasm" );
+    ( "--export",
+      Arg.String (fun name -> settings.roots <- name :: settings.roots),
+      "NAME With --target js or wasm, export this top-level definition" );
+  ]
+
+let dump_options settings stage =
+  let native =
+    if stage = Clif then [ unary_option settings; arena_option settings ]
+    else []
+  in
+  let set_limit value =
+    if value < 1 || value > dump_byte_limit then
+      raise (Arg.Bad "--max-dump-bytes must be between 1 and 1048576");
+    settings.max_dump_bytes <- value
+  in
+  native
+  @ [
+      ( "--max-dump-bytes",
+        Arg.Int set_limit,
+        "N Maximum dump bytes (up to 1 MiB)" );
+    ]
+
+let run_options settings =
+  [
+    ( "--arg",
+      Arg.Symbol
+        ( [ "false"; "true" ],
+          fun value ->
+            once settings.argument "run expects at most one Boolean argument";
+            settings.argument <- Some (value = "true") ),
+      "BOOL Pass a runtime Boolean argument to main" );
+    ( "--nat",
+      Arg.String
+        (fun text ->
+          once settings.naturals "run expects at most one --nat list";
+          settings.naturals <- Some (natural_arguments text)),
+      "N,... Compile a Nat → Nat or Nat → Bool main once and run it on each \
+       input" );
+    arena_option settings;
+    ( "--vector",
+      Arg.String
+        (fun value ->
+          once settings.vector "run expects at most one vector";
+          settings.vector <- Some (vector_argument value)),
+      "N,... Pass a nonempty vector of natural numbers after the Boolean" );
+  ]
+
 let mode_options settings = function
+  | Checking -> check_mode_options settings
+  | Formatting ->
+      [
+        ( "--check",
+          Arg.Unit (fun () -> settings.check_format <- true),
+          " Check formatting without writing output" );
+      ]
+  | Linting -> []
   | Proving ->
       [
         ( "--max-search",
@@ -225,98 +331,10 @@ let mode_options settings = function
                  settings.max_search <- value)),
           " Shared proof search budget" );
       ]
-  | Checking ->
-      [
-        ( "--eval-mode",
-          Arg.Symbol
-            ( [ "reference"; "cached"; "native"; "projection" ],
-              function
-              | "cached" -> settings.eval_mode <- Term.Cached
-              | "native" -> settings.eval_mode <- Term.Native
-              | "projection" -> settings.eval_mode <- Term.Projection
-              | _ -> settings.eval_mode <- Term.Reference ),
-          "MODE Select the type-checking evaluator (default: reference)" );
-        ( "--jobs",
-          Arg.Int
-            (fun value ->
-              if value <= 0 then raise (Arg.Bad "jobs must be positive");
-              settings.jobs <- Some value),
-          "N Check files on up to N domains (default: all available)" );
-        ( "--safe",
-          Arg.Unit (fun () -> settings.safe <- true),
-          " Apply safe mode to every checked module" );
-        ( "--rewriting",
-          Arg.Unit (fun () -> settings.rewriting <- true),
-          " Enable rewrite rules by default in every checked module" );
-      ]
-  | Formatting ->
-      [
-        ( "--check",
-          Arg.Unit (fun () -> settings.check_format <- true),
-          " Check formatting without writing output" );
-      ]
-  | (Building | Building_object) as mode ->
-      let natural = unary_option settings in
-      if mode = Building_object then [ natural; arena_option settings ]
-      else
-        [
-          natural;
-          arena_option settings;
-          ( "-o",
-            Arg.String (fun path -> settings.output <- Some path),
-            "PATH New executable, or the ES module with --target js" );
-          ( "--target",
-            Arg.Symbol
-              ( [ "native"; "js"; "wasm" ],
-                fun target ->
-                  settings.target_js <- target = "js" || target = "wasm";
-                  settings.target_wasm <- target = "wasm" ),
-            "TARGET native (default), js or wasm" );
-          ( "--export",
-            Arg.String (fun name -> settings.roots <- name :: settings.roots),
-            "NAME With --target js or wasm, export this top-level definition" );
-        ]
-  | Dumping stage ->
-      (if stage = Clif then [ unary_option settings; arena_option settings ]
-       else [])
-      @ [
-          ( "--max-dump-bytes",
-            Arg.Int
-              (fun value ->
-                if value < 1 || value > dump_byte_limit then
-                  raise
-                    (Arg.Bad "--max-dump-bytes must be between 1 and 1048576");
-                settings.max_dump_bytes <- value),
-            "N Maximum dump bytes (up to 1 MiB)" );
-        ]
-  | Running ->
-      [
-        ( "--arg",
-          Arg.Symbol
-            ( [ "false"; "true" ],
-              fun value ->
-                if Option.is_some settings.argument then
-                  raise (Arg.Bad "run expects at most one Boolean argument");
-                settings.argument <- Some (value = "true") ),
-          "BOOL Pass a runtime Boolean argument to main" );
-        ( "--nat",
-          Arg.String
-            (fun text ->
-              if Option.is_some settings.naturals then
-                raise (Arg.Bad "run expects at most one --nat list");
-              settings.naturals <- Some (natural_arguments text)),
-          "N,... Compile a Nat → Nat or Nat → Bool main once and run it on \
-           each input" );
-        arena_option settings;
-        ( "--vector",
-          Arg.String
-            (fun value ->
-              if Option.is_some settings.vector then
-                raise (Arg.Bad "run expects at most one vector");
-              settings.vector <- Some (vector_argument value)),
-          "N,... Pass a nonempty vector of natural numbers after the Boolean" );
-      ]
-  | Linting -> []
+  | Running -> run_options settings
+  | Building_object -> [ unary_option settings; arena_option settings ]
+  | Building -> build_options settings
+  | Dumping stage -> dump_options settings stage
 
 let common_options settings =
   [
@@ -376,6 +394,38 @@ let input_files settings =
   | [] -> raise (Arg.Bad "expected at least one file")
   | first :: rest -> { first; rest }
 
+let run_command settings file =
+  match settings with
+  | { naturals = Some inputs; argument; vector; arena; _ } ->
+      if Option.is_some argument || Option.is_some vector then
+        raise (Arg.Bad "--nat cannot be combined with --arg or --vector");
+      Run_naturals { file; inputs; arena }
+  | { naturals = None; argument; vector; _ } ->
+      if Option.is_some vector && Option.is_none argument then
+        raise (Arg.Bad "--vector requires --arg");
+      Run { file; argument; vector }
+
+let build_command settings file =
+  let output =
+    match settings.output with
+    | Some path when path <> "" && path <> "-" -> path
+    | _ -> raise (Arg.Bad "build requires -o OUTPUT")
+  in
+  match settings.web with
+  | None ->
+      if settings.roots <> [] then
+        raise (Arg.Bad "--export requires --target js");
+      Build { file; output; unary = settings.unary; arena = settings.arena }
+  | Some web ->
+      if settings.unary then
+        raise (Arg.Bad "--nat applies only to native builds");
+      if web = Wasm && not (Filename.check_suffix output ".wasm") then
+        raise (Arg.Bad "--target wasm writes an OUTPUT ending in .wasm");
+      let roots =
+        match settings.roots with [] -> None | roots -> Some (List.rev roots)
+      in
+      Build_web { file; output; roots; web }
+
 let mode_command mode settings files =
   let single_file message =
     match files.rest with
@@ -384,14 +434,7 @@ let mode_command mode settings files =
   in
   match mode with
   | Checking ->
-      Check
-        {
-          files;
-          jobs = settings.jobs;
-          safe = settings.safe;
-          rewriting = settings.rewriting;
-          eval_mode = settings.eval_mode;
-        }
+      Check { files; jobs = settings.jobs; options = settings.check_options }
   | Formatting when settings.check_format -> Check_format files
   | Formatting ->
       Format
@@ -399,17 +442,7 @@ let mode_command mode settings files =
            "fmt writes one file to stdout; use --check for multiple files")
   | Linting -> Lint files
   | Proving -> Prove { files; max_search = settings.max_search }
-  | Running -> (
-      let file = single_file "run expects exactly one file" in
-      match settings.naturals with
-      | Some inputs ->
-          if Option.is_some settings.argument || Option.is_some settings.vector
-          then raise (Arg.Bad "--nat cannot be combined with --arg or --vector");
-          Run_naturals (file, inputs, settings.arena)
-      | None ->
-          if Option.is_some settings.vector && Option.is_none settings.argument
-          then raise (Arg.Bad "--vector requires --arg");
-          Run (file, settings.argument, settings.vector))
+  | Running -> run_command settings (single_file "run expects exactly one file")
   | Building_object ->
       Build_object
         {
@@ -418,27 +451,7 @@ let mode_command mode settings files =
           arena = settings.arena;
         }
   | Building ->
-      let file = single_file "build expects exactly one file" in
-      let output =
-        match settings.output with
-        | Some path when path <> "" && path <> "-" -> path
-        | _ -> raise (Arg.Bad "build requires -o OUTPUT")
-      in
-      if settings.target_js then (
-        if settings.unary then
-          raise (Arg.Bad "--nat applies only to native builds");
-        let roots =
-          match settings.roots with
-          | [] -> None
-          | roots -> Some (List.rev roots)
-        in
-        if settings.target_wasm && not (Filename.check_suffix output ".wasm")
-        then raise (Arg.Bad "--target wasm writes an OUTPUT ending in .wasm");
-        Build_web { file; output; roots; wasm = settings.target_wasm })
-      else if settings.roots <> [] then
-        raise (Arg.Bad "--export requires --target js")
-      else
-        Build { file; output; unary = settings.unary; arena = settings.arena }
+      build_command settings (single_file "build expects exactly one file")
   | Dumping stage ->
       Dump
         ( {
