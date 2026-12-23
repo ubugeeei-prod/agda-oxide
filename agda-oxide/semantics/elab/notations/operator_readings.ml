@@ -313,96 +313,102 @@ let resolve_infix e ctx tails atoms (atom : Parse.expr) name
           tokens
       | _ -> conflict ())
 
+(* The atoms as names and operator parts. A name that two infix declarations
+   share takes the one with which the sequence can be read. *)
+let classified ~sections ~constructors ~tails e ctx atoms =
+  let retry = sections && (not constructors) && e.Session.infix_pairs <> [] in
+  let token = classify ~atoms ~retry ~constructors ~tails ~sections e ctx in
+  let tokens = Array.of_list (List.map token atoms) in
+  let rec settle index =
+    if index = Array.length tokens then tokens
+    else
+      match tokens.(index) with
+      | Mixfix.Part (atom, name, [ notation ])
+        when Scope.is_conflicting notation.fixity ->
+          resolve_infix e ctx tails atoms atom name notation
+      | _ -> settle (index + 1)
+  in
+  if retry then settle 0 else tokens
+
+(* Read names as names. The part that stops the reading in an expression can
+   also be the name that a syntax declaration binds. *)
+let read_names_first ~sections ~constructors e ctx tokens =
+  match Mixfix.resolve tokens with
+  | Error position as stranded when position > 0 && sections && not constructors
+    -> (
+      match tokens.(position - 1) with
+      | Mixfix.Part (atom, _, _) -> (
+          let renamed = Array.copy tokens in
+          renamed.(position - 1) <- Mixfix.Atom atom;
+          match Mixfix.resolve renamed with
+          | Ok tree when syntax_binds e ctx atom tree -> Ok tree
+          | _ -> stranded)
+      | _ -> stranded)
+  | result -> result
+
+(* Add the parts of the multipart names that a token can belong to. A local
+   binder can also share the first part. A stranded later delimiter
+   identifies the opening. *)
+let add_parts e parts token =
+  let add_part parts part =
+    Term.tick e.Session.core;
+    Session.Spellings.add part parts
+  in
+  let add_notation parts (notation : Mixfix.notation) =
+    Term.tick e.core;
+    if Array.length notation.parts <= 1 then parts
+    else Array.fold_left add_part parts notation.parts
+  in
+  match token with
+  | Mixfix.Part (_, _, candidates) | Mixfix.Joined (_, _, candidates) ->
+      List.fold_left add_notation parts candidates
+  | _ -> parts
+
+let atom_of = function
+  | Mixfix.Atom atom
+  | Mixfix.Part (atom, _, _)
+  | Mixfix.Qualified_part (atom, _, _)
+  | Mixfix.Qualified_opening (atom, _, _)
+  | Mixfix.Opening (_, atom, _, _)
+  | Mixfix.Joined (atom, _, _) ->
+      atom
+
 let (resolve_operators @ portable) ?(sections = true) ?(constructors = false) e
     ctx (atoms : Parse.expr list) =
   let tails = Notations.qualified_tails ~constructors e atoms in
-  let tokens =
-    let retry = sections && (not constructors) && e.Session.infix_pairs <> [] in
-    let token = classify ~atoms ~retry ~constructors ~tails ~sections e ctx in
-    let tokens = Array.of_list (List.map token atoms) in
-    if not retry then tokens
-    else
-      let rec conflict i =
-        if i = Array.length tokens then tokens
-        else
-          match tokens.(i) with
-          | Mixfix.Part (atom, name, [ notation ])
-            when Scope.is_conflicting notation.fixity ->
-              resolve_infix e ctx tails atoms atom name notation
-          | _ -> conflict (i + 1)
-      in
-      conflict 0
-  in
-  let ambiguous () =
+  let tokens = classified ~sections ~constructors ~tails e ctx atoms in
+  let refuse_ambiguous () =
     Session.fail e (List.hd atoms).first
       "ambiguous: a name here is also a part of an operator, and the sequence \
        can be read either way"
   in
-  let resolved =
-    match Mixfix.resolve tokens with
-    | Error position when position > 0 && sections && not constructors -> (
-        match tokens.(position - 1) with
-        | Mixfix.Part (atom, _, _) -> (
-            let copy = Array.copy tokens in
-            copy.(position - 1) <- Mixfix.Atom atom;
-            match Mixfix.resolve copy with
-            | Ok tree when syntax_binds e ctx atom tree -> Ok tree
-            | _ -> Error position)
-        | _ -> Error position)
-    | result -> result
-  in
-  match resolved with
+  match read_names_first ~sections ~constructors e ctx tokens with
   | Ok tree ->
       (* In an expression a second reading makes the sequence ambiguous.
          Patterns are read with names as names; a clause head looks at the
          other readings itself. *)
       if sections && readings ~tails ~constructors ~sections e ctx atoms <> []
-      then ambiguous ();
+      then refuse_ambiguous ();
       tree
   | Error position -> (
       (* A delimiter in a multipart name can also be a standalone name.
          If the name-first reading left a multipart token stranded, try
          the same bounded alternatives as for qualified delimiters.
          Keep ordinary constructor patterns on the name-first grammar. *)
-      let alternatives parts = function
-        | Mixfix.Part (_, _, candidates) | Mixfix.Joined (_, _, candidates) ->
-            List.fold_left
-              (fun parts (notation : Mixfix.notation) ->
-                Term.tick e.core;
-                if Array.length notation.parts <= 1 then parts
-                else
-                  (* A local binder can also share the first part.
-                     A stranded later delimiter identifies the opening. *)
-                  Array.fold_left
-                    (fun names part ->
-                      Term.tick e.core;
-                      Session.Spellings.add part names)
-                    parts notation.parts)
-              parts candidates
-        | _ -> parts
-      in
       let tails =
         if constructors then tails
-        else Array.fold_left alternatives tails tokens
+        else Array.fold_left (add_parts e) tails tokens
       in
-      match
+      let recovered =
         if Session.Spellings.is_empty tails then []
         else
           readings
             ~recover:(sections && not constructors)
             ~tails ~constructors ~sections e ctx atoms
-      with
+      in
+      match recovered with
       | [ tree ] -> tree
       | [] ->
-          let atom =
-            match tokens.(position) with
-            | Mixfix.Atom atom
-            | Mixfix.Part (atom, _, _)
-            | Mixfix.Qualified_part (atom, _, _)
-            | Mixfix.Qualified_opening (atom, _, _)
-            | Mixfix.Opening (_, atom, _, _)
-            | Mixfix.Joined (atom, _, _) ->
-                atom
-          in
-          Session.fail e atom.first "could not parse this operator application"
-      | _ -> ambiguous ())
+          Session.fail e (atom_of tokens.(position)).first
+            "could not parse this operator application"
+      | _ -> refuse_ambiguous ())
