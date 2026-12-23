@@ -475,6 +475,7 @@
   enclosed_modules_test
   local_declarations_test
   declaration_order_test
+  block_frames_test
   declaration_lambdas_test
   lambda_trees_test
   lambda_captures_test

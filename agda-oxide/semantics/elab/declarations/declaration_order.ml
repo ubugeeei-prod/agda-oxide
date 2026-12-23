@@ -4,49 +4,6 @@
 
 let ignore_binding _ _ _ = ()
 
-(* Like fixity, [syntax] can wait for its target in the same block. *)
-let syntax e (declaration : Parse.declaration) =
-  match declaration.decl with
-  | Parse.Syntax { name; arguments; notation } ->
-      let target = Session.text e name in
-      if Option.is_none (Scope.find e.Session.scope target) then
-        e.delayed_syntax <-
-          { Session.target; Session.declaration } :: e.delayed_syntax
-      else Notations.declare e declaration.token name arguments notation
-  | _ -> raise (Term.Internal "not a syntax declaration")
-
-(* Queue this block's later syntax when the target signature appears. *)
-let later_syntax e declarations =
-  let is_syntax (d : Parse.declaration) =
-    match d.decl with Parse.Syntax _ -> true | _ -> false
-  in
-  if not (List.exists is_syntax declarations) then []
-  else
-    let rec collect names queued = function
-      | [] -> List.rev queued
-      | (declaration : Parse.declaration) :: rest -> (
-          match declaration.decl with
-          | Parse.Signature { names = tokens; _ } ->
-              collect
-                (List.fold_left
-                   (fun acc token ->
-                     Session.Spellings.add (Session.text e token) acc)
-                   names tokens)
-                queued rest
-          | Parse.Syntax { name; _ } ->
-              let target = Session.text e name in
-              if
-                Session.Spellings.mem target names
-                && Option.is_none (Scope.find e.Session.scope target)
-              then
-                collect names
-                  ({ Session.target; Session.declaration } :: queued)
-                  rest
-              else collect names queued rest
-          | _ -> collect names queued rest)
-    in
-    collect (Session.Spellings.of_list []) [] declarations
-
 (* Agda's mkFunDef inserts an underscore signature for a bare definition.
    A postponed pattern lambda must capture its own name before the enclosing
    use supplies its telescope. Keep direct inference for ordinary names
@@ -69,54 +26,6 @@ let declare_local_lambda e ctx (clause : Parse.clause) =
         Definitions.declare_signature e ctx ~postulate:false first
           { Parse.first; last; form = Parse.Underscore }
   | _ -> ()
-
-(* A checkpoint retains the outer bindings to restore, queued syntax
-   and the context including names hidden up to this boundary. *)
-type frame = {
-  outer_fixities : Mixfix.fixity Session.Names.t;
-  outer_polarities : Session.occurrence list Session.Names.t;
-  outer_delayed : Session.delayed_syntax list;
-  outer_postponed : Session.postponed_definition list option;
-  queued : Session.delayed_syntax list;
-  frame_ctx : Session.ctx;
-  frame_hidden : string list;
-}
-
-let open_frame (e : Session.state) ctx declarations ~keyword =
-  let outer_fixities = e.fixities in
-  e.fixities <- Session.declared_fixities e outer_fixities declarations;
-  (* A keyword block shares the POLARITY pragmas of the block around it,
-     which looked into it. *)
-  let outer_polarities = e.polarity_pragmas in
-  if not keyword then
-    e.polarity_pragmas <- Declaration_warnings.polarities e declarations;
-  let outer_delayed = e.delayed_syntax in
-  let queued = later_syntax e declarations in
-  e.delayed_syntax <- queued;
-  let outer_postponed = e.postponed_definitions in
-  e.postponed_definitions <- Some [];
-  {
-    outer_fixities;
-    outer_polarities;
-    outer_delayed;
-    outer_postponed;
-    queued;
-    frame_ctx = ctx;
-    frame_hidden = [];
-  }
-
-let close_frame (e : Session.state) frame ~keyword =
-  e.postponed_definitions <- frame.outer_postponed;
-  e.fixities <- frame.outer_fixities;
-  e.polarity_pragmas <- frame.outer_polarities;
-  match e.delayed_syntax with
-  (* A keyword block shares the names of the block around it. *)
-  | { declaration = { decl = Parse.Syntax { name; _ }; _ }; _ } :: _
-    when not keyword ->
-      Session.fail e name ("not in scope: " ^ Session.text e name)
-  | _ :: _ when not keyword ->
-      raise (Term.Internal "delayed syntax declaration")
-  | waiting -> e.delayed_syntax <- waiting @ frame.outer_delayed
 
 type postulate_mode = [ `Instance | `Instance_block | `Ordinary ]
 
@@ -153,8 +62,8 @@ type progress = {
   enclosing_use : (Session.ctx -> unit) option;
       (** Check the expression around local declarations, whose use of them can
           fix their types. *)
-  frame : frame;
-  boundary : (Parse.declaration list -> frame -> unit) option;
+  frame : Block_frames.t;
+  boundary : (Parse.declaration list -> Block_frames.t -> unit) option;
   mutable ctx : Session.ctx;
   mutable hidden : string list;
   mutable waiting : waiting_definition list;
@@ -195,11 +104,7 @@ let reach_boundary progress remaining =
   match (progress.boundary, remaining, progress.waiting) with
   | Some reach, _ :: _, [] ->
       reach remaining
-        {
-          progress.frame with
-          frame_ctx = progress.ctx;
-          frame_hidden = progress.hidden;
-        }
+        { progress.frame with ctx = progress.ctx; hidden = progress.hidden }
   | _ -> ()
 
 (* The clauses at the head of a list. *)
@@ -523,7 +428,7 @@ let check ?boundary ?resume ~(declare_one : declare_one) ~keyword
   let frame, declarations =
     match resume with
     | Some (frame, remaining) -> (frame, remaining)
-    | None -> (open_frame e ctx declarations ~keyword, declarations)
+    | None -> (Block_frames.open_ e ctx declarations ~keyword, declarations)
   in
   let progress =
     {
@@ -533,8 +438,8 @@ let check ?boundary ?resume ~(declare_one : declare_one) ~keyword
       enclosing_use;
       frame;
       boundary;
-      ctx = frame.frame_ctx;
-      hidden = frame.frame_hidden;
+      ctx = frame.ctx;
+      hidden = frame.hidden;
       waiting = [];
     }
   in
@@ -544,5 +449,5 @@ let check ?boundary ?resume ~(declare_one : declare_one) ~keyword
     supply_use progress;
     List.iter (define_waiting e) (List.rev progress.waiting));
   Definitions.retry_postponed_definitions ~final:true e;
-  close_frame e frame ~keyword;
+  Block_frames.close e frame ~keyword;
   (progress.ctx, progress.hidden)

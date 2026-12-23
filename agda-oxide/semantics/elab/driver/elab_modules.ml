@@ -272,7 +272,7 @@ let rec source_hooks ~load ~solve ~interact ~observe ~navigation file =
     Session.force_lambda = Expression.force_lambda;
     Session.resolve_instance = Instances.resolve_obligation;
     Session.expand_projected = Metas.expand_projected;
-    Session.syntax = Declarations.syntax;
+    Session.syntax = Declarations.Frames.syntax;
   }
 
 (* Check one module in a fresh state. A root module's check reports each

@@ -49,7 +49,7 @@ type t = {
   state : Session.state;
   navigation : Resolutions.module_ option;
   ctx : Session.ctx;  (** The module's parameters. *)
-  frame : Declarations.frame;
+  frame : Declarations.Frames.t;
   entered : entered;
   prologue : prologue;
   library : Session.library;
@@ -143,7 +143,7 @@ let fork_all (session : Session.session) (e : Session.state) entered navigation
 (* A boundary where no declaration is under way: nothing the copy would
    share with the running check can still change, and every suspended
    computation it holds is already forced. *)
-let quiet (e : Session.state) ctx (frame : Declarations.frame) =
+let quiet (e : Session.state) ctx (frame : Declarations.Frames.t) =
   let core = e.Session.core in
   let forced (ctx : Session.ctx) = List.for_all Lazy.is_val ctx.telescope in
   core.Term.depth = 0
@@ -164,7 +164,7 @@ let quiet (e : Session.state) ctx (frame : Declarations.frame) =
   && Option.is_none e.quoted_patterns
   && Session.Generated.is_empty e.generated
   && e.field_notations = [] && e.active_copatterns = [] && forced ctx
-  && forced frame.frame_ctx
+  && forced frame.ctx
   && Array.for_all
        (fun variable ->
          List.for_all Lazy.is_val variable.Session.variable_telescope)
@@ -394,7 +394,7 @@ let replan checkpoint (file : Parse.t) remaining =
         declarations
     in
     let polarities = Declaration_warnings.polarities scratch declarations in
-    let queued = Declarations.later_syntax scratch declarations in
+    let queued = Declarations.Frames.later_syntax scratch declarations in
     let early (report : Warnings.report) = report.token < checkpoint.token in
     if
       Session.Names.equal ( = ) fixities checkpoint.state.fixities

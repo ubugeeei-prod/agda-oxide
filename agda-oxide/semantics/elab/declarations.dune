@@ -433,6 +433,7 @@
   face_systems
   block_grouping
   declaration_order
+  block_frames
   sealed_blocks
   declared_sorts
   signature_blocks

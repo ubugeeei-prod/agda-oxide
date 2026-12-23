@@ -135,48 +135,11 @@ example = prove (ext lemma)
       in
       reject (example ~extra "0" last) "Resolve instance argument")
 
-let register_fixities it =
+let register_duplicates it =
   it "should ensure that duplicate signatures are rejected" (fun () ->
       rejects "data D : Set\ndata D : Set where\n  c : D\n"
         "duplicate definition of D";
       rejects "record R : Set\nrecord R : Set where\n  field\n    n : ℕ\n"
         "duplicate definition of R";
       accepts "data D : Set\ndata D where\n  c : D\n";
-      accepts "record R : Set\nrecord R where\n  field\n    n : ℕ\n");
-  it "should ensure that fixities apply to the whole block" (fun () ->
-      accepts
-        {|
-a : ℕ
-a = 1 ⊕ 2 ⊕ 3
-  where
-  infixl 6 _⊕_
-  _⊕_ : ℕ → ℕ → ℕ
-  m ⊕ n = m + n
-six : a ≡ 6
-six = refl
-|};
-      accepts
-        {|
-module M where
-  infixr 5 _∙_
-  _∙_ : ℕ → ℕ → ℕ
-  m ∙ n = m + n
-open M
-b : 1 ∙ 2 ∙ 3 ≡ 6
-b = refl
-|});
-  it "should ensure that a name takes one fixity in its block" (fun () ->
-      let operator = "_⊕_ : ℕ → ℕ → ℕ\nm ⊕ n = m\n" in
-      let conflict = "multiple fixity or syntax declarations for _⊕_" in
-      rejects (operator ^ "infixl 5 _⊕_\ninfixr 6 _⊕_\n") conflict;
-      rejects (operator ^ "infixl 5 _⊕_\ninfixl 5 _⊕_\n") conflict;
-      (* Nested blocks of the same level count, and so does an undeclared
-         name. *)
-      rejects (operator ^ "infixl 5 _⊕_\nprivate\n  infixl 6 _⊕_\n") conflict;
-      rejects "infixl 5 _⊕_\ninfixl 6 _⊕_\n" conflict;
-      (* One declaration may list a name twice, and a module is another
-         block. *)
-      accepts (operator ^ "infixl 5 _⊕_ _⊕_\n");
-      accepts
-        (operator
-       ^ "infixl 5 _⊕_\nmodule M where\n  infixr 6 _⊕_\n  x : ℕ\n  x = 0\n"))
+      accepts "record R : Set\nrecord R where\n  field\n    n : ℕ\n")

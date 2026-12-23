@@ -3,20 +3,12 @@
 
 let apply_module, fresh_module = Declaration_modules.(apply_module, fresh_module)
 
-let ignore_binding, syntax, later_syntax, require_definitions =
-  Declaration_order.(ignore_binding, syntax, later_syntax, require_definitions)
+let ignore_binding, require_definitions =
+  Declaration_order.(ignore_binding, require_definitions)
 
 let interleave = Block_grouping.interleave
 
-type frame = Declaration_order.frame = {
-  outer_fixities : Mixfix.fixity Session.Names.t;
-  outer_polarities : Session.occurrence list Session.Names.t;
-  outer_delayed : Session.delayed_syntax list;
-  outer_postponed : Session.postponed_definition list option;
-  queued : Session.delayed_syntax list;
-  frame_ctx : Session.ctx;
-  frame_hidden : string list;
-}
+module Frames = Block_frames
 
 let signatures (e : Session.state) ctx token ~irrelevant ~visibility ~erasure
     ~tactic names type_ =
@@ -147,7 +139,7 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses
         ~directive
   | Parse.Pattern_synonym { name; parameters; body } ->
       pattern_synonym e ctx token ~name ~parameters body
-  | Parse.Syntax _ -> syntax e declaration
+  | Parse.Syntax _ -> Block_frames.syntax e declaration
   | Parse.Import { import_start; opened; name; arguments; alias; directive } ->
       Declaration_modules.import e ctx token ~import_start ~opened ~name
         ~arguments ~alias ~directive
