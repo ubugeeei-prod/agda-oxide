@@ -15,7 +15,7 @@ Reference, cached, native and projection agreed on the results.
 | Foundations/Pi/Base.agda | 46 |
 | Foundations/Notation/Membership.agda | 33 |
 
-Check the [standalone dependent family](../../../../agda-oxide/semantics/elab/declarations/declaration_blocks_test.ml)
+Check the [standalone dependent family](../../../../agda-oxide/semantics/elab/declarations/declared_sorts_test.ml)
 under its test options and a matching module declaration. All four modes
 and `agda --double-check --no-libraries` accepted the typed family and its
 application. Both mutations, `(a : A) → B a → _` and

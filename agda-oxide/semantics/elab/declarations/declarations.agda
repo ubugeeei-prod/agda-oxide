@@ -5,7 +5,7 @@ module declarations where
 open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
 open import Agda.Builtin.Equality using (_≡_; refl)
 
-open import declaration_blocks public using (module InstanceScope)
+open import block_instances public using (module InstanceScope)
 open import declaration_order public using
   (size; signatures; bodies; +-suc; phases-cover; _∧_; not; all
   ; signatures-only; bodies-only)
@@ -15,8 +15,9 @@ open import declaration_modules public using
   ; module ZeroBranch; module SuccessorBranch; fixed-argument-omitted
   ; earlier-module-in-scope; remaining-argument-exposed)
 open import declaration_lambdas public using
-  (module GeneralizedClause; module LambdaOperands; module LambdaCaptures
-  ; module CaptureThinning)
+  (module GeneralizedClause; module LambdaOperands)
+open import lambda_captures public using
+  (module LambdaCaptures; module CaptureThinning)
 
 module RecursiveWhere where
   add : ℕ → ℕ → ℕ

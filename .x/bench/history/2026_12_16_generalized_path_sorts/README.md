@@ -9,7 +9,7 @@ with package flags and default budgets. Reference, cached, native
 and projection all moved from the warning at 25:3 on `0339ea43` to
 a blocked projection at 63:19 on `86d6c779`. No coverage gain is claimed.
 
-Use the [named points and paths case](../../../../agda-oxide/semantics/elab/declarations/declaration_blocks_test.ml)
+Use the [named points and paths case](../../../../agda-oxide/semantics/elab/declarations/declared_sorts_test.ml)
 with a matching module declaration. In all four modes and with
 `agda --double-check --no-libraries` the path passed with distinct
 and with repeated endpoints. A bare underscore for the path type
