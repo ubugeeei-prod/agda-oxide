@@ -106,19 +106,24 @@ let register it =
         let pending = Term.VFlex (hole, []) in
         let cell operand_raw = { Term.operand_raw } in
         let parameter = Term.VRigid (0, []) in
-        let closed argument capture =
+        let closed ?(keep = false) argument capture =
           let body = Term.Var 1 and env = [ cell capture ] in
           let fn = cell (Term.VLam (Term.explicit "x", { body; env })) in
           let call =
             cell (Term.VCall (id, Term.spine_of [ argument ], parameter))
           in
           let fields = [ fn; fn; fn; fn; cell parameter; call ] in
-          Metas.Dependencies.closed_record st ~block:(-1) (( = ) hole)
+          Metas.Dependencies.closed_record st ~block:(-1)
+            (fun id -> id = hole && not keep)
             (Term.VCon (0, fields))
         in
         Test.assert_eq ~expected:true (closed parameter parameter);
         Test.assert_eq ~expected:false (closed pending parameter);
         Test.assert_eq ~expected:false (closed parameter pending);
+        Term.freeze_meta st hole;
+        Test.assert_eq ~expected:true (closed ~keep:true pending pending);
+        Test.assert_eq ~expected:false (closed pending pending);
+        Test.assert_eq ~expected:true (closed ~keep:true pending pending);
         Test.assert_eq ~expected:false (Term.meta_solved st hole);
         Test.assert_eq ~expected:[] st.postponed
       in
