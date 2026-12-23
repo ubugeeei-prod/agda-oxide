@@ -18,6 +18,11 @@ export const wrapLimit = 20_000;
 
 type Caret = { node: Node; offset: number };
 
+type RenderedLine = { element: HTMLElement; text: string };
+
+/** The ranges of each highlight, by the highlight's name. */
+type HighlightRanges = Map<string, StaticRange[]>;
+
 export abstract class EditorViewport {
   doc: Doc;
   /** Counts every change of the document, including opening another one;
@@ -30,7 +35,7 @@ export abstract class EditorViewport {
   protected readonly overlay: HTMLElement;
   private readonly status: HTMLElement;
   /** The rendered lines, by line number, with the text each shows. */
-  private rendered = new Map<number, { element: HTMLElement; text: string }>();
+  private rendered = new Map<number, RenderedLine>();
   private frame = 0;
   protected composition?: { from: number; to: number };
   private marks: Mark[] = [];
@@ -170,24 +175,9 @@ export abstract class EditorViewport {
     const first = Math.max(0, this.lineAtY(top) - margin);
     const last = Math.min(lineCount - 1, this.lineAtY(top + height) + margin);
     const texts = doc.lines(first, last);
-    const visible = new Map<number, { element: HTMLElement; text: string }>();
+    const visible = new Map<number, RenderedLine>();
     for (let line = first; line <= last; line++) {
-      const text = texts[line - first] ?? "";
-      let entry = this.rendered.get(line);
-      if (!entry) {
-        const element = document.createElement("div");
-        element.className = "agx-line";
-        element.dataset.line = String(line);
-        element.append(document.createTextNode(text));
-        this.lines.append(element);
-        entry = { element, text };
-      } else if (entry.text !== text) {
-        (entry.element.firstChild as Text).data = text;
-        entry.text = text;
-      }
-      entry.element.style.top = `${this.top(line)}px`;
-      entry.element.style.width = this.wrapped ? `${this.wrapped.width}px` : "";
-      visible.set(line, entry);
+      visible.set(line, this.renderLine(line, texts[line - first] ?? ""));
     }
     for (const [line, { element }] of this.rendered) {
       if (!visible.has(line)) element.remove();
@@ -196,6 +186,24 @@ export abstract class EditorViewport {
     this.renderGutter(first, last);
     this.renderHighlights(first, last);
     this.renderSelections(first, last);
+  }
+
+  private renderLine(line: number, text: string): RenderedLine {
+    let entry = this.rendered.get(line);
+    if (!entry) {
+      const element = document.createElement("div");
+      element.className = "agx-line";
+      element.dataset.line = String(line);
+      element.append(document.createTextNode(text));
+      this.lines.append(element);
+      entry = { element, text };
+    } else if (entry.text !== text) {
+      textNode(entry).data = text;
+      entry.text = text;
+    }
+    entry.element.style.top = `${this.top(line)}px`;
+    entry.element.style.width = this.wrapped ? `${this.wrapped.width}px` : "";
+    return entry;
   }
 
   private renderGutter(first: number, last: number) {
@@ -211,52 +219,54 @@ export abstract class EditorViewport {
     const HighlightClass = (globalThis as { Highlight?: new (...ranges: StaticRange[]) => unknown })
       .Highlight;
     if (!highlights || !HighlightClass) return;
-    const groups = new Map<string, StaticRange[]>();
-    const add = (type: string, node: Text, start: number, end: number) => {
-      const length = node.data.length;
-      const from = Math.min(start, length);
-      const to = Math.min(end, length);
-      if (to <= from) return;
-      let ranges = groups.get(type);
-      if (!ranges) groups.set(type, (ranges = []));
-      ranges.push(
-        new StaticRange({
-          startContainer: node,
-          startOffset: from,
-          endContainer: node,
-          endOffset: to,
-        }),
-      );
-    };
+    const groups: HighlightRanges = new Map();
+    this.addTokens(groups, first, last);
+    for (const { from, to, severity } of this.marks) {
+      this.addMarked(groups, `agx-${severity}`, { from, to }, first, last);
+    }
+    if (this.composition) {
+      this.addMarked(groups, "agx-composition", this.composition, first, last);
+    }
+    for (const name of highlights.keys()) {
+      if (name.startsWith("agx-") && !groups.has(name)) highlights.delete(name);
+    }
+    for (const [name, ranges] of groups) highlights.set(name, new HighlightClass(...ranges));
+  }
+
+  private addTokens(groups: HighlightRanges, first: number, last: number) {
     const semantic = this.semantic?.version === this.revision ? this.semantic : undefined;
     let inComment = semantic ? false : this.commentStateBefore(first);
     for (let line = first; line <= last; line++) {
       const entry = this.rendered.get(line);
       if (!entry) continue;
-      const node = entry.element.firstChild as Text;
       let tokens: Token[];
       if (semantic) tokens = semantic.lines.get(line) ?? [];
       else ({ tokens, inComment } = lexLine(entry.text, inComment));
-      for (const { start, length, type } of tokens) add(`agx-${type}`, node, start, start + length);
-    }
-    const marked = (from: number, to: number, type: string) => {
-      const a = this.doc.lineOf(from);
-      const b = this.doc.lineOf(to);
-      for (let line = Math.max(a, first); line <= Math.min(b, last); line++) {
-        const entry = this.rendered.get(line);
-        if (!entry) continue;
-        const start = this.doc.lineStart(line);
-        const lo = line === a ? from - start : 0;
-        const hi = line === b ? Math.max(to - start, lo + 1) : entry.text.length;
-        add(type, entry.element.firstChild as Text, lo, hi);
+      for (const { start, length, type } of tokens) {
+        addRange(groups, `agx-${type}`, textNode(entry), start, start + length);
       }
-    };
-    for (const mark of this.marks) marked(mark.from, mark.to, `agx-${mark.severity}`);
-    if (this.composition) marked(this.composition.from, this.composition.to, "agx-composition");
-    for (const name of highlights.keys()) {
-      if (name.startsWith("agx-") && !groups.has(name)) highlights.delete(name);
     }
-    for (const [name, ranges] of groups) highlights.set(name, new HighlightClass(...ranges));
+  }
+
+  /** Highlights a span of the document, on its first line at least one
+   * character of it. */
+  private addMarked(
+    groups: HighlightRanges,
+    name: string,
+    { from, to }: { from: number; to: number },
+    first: number,
+    last: number,
+  ) {
+    const firstMarked = this.doc.lineOf(from);
+    const lastMarked = this.doc.lineOf(to);
+    for (let line = Math.max(firstMarked, first); line <= Math.min(lastMarked, last); line++) {
+      const entry = this.rendered.get(line);
+      if (!entry) continue;
+      const lineStart = this.doc.lineStart(line);
+      const start = line === firstMarked ? from - lineStart : 0;
+      const end = line === lastMarked ? Math.max(to - lineStart, start + 1) : entry.text.length;
+      addRange(groups, name, textNode(entry), start, end);
+    }
   }
 
   /** Whether a block comment is open before line `first`, from a bounded
@@ -284,27 +294,7 @@ export abstract class EditorViewport {
       if (from !== to) {
         const a = Math.max(this.doc.lineOf(from), first);
         const b = Math.min(this.doc.lineOf(to), last);
-        for (let line = a; line <= b; line++) {
-          const entry = this.rendered.get(line);
-          if (!entry) continue;
-          const start = this.doc.lineStart(line);
-          const lo = Math.max(from - start, 0);
-          const hi = Math.min(to - start, entry.text.length);
-          const node = entry.element.firstChild as Text;
-          const range = document.createRange();
-          range.setStart(node, lo);
-          range.setEnd(node, hi);
-          const rects = [...range.getClientRects()];
-          // The line break of a selected line shows as a short block.
-          const breakSelected = to - start > entry.text.length;
-          if (breakSelected) {
-            const end = this.caret(line, entry.text.length);
-            html += box(end.left, end.top, 8);
-          }
-          for (const rect of rects) {
-            html += box(rect.left - origin.left, rect.top - origin.top, rect.width);
-          }
-        }
+        for (let line = a; line <= b; line++) html += this.selectedLine(line, from, to, origin);
       }
       const line = this.doc.lineOf(head);
       if (line >= first && line <= last) {
@@ -313,13 +303,38 @@ export abstract class EditorViewport {
       }
     }
     this.overlay.innerHTML = html;
-    const primary = selections[0];
-    if (primary) {
-      const line = this.doc.lineOf(primary.head);
-      this.status.textContent = `Line ${line + 1}, column ${primary.head - this.doc.lineStart(line) + 1}${
-        selections.length > 1 ? `, ${selections.length} cursors` : ""
-      }`;
+    this.showPosition();
+  }
+
+  /** The boxes over the part of a rendered line between two offsets. */
+  private selectedLine(line: number, from: number, to: number, origin: DOMRect) {
+    const entry = this.rendered.get(line);
+    if (!entry) return "";
+    const lineStart = this.doc.lineStart(line);
+    const range = document.createRange();
+    range.setStart(textNode(entry), Math.max(from - lineStart, 0));
+    range.setEnd(textNode(entry), Math.min(to - lineStart, entry.text.length));
+    let html = "";
+    // The line break of a selected line shows as a short block.
+    if (to - lineStart > entry.text.length) {
+      const end = this.caret(line, entry.text.length);
+      html += box(end.left, end.top, 8);
     }
+    for (const rect of range.getClientRects()) {
+      html += box(rect.left - origin.left, rect.top - origin.top, rect.width);
+    }
+    return html;
+  }
+
+  /** Reports the primary cursor's position to assistive technology. */
+  private showPosition() {
+    const { selections } = this.doc;
+    const primary = selections[0];
+    if (!primary) return;
+    const line = this.doc.lineOf(primary.head);
+    const column = primary.head - this.doc.lineStart(line);
+    const cursors = selections.length > 1 ? `, ${selections.length} cursors` : "";
+    this.status.textContent = `Line ${line + 1}, column ${column + 1}${cursors}`;
   }
 
   /** Where a column of a rendered line is drawn, relative to the text
@@ -329,7 +344,7 @@ export abstract class EditorViewport {
     const origin = this.lines.getBoundingClientRect();
     if (!entry) return { left: 0, top: this.top(line) };
     const box = entry.element.getBoundingClientRect();
-    const node = entry.element.firstChild as Text;
+    const node = textNode(entry);
     if (node.data.length === 0) return { left: 0, top: box.top - origin.top };
     const range = document.createRange();
     const at = Math.min(column, node.data.length);
@@ -355,7 +370,7 @@ export abstract class EditorViewport {
     const start = this.doc.lineStart(line);
     const entry = this.rendered.get(line);
     if (!entry) return start;
-    const node = entry.element.firstChild as Text;
+    const node = textNode(entry);
     const hit = caretFromPoint(clientX, clientY);
     if (hit && hit.node === node) return start + hit.offset;
     // Beside the text: the nearest column on the row under the point.
@@ -405,6 +420,22 @@ export function append(parent: HTMLElement, tag: string, className: string) {
   element.className = className;
   parent.append(element);
   return element;
+}
+
+function textNode({ element }: RenderedLine) {
+  return element.firstChild as Text;
+}
+
+/** Adds a range of a text, cut to its length, to a highlight. */
+function addRange(groups: HighlightRanges, name: string, node: Text, start: number, end: number) {
+  const from = Math.min(start, node.data.length);
+  const to = Math.min(end, node.data.length);
+  if (to <= from) return;
+  let ranges = groups.get(name);
+  if (!ranges) groups.set(name, (ranges = []));
+  ranges.push(
+    new StaticRange({ startContainer: node, startOffset: from, endContainer: node, endOffset: to }),
+  );
 }
 
 function box(left: number, top: number, width: number) {

@@ -67,6 +67,27 @@ export function tokenizeShell(source: string, language: ShellLanguage): ShellTok
   });
 }
 
+type Piece = {
+  kind: "space" | "comment" | "string" | "operator" | "variable" | "word";
+  text: string;
+};
+
+/** The piece that starts a nonempty rest of a command line. */
+function firstPiece(rest: string): Piece {
+  const space = /^\s+/.exec(rest);
+  if (space) return { kind: "space", text: space[0] };
+  if (rest[0] === "#") return { kind: "comment", text: rest };
+  if (rest[0] === "'" || rest[0] === '"') return { kind: "string", text: quoted(rest) };
+  // A backslash at the end continues the command on the next line.
+  if (rest === "\\") return { kind: "operator", text: rest };
+  const operator = operators.find((candidate) => rest.startsWith(candidate));
+  if (operator) return { kind: "operator", text: operator };
+  const name = variable.exec(rest);
+  if (name) return { kind: "variable", text: name[0] };
+  const end = rest.slice(1).search(wordEnd);
+  return { kind: "word", text: end < 0 ? rest : rest.slice(0, end + 1) };
+}
+
 function tokenizeCommand(line: string, commandFirst: boolean): ShellToken[] {
   const tokens: ShellToken[] = [];
   const push = (kind: ShellKind, text: string) => {
@@ -77,51 +98,10 @@ function tokenizeCommand(line: string, commandFirst: boolean): ShellToken[] {
   let expectCommand = commandFirst;
   // Within the value of `NAME=value` before a command.
   let assigning = false;
-  let at = 0;
-  while (at < line.length) {
-    const rest = line.slice(at);
-    const space = /^\s+/.exec(rest);
-    if (space) {
-      push("text", space[0]);
-      at += space[0].length;
-      assigning = false;
-      continue;
-    }
-    if (rest[0] === "#") {
-      push("comment", rest);
-      break;
-    }
-    if (rest[0] === "'" || rest[0] === '"') {
-      const text = quoted(rest);
-      push("string", text);
-      at += text.length;
-      expectCommand &&= assigning;
-      continue;
-    }
-    if (rest === "\\") {
-      push("operator", rest);
-      break;
-    }
-    const operator = operators.find((candidate) => rest.startsWith(candidate));
-    if (operator) {
-      push("operator", operator);
-      at += operator.length;
-      if (commandStarts.has(operator)) expectCommand = true;
-      continue;
-    }
-    const name = variable.exec(rest);
-    if (name) {
-      push("variable", name[0]);
-      at += name[0].length;
-      expectCommand &&= assigning;
-      continue;
-    }
-    const end = rest.slice(1).search(wordEnd);
-    const word = end < 0 ? rest : rest.slice(0, end + 1);
+  const pushWord = (word: string) => {
     const binding = assignment.exec(word);
-    if (assigning) {
-      push("text", word);
-    } else if (expectCommand && binding) {
+    if (assigning) push("text", word);
+    else if (expectCommand && binding) {
       // `NAME=value command`: the command still comes next.
       push("variable", binding[0].slice(0, -1));
       push("operator", "=");
@@ -130,12 +110,32 @@ function tokenizeCommand(line: string, commandFirst: boolean): ShellToken[] {
     } else if (expectCommand) {
       push("command", word);
       expectCommand = false;
-    } else if (word.startsWith("-")) {
-      push("flag", word);
-    } else {
-      push("text", word);
+    } else push(word.startsWith("-") ? "flag" : "text", word);
+  };
+  for (let at = 0; at < line.length;) {
+    const { kind, text } = firstPiece(line.slice(at));
+    at += text.length;
+    switch (kind) {
+      case "space":
+        push("text", text);
+        assigning = false;
+        break;
+      case "word":
+        pushWord(text);
+        break;
+      case "operator":
+        push(kind, text);
+        if (commandStarts.has(text)) expectCommand = true;
+        break;
+      case "string":
+      case "variable":
+        push(kind, text);
+        expectCommand &&= assigning;
+        break;
+      case "comment":
+        push(kind, text);
+        break;
     }
-    at += word.length;
   }
   return tokens;
 }
@@ -180,19 +180,15 @@ export function copyableShell(lines: readonly ShellToken[][]) {
     .replace(/^\n+|\n+$/g, "");
 }
 
+const extraStyles: Partial<Record<string, string>> = {
+  comment: " font-style: italic;",
+  prompt: " user-select: none;",
+  command: " font-weight: 500;",
+};
+
 /** Rules that give each shell class its color. */
 export function shellStyles() {
   return Object.entries(shellColors)
-    .map(([kind, color]) => {
-      const style =
-        kind === "comment"
-          ? " font-style: italic;"
-          : kind === "prompt"
-            ? " user-select: none;"
-            : kind === "command"
-              ? " font-weight: 500;"
-              : "";
-      return `.sh-${kind} { color: ${color};${style} }`;
-    })
+    .map(([kind, color]) => `.sh-${kind} { color: ${color};${extraStyles[kind] ?? ""} }`)
     .join("\n");
 }

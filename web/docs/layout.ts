@@ -70,25 +70,13 @@ export function sectionHeadings(article: string) {
   );
 }
 
-/** The page at `index` in its frame. */
-export function layoutDocsPage(html: string, index: number) {
-  const page = docsPages[index];
-  if (!page) throw new Error(`No documentation page ${index}`);
-  const [, title] = required(html, /<title>([^<]*)<\/title>/, "a title");
-  const [, description] = required(
-    html,
-    /<meta\s+name="description"\s+content="([^"]*)"\s*\/>/,
-    "a description",
-  );
-  const [article, , body] = required(html, /(<article>([\s\S]*)<\/article>)/, "an article");
-  if (!/^\s*<h1>/.test(body)) throw new Error(`${page.title} must start with its <h1>`);
-  const up = page.path ? "../".repeat(page.path.split("/").length - 1) : "";
-  const href = (target: DocsPage) => `${up}${target.path}` || "./";
-  const url = `${site}docs/${page.path}`;
+type PageText = { title: string; description: string; url: string };
+
+/** The elements every page adds to its head. */
+function sharedHead({ title, description, url }: PageText) {
   const image = `${site}images/ag2o.jpg`;
   const imageAlt = "Ag2O, an Agda toolchain in OxCaml, beside an engraving of Euclid.";
-
-  const head = [
+  return [
     `<meta name="theme-color" content="#7c252b" />`,
     `<link rel="canonical" href="${url}" />`,
     `<meta property="og:type" content="website" />`,
@@ -113,41 +101,68 @@ export function layoutDocsPage(html: string, index: number) {
     `<link rel="stylesheet" href="/docs.css" />`,
     `<script type="module" src="/docs.ts"></script>`,
   ];
-  if (index === 0) {
-    // The documentation was one page; its old fragments lead to the new pages.
-    const moved = Object.fromEntries(
-      docsPages.flatMap((target) =>
-        target.path ? target.anchors.map((anchor) => [anchor, target.path]) : [],
-      ),
-    );
-    head.push(
-      `<script>(function(){var moved=${JSON.stringify(moved)};var target=moved[location.hash.slice(1)];if(target)location.replace(target);})();</script>`,
-    );
-  }
+}
 
-  const contents = docsPages
+/** The documentation was one page; its old fragments lead to the new pages. */
+function legacyRedirect() {
+  const moved = Object.fromEntries(
+    docsPages.flatMap((target) =>
+      target.path ? target.anchors.map((anchor) => [anchor, target.path]) : [],
+    ),
+  );
+  return `<script>(function(){var moved=${JSON.stringify(moved)};var target=moved[location.hash.slice(1)];if(target)location.replace(target);})();</script>`;
+}
+
+type Href = (target: DocsPage) => string;
+
+function contentsItems(index: number, href: Href) {
+  return docsPages
     .map((target, at) => {
       const current = at === index ? ` aria-current="page"` : "";
       return `<li><a href="${href(target)}"${current}>${target.label}</a></li>`;
     })
     .join("\n");
+}
 
-  const headings = sectionHeadings(body);
-  const onThisPage = headings.length
-    ? `<nav class="on-this-page" aria-label="On this page">
+function onThisPage(article: string) {
+  const headings = sectionHeadings(article);
+  if (headings.length === 0) return "";
+  return `<nav class="on-this-page" aria-label="On this page">
 <p class="margin-label">On this page</p>
 <ol>
 ${headings.map(({ id, text }) => `<li><a href="#${id}">${text}</a></li>`).join("\n")}
 </ol>
-</nav>`
-    : "";
-
-  const previous = docsPages[index - 1];
-  const next = docsPages[index + 1];
-  const pager = `<nav class="pager" aria-label="Previous and next pages">
-${previous ? `<a class="pager-previous" href="${href(previous)}" rel="prev"><span class="pager-label">Previous</span> <span class="pager-title">${previous.title}</span></a>` : ""}
-${next ? `<a class="pager-next" href="${href(next)}" rel="next"><span class="pager-label">Next</span> <span class="pager-title">${next.title}</span></a>` : ""}
 </nav>`;
+}
+
+function pager(index: number, href: Href) {
+  const link = (target: DocsPage | undefined, side: string, rel: string, label: string) =>
+    target
+      ? `<a class="pager-${side}" href="${href(target)}" rel="${rel}"><span class="pager-label">${label}</span> <span class="pager-title">${target.title}</span></a>`
+      : "";
+  return `<nav class="pager" aria-label="Previous and next pages">
+${link(docsPages[index - 1], "previous", "prev", "Previous")}
+${link(docsPages[index + 1], "next", "next", "Next")}
+</nav>`;
+}
+
+/** The page at `index` in its frame. */
+export function layoutDocsPage(html: string, index: number) {
+  const page = docsPages[index];
+  if (!page) throw new Error(`No documentation page ${index}`);
+  const [, title] = required(html, /<title>([^<]*)<\/title>/, "a title");
+  const [, description] = required(
+    html,
+    /<meta\s+name="description"\s+content="([^"]*)"\s*\/>/,
+    "a description",
+  );
+  const [article, , body] = required(html, /(<article>([\s\S]*)<\/article>)/, "an article");
+  if (!/^\s*<h1>/.test(body)) throw new Error(`${page.title} must start with its <h1>`);
+  const up = page.path ? "../".repeat(page.path.split("/").length - 1) : "";
+  const href = (target: DocsPage) => `${up}${target.path}` || "./";
+
+  const head = sharedHead({ title, description, url: `${site}docs/${page.path}` });
+  if (index === 0) head.push(legacyRedirect());
 
   const frame = `<body class="docs-page">
 <a class="skip-link" href="#content">Skip to the text</a>
@@ -157,7 +172,7 @@ ${next ? `<a class="pager-next" href="${href(next)}" rel="next"><span class="pag
 <nav class="contents" aria-label="Documentation">
 <p class="margin-label">Documentation</p>
 <ol>
-${contents}
+${contentsItems(index, href)}
 </ol>
 </nav>
 <figure class="frontispiece-figure">
@@ -175,9 +190,9 @@ ${contents}
 <main class="sheet" id="content">
 <p class="folio">${index + 1} of ${docsPages.length}</p>
 <div class="sheet-body">
-${article.replace("</h1>", `</h1>\n${onThisPage}`)}
+${article.replace("</h1>", `</h1>\n${onThisPage(body)}`)}
 </div>
-${pager}
+${pager(index, href)}
 </main>
 </body>`;
 
