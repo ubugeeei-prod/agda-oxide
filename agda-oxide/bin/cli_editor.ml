@@ -1,6 +1,7 @@
 module Io = Cli_io
 module Paths = Editor_setup.Host_paths
 module Plan = Editor_setup.Setup_plan
+module Manifest = Editor_setup.Install_manifest
 module Assets = Editor_assets
 module Copy = Editor_setup.Example_copy
 module Host = Cli_editor_host
@@ -28,6 +29,7 @@ let usage =
 
 (* {1 Requests} *)
 
+type color = Auto | Always | Never
 type command = Setup | Update | Status | Doctor | Uninstall | List | Examples
 
 type request = {
@@ -38,7 +40,7 @@ type request = {
   force : bool;
   prefix : string option;
   server : string option;
-  color : string;
+  color : color;
   directory : string option;  (** Where [examples] copies the examples. *)
 }
 
@@ -66,8 +68,11 @@ let parse arguments =
         options { request with prefix = Some directory } rest
     | "--server" :: path :: rest when path <> "" ->
         options { request with server = Some path } rest
-    | "--color" :: (("auto" | "always" | "never") as color) :: rest ->
-        options { request with color } rest
+    | "--color" :: "auto" :: rest -> options { request with color = Auto } rest
+    | "--color" :: "always" :: rest ->
+        options { request with color = Always } rest
+    | "--color" :: "never" :: rest ->
+        options { request with color = Never } rest
     | directory :: rest
       when command = Examples && request.directory = None && directory <> ""
            && directory.[0] <> '-' ->
@@ -91,7 +96,7 @@ let parse arguments =
         force = false;
         prefix = None;
         server = None;
-        color = "auto";
+        color = Auto;
         directory = None;
       }
       (List.tl arguments)
@@ -133,11 +138,10 @@ let symbol style : Plan.change -> string = function
 
 let describe style change = Plan.describe ~shown:(shown style) change
 let title style editor = bold style (Paths.editor_title editor)
+let report_failure style message = line ("  " ^ red style "x " ^ message)
 
 let report_problems style (plan : Plan.plan) =
-  List.iter
-    (fun problem -> line ("  " ^ red style "x " ^ problem))
-    plan.problems;
+  List.iter (report_failure style) plan.problems;
   List.iter
     (fun warning -> line ("  " ^ yellow style "! " ^ warning))
     plan.warnings
@@ -186,17 +190,29 @@ let indent text =
   |> List.map (fun text -> if text = "" then "" else "    " ^ text)
   |> String.concat "\n"
 
+let print_snippet style (path, text) =
+  line ("  " ^ dim style (shown style path));
+  out (indent text ^ "\n")
+
+let apply_changes style (plan : Plan.plan) =
+  match Host.apply plan.changes with
+  | Ok () ->
+      List.iter (fun note -> line ("  " ^ dim style "next: " ^ note)) plan.notes;
+      Changed
+  | Error message ->
+      report_failure style message;
+      Failed
+
+let report_change style change =
+  line ("  " ^ symbol style change ^ " " ^ describe style change)
+
 let report_plan context (plan : Plan.plan) =
   let style = context.style and request = context.request in
   line (title style plan.editor);
   report_problems style plan;
   if plan.problems <> [] then Refused
   else if request.print then (
-    List.iter
-      (fun (path, text) ->
-        line ("  " ^ dim style (shown style path));
-        out (indent text ^ "\n"))
-      plan.snippets;
+    List.iter (print_snippet style) plan.snippets;
     Planned)
   else if plan.changes = [] then (
     line ("  " ^ green style "=" ^ " up to date");
@@ -204,20 +220,10 @@ let report_plan context (plan : Plan.plan) =
   else (
     List.iter
       (fun change ->
-        line ("  " ^ symbol style change ^ " " ^ describe style change);
+        report_change style change;
         if request.dry_run then show_diff style change)
       plan.changes;
-    if request.dry_run then Planned
-    else
-      match Host.apply plan.changes with
-      | Ok () ->
-          List.iter
-            (fun note -> line ("  " ^ dim style "next: " ^ note))
-            plan.notes;
-          Changed
-      | Error message ->
-          line ("  " ^ red style "x " ^ message);
-          Failed)
+    if request.dry_run then Planned else apply_changes style plan)
 
 let finish context outcomes =
   let count outcome = List.length (List.filter (( = ) outcome) outcomes) in
@@ -309,46 +315,44 @@ let uninstall context editors =
 
 (* {1 Status} *)
 
+(* Why an installation with pending changes is outdated. *)
+let outdated context (manifest : Manifest.t) changes =
+  let other_assets = manifest.assets <> assets.digest in
+  let other_server = manifest.server <> context.server in
+  (if other_assets then [ "installed from other assets" ] else [])
+  @ (if other_server then
+       [ "editors run " ^ shown context.style manifest.server ]
+     else [])
+  @
+  if other_assets || other_server then []
+  else [ Printf.sprintf "%d files differ" (List.length changes) ]
+
+let installed_state context editor (manifest : Manifest.t) =
+  let style = context.style in
+  match
+    Plan.setup context.paths ~server:context.server ~assets
+      ~commands:(editor_commands context editor)
+      ~force:false files editor
+  with
+  | { problems = problem :: _; _ } -> red style ("needs attention: " ^ problem)
+  | { changes = []; _ } ->
+      green style "current" ^ dim style (" → " ^ shown style manifest.server)
+  | { changes; _ } ->
+      let reasons = outdated context manifest changes in
+      yellow style ("outdated: " ^ String.concat ", " reasons)
+      ^ dim style " (ag2o editor update)"
+
 let state context editor =
   let style = context.style in
   if not (Plan.bundled assets editor) then dim style "not bundled in this build"
   else
     match Plan.installed context.paths files editor with
     | Error message -> red style ("unreadable manifest: " ^ message)
-    | Ok None ->
-        if detected context.paths editor then
-          yellow style "found, not set up"
-          ^ dim style (" (ag2o editor setup " ^ Paths.editor_name editor ^ ")")
-        else dim style "not found"
-    | Ok (Some manifest) -> (
-        let plan =
-          Plan.setup context.paths ~server:context.server ~assets
-            ~commands:(editor_commands context editor)
-            ~force:false files editor
-        in
-        match plan with
-        | { problems = problem :: _; _ } ->
-            red style ("needs attention: " ^ problem)
-        | { changes = []; _ } ->
-            green style "current"
-            ^ dim style (" → " ^ shown style manifest.server)
-        | { changes; _ } ->
-            let reasons =
-              (if manifest.assets <> assets.digest then
-                 [ "installed from other assets" ]
-               else [])
-              @ (if manifest.server <> context.server then
-                   [ "editors run " ^ shown style manifest.server ]
-                 else [])
-              @
-              if
-                manifest.assets = assets.digest
-                && manifest.server = context.server
-              then [ Printf.sprintf "%d files differ" (List.length changes) ]
-              else []
-            in
-            yellow style ("outdated: " ^ String.concat ", " reasons)
-            ^ dim style " (ag2o editor update)")
+    | Ok (Some manifest) -> installed_state context editor manifest
+    | Ok None when detected context.paths editor ->
+        yellow style "found, not set up"
+        ^ dim style (" (ag2o editor setup " ^ Paths.editor_name editor ^ ")")
+    | Ok None -> dim style "not found"
 
 let selected context =
   match context.request.editors with [] -> Paths.editors | editors -> editors
@@ -446,26 +450,46 @@ type check =
   | Warn of string * string
   | Fail of string * string
 
+let version_check editor (command, path) =
+  match Io.run_process (process path [ "--version" ] ~timeout:20.) with
+  | Error message -> Fail (command ^ ": " ^ message, "reinstall it")
+  | Ok { output; _ } -> (
+      let banner = List.hd (String.split_on_char '\n' (String.trim output)) in
+      match (minimum_version editor, version output) with
+      | Some (((major, minor) as minimum), reason), Some found
+        when found < minimum ->
+          Fail
+            ( banner ^ ": " ^ reason,
+              Printf.sprintf "upgrade to %d.%d or later" major minor )
+      | _ -> Pass banner)
+
+let manifest_checks context (manifest : Manifest.t) =
+  let server =
+    if entry manifest.server = Io.Executable_file then []
+    else
+      [
+        Fail
+          ( "the configured server " ^ manifest.server ^ " is missing",
+            "ag2o editor update" );
+      ]
+  in
+  let current =
+    manifest.assets = assets.digest && manifest.server = context.server
+  in
+  server
+  @ [
+      (if current then Pass "setup is current"
+       else
+         Warn
+           ( "installed by another ag2o build or for another executable",
+             "ag2o editor update" ));
+    ]
+
 let editor_checks context editor =
-  let version_check =
+  let version =
     match found_commands context.paths editor with
     | [] -> []
-    | (command, path) :: _ -> (
-        match Io.run_process (process path [ "--version" ] ~timeout:20.) with
-        | Error message -> [ Fail (command ^ ": " ^ message, "reinstall it") ]
-        | Ok { output; _ } -> (
-            let banner =
-              List.hd (String.split_on_char '\n' (String.trim output))
-            in
-            match (minimum_version editor, version output) with
-            | Some ((major, minor), reason), Some found
-              when found < (major, minor) ->
-                [
-                  Fail
-                    ( banner ^ ": " ^ reason,
-                      Printf.sprintf "upgrade to %d.%d or later" major minor );
-                ]
-            | _ -> [ Pass banner ]))
+    | command :: _ -> [ version_check editor command ]
   in
   let installation =
     match Plan.installed context.paths files editor with
@@ -473,31 +497,9 @@ let editor_checks context editor =
         [ Fail ("unreadable manifest: " ^ message, "ag2o editor uninstall") ]
     | Ok None ->
         [ Warn ("not set up", "ag2o editor setup " ^ Paths.editor_name editor) ]
-    | Ok (Some manifest) ->
-        let server =
-          if entry manifest.server = Io.Executable_file then []
-          else
-            [
-              Fail
-                ( "the configured server " ^ manifest.server ^ " is missing",
-                  "ag2o editor update" );
-            ]
-        in
-        let skew =
-          if
-            manifest.assets <> assets.digest
-            || manifest.server <> context.server
-          then
-            [
-              Warn
-                ( "installed by another ag2o build or for another executable",
-                  "ag2o editor update" );
-            ]
-          else [ Pass "setup is current" ]
-        in
-        server @ skew
+    | Ok (Some manifest) -> manifest_checks context manifest
   in
-  version_check @ installation
+  version @ installation
 
 let show_check style = function
   | Pass text -> line ("  " ^ green style "ok " ^ text)
@@ -508,34 +510,32 @@ let show_check style = function
       line ("  " ^ red style "x  " ^ text);
       line ("     " ^ dim style ("fix: " ^ fix))
 
+let server_check context =
+  let server = shown context.style context.server in
+  match handshake context.server with
+  | Ok protocol ->
+      let protocol =
+        match protocol with
+        | Some version -> Printf.sprintf " (ag2o protocol %d)" version
+        | None -> ""
+      in
+      Pass (server ^ " lsp answers initialize" ^ protocol)
+  | Error message ->
+      Fail (server ^ " lsp: " ^ message, "reinstall ag2o or pass --server PATH")
+
 let doctor context =
   let style = context.style in
   line (bold style "Server");
-  let server =
-    match handshake context.server with
-    | Ok protocol ->
-        Pass
-          (shown style context.server ^ " lsp answers initialize"
-          ^
-          match protocol with
-          | Some version -> Printf.sprintf " (ag2o protocol %d)" version
-          | None -> "")
-    | Error message ->
-        Fail
-          ( shown style context.server ^ " lsp: " ^ message,
-            "reinstall ag2o or pass --server PATH" )
-  in
+  let server = server_check context in
   show_check style server;
+  let present editor =
+    Plan.bundled assets editor
+    && (detected context.paths editor || installed context editor <> None)
+  in
   let editors =
     match context.request.editors with
-    | _ :: _ as editors -> editors
-    | [] ->
-        List.filter
-          (fun editor ->
-            Plan.bundled assets editor
-            && (detected context.paths editor
-               || installed context editor <> None))
-          Paths.editors
+    | [] -> List.filter present Paths.editors
+    | editors -> editors
   in
   let checks =
     List.concat_map
@@ -546,12 +546,8 @@ let doctor context =
         checks)
       editors
   in
-  if
-    List.exists
-      (function Fail _ -> true | Pass _ | Warn _ -> false)
-      (server :: checks)
-  then 1
-  else 0
+  let failed = function Fail _ -> true | Pass _ | Warn _ -> false in
+  if List.exists failed (server :: checks) then 1 else 0
 
 (* {1 Examples} *)
 
@@ -567,15 +563,10 @@ let examples style request destination =
   let plan =
     Copy.plan ~destination ~force:request.force files Example_assets.files
   in
-  List.iter
-    (fun problem -> line ("  " ^ red style "x " ^ problem))
-    plan.problems;
+  List.iter (report_failure style) plan.problems;
   if plan.problems <> [] then 1
   else (
-    List.iter
-      (fun change ->
-        line ("  " ^ symbol style change ^ " " ^ describe style change))
-      plan.changes;
+    List.iter (report_change style) plan.changes;
     if plan.unchanged <> [] then
       line
         (Printf.sprintf "  %s %d up to date" (green style "=")
@@ -590,51 +581,50 @@ let examples style request destination =
               holes_and_give.agda.");
           0
       | Error message ->
-          line ("  " ^ red style "x " ^ message);
+          report_failure style message;
           4)
 
 (* {1 Entry} *)
 
+let colored = function
+  | Always -> true
+  | Never -> false
+  | Auto -> variable "NO_COLOR" = None && Io.stderr_is_terminal ()
+
+let list_editors () =
+  List.iter (fun editor -> line (Paths.editor_name editor)) Paths.editors;
+  0
+
+let refuse message =
+  Io.write Io.Stderr ("ag2o editor: " ^ message ^ "\n");
+  4
+
+let run_command context =
+  match (context.request.command, context.request.editors) with
+  | Setup, [] -> automatic_setup context
+  | Setup, editors -> setup context editors
+  | Update, _ -> update context
+  | Uninstall, editors -> uninstall context editors
+  | Status, _ -> status context
+  | Doctor, _ -> doctor context
+  | (List | Examples), _ -> 0
+
 let run arguments =
   let request = parse (Array.to_list arguments) in
-  let platform = Paths.platform_of_system Assets.system in
-  let color () =
-    match request.color with
-    | "always" -> true
-    | "never" -> false
-    | _ -> variable "NO_COLOR" = None && Io.stderr_is_terminal ()
-  in
-  match (request.command, request.directory) with
-  | Examples, Some destination ->
-      examples { color = color (); home = "" } request destination
-  | _ -> (
-      match Paths.resolve ~platform ~prefix:request.prefix variable with
-      | _ when request.command = List ->
-          List.iter
-            (fun editor -> line (Paths.editor_name editor))
-            Paths.editors;
-          0
+  match request with
+  | { command = Examples; directory = Some destination; _ } ->
+      let style = { color = colored request.color; home = "" } in
+      examples style request destination
+  | { command = List; _ } -> list_editors ()
+  | { prefix; server; color; _ } -> (
+      let platform = Paths.platform_of_system Assets.system in
+      match Paths.resolve ~platform ~prefix variable with
       | Error Missing_home ->
-          Io.write Io.Stderr
-            "ag2o editor: HOME is not set; pass --prefix DIR to choose a home\n";
-          4
+          refuse "HOME is not set; pass --prefix DIR to choose a home"
       | Ok paths -> (
-          let command = request.command in
-          match server_path paths ~server:request.server with
-          | Error message ->
-              Io.write Io.Stderr ("ag2o editor: " ^ message ^ "\n");
-              4
-          | Ok server -> (
-              let color = color () in
-              let home = if request.prefix = None then paths.home else "" in
-              let context =
-                { request; paths; server; style = { color; home } }
-              in
-              match (command, request.editors) with
-              | Setup, [] -> automatic_setup context
-              | Setup, editors -> setup context editors
-              | Update, _ -> update context
-              | Uninstall, editors -> uninstall context editors
-              | Status, _ -> status context
-              | Doctor, _ -> doctor context
-              | (List | Examples), _ -> 0)))
+          match server_path paths ~server with
+          | Error message -> refuse message
+          | Ok server ->
+              let home = if prefix = None then paths.home else "" in
+              let style = { color = colored color; home } in
+              run_command { request; paths; server; style }))
