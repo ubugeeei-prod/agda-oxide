@@ -7,6 +7,7 @@ under `lib/`. [Workspace libraries](../lib/README.md)
 | Directory | Responsibility |
 | --- | --- |
 | `x.ml` | The task program behind `./x` |
+| `dev_environment.ml`, `test_run.ml` | Its captured Nix development shell and its background test runs |
 | [`verify/`](verify/licensing.md) | `check`, `test`, and `oracle`: audits, proofs, native tests, and the fixture manifest |
 | [`bench/`](bench/README.md) | Benchmarks, the compatibility corpus collector, the dashboard, and recorded history |
 | [`fixtures/`](fixtures/README.md) | Pinned upstream corpora and owned accepted and rejected cases |
@@ -43,9 +44,9 @@ The [root README](../README.md#development) lists the system prerequisites.
 The platform wrapper only selects the bootstrap; task logic stays in OxCaml.
 
 The tracked `./x` launcher runs `_build/default/.x/x.exe` only when that
-executable is at least as new as both `.x/x.ml` and `.x/test_run.ml`.
-Otherwise it falls back, in order, to `nix run .#x`, to `ocaml`
-loading both modules via `.x/bootstrap.ocaml` with `--system`, and to the
+executable is at least as new as `.x/x.ml`, `.x/dev_environment.ml` and
+`.x/test_run.ml`. Otherwise it falls back, in order, to `nix run .#x`, to
+`ocaml` loading the modules via `.x/bootstrap.ocaml` with `--system`, and to the
 same through `opam exec`. `x.ps1` provides the PowerShell entrypoint.
 `--system` does not change that order, so with a stale executable and Nix
 installed, `./x --system` still bootstraps through `nix run`.

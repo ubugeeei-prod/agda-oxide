@@ -8,7 +8,8 @@ esac
 
 task=_build/default/.x/x.exe
 if [ -f "$task" ] && [ -x "$task" ] &&
-    [ ! .x/x.ml -nt "$task" ] && [ ! .x/test_run.ml -nt "$task" ]; then
+    [ ! .x/x.ml -nt "$task" ] && [ ! .x/test_run.ml -nt "$task" ] &&
+    [ ! .x/dev_environment.ml -nt "$task" ]; then
     exec "$task" "$@"
 elif command -v nix >/dev/null 2>&1; then
     exec nix run .#x -- "$@"

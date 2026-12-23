@@ -78,7 +78,7 @@ let () =
               require
                 (result.status = Exec.Exited 24)
                 "the fresh binary was bypassed"))
-        [ ".x/x.ml"; ".x/test_run.ml" ]);
+        [ ".x/x.ml"; ".x/dev_environment.ml"; ".x/test_run.ml" ]);
   it "should ensure that every bootstrap preserves argv and exit status"
     (fun () ->
       List.iter

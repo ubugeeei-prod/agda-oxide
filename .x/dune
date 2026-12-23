@@ -2,7 +2,7 @@
  (name x)
  (public_name agx-x)
  (package agx-dev)
- (modules x test_run)
+ (modules x dev_environment test_run)
  (libraries unix))
 
 (test
@@ -10,6 +10,12 @@
  (modules x_test)
  (libraries agx-exec agx-test unix)
  (deps x.exe ../dune-workspace))
+
+(test
+ (name dev_environment_test)
+ (modules dev_environment_test)
+ (libraries agx-exec agx-test unix)
+ (deps x.exe))
 
 (test
  (name test_run_test)

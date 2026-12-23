@@ -30,7 +30,8 @@
               fileset = pkgs.lib.fileset.unions [
                 ./dune-project ./dune-workspace ./LICENSE ./x
                 ./.x/dune-project ./.x/dune ./.x/x.ml ./.x/x_test.ml
-                ./.x/entry_test.ml ./.x/test_run.ml ./.x/test_run_test.ml
+                ./.x/entry_test.ml ./.x/dev_environment.ml
+                ./.x/dev_environment_test.ml ./.x/test_run.ml ./.x/test_run_test.ml
               ];
             };
             # The bootstrap source contains the launcher and its tests.
@@ -46,10 +47,12 @@
             launcher = pkgs.runCommandCC "agx-x" {
               nativeBuildInputs = [ pkgs.ocamlPackages.ocaml ];
             } ''
+              cp ${./.x/dev_environment.ml} dev_environment.ml
               cp ${./.x/test_run.ml} test_run.ml
               cp ${./.x/x.ml} x.ml
               mkdir -p "$out/bin"
-              ocamlopt -I +unix unix.cmxa test_run.ml x.ml -o "$out/bin/agx-x"
+              ocamlopt -I +unix unix.cmxa dev_environment.ml test_run.ml x.ml \
+                -o "$out/bin/agx-x"
             '';
           in {
             type = "app";

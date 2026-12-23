@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandArgumentPassing = 'Standard'
 $NativeTask = Join-Path $PSScriptRoot '_build/default/.x/x.exe'
-$TaskSources = @('.x/x.ml', '.x/test_run.ml')
+$TaskSources = @('.x/x.ml', '.x/dev_environment.ml', '.x/test_run.ml')
 # Clean through the bootstrap so the running executable sits outside _build.
 $Cleaning = ($TaskArguments -join ' ') -cmatch '^(--system |--plan |--output (rich|compact) |--color (auto|always|never) )*clean$'
 
