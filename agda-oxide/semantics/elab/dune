@@ -1,7 +1,9 @@
-; One library per module, listed in dependency order. Later stages are reached
-; from earlier ones through the hooks in the elaboration state.
+; One library per module, listed in dependency order within each file. Later
+; stages are reached from earlier ones through the hooks in the elaboration state.
 
 (include_subdirs unqualified)
+
+(include constraints.dune)
 
 (include expressions.dune)
 
@@ -10,6 +12,8 @@
 (include declarations.dune)
 
 (include tests.dune)
+
+(include constraints_tests.dune)
 
 (include reflection_tests.dune)
 

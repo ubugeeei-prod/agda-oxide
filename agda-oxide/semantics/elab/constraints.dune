@@ -1,0 +1,142 @@
+(library
+ (name sizes)
+ (public_name agx-semantics.sizes)
+ (modules sizes sizes_clusters sizes_comparison sizes_domains sizes_polarities sizes_solutions sizes_subtyping sizes_views)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.options
+  agx-semantics.interface
+  agx-semantics.session
+  agx-size-solver)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name metas)
+ (public_name agx-semantics.metas)
+ (modules
+  metas
+  metas_erasure
+  metas_erasure_visits
+  metas_function_clause
+  metas_closed
+  metas_dependencies
+  metas_checked_fields
+  metas_readback
+  metas_pending_motives
+  metas_creation
+  metas_families
+  metas_units
+  metas_rigid_solutions
+  metas_checks
+  metas_refinement
+  metas_conformance
+  metas_records
+  metas_solutions
+  metas_function_sorts
+  metas_level_trials
+  metas_section_levels
+  metas_nested_sections
+  metas_applied_sections
+  metas_universes)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.sizes)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name kernel)
+ (public_name agx-semantics.kernel)
+ (modules kernel)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.sizes
+  agx-semantics.metas)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name instances)
+ (public_name agx-semantics.instances)
+ (modules instances instances_arguments instances_blockers instances_bound_slots instances_candidates instances_conflicts instances_constructors instances_frozen_parameters instances_levels instances_specificity instances_ranking instances_records instances_resolution instances_rigid_indices instances_search instances_sources instances_trials instances_witness)
+ (libraries
+  agx-semantics.interface
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.metas)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name indices)
+ (public_name agx-semantics.indices)
+ (modules indices index_cycles index_fields index_parameters index_projections index_unification index_equations index_constructors index_dependencies index_forced_fields index_nested_fields index_partial_eta index_paths index_symbolic)
+ (private_modules index_cycles index_fields index_parameters index_projections index_unification index_equations index_constructors index_dependencies index_forced_fields index_nested_fields index_partial_eta index_paths index_symbolic)
+ (libraries
+  agx-semantics.metas
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
+ (name generalization)
+ (public_name agx-semantics.generalization)
+ (modules generalization generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_records generalized_constraints)
+ (private_modules generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_records generalized_constraints)
+ (libraries
+  agx-mixfix
+  agx-syntax.lex
+  agx-syntax.parse
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.rename
+  agx-semantics.unify
+  agx-semantics.scope
+  agx-semantics.context
+  agx-semantics.session
+  agx-semantics.operators
+  agx-semantics.metas
+  agx-semantics.heads
+  agx-semantics.binders
+  agx-semantics.expression)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))

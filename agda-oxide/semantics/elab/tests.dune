@@ -77,69 +77,6 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
- (name sizes_test)
- (modules
-  sizes_test
-  sizes_constraints_test
-  sizes_clusters_test
-  sizes_comparison_test
-  sizes_domains_test
-  sizes_polarities_test
-  sizes_solutions_test
-  sizes_subtyping_test
-  sizes_views_test
-  sizes_sources_test
-  sizes_differential_test)
- (libraries agx-source-cases agx-semantics.check agx-test))
-
-(test
- (name metas_test)
- (modules
-  metas_test
-  metas_readback_test
-  metas_closed_test
-  metas_creation_test
-  metas_families_test
-  metas_pending_motives_test
-  metas_rigid_solutions_test
-  metas_units_test
-  metas_checked_fields_test
-  metas_dependencies_test
-  metas_map_test
-  metas_refinement_test
-  metas_conformance_test
-  metas_records_test
-  metas_solutions_test
-  metas_level_trials_test
-  metas_nested_sections_test
-  metas_applied_sections_test
-  metas_universes_test
-  metas_section_levels_test
-  metas_inferred_levels_test
-  metas_inversion_test
-  metas_datatype_inference_test
-  metas_erasure_test
-  metas_erasure_visits_test
-  metas_checks_test
-  metas_function_clause_test
-  metas_projection_solutions_test
-  metas_function_sorts_test
-  metas_endpoint_types_test
-  metas_level_differential_test)
- (libraries
-  agx-source-cases
-  agx-semantics.check
-  agx-semantics.metas
-  agx-semantics.term
-  agx-text-source
-  agx-test))
-
-(test
- (name kernel_test)
- (modules kernel_test)
- (libraries agx-semantics.term agx-semantics.check agx-text-source agx-test))
-
-(test
  (name head_application_test)
  (modules head_application_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
@@ -245,25 +182,6 @@
   patterns_arguments_test
   patterns_heads_test
   patterns_lambda_differential_test)
- (libraries agx-source-cases agx-semantics.check agx-test))
-
-(test
- (name indices_test)
- (modules
-  indices_test
-  index_cycles_test
-  index_constructors_test
-  index_dependencies_test
-  index_forced_fields_test
-  index_nested_fields_test
-  index_partial_eta_test
-  index_paths_test
-  index_symbolic_test
-  index_fields_test
-  index_parameters_test
-  index_projections_test
-  index_unification_test
-  index_equations_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -386,24 +304,6 @@
   agx-semantics.check
   agx-text-source
   agx-test))
-
-(test
- (name generalization_test)
- (modules
-  generalization_test
-  generalized_dependencies_test
-  generalized_terms_test
-  generalized_names_test
-  generalized_holes_test
-  generalized_order_test
-  generalized_written_test
-  generalized_variables_test
-  generalized_results_test
-  generalized_independence_test
-  generalized_projections_test
-  generalized_records_test
-  generalized_constraints_test)
- (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
  (name synonym_terms_test)
@@ -584,40 +484,6 @@
   agx-semantics.check
   agx-semantics.term
   agx-text-source
-  agx-test))
-
-(test
- (name instances_test)
- (modules
-  instances_test
-  instances_indexed_search_test
-  instances_candidates_test
-  instances_arguments_test
-  instances_blockers_test
-  instances_bound_slots_test
-  instances_conflicts_test
-  instances_frozen_parameters_test
-  instances_specificity_test
-  instances_ranking_test
-  instances_records_test
-  instances_resolution_test
-  instances_rigid_indices_test
-  instances_search_test
-  instances_constructors_test
-  instances_witness_test
-  instances_order_test
-  instances_levels_test
-  instances_sources_test
-  instances_trials_test
-  instances_registered_fields_test
-  instances_generalized_search_test
-  instances_class_sources_test)
- (libraries
-  agx-source-cases
-  agx-semantics.check
-  agx-semantics.instances
-  agx-semantics.term
-  agx-semantics.unify
   agx-test))
 
 (test
