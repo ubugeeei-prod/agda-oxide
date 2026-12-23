@@ -279,9 +279,7 @@ type matrix = {
 
 let build (e : Session.state) captures (group : Termination_group.t) =
   let core = e.core in
-  let functions, with_confirmed, cutoff, component =
-    (group.functions, group.with_confirmed, group.cutoff, group.component)
-  in
+  let { Termination_group.functions; cutoff; _ } = group in
   (* A dependent field type may mention a sibling whose termination
      is still being checked. Only unfold confirmed components when
      reading structural parameters, and only for callers with calls. *)
@@ -299,7 +297,7 @@ let build (e : Session.state) captures (group : Termination_group.t) =
         let known =
           if Options.without_k e.options then
             let parameters =
-              with_confirmed (fun () ->
+              Termination_group.with_confirmed group (fun () ->
                   Termination_terms.structural_parameters e
                     (Term.global core caller).Term.type_value)
             in
@@ -380,8 +378,8 @@ let build (e : Session.state) captures (group : Termination_group.t) =
      each parameter of the caller, after the corner. *)
   let rec record ~corner caller parameters size callee arguments =
     (* Agda's graph has only the calls inside the component. *)
-    if Hashtbl.find_opt component callee = Hashtbl.find_opt component caller
-    then record_inside ~corner caller parameters size callee arguments
+    if Termination_group.same_component group callee caller then
+      record_inside ~corner caller parameters size callee arguments
   and record_inside ~corner caller parameters size callee arguments =
     let arguments = Array.of_list arguments in
     let parameters = Array.of_list parameters in

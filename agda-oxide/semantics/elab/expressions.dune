@@ -480,8 +480,12 @@
   termination_compare
   termination_terms
   termination_inline
+  termination_mentions
+  termination_components
   termination_group
   termination_shape
+  termination_instances
+  termination_eliminations
   termination_reduction
   termination_calls
   termination_domains
@@ -490,8 +494,12 @@
   termination_compare
   termination_terms
   termination_inline
+  termination_mentions
+  termination_components
   termination_group
   termination_shape
+  termination_instances
+  termination_eliminations
   termination_reduction
   termination_calls
   termination_domains

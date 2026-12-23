@@ -555,3 +555,14 @@ let[@tail_mod_cons] rec lazy_fields core = function
   | [] -> []
   | field :: more ->
       Lazy.from_val (Eval.force_operand core field) :: lazy_fields core more
+
+(* The fields of a neutral value of an eta record, last first: a split on it
+   projects. *)
+let projected_fields core (info : Term.datatype) value =
+  let fields = ref [] in
+  Array.iteri
+    (fun field projection ->
+      let operand_raw = Eval.project core value field projection in
+      fields := { Term.operand_raw } :: !fields)
+    info.projections;
+  !fields

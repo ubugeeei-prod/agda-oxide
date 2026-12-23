@@ -1,4 +1,5 @@
 module Compare = Termination_compare
+module Eliminations = Termination_eliminations
 module Group = Termination_group
 module Reduction = Termination_reduction
 module Shape = Termination_shape
@@ -33,12 +34,22 @@ type t = {
   group : Group.t;
   matrix : Compare.matrix;
   shapes : Shape.t;
+  eliminations : Eliminations.t;
   reduction : Reduction.t;
   mutable expansion : expansion option;
 }
 
 let create ?(captures = []) state group matrix shapes reduction =
-  { state; captures; group; matrix; shapes; reduction; expansion = None }
+  {
+    state;
+    captures;
+    group;
+    matrix;
+    shapes;
+    eliminations = Eliminations.create state group;
+    reduction;
+    expansion = None;
+  }
 
 let unguarded site =
   if site.guarded then { site with guarded = false } else site
@@ -68,11 +79,13 @@ let record t site ~corner callee shapes =
     site.size callee shapes
 
 let record_call t site ~projections callee arguments =
-  let corner = t.group.corner ~guarded:site.guarded site.caller projections in
+  let corner =
+    Group.corner t.group ~guarded:site.guarded site.caller projections
+  in
   let shapes = List.map (t.shapes.shape site.env) arguments in
   List.iter
     (fun leaf -> record t site ~corner leaf shapes)
-    (t.group.leaves callee)
+    (Group.leaves t.group callee)
 
 (* A with-clause can refine a record index to a projection of another
    capture. When a call immediately splits that reconstructed record
@@ -108,9 +121,9 @@ let record_through_split t site callee arguments =
     match Term.spine_view [] body with
     | Term.Def helper, inputs
       when Session.Ids.find_opt e.with_parents helper = Some callee
-           && Hashtbl.find_opt group.component helper
-              = Hashtbl.find_opt group.component site.caller
-           && not (List.exists (group.recursive callee count) inputs) ->
+           && Group.same_component group helper site.caller
+           && not (List.exists (Group.is_recursive group callee count) inputs)
+      ->
         let passed = function
           | Term.Var index ->
               Term.charge core index;
@@ -118,7 +131,7 @@ let record_through_split t site callee arguments =
           | _ -> opaque
         in
         record t site
-          ~corner:(group.corner ~guarded:false site.caller 0)
+          ~corner:(Group.corner group ~guarded:false site.caller 0)
           helper
           (List.map passed inputs @ List.map shape arguments);
         true
@@ -131,7 +144,8 @@ let record_through_split t site callee arguments =
     | Term.Bind rest, argument :: arguments ->
         let values = shape_of_variable argument :: values in
         after_split (count + 1) values rest arguments
-    | Term.Bound (term, rest), _ when not (group.recursive callee count term) ->
+    | Term.Bound (term, rest), _
+      when not (Group.is_recursive group callee count term) ->
         after_split (count + 1) (opaque :: values) rest arguments
     | Term.Body body, _ -> record_helper count values body arguments
     | _ -> false
@@ -176,13 +190,6 @@ let expand_meta t site term =
       | `Pending -> None
       | (`Small | `Large) as extent -> Some (expanded, extent))
 
-let applied_arguments eliminations =
-  List.filter_map
-    (function Group.Apply argument -> Some argument | Group.Project _ -> None)
-    eliminations
-
-let is_application = function Group.Apply _ -> true | Group.Project _ -> false
-
 let is_constructor term =
   match Term.spine_view [] term with Term.Con _, _ -> true | _ -> false
 
@@ -202,11 +209,10 @@ let rec inspect t site term =
 and inspect_all t site terms = List.iter (inspect t site) terms
 
 and inspect_term t site term =
-  match t.reduction.field_call term with
-  | Group.Field (callee, arguments, paths, rest) ->
-      inspect_field_call t (unguarded site) ~guarded:site.guarded callee
-        arguments paths rest
-  | Group.Ordinary ->
+  match Eliminations.field_call t.eliminations term with
+  | Some call ->
+      inspect_field_call t (unguarded site) ~guarded:site.guarded call
+  | None ->
       let unfolded =
         match term with
         | Term.App _ | Term.Def _ | Term.Meta _ -> unfold t site term
@@ -215,11 +221,11 @@ and inspect_term t site term =
       if unfolded != term then inspect t site unfolded
       else inspect_structure t site term
 
-(* A call to the function of a field, which the interval applications [paths]
-   can eliminate as well. *)
-and inspect_field_call t site ~guarded callee arguments paths rest =
+(* A call to the function of a field, which interval applications can eliminate as
+   well. *)
+and inspect_field_call t site ~guarded { callee; arguments; paths; rest } =
   List.iter
-    (fun (level, family, left, right) ->
+    (fun { Eliminations.level; family; left; right } ->
       inspect_endpoint t site right;
       inspect_endpoint t site left;
       inspect t site family;
@@ -232,12 +238,13 @@ and inspect_field_call t site ~guarded callee arguments paths rest =
     paths <> [] && rest = []
     && Hashtbl.length t.group.copatterns = 0
     && Option.is_some
-         (t.reduction.reduce_away site.caller callee site.env arguments)
+         (Reduction.reduce_away t.reduction site.caller callee site.env
+            arguments)
   in
   if not discharged then
     record_call t { site with guarded } ~projections:0 callee arguments;
   inspect_all t site arguments;
-  inspect_all t site (applied_arguments rest)
+  inspect_all t site (Eliminations.applied_arguments rest)
 
 (* The endpoint of a path is implicit in its application: look through the
    constructors and helpers that inference put around it. *)
@@ -253,7 +260,8 @@ and inspect_endpoint t site term =
       | This _ -> inspect t site term)
   | _ -> (
       match
-        t.reduction.forward site.caller site.parameters site.env site.size term
+        Reduction.forward t.reduction site.caller site.parameters site.env
+          site.size term
       with
       | Some arguments -> inspect_all t site arguments
       | None -> inspect t site term)
@@ -303,36 +311,40 @@ and inspect_structure t site term =
 and inspect_eliminations t site term =
   let is_member callee = group_member callee t.group.functions in
   let outside = unguarded site in
-  let head, eliminations = t.reduction.view term in
+  let head, eliminations = Eliminations.view t.state term in
   let head, eliminations =
-    match t.reduction.path_call head eliminations [] with
+    match Eliminations.through_paths t.state head eliminations with
     | (Term.Def callee as path), spine, (_ :: _ as paths) when is_member callee
       ->
         (* An interval application eliminates the path even when its clauses
            are ordinary patterns rather than fields. The implicit terms stay
            outside the guarded position. *)
         List.iter
-          (fun (level, family, left, right) ->
+          (fun { Eliminations.level; family; left; right } ->
             inspect_all t outside [ level; family; left; right ])
           paths;
         (path, spine)
     | _ -> (head, eliminations)
   in
-  let arguments = applied_arguments eliminations in
+  let arguments = Eliminations.applied_arguments eliminations in
   match head with
   | Term.Def callee when is_member callee -> (
       let reduced =
-        if List.for_all is_application eliminations then
-          t.reduction.reduce_away site.caller callee site.env arguments
+        if List.for_all Eliminations.is_application eliminations then
+          Reduction.reduce_away t.reduction site.caller callee site.env
+            arguments
         else None
       in
       match reduced with
       | Some kept ->
-          List.iter (fun (argument, _) -> inspect t outside argument) kept
+          List.iter
+            (fun { Reduction.argument; _ } -> inspect t outside argument)
+            kept
       | None ->
           let guards = function
-            | Group.Project (record, field) -> t.reduction.guarding record field
-            | Group.Apply _ -> false
+            | Eliminations.Project (record, field) ->
+                Eliminations.is_guarding t.eliminations record field
+            | Eliminations.Apply _ -> false
           in
           let projections = List.length (List.filter guards eliminations) in
           record_call t site ~projections callee arguments;
@@ -354,11 +366,13 @@ and inspect_application t site term =
   let head, arguments = Term.spine_view [] term in
   match head with
   | Term.Def callee when group_member callee t.group.functions -> (
-      match t.reduction.reduce_away site.caller callee site.env arguments with
+      match
+        Reduction.reduce_away t.reduction site.caller callee site.env arguments
+      with
       | Some kept ->
           List.iter
-            (fun (argument, direct) ->
-              inspect t (if direct then site else outside) argument)
+            (fun { Reduction.argument; is_right_side } ->
+              inspect t (if is_right_side then site else outside) argument)
             kept
       | None ->
           if not (record_through_split t site callee arguments) then
@@ -419,11 +433,13 @@ and inspect_solution t site term =
 and inspect_receiver t site projection receiver =
   let outside = unguarded site in
   let selects field callee arguments =
+    let projected =
+      { Reduction.field; parameters = site.parameters; size = site.size }
+    in
     group_member callee t.group.functions
     && Option.is_some
-         (t.reduction.reduce_away
-            ~field:(field, site.parameters, site.size)
-            site.caller callee site.env arguments)
+         (Reduction.reduce_away ~projected t.reduction site.caller callee
+            site.env arguments)
   in
   let field =
     if t.group.guarded_group || Hashtbl.length t.group.copatterns = 0 then None

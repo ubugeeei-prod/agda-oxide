@@ -27,7 +27,9 @@ let check_component (group : Group.t) (matrix : Compare.matrix) branches core
   matrix.graph := SizeChange.create ~cutoff:group.cutoff ();
   List.iter
     (fun (id, _, _, tree) ->
-      if Hashtbl.find_opt group.component id = Some root && group.has_calls tree
+      if
+        Hashtbl.find_opt group.components.component id = Some root
+        && Group.has_calls group tree
       then Branches.inspect_clauses branches id tree)
     group.functions;
   undecreasing_caller core !(matrix.graph)
@@ -38,7 +40,7 @@ let check_components (group : Group.t) check =
   List.fold_left
     (fun failing root ->
       let outcome =
-        if Hashtbl.mem group.cyclic root then check root else None
+        if Hashtbl.mem group.components.cyclic root then check root else None
       in
       match (outcome, failing) with
       | None, _ ->
@@ -46,16 +48,16 @@ let check_components (group : Group.t) check =
           failing
       | Some caller, Some other when other <= caller -> failing
       | Some _, _ -> outcome)
-    None group.roots
+    None group.components.roots
 
 (* Agda names the definition whose copatterns define the field. agx names it
    when the field belongs to an eta record. *)
 let rec reported_caller (e : Session.state) (group : Group.t) caller =
   match Hashtbl.find_opt group.parents caller with
-  | Some (parent, _, _)
-    when Termination_terms.group_member parent group.functions
-         && Session.Ids.mem e.session.copattern_fields parent ->
-      reported_caller e group parent
+  | Some { definition; _ }
+    when Termination_terms.group_member definition group.functions
+         && Session.Ids.mem e.session.copattern_fields definition ->
+      reported_caller e group definition
   | _ -> caller
 
 let refuse (e : Session.state) (group : Group.t) caller =
@@ -85,13 +87,13 @@ let check_group captures (e : Session.state) members =
   let failing =
     try check_components group (check_component group matrix branches e.core)
     with error ->
-      group.restore ();
+      Group.restore group.functions;
       raise
         (match error with
         | SizeChange.Resource_exhausted -> Term.Resource_exhausted Term.Steps
         | error -> error)
   in
-  group.restore ();
+  Group.restore group.functions;
   Option.iter (refuse e group) failing
 
 (* Calls and patterns are compared by their reduced shapes, so evaluation

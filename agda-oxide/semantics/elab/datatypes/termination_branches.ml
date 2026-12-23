@@ -2,6 +2,7 @@ module Calls = Termination_calls
 module Compare = Termination_compare
 module Domains = Termination_domains
 module Group = Termination_group
+module Instances = Termination_instances
 module Reduction = Termination_reduction
 module Shape = Termination_shape
 module Terms = Termination_terms
@@ -95,9 +96,9 @@ let follows_coinductive_projection t caller =
   let rec segments id =
     match Hashtbl.find_opt t.group.parents id with
     | None -> [ (0, false) ]
-    | Some (parent, record, _) ->
-        let first_column = t.reduction.bind_count parent in
-        (first_column, is_coinductive record) :: segments parent
+    | Some { Group.definition; record; _ } ->
+        let first_column = Reduction.bind_count t.reduction definition in
+        (first_column, is_coinductive record) :: segments definition
   in
   let segments = segments caller in
   (* The last segment starts at column 0. *)
@@ -231,7 +232,8 @@ let only_projects t id =
   in
   match entry.Term.definition with
   | Term.Function { tree = Some tree; builtin = None; _ }
-    when (not entry.sealed) && not (Hashtbl.mem t.group.component id) ->
+    when (not entry.sealed) && not (Hashtbl.mem t.group.components.component id)
+    ->
       body 0 tree
   | _ -> false
 
@@ -246,7 +248,7 @@ let is_independent ?projection t branch term =
   && core.operand_capture = None
   && (not (Eval.rewriting_active core))
   && (not (Terms.may_reach_member ?projection core t.boundary branch.env term))
-  && (not (t.reduction.has_found term))
+  && (not (Instances.occurs t.state term))
   && List.for_all
        (fun (bound, _) -> not (Terms.may_call t.group.functions bound))
        branch.lets
@@ -317,9 +319,9 @@ let inspect_leaf t branch term =
         let env = Context.drop (size - level) env in
         Calls.inspect t.calls
           { site with env; guarded = false }
-          (t.reduction.found_instances bound))
+          (Instances.restore t.state bound))
     (used_definitions branch term);
-  Calls.inspect t.calls site (t.reduction.found_instances term);
+  Calls.inspect t.calls site (Instances.restore t.state term);
   t.matrix.current := t.matrix.no_leaf
 
 (* One split of a case tree on a value of the datatype [data]. *)
@@ -396,16 +398,6 @@ let refine_variable t split branch variable constructor count =
   in
   { extended with types; env = List.mapi substitute extended.env }
 
-(* An eta-record split on a neutral value projects. *)
-let project_fields core (info : Term.datatype) value =
-  let fields = ref [] in
-  Array.iteri
-    (fun field projection ->
-      let operand_raw = Eval.project core value field projection in
-      fields := { Term.operand_raw } :: !fields)
-    info.projections;
-  !fields
-
 let push_fields branch count fields =
   {
     branch with
@@ -433,7 +425,7 @@ let select_constructor t split branch value constructor count =
       else None
   | _ ->
       let fields =
-        project_fields core split.info (Eval.force_operand core value)
+        Terms.projected_fields core split.info (Eval.force_operand core value)
       in
       if List.length fields = count then
         Some (push_fields branch count fields, false)

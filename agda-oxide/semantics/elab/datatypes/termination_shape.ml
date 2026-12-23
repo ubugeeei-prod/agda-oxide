@@ -40,14 +40,15 @@ let create e (group : Termination_group.t) (matrix : Termination_compare.matrix)
      projected fields can belong to different components, so check all
      leaves. Still visit arguments and inline definitions. *)
   let pending leaf =
-    match Hashtbl.find_opt group.component leaf with
-    | Some root -> not (Hashtbl.mem group.confirmed root)
+    match Hashtbl.find_opt group.components.component leaf with
+    | Some root -> not (Termination_group.is_confirmed group root)
     | None -> true
   in
   let possible_call id =
     id >= first_member
     && (Session.Ids.mem e.session.inline id
-       || (group_member id functions && List.exists pending (group.leaves id)))
+       || group_member id functions
+          && List.exists pending (Termination_group.leaves group id))
   in
   let expand_meta size env term =
     let cubical = core.Term.faces.path >= 0 in
