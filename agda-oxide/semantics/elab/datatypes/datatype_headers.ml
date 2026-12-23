@@ -58,6 +58,17 @@ let instance_constructors (declarations : Parse.declaration list) =
       | _ -> [])
     declarations
 
+(* Add a global of the closed type [type_], named [name] in the module that
+   is open here. *)
+let add_global (e : Session.state) ~name ~type_ definition =
+  let id =
+    Term.add_global e.core ~name:(Session.qualified e name) ~type_
+      ~type_value:(Eval.eval e.core [] type_)
+      definition
+  in
+  if e.root then e.session.definitions <- e.session.definitions + 1;
+  id
+
 let data_header ?(is_record = false) e ctx token name params
     (signature : Parse.expr) =
   let mark = Term.meta_count e.Session.core in
@@ -151,25 +162,21 @@ let data_header ?(is_record = false) e ctx token name params
   Session.fresh e name spelling Session.Definition;
   let closed = Context.close inner term in
   let id =
-    Term.add_global e.core
-      ~name:(Session.qualified e spelling)
-      ~type_:closed
-      ~type_value:(Eval.eval e.core [] closed)
+    add_global e ~name:spelling ~type_:closed
       (Term.Datatype
          {
            Term.parameters = inner.level;
-           Term.indices;
-           Term.constructors = [||];
-           Term.record = is_record;
-           Term.eta = false;
-           Term.projections = [||];
-           Term.transport_parameters = [||];
-           Term.irrelevant = [||];
-           Term.positive = [||];
-           Term.defined = false;
+           indices;
+           constructors = [||];
+           record = is_record;
+           eta = false;
+           projections = [||];
+           transport_parameters = [||];
+           irrelevant = [||];
+           positive = [||];
+           defined = false;
          })
   in
-  if e.root then e.session.definitions <- e.session.definitions + 1;
   Session.Ids.replace e.session.datatype_sections id e.sections;
   if e.compile_time > 0 then Session.Ids.replace e.session.erased id ();
   if deferred then e.deferred <- (id, mark, limit) :: e.deferred;
@@ -322,6 +329,53 @@ let existing_datatype e name =
       | Some info when not info.Term.defined -> Some id
       | _ -> None)
   | _ -> None
+
+(* Find or declare the header that a definition belongs to: its global, and
+   the context of the parameters as the definition names them. *)
+let open_definition ?(is_record = false) (e : Session.state) ctx token name
+    params signature =
+  let spelling = Session.text e name in
+  match (signature, existing_datatype e name) with
+  | Some signature, None ->
+      let id = data_header e ctx token name params signature ~is_record in
+      (id, reopen_parameters e ctx id params token)
+  | Some _, Some id when List.mem id e.headers ->
+      (* A mutual block declared this header ahead of the declaration. *)
+      e.headers <- List.filter (fun other -> other <> id) e.headers;
+      (id, reopen_parameters e ctx id params token)
+  | Some _, Some _ -> Session.fail e name ("duplicate definition of " ^ spelling)
+  | None, Some id ->
+      untyped_parameters e params;
+      (id, reopen_parameters ~separate:true e ctx id params token)
+  | None, None ->
+      let kind = if is_record then "record" else "datatype" in
+      Session.fail e name
+        (Printf.sprintf "the %s %s has no signature" kind spelling)
+
+(* A signature alone: its definition must follow in this block. *)
+let await_definition (e : Session.state) id name =
+  if not (Session.is_pending e id) then e.pending <- (id, name) :: e.pending
+
+let definition_found (e : Session.state) id =
+  e.pending <- List.filter (fun (other, _) -> other <> id) e.pending
+
+(* Require the solutions that the header left to its definition. Answers
+   whether it left any. *)
+let finish_header (e : Session.state) id =
+  let own, others =
+    List.partition (fun (owner, _, _) -> owner = id) e.deferred
+  in
+  e.deferred <- others;
+  let deferred = own <> [] in
+  if deferred then
+    Metas.finish_declaration e (Term.meta_count e.core)
+      ~also:(List.map (fun (_, first, last) -> (first, last)) own);
+  deferred
+
+(* Put the module of a datatype or record in scope, and export it. *)
+let publish_module (e : Session.state) name space =
+  e.scope <- Scope.add_module e.scope [ name ] space;
+  if not e.private_ then e.exports <- Scope.add_module e.exports [ name ] space
 
 (* A record in an index determines its arguments by projection. Only
    use a completed eta record in Set with all its projections available.

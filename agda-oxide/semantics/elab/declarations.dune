@@ -88,9 +88,22 @@
 (library
  (name records)
  (public_name agx-semantics.records)
- (modules records records_fields)
- (private_modules records_fields)
+ (modules
+  records
+  records_fields
+  records_telescope
+  records_transport
+  records_projections)
+ (private_modules
+  records_fields
+  records_telescope
+  records_transport
+  records_projections)
  (libraries
+  agx-semantics.sizes
+  agx-semantics.quotation
+  agx-semantics.options
+  agx-semantics.instances
   agx-semantics.imports
   agx-mixfix
   agx-syntax.lex
