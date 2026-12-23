@@ -11,4 +11,5 @@ let () =
   in
   Term_values_test.register it;
   Term_state_test.register ~axiom it;
-  Term_occurrences_test.register ~set ~set_value it
+  Term_occurrences_test.register ~set ~set_value it;
+  Term_demand_test.register it

@@ -1,138 +1,4 @@
-include Term_occurrences
-
-exception Unbounded_reads
-
-(* The cells [term] reads under [depth] binders, as a mask by de Bruijn
-   index. A tactic, an index past the mask or exhausting the shared node
-   budget [remaining] reads every cell. *)
-let term_reads remaining depth term =
-  let rec visit depth mask term =
-    decr remaining;
-    if !remaining < 0 then raise Unbounded_reads;
-    match term with
-    | Var index when index >= depth ->
-        let slot = index - depth in
-        if slot >= Sys.int_size - 2 then raise Unbounded_reads
-        else mask lor (1 lsl slot)
-    | Var _ | Def _ | Con _ | Meta _ | Lit _ -> mask
-    | Lam (binder, body) -> visit (depth + 1) (bound depth mask binder) body
-    | Pi (binder, domain, body) ->
-        visit (depth + 1) (visit depth (bound depth mask binder) domain) body
-    | App (fn, argument) -> visit depth (visit depth mask fn) argument
-    | Proj (record, _, _) -> visit depth mask record
-    | Sort (Universe level | Proposition level | Strict level) ->
-        visit depth mask level
-    | Sort
-        ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
-        | Level_universe | Size_universe ) ->
-        mask
-  and bound depth mask binder =
-    match (binder.tactic, binder.transport_levels) with
-    | Some _, _ -> raise Unbounded_reads
-    | None, Open_levels (domain, codomain) ->
-        visit depth (visit depth mask domain) codomain
-    | None, (Unknown_levels | Closed_levels _) -> mask
-  in
-  match visit depth 0 term with mask -> mask | exception Unbounded_reads -> -1
-
-(* [origins] gives, for each cell by de Bruijn index, the call position of
-   the argument it holds, or [-1] for a constructor field. [observed] marks
-   the positions split on along this path. *)
-let demand_plan source =
-  let budget = ref 65_536 in
-  let reads term = term_reads budget 0 term in
-  let rec origin index = function
-    | o :: rest -> if index = 0 then o else origin (index - 1) rest
-    | [] -> -1
-  in
-  let rec unread_args mask observed index acc = function
-    | [] -> acc
-    | o :: rest ->
-        let read =
-          mask = -1 || (index < Sys.int_size - 2 && mask land (1 lsl index) <> 0)
-        in
-        let acc =
-          if o >= 0 && (not read) && observed land (1 lsl o) = 0 then
-            acc lor (1 lsl o)
-          else acc
-        in
-        unread_args mask observed (index + 1) acc rest
-  in
-  let rec visit origins size next observed tree =
-    decr budget;
-    if !budget <= 0 then #(Demand_stop, 0)
-    else
-      match tree with
-      | Body body ->
-          let reads = reads body in
-          #(Demand_body { body; reads }, unread_args reads observed 0 0 origins)
-      | Bind rest ->
-          if next >= Sys.int_size - 2 then #(Demand_stop, 0)
-          else
-            let #(rest, discards) =
-              visit (next :: origins) (size + 1) (next + 1) observed rest
-            in
-            #(Demand_bind rest, discards)
-      | Bound (Var index, rest) when index < size ->
-          let #(rest, discards) =
-            visit
-              (origin index origins :: origins)
-              (size + 1) next observed rest
-          in
-          #(Demand_alias { index; rest }, discards)
-      | Split { slot; branches; _ } when slot >= 0 && slot < size ->
-          let o = origin (size - 1 - slot) origins in
-          let observed = if o >= 0 then observed lor (1 lsl o) else observed in
-          let discards = ref 0 in
-          let branches =
-            Iarray.map
-              (function
-                | None -> None
-                | Some (count, subtree) ->
-                    let rec fields count origins =
-                      if count = 0 then origins
-                      else fields (count - 1) (-1 :: origins)
-                    in
-                    let #(demand, d) =
-                      visit (fields count origins) (size + count) next observed
-                        subtree
-                    in
-                    discards := !discards lor d;
-                    Some (count, demand))
-              branches
-          in
-          #(Demand_split { slot; branches }, !discards)
-      | Bound _ | Split _ | Split_literal _ | Unreachable | Copattern _ ->
-          #(Demand_stop, 0)
-  in
-  let #(demand, discards) = visit [] 0 0 0 source in
-  let rec arity count = function
-    | Bind rest -> arity (count + 1) rest
-    | _ -> count
-  in
-  if discards = 0 then Ordinary_call
-  else Demand_call { source; demand; discards; arity = arity 0 source }
-
-let compile_call = function
-  | Bind
-      (Split
-        {
-          slot = 0;
-          data;
-          branches = [: Some (0, Body (Def no)); Some (0, Body (Def yes)) :];
-          _;
-        }) as source ->
-      Family_call { source; data; no; yes }
-  | Bind after_first as source ->
-      let rec scan remaining_binders = function
-        | Bind next when remaining_binders < 31 ->
-            scan (remaining_binders + 1) next
-        | Body (Proj (Var 0, field, projection)) ->
-            Field_call { after_first; remaining_binders; field; projection }
-        | _ -> demand_plan source
-      in
-      scan 0 after_first
-  | _ -> Ordinary_call
+include Term_demand
 
 exception Mismatch
 exception Invalid_function_sort
@@ -181,6 +47,31 @@ let add_global st ~name ~type_ ~type_value definition =
     };
   st.global_count <- id + 1;
   id
+
+(* Enter the level primitives and the erased value at their fixed positions. *)
+let add_reserved_globals st =
+  let level = Def level_type in
+  let set = Sort (Universe (Def level_zero)) in
+  let arrow domain codomain = Pi (explicit "_", domain, codomain) in
+  let level_value = VDef (level_type, []) in
+  let closure body = { env = []; body } in
+  let add name type_ type_value primitive =
+    ignore (add_global st ~name ~type_ ~type_value (Primitive primitive))
+  in
+  add "Level" (Sort Level_universe) (VSort VLevel_universe) Level_type;
+  add "lzero" level level_value Level_zero;
+  add "lsuc" (arrow level level)
+    (VPi (explicit "_", level_value, closure level))
+    Level_suc;
+  add "_⊔_"
+    (arrow level (arrow level level))
+    (VPi (explicit "_", level_value, closure (arrow level level)))
+    Level_max;
+  (* The canonical stand-in for every irrelevant argument. It is never
+     inspected, so its recorded type is unused. *)
+  ignore
+    (add_global st ~name:"_" ~type_:set
+       ~type_value:(VSort (VUniverse zero_level)) Axiom)
 
 (* Upstream's default for [--inversion-max-depth]. *)
 let default_max_inversion_depth = 50
@@ -235,61 +126,39 @@ let create ?(eval_mode = Reference) ?(max_steps = 100_000_000)
       demand_depth = 0;
     }
   in
-  let level = Def level_type in
-  let set = Sort (Universe (Def level_zero)) in
-  let arrow domain codomain = Pi (explicit "_", domain, codomain) in
-  let level_value = VDef (level_type, []) in
-  let closure body = { env = []; body } in
-  let add name type_ type_value primitive =
-    ignore (add_global st ~name ~type_ ~type_value (Primitive primitive))
-  in
-  add "Level" (Sort Level_universe) (VSort VLevel_universe) Level_type;
-  add "lzero" level level_value Level_zero;
-  add "lsuc" (arrow level level)
-    (VPi (explicit "_", level_value, closure level))
-    Level_suc;
-  add "_⊔_"
-    (arrow level (arrow level level))
-    (VPi (explicit "_", level_value, closure (arrow level level)))
-    Level_max;
-  (* The canonical stand-in for every irrelevant argument. It is never
-     inspected, so its recorded type is unused. *)
-  ignore
-    (add_global st ~name:"_" ~type_:set
-       ~type_value:(VSort (VUniverse zero_level)) Axiom);
+  add_reserved_globals st;
   st
+
+let copy_definition = function
+  | Function { tree; constant; builtin } -> Function { tree; constant; builtin }
+  | Datatype data ->
+      Datatype
+        {
+          parameters = data.parameters;
+          indices = data.indices;
+          constructors = Array.copy data.constructors;
+          record = data.record;
+          eta = data.eta;
+          projections = Array.copy data.projections;
+          transport_parameters = Array.copy data.transport_parameters;
+          irrelevant = Array.copy data.irrelevant;
+          positive = Array.copy data.positive;
+          defined = data.defined;
+        }
+  | Constructor constructor ->
+      Constructor
+        {
+          datatype = constructor.datatype;
+          ordinal = constructor.ordinal;
+          parameters = constructor.parameters;
+          fields = constructor.fields;
+          index_fields = Option.map Array.copy constructor.index_fields;
+        }
+  | (Axiom | Primitive _) as definition -> definition
 
 (* A new owner gets fresh writable entries. Terms, values, and checked case
    trees are immutable and keep their sharing. *)
 let fork st ~fuel =
-  let copy_definition = function
-    | Function { tree; constant; builtin } ->
-        Function { tree; constant; builtin }
-    | Datatype data ->
-        Datatype
-          {
-            parameters = data.parameters;
-            indices = data.indices;
-            constructors = Array.copy data.constructors;
-            record = data.record;
-            eta = data.eta;
-            projections = Array.copy data.projections;
-            transport_parameters = Array.copy data.transport_parameters;
-            irrelevant = Array.copy data.irrelevant;
-            positive = Array.copy data.positive;
-            defined = data.defined;
-          }
-    | Constructor constructor ->
-        Constructor
-          {
-            datatype = constructor.datatype;
-            ordinal = constructor.ordinal;
-            parameters = constructor.parameters;
-            fields = constructor.fields;
-            index_fields = Option.map Array.copy constructor.index_fields;
-          }
-    | (Axiom | Primitive _) as definition -> definition
-  in
   let globals = Array.copy st.globals in
   for id = 0 to st.global_count - 1 do
     let original = globals.(id) in

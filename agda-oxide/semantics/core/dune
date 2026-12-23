@@ -6,8 +6,8 @@
 (library
  (name term)
  (public_name agx-semantics.term)
- (modules term term_values term_state term_occurrences)
- (private_modules term_values term_state term_occurrences)
+ (modules term term_values term_state term_occurrences term_demand)
+ (private_modules term_values term_state term_occurrences term_demand)
  (libraries agx-natural agx-text-source agx-word-select)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -167,7 +167,12 @@
 
 (test
  (name term_test)
- (modules term_test term_values_test term_state_test term_occurrences_test)
+ (modules
+  term_test
+  term_values_test
+  term_state_test
+  term_occurrences_test
+  term_demand_test)
  (libraries agx-semantics.term agx-test))
 
 (test
