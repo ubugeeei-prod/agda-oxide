@@ -86,6 +86,31 @@ let aligned e place (synonym : Session.synonym)
         (Printf.sprintf "the pattern synonym %s %s" synonym.Session.synonym_name
            reason)
 
+let fail_missing e ctx token (synonym : Session.synonym) missing expected =
+  Session.fail e token
+    (Printf.sprintf
+       "the pattern synonym %s needs %d more argument%s to have the type %s"
+       synonym.synonym_name (List.length missing)
+       (if List.length missing = 1 then "" else "s")
+       (Session.show e ctx expected))
+
+(* The variable that a lambda binds for [parameter] at [level], as an
+   argument of the synonym. *)
+let bound_argument e token place parameter level : Operators.argument =
+  let check (ctx : Session.ctx) expected =
+    let index = ctx.level - 1 - level in
+    Heads.relevant_use ~parameter e ctx token index;
+    Session.unify e ctx token (List.nth ctx.types index) expected;
+    Term.Var index
+  in
+  {
+    arg_visibility = Term.Explicit;
+    arg_name = None;
+    arg_tree = place;
+    arg_binders = [];
+    arg_checker = Some check;
+  }
+
 (* Checked against a type, a synonym without all of its arguments is the
    function of those that are not there. *)
 let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
@@ -93,6 +118,10 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
   let token = Operators.tree_token e place in
   Synonyms.install_copies e token synonym;
   let given, missing = aligned e place synonym arguments in
+  let constructor_from ctx given ids fields =
+    Heads.constructor_from_arguments e ctx ids
+      (synonym_operands ~apply ~check e place ~reference given ids fields)
+  in
   let rec under (ctx : Session.ctx) given missing expected =
     Term.tick e.Session.core;
     match (missing, Eval.force e.core expected) with
@@ -109,91 +138,65 @@ let check_synonym ~apply ~check ~path_boundary e (ctx : Session.ctx) place
     | [], _ ->
         synonym_term ~apply ~check e ctx place ~reference given
           synonym.Session.stands_for expected
-    | parameter :: rest, other -> (
-        let level = ctx.level in
-        let body binder domain result =
-          let variable : Operators.argument =
-            {
-              arg_visibility = Term.Explicit;
-              arg_name = None;
-              arg_tree = place;
-              arg_binders = [];
-              arg_checker =
-                Some
-                  (fun (ctx : Session.ctx) expected ->
-                    let index = ctx.level - 1 - level in
-                    Heads.relevant_use ~parameter e ctx token index;
-                    Session.unify e ctx token (List.nth ctx.types index)
-                      expected;
-                    Term.Var index);
-            }
-          in
-          under
-            (Session.bind e ctx "" binder domain)
-            ((parameter, Some variable) :: given)
-            rest result
-        in
-        let fresh = Term.VRigid (level, []) in
-        (* A constructor synonym used as a section supplies a lambda
-           before the enclosing action has determined its subject type.
-           Refine the expected type as for a written explicit lambda. *)
-        let other =
-          match (other, synonym.stands_for) with
-          | Term.VFlex _, Session.P_con (ids, fields, _)
-            when match ids with
-                 | [ _ ] -> true
-                 | _ ->
-                     (* The expansion can supply more fields than some
-                   overloaded constructors accept. Require a unique
-                   candidate before introducing argument callbacks. *)
-                     Option.is_some
-                       (Heads.constructor_from_arguments e ctx ids
-                          (synonym_operands ~apply ~check e place ~reference
-                             given ids fields)) ->
-              Option.value ~default:other
-                (Metas.refine_to_function e ctx token (Term.explicit parameter)
-                   other)
-          | _ -> other
-        in
-        match other with
-        | Term.VPi (binder, domain, closure) ->
-            let binder = { binder with Term.name = parameter } in
-            Term.Lam
-              ( binder,
-                body binder domain (Eval.instantiate e.core closure fresh) )
-        | _ -> (
-            match Session.path_type e other with
-            | Some (_, family, left, right) ->
-                (* The omitted argument is an interval variable. Like a
-                 written path lambda, the synonym must meet both endpoints. *)
-                let binder = Term.explicit parameter in
-                let term =
-                  body binder
-                    (Session.interval_type e token)
-                    (Eval.apply e.core family fresh)
-                in
-                path_boundary e ctx token family term left right;
-                Term.Lam (binder, term)
-            | None ->
-                Session.fail e token
-                  (Printf.sprintf
-                     "the pattern synonym %s needs %d more argument%s to have \
-                      the type %s"
-                     synonym.synonym_name (List.length missing)
-                     (if List.length missing = 1 then "" else "s")
-                     (Session.show e ctx other))))
+    | parameter :: rest, expected ->
+        under_parameter ctx given parameter rest
+          (refined ctx given parameter expected)
+  (* A constructor synonym used as a section supplies a lambda
+     before the enclosing action has determined its subject type.
+     Refine the expected type as for a written explicit lambda. *)
+  and refined ctx given parameter expected =
+    let is_unique ids fields =
+      match ids with
+      | [ _ ] -> true
+      | _ ->
+          (* The expansion can supply more fields than some
+             overloaded constructors accept. Require a unique
+             candidate before introducing argument callbacks. *)
+          Option.is_some (constructor_from ctx given ids fields)
+    in
+    match (expected, synonym.stands_for) with
+    | Term.VFlex _, Session.P_con (ids, fields, _) when is_unique ids fields ->
+        Option.value ~default:expected
+          (Metas.refine_to_function e ctx token (Term.explicit parameter)
+             expected)
+    | _ -> expected
+  and under_parameter ctx given parameter rest expected =
+    let body binder domain codomain =
+      let argument = bound_argument e token place parameter ctx.level in
+      under
+        (Session.bind e ctx "" binder domain)
+        ((parameter, Some argument) :: given)
+        rest codomain
+    in
+    let fresh = Term.VRigid (ctx.level, []) in
+    match expected with
+    | Term.VPi (binder, domain, closure) ->
+        let binder = { binder with Term.name = parameter } in
+        Term.Lam
+          (binder, body binder domain (Eval.instantiate e.core closure fresh))
+    | _ -> (
+        match Session.path_type e expected with
+        | Some (_, family, left, right) ->
+            (* The omitted argument is an interval variable. Like a
+               written path lambda, the synonym must meet both endpoints. *)
+            let binder = Term.explicit parameter in
+            let term =
+              body binder
+                (Session.interval_type e token)
+                (Eval.apply e.core family fresh)
+            in
+            path_boundary e ctx token family term left right;
+            Term.Lam (binder, term)
+        | None -> fail_missing e ctx token synonym (parameter :: rest) expected)
   in
-  match (missing, synonym.Session.stands_for) with
-  | missing, Session.P_con ((_ :: _ :: _ as ids), fields, _)
+  match synonym.stands_for with
+  | Session.P_con ((_ :: _ :: _ as ids), fields, _)
     when (match (missing, Eval.force e.core expected) with
          | _ :: _, Term.VPi _ | [], Term.VFlex _ -> true
          | [], Term.VBlocked (_, _, blocker) -> blocker >= 0
          | _ -> false)
          && Option.is_none (Heads.constructor_result_head e ctx.level expected)
-         && Option.is_none
-              (Heads.constructor_from_arguments e ctx ids
-                 (synonym_operands ~apply ~check e place ~reference given ids
-                    fields)) ->
+         && Option.is_none (constructor_from ctx given ids fields) ->
       (* A dependent application can determine the result later. Keep the
          written arguments before either eta expansion or expansion of
          the pattern itself introduces callbacks that cannot be saved.
