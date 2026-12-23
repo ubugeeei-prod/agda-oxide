@@ -86,6 +86,7 @@
  (modules
   unify
   unify_arguments
+  unify_singleton_types
   unify_singletons
   unify_calls
   unify_clause_heads
@@ -240,6 +241,7 @@
   unify_variance_test
   unify_flexible_test
   unify_conversion_test
+  unify_singleton_types_test
   unify_singletons_test
   unify_level_order_test
   unify_rigid_pairs_test
@@ -317,6 +319,7 @@
   rename/rename_variables.agda
   unify/unify.agda
   unify/unify_arguments.agda
+  unify/unify_singleton_types.agda
   unify/unify_singletons.agda
   unify/unify_calls.agda
   unify/unify_clause_heads.agda

@@ -28,6 +28,7 @@ let () =
   Unify_variance_test.register it;
   Unify_flexible_test.register it;
   Unify_conversion_test.register it;
+  Unify_singleton_types_test.register it;
   Unify_singletons_test.register it;
   Unify_level_order_test.register it;
   Unify_rigid_patterns_test.register it;

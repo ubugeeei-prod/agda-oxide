@@ -1,177 +1,11 @@
 module Faces = Unify_faces
-module Metavariables = Unify_metavariables
 module Variance = Unify_variance
 
-let rec applied st count = function
-  | [] -> count = 0
-  | Term.EApp _ :: rest when count > 0 ->
-      Term.tick st;
-      applied st (count - 1) rest
-  | _ -> false
+let applied, record_fields, eta_record_type =
+  Unify_singleton_types.(applied, record_fields, eta_record_type)
 
-let record_fields st constructor spine =
-  let rec parameters type_ = function
-    | [] -> type_
-    | Term.EApp value :: rest -> (
-        let value = Eval.force_operand st value in
-        Term.tick st;
-        match Eval.force st type_ with
-        | Term.VPi (_, _, codomain) ->
-            parameters (Eval.instantiate st codomain value) rest
-        | _ -> raise (Term.Internal "record parameter telescope"))
-    | Term.EProj _ :: _ -> raise (Term.Internal "record parameter projection")
-  in
-  parameters (Term.global st constructor).Term.type_value (List.rev spine)
-
-(* Eta makes all values of a record equal when every relevant field is
-   itself a singleton, as in [Lift ℓ ⊤]. Open dependent fields and function
-   results with fresh variables. Stop at recursive record types. *)
-let eta_unit_type st level type_ =
-  let rec check level (seen @ local) type_ =
-    match Eval.force st type_ with
-    | Term.VPi (_, _, codomain) ->
-        Term.tick st;
-        Term.enter st;
-        let result =
-          check (level + 1) seen
-            (Eval.instantiate st codomain (Term.VRigid (level, [])))
-        in
-        st.Term.depth <- st.depth - 1;
-        result
-    | Term.VDef (id, spine) -> (
-        match (Term.global st id).Term.definition with
-        | Term.Datatype
-            {
-              Term.record = true;
-              Term.eta = true;
-              Term.defined = true;
-              Term.indices = 0;
-              Term.constructors = [| constructor |];
-              Term.projections;
-              Term.irrelevant;
-              Term.parameters;
-              _;
-            }
-          when Array.length projections = Array.length irrelevant
-               && applied st parameters spine ->
-            if
-              Array.for_all
-                (fun field ->
-                  Term.tick st;
-                  field)
-                irrelevant
-            then true
-            else if Metavariables.contains st id seen then false
-            else
-              let type_ = record_fields st constructor spine in
-              Term.enter st;
-              let seen = stack_ (id :: seen) in
-              let result = fields level seen irrelevant 0 type_ in
-              st.depth <- st.depth - 1;
-              result
-        | _ -> false)
-    | _ -> false
-  and fields level (seen @ local) irrelevant index type_ =
-    if index = Array.length irrelevant then true
-    else (
-      Term.tick st;
-      match Eval.force st type_ with
-      | Term.VPi (_, domain, codomain) ->
-          (irrelevant.(index) || check level seen domain)
-          && fields (level + 1) seen irrelevant (index + 1)
-               (Eval.instantiate st codomain (Term.VRigid (level, [])))
-      | _ -> raise (Term.Internal "record field telescope"))
-  in
-  check level [] type_
-
-(* The unique inhabitant needs only introductions: record constructors and
-   lambdas. Use the same fresh variables as the singleton test for dependent
-   field types. The resulting terms do not refer to those variables. *)
-let singleton_term st level type_ =
-  let rec construct level type_ =
-    Term.tick st;
-    Term.enter st;
-    let term =
-      match Eval.force st type_ with
-      | Term.VPi (binder, _, codomain) ->
-          Term.Lam
-            ( binder,
-              construct (level + 1)
-                (Eval.instantiate st codomain (Term.VRigid (level, []))) )
-      | Term.VDef (id, spine) ->
-          let info = Term.datatype_info st id in
-          let constructor = info.Term.constructors.(0) in
-          fields level info.irrelevant 0
-            (record_fields st constructor spine)
-            (Term.Con constructor)
-      | _ -> raise (Term.Internal "singleton type")
-    in
-    st.Term.depth <- st.depth - 1;
-    term
-  and fields level irrelevant index type_ term =
-    if index = Array.length irrelevant then term
-    else (
-      Term.tick st;
-      match Eval.force st type_ with
-      | Term.VPi (_, domain, codomain) ->
-          let field =
-            if irrelevant.(index) then Term.Def Term.erased
-            else construct level domain
-          in
-          fields (level + 1) irrelevant (index + 1)
-            (Eval.instantiate st codomain (Term.VRigid (level, [])))
-            (Term.App (term, field))
-      | _ -> raise (Term.Internal "record field telescope"))
-  in
-  if eta_unit_type st level type_ then Some (construct level type_) else None
-
-(* Whether [type_] is a proposition: a neutral type whose head's type, applied
-   to its arguments, ends in [Prop ℓ] or [Propω]. *)
-let proposition st ~(variable_type @ local) level type_ =
-  let rec result type_ = function
-    | [] -> Some type_
-    | Term.EApp argument :: rest -> (
-        let argument = Eval.force_operand st argument in
-        Term.tick st;
-        match Eval.force st type_ with
-        | Term.VPi (_, _, codomain) ->
-            result (Eval.instantiate st codomain argument) rest
-        | _ -> None)
-    | Term.EProj _ :: _ -> None
-  in
-  let ends_in_prop head_type spine =
-    match result head_type (List.rev spine) with
-    | Some type_ -> (
-        match Eval.force st type_ with
-        | Term.VSort (Term.VProposition _ | Term.VProposition_omega _) -> true
-        | _ -> false)
-    | None -> false
-  in
-  match Eval.force st type_ with
-  | Term.VDef (id, spine) | Term.VBlocked (id, spine, _) ->
-      ends_in_prop (Term.global st id).Term.type_value spine
-  | Term.VRigid (variable, spine) when variable >= 0 && variable < level ->
-      ends_in_prop (variable_type variable) spine
-  | _ -> false
-
-(* A record type with eta whose parameters are all given. *)
-let eta_record_type st id spine =
-  match (Term.global st id).Term.definition with
-  | Term.Datatype
-      {
-        Term.record = true;
-        Term.eta = true;
-        Term.defined = true;
-        Term.indices = 0;
-        Term.constructors = [| _ |];
-        Term.projections;
-        Term.irrelevant;
-        Term.parameters;
-        _;
-      } ->
-      Array.length projections = Array.length irrelevant
-      && applied st parameters spine
-  | _ -> false
+let eta_unit_type, singleton_term, proposition =
+  Unify_singleton_types.(eta_unit_type, singleton_term, proposition)
 
 (* Tie the comparison operations once, after ordinary conversion and its
    rollback policy are available. Typed comparisons recurse directly. *)
@@ -246,6 +80,30 @@ struct
         id >= 0 && (blocker = Term.rigid || withheld st id blocker)
     | _ -> false
 
+  (* The type of [constructor] at the parameters of its datatype [data]
+     applied to [spine]. *)
+  let constructor_at st constructor info data spine =
+    let datatype = Term.datatype_info st data in
+    if
+      (not datatype.Term.defined)
+      || info.Term.parameters <> datatype.parameters
+      || not (applied st (datatype.parameters + datatype.indices) spine)
+    then raise Term.Mismatch;
+    let rec parameters remaining type_ = function
+      | _ when remaining = 0 -> type_
+      | Term.EApp value :: rest -> (
+          let value = Eval.force_operand st value in
+          match Eval.force st type_ with
+          | Term.VPi (_, _, codomain) ->
+              parameters (remaining - 1)
+                (Eval.instantiate st codomain value)
+                rest
+          | _ -> raise Term.Mismatch)
+      | _ -> raise Term.Mismatch
+    in
+    parameters info.parameters (Term.global st constructor).Term.type_value
+      (List.rev spine)
+
   (* Compare already checked arguments at their common type. Constructor
    parameters come from that type, and arguments determine the types of
    later fields. As upstream's [compareElims], two applications of the
@@ -312,36 +170,40 @@ struct
           (Term.VRigid _ | Term.VDef _ | Term.VBlocked _),
           Term.VCon _ )
         when eta_record_type st data spine ->
-          (* At a record type with eta, upstream compares a constructor with
-           a neutral value field by field, at the fields' types. *)
           let info = Term.datatype_info st data in
-          let rec fields index type_ =
-            if index < Array.length info.Term.projections then (
-              Term.tick st;
-              match Eval.force st type_ with
-              | Term.VPi (_, domain, codomain) ->
-                  let projection = info.projections.(index) in
-                  let left = Eval.project st left_value index projection in
-                  (if not (Term.irrelevant_field info index) then
-                     let right = Eval.project st right_value index projection in
-                     (* A delayed path lambda in a partial pair can still
-                       be waiting for the carrier. Keep the equation
-                       after the face substitution, never before it. *)
-                     let pending v =
-                       match Eval.force st v with
-                       | Term.VFlex _ -> true
-                       | _ -> false
-                     in
-                     if defer_faces && (pending left || pending right) then
-                       Conversion.postpone st level left right
-                     else
-                       equate_argument st ~variable_type level domain left right);
-                  fields (index + 1) (Eval.instantiate st codomain left)
-              | _ -> raise (Term.Internal "record field telescope"))
-          in
-          fields 0 (record_fields st info.constructors.(0) spine)
+          equate_projections ~defer_faces st ~variable_type level info 0
+            (record_fields st info.constructors.(0) spine)
+            left_value right_value
       | _ -> equate_neutral st ~variable_type level type_ left_value right_value);
       st.depth <- st.depth - 1)
+
+  (* At a record type with eta, upstream compares a constructor with a neutral
+     value field by field, at the fields' types. [type_] is the telescope of
+     the fields from [index]. *)
+  and equate_projections ~defer_faces st ~(variable_type @ local) level info
+      index type_ left_value right_value =
+    if index < Array.length info.Term.projections then (
+      Term.tick st;
+      match Eval.force st type_ with
+      | Term.VPi (_, domain, codomain) ->
+          let projection = info.projections.(index) in
+          let left = Eval.project st left_value index projection in
+          (if not (Term.irrelevant_field info index) then
+             let right = Eval.project st right_value index projection in
+             (* A delayed path lambda in a partial pair can still be waiting
+                for the carrier. Keep the equation after the face
+                substitution, never before it. *)
+             let pending v =
+               match Eval.force st v with Term.VFlex _ -> true | _ -> false
+             in
+             if defer_faces && (pending left || pending right) then
+               Conversion.postpone st level left right
+             else equate_argument st ~variable_type level domain left right);
+          equate_projections ~defer_faces st ~variable_type level info
+            (index + 1)
+            (Eval.instantiate st codomain left)
+            left_value right_value
+      | _ -> raise (Term.Internal "record field telescope"))
 
   (* [Some φ] when [type_] is [IsOne φ], the domain of [Partial φ A]. *)
   and is_one_type st type_ =
@@ -449,62 +311,51 @@ struct
         let constructor_type =
           match Eval.force st type_ with
           | Term.VDef (data, spine) when data = info.Term.datatype ->
-              let datatype = Term.datatype_info st data in
-              if
-                (not datatype.Term.defined)
-                || info.parameters <> datatype.parameters
-                || not
-                     (applied st (datatype.parameters + datatype.indices) spine)
-              then raise Term.Mismatch;
-              let rec parameters remaining type_ = function
-                | _ when remaining = 0 -> type_
-                | Term.EApp value :: rest -> (
-                    let value = Eval.force_operand st value in
-                    match Eval.force st type_ with
-                    | Term.VPi (_, _, codomain) ->
-                        parameters (remaining - 1)
-                          (Eval.instantiate st codomain value)
-                          rest
-                    | _ -> raise Term.Mismatch)
-                | _ -> raise Term.Mismatch
-              in
-              parameters info.parameters
-                (Term.global st constructor).Term.type_value (List.rev spine)
+              constructor_at st constructor info data spine
           | _ -> raise Term.Mismatch
         in
-        let rec fields count left right =
-          match (left, right) with
-          | [], [] when count = 0 -> constructor_type
-          | a :: left, b :: right when count > 0 -> (
-              let a = Eval.force_operand st a in
-              let b = Eval.force_operand st b in
-              Term.tick st;
-              Term.enter st;
-              let field = fields (count - 1) left right in
-              match Eval.force st field with
-              | Term.VPi (_, domain, codomain) ->
-                  let #(x, y) =
-                    if constructor = st.Term.nat_suc then
-                      Conversion.cancel_offsets st a b
-                    else #(a, b)
-                  in
-                  (* Untyped conversion may stop at a singleton field
-                     before reaching an inferred field. After comparing
-                     the prefix at its types, resume that assignment. *)
-                  (match (Eval.force st x, Eval.force st y) with
-                  | Term.VFlex _, Term.VRigid (_, [])
-                  | Term.VRigid (_, []), Term.VFlex _
-                    when Conversion.try_equate st level x y ->
-                      ()
-                  | _ -> equate_argument st ~variable_type level domain x y);
-                  let result = Eval.instantiate st codomain a in
-                  st.depth <- st.depth - 1;
-                  result
-              | _ -> raise Term.Mismatch)
-          | _ -> raise Term.Mismatch
+        let result =
+          equate_fields st ~variable_type level constructor constructor_type
+            info.fields left right
         in
-        if not (Conversion.same st level (fields info.fields left right) type_)
-        then raise Term.Mismatch
+        if not (Conversion.same st level result type_) then raise Term.Mismatch
+    | _ -> raise Term.Mismatch
+
+  (* Compare the last [count] fields of two applications of [constructor],
+     innermost first, and return the type of the applications. *)
+  and equate_fields st ~(variable_type @ local) level constructor
+      constructor_type count left right =
+    match (left, right) with
+    | [], [] when count = 0 -> constructor_type
+    | a :: left, b :: right when count > 0 -> (
+        let a = Eval.force_operand st a in
+        let b = Eval.force_operand st b in
+        Term.tick st;
+        Term.enter st;
+        let field =
+          equate_fields st ~variable_type level constructor constructor_type
+            (count - 1) left right
+        in
+        match Eval.force st field with
+        | Term.VPi (_, domain, codomain) ->
+            let #(x, y) =
+              if constructor = st.Term.nat_suc then
+                Conversion.cancel_offsets st a b
+              else #(a, b)
+            in
+            (* Untyped conversion may stop at a singleton field
+               before reaching an inferred field. After comparing
+               the prefix at its types, resume that assignment. *)
+            (match (Eval.force st x, Eval.force st y) with
+            | Term.VFlex _, Term.VRigid (_, [])
+            | Term.VRigid (_, []), Term.VFlex _
+              when Conversion.try_equate st level x y ->
+                ()
+            | _ -> equate_argument st ~variable_type level domain x y);
+            let result = Eval.instantiate st codomain a in
+            st.depth <- st.depth - 1;
+            result
+        | _ -> raise Term.Mismatch)
     | _ -> raise Term.Mismatch
 
   (* Compare two spines of one head of type [type_], innermost argument
