@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/StoneTypes.lagda	903	2.74	2.70	255066112	25255044974
+cached	.x/fixtures/git/type_topology/source/TypeTopology/StoneTypes.lagda	903	2.68	2.64	253591552	25240752660
+native	.x/fixtures/git/type_topology/source/TypeTopology/StoneTypes.lagda	903	2.89	2.84	253575168	25249641177
+projection	.x/fixtures/git/type_topology/source/TypeTopology/StoneTypes.lagda	903	2.98	2.93	251985920	25560620766

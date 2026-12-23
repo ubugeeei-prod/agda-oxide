@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check StoneTypes in TypeTopology](history/2026_12_23_type_topology_stone_types/README.md) brings the additional projects to 6,548 of 9,424.
+
 [Check DecidabilityOfNonContinuity in TypeTopology](history/2026_12_23_type_topology_non_continuity/README.md) brings the additional projects to 6,547 of 9,424.
 
 [Check CantorSearch in TypeTopology](history/2026_12_23_type_topology_cantor_search/README.md) brings the additional projects to 6,546 of 9,424.
