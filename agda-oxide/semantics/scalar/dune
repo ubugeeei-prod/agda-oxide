@@ -9,7 +9,7 @@
 
 (test
  (name scalar_test)
- (modules scalar_test)
+ (modules scalar_test layouts_test natural_program_test)
  (libraries agx-semantics.scalar agx-test agx-text-source))
 
 (install
