@@ -24,36 +24,40 @@ let without_trailing_blanks source ~start ~length =
    bytes, since a splice is Agda with its own layout. *)
 type indentation = { at : int; token : int; blanks : int; column : int }
 
+let is_blank c = c = ' ' || c = '\t'
+let is_line_end c = c = '\n' || c = '\r'
+
+(* The end of the run of blanks that starts at [offset]. *)
+let rec blanks_end source offset =
+  if offset < String.length source && is_blank source.[offset] then
+    blanks_end source (offset + 1)
+  else offset
+
+(* The indentation of the line that holds the byte [offset]. *)
+let line_indent source offset =
+  let rec line_start index =
+    if index > 0 && not (is_line_end source.[index - 1]) then
+      line_start (index - 1)
+    else index
+  in
+  let start = line_start offset in
+  blanks_end source start - start
+
+(* The token after the brace that closes a splice, [braces] deep in it. *)
+let rec splice_end tokens index braces =
+  if index >= Lex.count tokens then index
+  else
+    match Lex.kind tokens index with
+    | Lex.Left_brace -> splice_end tokens (index + 1) (braces + 1)
+    | Lex.Right_brace when braces = 0 -> index + 1
+    | Lex.Right_brace -> splice_end tokens (index + 1) (braces - 1)
+    | _ -> splice_end tokens (index + 1) braces
+
 let markup_indentation tokens source =
   let count = Lex.count tokens in
   let indents = ref [] in
-  let is_blank c = c = ' ' || c = '\t' in
-  (* The indentation of the line that holds the byte [offset]. *)
-  let line_indent offset =
-    let rec back index =
-      if index > 0 && source.[index - 1] <> '\n' && source.[index - 1] <> '\r'
-      then back (index - 1)
-      else index
-    in
-    let start = back offset in
-    let rec blanks index =
-      if index < String.length source && is_blank source.[index] then
-        blanks (index + 1)
-      else index
-    in
-    blanks start - start
-  in
-  (* The end of the run of blanks that starts at [offset]. *)
-  let blanks_from offset =
-    let rec go index =
-      if index < String.length source && is_blank source.[index] then
-        go (index + 1)
-      else index
-    in
-    go offset
-  in
   let block opening =
-    let base = line_indent (Lex.token tokens opening).#start in
+    let base = line_indent source (Lex.token tokens opening).#start in
     let depth = ref 0 and in_tag = ref false and closing_tag = ref false in
     let column extra = base + (2 * (!depth + 1)) + extra in
     (* The indentation a line takes when it starts with [token]. *)
@@ -66,73 +70,65 @@ let markup_indentation tokens source =
       | Lex.Newline | Lex.End -> None
       | _ -> Some (column 0)
     in
-    let add at token blanks indent =
-      match indent with
-      | Some column -> indents := { at; token; blanks; column } :: !indents
-      | None -> ()
+    (* Indent the line from [start], whose blanks are part of [token] and end
+       at [first]. *)
+    let indent_line ~start ~first ~token column =
+      Option.iter
+        (fun column ->
+          indents :=
+            { at = start; token; blanks = first - start; column } :: !indents)
+        column
+    in
+    let after_newline index =
+      let token = Lex.token tokens index in
+      let start = token.#start + token.#length in
+      let first = blanks_end source start in
+      let next =
+        if Lex.kind tokens (index + 1) = Lex.Whitespace then index + 2
+        else index + 1
+      in
+      if first < String.length source && not (is_line_end source.[first]) then
+        indent_line ~start ~first ~token:(index + 1) (wanted next)
+    in
+    let text_lines index =
+      let token = Lex.token tokens index in
+      let stop = token.#start + token.#length in
+      let rec lines offset =
+        match String.index_from_opt source offset '\n' with
+        | Some newline when newline < stop ->
+            let start = newline + 1 in
+            let first = min (blanks_end source start) stop in
+            if first = stop then
+              indent_line ~start ~first ~token:index (wanted (index + 1))
+            else if not (is_line_end source.[first]) then
+              indent_line ~start ~first ~token:index (Some (column 0));
+            lines start
+        | _ -> ()
+      in
+      lines token.#start
+    in
+    let open_tag ~closing =
+      in_tag := true;
+      closing_tag := closing
     in
     let rec walk index =
-      if index < count then
-        match Lex.kind tokens index with
-        | Lex.Markup_close -> index + 1
-        | Lex.Tag_open ->
-            in_tag := true;
-            closing_tag := false;
-            walk (index + 1)
-        | Lex.End_tag_open ->
-            in_tag := true;
-            closing_tag := true;
-            walk (index + 1)
-        | Lex.Tag_close ->
-            in_tag := false;
-            if !closing_tag then depth := max 0 (!depth - 1) else incr depth;
-            walk (index + 1)
-        | Lex.Self_close ->
-            in_tag := false;
-            walk (index + 1)
-        | Lex.Left_brace -> walk (skip_splice (index + 1) 0)
-        | Lex.Newline ->
-            let token = Lex.token tokens index in
-            let after = token.#start + token.#length in
-            let first = blanks_from after in
-            let next =
-              if Lex.kind tokens (index + 1) = Lex.Whitespace then index + 2
-              else index + 1
-            in
-            (if first < String.length source then
-               let c = source.[first] in
-               if c <> '\n' && c <> '\r' then
-                 add after (index + 1) (first - after) (wanted next));
-            walk (index + 1)
-        | Lex.Markup_text ->
-            let token = Lex.token tokens index in
-            let stop = token.#start + token.#length in
-            let rec lines offset =
-              match String.index_from_opt source offset '\n' with
-              | Some newline when newline < stop ->
-                  let after = newline + 1 in
-                  let first = blanks_from after in
-                  let first = min first stop in
-                  if first < stop then (
-                    let c = source.[first] in
-                    if c <> '\n' && c <> '\r' then
-                      add after index (first - after) (Some (column 0)))
-                  else add after index (first - after) (wanted (index + 1));
-                  lines after
-              | _ -> ()
-            in
-            lines token.#start;
-            walk (index + 1)
-        | _ -> walk (index + 1)
-      else index
-    and skip_splice index braces =
       if index >= count then index
       else
         match Lex.kind tokens index with
-        | Lex.Left_brace -> skip_splice (index + 1) (braces + 1)
-        | Lex.Right_brace when braces = 0 -> index + 1
-        | Lex.Right_brace -> skip_splice (index + 1) (braces - 1)
-        | _ -> skip_splice (index + 1) braces
+        | Lex.Markup_close -> index + 1
+        | Lex.Left_brace -> walk (splice_end tokens (index + 1) 0)
+        | kind ->
+            (match kind with
+            | Lex.Tag_open -> open_tag ~closing:false
+            | Lex.End_tag_open -> open_tag ~closing:true
+            | Lex.Tag_close ->
+                in_tag := false;
+                if !closing_tag then depth := max 0 (!depth - 1) else incr depth
+            | Lex.Self_close -> in_tag := false
+            | Lex.Newline -> after_newline index
+            | Lex.Markup_text -> text_lines index
+            | _ -> ());
+            walk (index + 1)
     in
     walk (opening + 1)
   in
