@@ -426,7 +426,9 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
             else
               let #(equal, x, y) = compare_calls engine st level left right in
               if
-                (not equal) && (x != left || y != right) && waits_on_join st x y
+                (not equal)
+                && (((x != left || y != right) && waits_on_join st x y)
+                   || Unify_level_order.pending_parameters st level x y)
               then (
                 engine.postpone st Unify_spines.Solve level left right;
                 #(true, left, right))

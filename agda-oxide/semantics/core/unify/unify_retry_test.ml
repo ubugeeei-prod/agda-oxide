@@ -6,6 +6,70 @@ let mismatch = Unify_fixture_test.mismatch
 let selection = Unify_fixture_test.selection
 
 let register it =
+  it "should retry both applications of a delayed universe join" (fun () ->
+      let check eval_mode reverse agrees =
+        let module F = Unify_fixture_test in
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let level = Term.Def Term.level_type in
+        let pi t = Term.Pi (Term.explicit "l", level, t) in
+        let field name = (name, false, fun _ -> level) in
+        let pair, make =
+          F.record_fixture st ~name:"Pair" ~parameters:0 F.set
+            (fun data -> pi (pi (Term.Def data)))
+            [ field "fst"; field "snd" ]
+        in
+        let body =
+          Term.App (Term.App (Term.Con make, Term.Var 1), Term.Var 0)
+        in
+        let id =
+          F.function_of st "pair"
+            (pi (pi (Term.Def pair)))
+            (Term.Bind (Term.Bind (Term.Body body)))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let call a b =
+          Term.VCall
+            (id, Term.spine_of [ a; b ], Term.VCon (make, F.cells [ b; a ]))
+        in
+        let i = variable 0 and j = variable 1 in
+        let fresh () =
+          Term.VFlex (Term.fresh_meta st, Term.spine_of [ i; j ])
+        in
+        let a = fresh () and b = fresh () in
+        let join = Eval.level_maximum st in
+        let l, r =
+          if reverse then (join i j, join a b) else (join a b, join i j)
+        in
+        let x = call l l and y = call r r in
+        let waits = Unify.LevelOrder.pending_parameters st 2 x in
+        assert_eq ~expected:false (waits y);
+        Unify.equate st 2 l r;
+        assert_eq ~expected:false (waits (call r i));
+        let pending = st.postponed in
+        let equation = List.hd pending in
+        st.postponed <- [ { equation with guarded = true } ];
+        assert_eq ~expected:false (waits y);
+        st.postponed <- [ { equation with level = 3 } ];
+        assert_eq ~expected:false (waits y);
+        st.postponed <- pending;
+        assert_eq ~expected:true (waits y);
+        Unify.equate st 2 x y;
+        (match st.postponed with
+        | [ q; _ ] ->
+            require (q.left == x && q.right == y) "lost the applications"
+        | _ -> Test.fail "expected a call and a level equation");
+        equal_int ~expected:0 st.solved;
+        Unify.equate st 2 a i;
+        Unify.equate st 2 b (if agrees then j else i);
+        assert_eq ~expected:(not agrees) (Option.is_some (Unify.retry st))
+      in
+      List.iter
+        (fun mode ->
+          check mode false true;
+          check mode true false)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   let expensive_retry () =
     let rec tree n =
       if n = 0 then variable 0

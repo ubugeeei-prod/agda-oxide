@@ -413,6 +413,45 @@ let section_level same st op a b l r xs ys =
       | _ -> false)
   | _ -> false
 
+(* A type and its predicate can both repeat a universe join already
+   delayed by their enclosing record. Keep each original application
+   until that same equation can be retried. Never infer the inputs
+   from a possibly non-injective image. *)
+let pending_parameters st level left right =
+  match (left, right) with
+  | ( Term.VCall (i, [ Term.EApp a; Term.EApp b ], _),
+      Term.VCall (j, [ Term.EApp x; Term.EApp y ], _) )
+    when i = j && i >= 0
+         && i < st.Term.scope.completed_globals
+         && st.call_inference = Term.Lossy
+         && st.solution_trail = None && st.postponed <> [] && st.faces.path < 0
+         && st.operand_capture = None && st.retain_calls
+         && not (Eval.rewriting_active st) ->
+      let flexible = function
+        | Term.VLevel (0, [ (Term.VFlex (m, _), 0); (Term.VFlex (n, _), 0) ]) ->
+            not (Term.meta_solved st m || Term.meta_solved st n)
+        | _ -> false
+      in
+      let p = a.operand_raw and q = x.operand_raw in
+      let same = Unify_spines.matching_equations st 64 p q in
+      let rec waiting room = function
+        | (eq : Term.postponed) :: rest when room > 0 ->
+            Term.tick st;
+            ((not eq.guarded) && eq.level = level && same eq.left eq.right)
+            || waiting (room - 1) rest
+        | _ -> false
+      in
+      let rigid = function
+        | Term.VLevel (0, [ (Term.VRigid (_, []), 0); (Term.VRigid (_, []), 0) ])
+          ->
+            true
+        | _ -> false
+      in
+      ((flexible p && rigid q) || (flexible q && rigid p))
+      && same b.operand_raw y.operand_raw
+      && waiting 4 st.postponed
+  | _ -> false
+
 (* A binary operation can copy a universe through an entire record.
    When a solved alias exposes the same application except for i vs
    i ⊔ ?m, wait for the level. Retry the original equation, since the
