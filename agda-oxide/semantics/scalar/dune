@@ -1,7 +1,8 @@
 (library
  (name scalar)
  (public_name agx-semantics.scalar)
- (modules scalar)
+ (modules scalar layouts natural_program)
+ (private_modules layouts natural_program)
  (libraries agx-semantics.check agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -13,4 +14,4 @@
 
 (install
  (section lib)
- (files scalar.agda))
+ (files scalar.agda layouts.agda natural_program.agda))

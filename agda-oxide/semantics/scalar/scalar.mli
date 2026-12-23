@@ -29,19 +29,6 @@ type arithmetic = Plus | Minus | Times
 
 val explicit : Term.binder -> bool
 
-val arithmetic : Check.t -> int -> int -> arithmetic
-(** The checked builtin for the given natural datatype and callee. *)
-
-val natural_function :
-  Check.t -> datatype:int -> arity:int -> int -> Term.tree @ shared
-(** A checked function with one to 64 explicit relevant arguments and a result
-    all of the given natural datatype. The caller validates the datatype with
-    [natural_layout] and admits the case tree separately. *)
-
-val natural_body : Check.t -> int -> int * Term.term @ shared
-(** A closed body with its result type id. The caller checks this id against the
-    admitted natural datatype. *)
-
 module type Code = sig @@ portable
   type t
   type value
