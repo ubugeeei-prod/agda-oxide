@@ -478,6 +478,17 @@ let check_deferred sync (files @ local) =
   sync.deferred <- [];
   check [] deferred [@nontail]
 
+(* Forget the deferred check of a document, and return whether any of its
+   deferred changes altered the text. *)
+let take_deferred sync uri =
+  let own, others =
+    List.partition
+      (fun (entry : deferred) -> String.equal entry.uri uri)
+      sync.deferred
+  in
+  sync.deferred <- others;
+  List.exists (fun entry -> entry.changed) own
+
 let did_change ?(defer = false) sync (files @ local) value =
   let identifier, document = Wire.document sync.workspace value in
   let uri = Workspace.uri document in
@@ -488,17 +499,7 @@ let did_change ?(defer = false) sync (files @ local) value =
   | changed ->
       (* Its own earlier deferred changes count; other documents waiting
          for a check publish first, in the order they changed. *)
-      let changed =
-        List.exists
-          (fun (entry : deferred) ->
-            String.equal entry.uri uri && entry.changed)
-          sync.deferred
-        || changed
-      in
-      sync.deferred <-
-        List.filter
-          (fun (entry : deferred) -> not (String.equal entry.uri uri))
-          sync.deferred;
+      let changed = take_deferred sync uri || changed in
       let earlier = check_deferred sync files in
       earlier @ (changed_diagnostics sync files document ~changed [@nontail])
   | exception error ->
@@ -520,23 +521,30 @@ let uri_for_path sync path =
   | Some entry -> Some (Workspace.uri entry.document)
   | None -> file_uri path
 
-(* An editor check of a syntax of the document, with the same imports as
-   its check. It leaves goals open and is never reported as a check. *)
-let interaction_check ?probe sync (files @ local) document syntax =
-  let max_steps = Workspace.max_steps sync.workspace in
-  let collect ?library ~path ~load syntax =
-    Goals.collect ?probe syntax ~check:(fun interact navigate ->
-        Check.from_syntax ?library ~max_steps ~interact ~navigate ~path ~load
-          syntax)
-  in
+(* Check a syntax of the document with the imports that its own check reads. A
+   document that is no local file has none. *)
+let with_document_imports sync (files @ local) document syntax check =
   match (files, Imports.file_path (Workspace.uri document)) with
   | Some files, Some path ->
       let source_bytes = Source.length (Lex.source (Parse.tokens syntax)) in
       fst
         (Imports.with_loader ~files ~overlay:(overlay sync) ~path ~source_bytes
            syntax (fun ~library ~load ~speculate:_ syntax ->
-             collect ~library ~path ~load syntax))
-  | _ -> collect ~path:"<source>" ~load:(fun _ -> Check.Missing) syntax
+             check ~library ~path ~load syntax))
+  | _ ->
+      check ~library:Check.No_library ~path:"<source>"
+        ~load:(fun _ -> Check.Missing)
+        syntax
+
+(* An editor check of a syntax of the document, with the same imports as
+   its check. It leaves goals open and is never reported as a check. *)
+let interaction_check ?probe sync (files @ local) document syntax =
+  let max_steps = Workspace.max_steps sync.workspace in
+  with_document_imports sync files document syntax
+    (fun ~library ~path ~load syntax ->
+      Goals.collect ?probe syntax ~check:(fun interact navigate ->
+          Check.from_syntax ~library ~max_steps ~interact ~navigate ~path ~load
+            syntax))
 
 let current_check sync document =
   match Imports.file_path (Workspace.uri document) with
@@ -586,7 +594,7 @@ let goals_of_source ?probe sync (files @ local) document source =
 let search sync (files @ local) document =
   match Workspace.syntax document with
   | Error failure -> Error failure
-  | Ok syntax -> (
+  | Ok syntax ->
       let max_steps = Workspace.max_steps sync.workspace in
       let interact =
         {
@@ -596,15 +604,9 @@ let search sync (files @ local) document =
           probe = (fun _ _ -> ());
         }
       in
-      match (files, Imports.file_path (Workspace.uri document)) with
-      | Some files, Some path ->
-          let source_bytes = Source.length (Workspace.source document) in
-          fst
-            (Imports.with_loader ~files ~overlay:(overlay sync) ~path
-               ~source_bytes syntax (fun ~library ~load ~speculate:_ syntax ->
-                 Prove.from_syntax ~library ~max_steps ~interact ~path ~load
-                   syntax))
-      | _ -> Prove.from_syntax ~max_steps ~interact syntax)
+      with_document_imports sync files document syntax
+        (fun ~library ~path ~load syntax ->
+          Prove.from_syntax ~library ~max_steps ~interact ~path ~load syntax)
 
 let previous_goals sync document =
   Option.bind
