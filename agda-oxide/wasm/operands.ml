@@ -71,11 +71,29 @@ let literal ctx b (value : Erase.literal) =
       Builder.i64_const b (word_literal digits);
       Builder.box_word b
 
-(* Inline fast paths over small naturals, so the common case makes no call;
-   [slow] is the runtime helper for every other case. The successor of the
-   value on the stack: *)
+(* {1 Inline arithmetic}
+
+   Fast paths over small naturals, so the common case makes no call. [slow]
+   is the runtime helper for every other case. *)
+
+(* The natural whose payload is on the stack, when it is small. *)
+let small_or_else f b slow_path =
+  let payload = local f Builder.I32 in
+  local_tee b payload;
+  Limbs.is_payload b;
+  if_else b (Some Builder.Any)
+    (fun () ->
+      local_get b payload;
+      Builder.ref_i31 b)
+    slow_path
+
+(* The successor of the value on the stack. *)
 let inline_suc f b ~slow =
-  let x = local f Builder.Any and v = local f Builder.I32 in
+  let x = local f Builder.Any in
+  let call_slow () =
+    local_get b x;
+    call b slow
+  in
   local_tee b x;
   Builder.test b Builder.i31_heap;
   if_else b (Some Builder.Any)
@@ -83,19 +101,8 @@ let inline_suc f b ~slow =
       encoded b x;
       i32_const b 1;
       Builder.i32_add b;
-      local_tee b v;
-      i32_const b 0x40000000;
-      Builder.i32_lt_u b;
-      if_else b (Some Builder.Any)
-        (fun () ->
-          local_get b v;
-          Builder.ref_i31 b)
-        (fun () ->
-          local_get b x;
-          call b slow))
-    (fun () ->
-      local_get b x;
-      call b slow)
+      small_or_else f b call_slow)
+    call_slow
 
 (* A binary operation on the two values on the stack: [fast] when both are
    small, which may fall back to [slow] itself. *)
@@ -113,20 +120,12 @@ let inline_binary f b ~result ~slow fast =
 
 let inline_add f b ~slow =
   inline_binary f b ~result:Builder.Any ~slow (fun x y ->
-      let v = local f Builder.I32 in
       encoded b x;
       encoded b y;
       Builder.i32_add b;
       i32_const b 2;
       Builder.i32_sub b;
-      local_tee b v;
-      i32_const b 0x40000000;
-      Builder.i32_lt_u b;
-      if_else b (Some Builder.Any)
-        (fun () ->
-          local_get b v;
-          Builder.ref_i31 b)
-        (fun () ->
+      small_or_else f b (fun () ->
           local_get b x;
           local_get b y;
           call b slow))

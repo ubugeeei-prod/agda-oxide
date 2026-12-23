@@ -38,6 +38,11 @@ let encoded b x =
   cast b i31_heap;
   Builder.i31_get_u b
 
+(* Whether the sum on the stack is the payload of a small natural. *)
+let is_payload b =
+  i32_const b (small_limit + 2);
+  Builder.i32_lt_u b
+
 (* Whether the naturals in locals [x] and [y] are both small. *)
 let both_small b x y =
   local_get b x;
@@ -45,6 +50,19 @@ let both_small b x y =
   local_get b y;
   test b i31_heap;
   Builder.i32_and b
+
+(* The value of the small natural in local [x], as an [i64]. *)
+let small_value b x =
+  encoded b x;
+  i32_const b 2;
+  i32_sub b;
+  i64_extend_i32_u b
+
+(* The limbs of the natural of 2⁶³ or more in local [x]. *)
+let stored_limbs b x =
+  local_get b x;
+  cast b big_type;
+  Builder.struct_get b big_type 0
 
 (* {2 Conversions}
 
@@ -92,11 +110,7 @@ let nat_value m =
       local_get b 0;
       test b i31_heap;
       if_else b (Some Builder.I64)
-        (fun () ->
-          encoded b 0;
-          i32_const b 2;
-          i32_sub b;
-          i64_extend_i32_u b)
+        (fun () -> small_value b 0)
         (fun () ->
           local_get b 0;
           test b nat_type;
@@ -114,10 +128,7 @@ let nat_limbs m =
       local_get b 0;
       test b big_type;
       if_else b (Some limbs)
-        (fun () ->
-          local_get b 0;
-          cast b big_type;
-          Builder.struct_get b big_type 0)
+        (fun () -> stored_limbs b 0)
         (fun () ->
           local_get b 0;
           call b (nat_value m);

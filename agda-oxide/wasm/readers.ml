@@ -66,14 +66,10 @@ let readers m ~strings =
       Builder.call b (Naturals.nat_to_host m));
   (* A natural of kind 9 as its limbs, least significant first. *)
   reader "__nat_limbs" [ Builder.Any ] [ Builder.I32 ] (fun b ->
-      local_get b 0;
-      cast b big_type;
-      struct_get b big_type 0;
+      Limbs.stored_limbs b 0;
       Builder.array_len b);
   reader "__nat_limb" [ Builder.Any; Builder.I32 ] [ Builder.I32 ] (fun b ->
-      local_get b 0;
-      cast b big_type;
-      struct_get b big_type 0;
+      Limbs.stored_limbs b 0;
       local_get b 1;
       Builder.array_get b Builder.limbs_type);
   reader "__bool" [ Builder.Any ] [ Builder.I32 ] (fun b ->

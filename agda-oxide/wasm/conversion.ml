@@ -225,7 +225,5 @@ let buffer_push_nat m =
           local_get b x;
           call b (Strings.buffer_push_decimal m))
         (fun () ->
-          local_get b 0;
-          Builder.cast b Builder.big_type;
-          Builder.struct_get b Builder.big_type 0;
+          Limbs.stored_limbs b 0;
           call b (buffer_push_big m)))
