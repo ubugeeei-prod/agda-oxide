@@ -26,7 +26,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_21_enriched_underlying_pseudofunctor/README.md) | ≥490 / 502 | 97.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_23_type_topology_compact_elements/README.md) | ≥6,563 / 6,760 | 97.68% |
+| [47 additional projects](.x/bench/history/2026_12_23_type_topology_compact_elements/README.md) | ≥6,563 / 6,760 | 97.09% |
 | &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_23_type_topology_compact_elements/README.md#coverage-by-project) | 94 / 94 | 100.00% |
 | &emsp;↳ [agda-core](.x/bench/history/2026_12_23_type_topology_compact_elements/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
