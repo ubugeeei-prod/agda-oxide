@@ -10,7 +10,7 @@ Agda’s builtin library. Ag2O checks them through its module pipeline.
 `Library` owns the ordered inventory and resolves names to source text.
 The private modules `Builtin_types`, `Builtin_scalars`, `Builtin_cubical`
 and `Builtin_reflection` hold the embedded Agda sources. The scalar module
-also builds the three literal converter classes.
+also holds the three literal converter classes.
 
 Embedded: `Agda.Builtin.Bool`, `Nat`, `List`, `Maybe`, `Equality`, `Unit`,
 `Sigma`, `Strict`, `Char` and `Char.Properties`, `String` and

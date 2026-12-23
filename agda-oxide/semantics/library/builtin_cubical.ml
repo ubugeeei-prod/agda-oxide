@@ -1,5 +1,8 @@
-(* Upstream's sources, verbatim (MIT license). Agda.Primitive.Cubical is an
-   always-available primitive module: imports skip its option checks. *)
+(* Agda 2.8.0's cubical modules from src/data/lib/prim, verbatim, under the MIT
+   license in agda_license.txt. Keep every byte: a primitive that only one of
+   these modules may declare is accepted only in this exact source. *)
+
+(* An always-available primitive module: imports skip its option checks. *)
 let primitive_cubical =
   {|{-# OPTIONS --erased-cubical #-}
 
@@ -120,8 +123,6 @@ module Agda.Builtin.Cubical.Sub where
     primSubOut : ∀ {ℓ} {A : Set ℓ} {φ : I} {u : Partial φ A} → Sub _ φ u → A
 |}
 
-(* Agda 2.8.0, src/data/lib/prim/Agda/Builtin/Cubical/HCompU.agda.
-   Distributed under the MIT license in agda_license.txt. *)
 let cubical_hcomp_u =
   {|{-# OPTIONS --erased-cubical --safe --no-sized-types --no-guardedness #-}
 
@@ -203,8 +204,6 @@ transpProof e φ a b = f , \ j → comp (\ i → e i) (\ i →
 {-# BUILTIN TRANSPPROOF transpProof #-}
 |}
 
-(* Agda 2.8.0, src/data/lib/prim/Agda/Builtin/Cubical/Equiv.agda.
-   Distributed under the MIT license in agda_license.txt. *)
 let cubical_equiv =
   {|{-# OPTIONS --erased-cubical --safe --no-sized-types --no-guardedness #-}
 
@@ -315,8 +314,6 @@ module _ {ℓ : I → Level} (P : (i : I) → Set (ℓ i)) where
   pathToEquiv .snd = pathToisEquiv
 |}
 
-(* Agda 2.8.0, src/data/lib/prim/Agda/Builtin/Cubical/Glue.agda.
-   Distributed under the MIT license in agda_license.txt. *)
 let cubical_glue =
   {|{-# OPTIONS --cubical --safe --no-sized-types --no-guardedness #-}
 

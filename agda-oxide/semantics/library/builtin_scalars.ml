@@ -138,33 +138,9 @@ primitive
     ∀ a b → primWord64ToNat a ≡ primWord64ToNat b → a ≡ b
 |}
 
-(* The literal classes as Agda 2.8.0 ships them: the overloaded function is
-   what opening the class with [{{...}}] makes of its field, so an instance
-   can define it by a copattern such as [i .fromString s = s]. *)
-let literal_converter ~module_ ~class_ ~input_module ~field ~function_ ~builtin
-    =
-  Printf.sprintf
-    {|{-# OPTIONS --cubical-compatible --safe --no-sized-types --no-guardedness --level-universe #-}
-
-module Agda.Builtin.%s where
-
-open import Agda.Primitive
-open import Agda.Builtin.%s
-
-record %s {a} (A : Set a) : Set (lsuc a) where
-  field
-    %s
-
-open %s {{...}} public using (%s)
-
-{-# BUILTIN %s %s #-}
-{-# DISPLAY %s.%s _ n = %s n #-}
-|}
-    module_ input_module class_ field class_ function_ builtin function_ class_
-    function_ function_
-
 (* Agda 2.8.0's Agda.Builtin.Float without its comments and JavaScript
-   pragmas. The operations are checked but do not compute in agx. *)
+   pragmas. All but [primRatioToFloat] and [primShowFloat] compute; those two
+   are checked and stay neutral. *)
 let float =
   {|{-# OPTIONS --cubical-compatible --safe --no-sized-types --no-guardedness --level-universe #-}
 
@@ -319,4 +295,64 @@ open import Agda.Builtin.Equality
 primitive
 
   primFloatToWord64Injective : ∀ a b → primFloatToWord64 a ≡ primFloatToWord64 b → a ≡ b
+|}
+
+(* The literal classes as Agda 2.8.0 ships them: the overloaded function is
+   what opening the class with [{{...}}] makes of its field, so an instance
+   can define it by a copattern such as [i .fromString s = s]. *)
+let from_nat =
+  {|{-# OPTIONS --cubical-compatible --safe --no-sized-types --no-guardedness --level-universe #-}
+
+module Agda.Builtin.FromNat where
+
+open import Agda.Primitive
+open import Agda.Builtin.Nat
+
+record Number {a} (A : Set a) : Set (lsuc a) where
+  field
+    Constraint : Nat → Set a
+    fromNat : ∀ n → {{_ : Constraint n}} → A
+
+open Number {{...}} public using (fromNat)
+
+{-# BUILTIN FROMNAT fromNat #-}
+{-# DISPLAY Number.fromNat _ n = fromNat n #-}
+|}
+
+let from_neg =
+  {|{-# OPTIONS --cubical-compatible --safe --no-sized-types --no-guardedness --level-universe #-}
+
+module Agda.Builtin.FromNeg where
+
+open import Agda.Primitive
+open import Agda.Builtin.Nat
+
+record Negative {a} (A : Set a) : Set (lsuc a) where
+  field
+    Constraint : Nat → Set a
+    fromNeg : ∀ n → {{_ : Constraint n}} → A
+
+open Negative {{...}} public using (fromNeg)
+
+{-# BUILTIN FROMNEG fromNeg #-}
+{-# DISPLAY Negative.fromNeg _ n = fromNeg n #-}
+|}
+
+let from_string =
+  {|{-# OPTIONS --cubical-compatible --safe --no-sized-types --no-guardedness --level-universe #-}
+
+module Agda.Builtin.FromString where
+
+open import Agda.Primitive
+open import Agda.Builtin.String
+
+record IsString {a} (A : Set a) : Set (lsuc a) where
+  field
+    Constraint : String → Set a
+    fromString : (s : String) {{_ : Constraint s}} → A
+
+open IsString {{...}} public using (fromString)
+
+{-# BUILTIN FROMSTRING fromString #-}
+{-# DISPLAY IsString.fromString _ n = fromString n #-}
 |}
