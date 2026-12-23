@@ -9,6 +9,77 @@ exception Unsolved_metavariable
    application, which is quadratic in the depth of a normalized type. *)
 let unobserved = Term.VLit (Term.Nat 0)
 
+(* The type of a literal, which its builtin must provide. *)
+let literal_type e literal =
+  let builtin, missing =
+    match literal with
+    | Term.Nat _ | Term.Wide_nat _ ->
+        ("NATURAL", "a natural literal without the NATURAL builtin")
+    | Term.Text _ -> ("STRING", "a string literal without the STRING builtin")
+    | Term.Character _ ->
+        ("CHAR", "a character literal without the CHAR builtin")
+    | Term.Float _ -> ("FLOAT", "a float literal without the FLOAT builtin")
+    | Term.Word _ -> ("WORD64", "a word literal without the WORD64 builtin")
+    | Term.Name _ -> ("QNAME", "a name literal without the QNAME builtin")
+    | Term.Metavariable _ ->
+        ("AGDAMETA", "a metavariable literal without AGDAMETA")
+  in
+  match Session.builtin e builtin with
+  | Some id -> Term.VDef (id, [])
+  | None -> raise (Ill_typed missing)
+
+let interval_value e name =
+  match Session.builtin e name with
+  | Some id -> Term.VDef (id, [])
+  | None -> raise (Ill_typed "a path type without the interval")
+
+(* Compare the type inferred for [term] with the expected one. *)
+let agree e ctx term ~expected inferred =
+  let core = e.Session.core in
+  try
+    if Option.is_some (Sizes.size_type e expected) then
+      Sizes.coerce_size e ctx (Term.origin core)
+        (lazy (Session.eval e ctx term))
+        inferred expected
+    else if Options.cumulativity e.options then
+      Sizes.leq_type e ctx (Term.origin core) inferred expected
+    else
+      Unify.equate_types core
+        ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+        ctx.Context.level inferred expected
+  with Term.Mismatch ->
+    raise
+      (Ill_typed
+         (Printf.sprintf "%s !=< %s"
+            (Session.show e ctx inferred)
+            (Session.show e ctx expected)))
+
+let refuse_constructor e ctx term expected =
+  raise
+    (Ill_typed
+       (Session.show_term e ctx term
+       ^ " does not have the type "
+       ^ Session.show e ctx expected))
+
+(* The parameters of a constructor that is not fully applied: those of the
+   datatype the expected function type ends in. *)
+let rec result_parameters e (info : Term.constructor) level type_ =
+  let core = e.Session.core in
+  Term.tick core;
+  match Eval.force core type_ with
+  | Term.VPi (_, _, closure) ->
+      result_parameters e info (level + 1)
+        (Eval.instantiate core closure (Term.VRigid (level, [])))
+  | Term.VDef (data, spine) when data = info.datatype ->
+      Some (Context.take info.parameters (Session.arguments_of_spine e spine))
+  | path when Session.Ids.mem e.session.higher_inductive info.datatype -> (
+      match Session.path_type e path with
+      | Some (_, family, _, _) ->
+          result_parameters e info (level + 1)
+            (Eval.apply core family (Term.VRigid (level, [])))
+      | None -> None)
+  | _ -> None
+
 let rec core_infer e ctx term =
   match term with
   | Term.Var index ->
@@ -63,36 +134,7 @@ let rec core_infer e ctx term =
       Term.VSort (Unify.successor_sort e.core Term.VInterval_universe)
   | Term.Sort Term.Level_universe ->
       Term.VSort (Unify.successor_sort e.core Term.VLevel_universe)
-  | Term.Lit (Term.Nat _ | Term.Wide_nat _) -> (
-      match Session.builtin e "NATURAL" with
-      | Some nat -> Term.VDef (nat, [])
-      | None ->
-          raise (Ill_typed "a natural literal without the NATURAL builtin"))
-  | Term.Lit (Term.Text _) -> (
-      match Session.builtin e "STRING" with
-      | Some id -> Term.VDef (id, [])
-      | None -> raise (Ill_typed "a string literal without the STRING builtin"))
-  | Term.Lit (Term.Character _) -> (
-      match Session.builtin e "CHAR" with
-      | Some id -> Term.VDef (id, [])
-      | None -> raise (Ill_typed "a character literal without the CHAR builtin")
-      )
-  | Term.Lit (Term.Float _) -> (
-      match Session.builtin e "FLOAT" with
-      | Some id -> Term.VDef (id, [])
-      | None -> raise (Ill_typed "a float literal without the FLOAT builtin"))
-  | Term.Lit (Term.Word _) -> (
-      match Session.builtin e "WORD64" with
-      | Some id -> Term.VDef (id, [])
-      | None -> raise (Ill_typed "a word literal without the WORD64 builtin"))
-  | Term.Lit (Term.Name _) -> (
-      match Session.builtin e "QNAME" with
-      | Some id -> Term.VDef (id, [])
-      | None -> raise (Ill_typed "a name literal without the QNAME builtin"))
-  | Term.Lit (Term.Metavariable _) -> (
-      match Session.builtin e "AGDAMETA" with
-      | Some id -> Term.VDef (id, [])
-      | None -> raise (Ill_typed "a metavariable literal without AGDAMETA"))
+  | Term.Lit literal -> literal_type e literal
   | Term.Proj (record, field, projection) -> (
       let record_type = core_infer e ctx record in
       match
@@ -122,123 +164,55 @@ and core_check e ctx term expected =
         (Eval.instantiate e.core closure (Term.VRigid (ctx.Context.level, [])))
   | Term.Lam (binder, body), expected when Session.path_type e expected <> None
     ->
-      let _, family, x, y = Option.get (Session.path_type e expected) in
-      let builtin_value name =
-        match Session.builtin e name with
-        | Some id -> Term.VDef (id, [])
-        | None -> raise (Ill_typed "a path type without the interval")
-      in
-      core_check e
-        (Session.bind e ctx "" binder (builtin_value "INTERVAL"))
-        body
-        (Eval.apply e.core family (Term.VRigid (ctx.level, [])));
-      List.iter
-        (fun (name, endpoint) ->
-          let actual =
-            Eval.eval e.core
-              ({ Term.operand_raw = builtin_value name } :: ctx.env)
-              body
-          in
-          if not (Unify.convertible e.core ctx.level actual endpoint) then
-            raise (Ill_typed "a path lambda does not have its endpoints"))
-        [ ("IZERO", x); ("IONE", y) ]
+      check_path_lambda e ctx binder body
+        (Option.get (Session.path_type e expected))
   | _ -> (
       let head, arguments = Term.spine_view [] term in
-      let agree inferred =
-        try
-          if Option.is_some (Sizes.size_type e expected) then
-            Sizes.coerce_size e ctx (Term.origin e.core)
-              (lazy (Session.eval e ctx term))
-              inferred expected
-          else if Options.cumulativity e.options then
-            Sizes.leq_type e ctx (Term.origin e.core) inferred expected
-          else
-            Unify.equate_types e.core
-              ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-              ctx.level inferred expected
-        with Term.Mismatch ->
-          raise
-            (Ill_typed
-               (Printf.sprintf "%s !=< %s"
-                  (Session.show e ctx inferred)
-                  (Session.show e ctx expected)))
-      in
       match (head, expected) with
-      | Term.Con constructor, Term.VDef (data, spine)
-        when (Session.constructor_of e constructor).Term.datatype = data ->
-          let info = Session.constructor_of e constructor in
-          let parameters =
-            Context.take info.Term.parameters
-              (Session.arguments_of_spine e spine)
-          in
-          let type_ =
-            List.fold_left (Session.instantiate_pi e)
-              (Term.global e.core constructor).Term.type_value parameters
-          in
-          agree
-            (List.fold_left
-               (fun type_ argument ->
-                 match Eval.force e.core type_ with
-                 | Term.VPi (_, domain, closure) ->
-                     core_check e ctx argument domain;
-                     Eval.instantiate e.core closure
-                       (Session.eval e ctx argument)
-                 | _ -> raise (Ill_typed "too many constructor arguments"))
-               type_ arguments)
-      | Term.Con constructor, (Term.VPi _ | Term.VDef _) -> (
-          (* A constructor that is not fully applied: its parameters are those
-             of the datatype the expected function type ends in. *)
-          let info = Session.constructor_of e constructor in
-          let rec result level type_ =
-            Term.tick e.core;
-            match Eval.force e.core type_ with
-            | Term.VPi (_, _, closure) ->
-                result (level + 1)
-                  (Eval.instantiate e.core closure (Term.VRigid (level, [])))
-            | Term.VDef (data, spine) when data = info.Term.datatype ->
-                Some
-                  (Context.take info.parameters
-                     (Session.arguments_of_spine e spine))
-            | path when Session.Ids.mem e.session.higher_inductive info.datatype
-              -> (
-                match Session.path_type e path with
-                | Some (_, family, _, _) ->
-                    result (level + 1)
-                      (Eval.apply e.core family (Term.VRigid (level, [])))
-                | None -> None)
-            | _ -> None
-          in
-          match result ctx.level expected with
-          | Some parameters ->
-              let type_ =
-                List.fold_left (Session.instantiate_pi e)
-                  (Term.global e.core constructor).Term.type_value parameters
-              in
-              agree
-                (List.fold_left
-                   (fun type_ argument ->
-                     match Eval.force e.core type_ with
-                     | Term.VPi (_, domain, closure) ->
-                         core_check e ctx argument domain;
-                         Eval.instantiate e.core closure
-                           (Session.eval e ctx argument)
-                     | _ -> raise (Ill_typed "too many constructor arguments"))
-                   type_ arguments)
-          | None ->
-              raise
-                (Ill_typed
-                   (Session.show_term e ctx term
-                   ^ " does not have the type "
-                   ^ Session.show e ctx expected)))
-      | Term.Con _, _ ->
-          raise
-            (Ill_typed
-               (Session.show_term e ctx term
-               ^ " does not have the type "
-               ^ Session.show e ctx expected))
+      | Term.Con id, _ -> check_constructor e ctx term id arguments expected
       | Term.Meta _, _ -> ()
       | Term.Def id, _ when id = Term.erased -> ()
-      | _ -> agree (core_infer e ctx term))
+      | _ -> agree e ctx term ~expected (core_infer e ctx term))
+
+and check_path_lambda e ctx binder body (_, family, x, y) =
+  let core = e.Session.core in
+  core_check e
+    (Session.bind e ctx "" binder (interval_value e "INTERVAL"))
+    body
+    (Eval.apply core family (Term.VRigid (ctx.Context.level, [])));
+  let check_endpoint name endpoint =
+    let env = { Term.operand_raw = interval_value e name } :: ctx.env in
+    if not (Unify.convertible core ctx.level (Eval.eval core env body) endpoint)
+    then raise (Ill_typed "a path lambda does not have its endpoints")
+  in
+  check_endpoint "IZERO" x;
+  check_endpoint "IONE" y
+
+and check_constructor e ctx term id arguments expected =
+  let info = Session.constructor_of e id in
+  let parameters =
+    match expected with
+    | Term.VDef (data, spine) when info.Term.datatype = data ->
+        Some (Context.take info.parameters (Session.arguments_of_spine e spine))
+    | Term.VPi _ | Term.VDef _ ->
+        result_parameters e info ctx.Context.level expected
+    | _ -> None
+  in
+  let apply type_ argument =
+    match Eval.force e.core type_ with
+    | Term.VPi (_, domain, closure) ->
+        core_check e ctx argument domain;
+        Eval.instantiate e.core closure (Session.eval e ctx argument)
+    | _ -> raise (Ill_typed "too many constructor arguments")
+  in
+  match parameters with
+  | None -> refuse_constructor e ctx term expected
+  | Some parameters ->
+      let type_ =
+        List.fold_left (Session.instantiate_pi e)
+          (Term.global e.core id).Term.type_value parameters
+      in
+      agree e ctx term ~expected (List.fold_left apply type_ arguments)
 
 let core_sort e ctx term =
   try infer_sort e ctx term
