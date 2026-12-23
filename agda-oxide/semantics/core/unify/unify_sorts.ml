@@ -2,6 +2,8 @@ module Injectivity = Unify_injectivity
 module Metavariables = Unify_metavariables
 module Spines = Unify_spines
 
+let absorb_level_maximum = Unify_level_bounds.absorb_level_maximum
+
 let unify_sort (engine : Spines.engine) st (mode @ local) level left right =
   match (left, right) with
   | Term.VUniverse left, Term.VUniverse right
@@ -135,326 +137,138 @@ let lower_level (constant, atoms) offset =
          (List.map (fun (atom, existing) -> (atom, existing - offset)) atoms))
   else None
 
-let rec unify_level (engine : Spines.engine) st (mode @ local) level left right
-    =
+(* A call stuck on a variable can still change once a metavariable among
+   its arguments is solved, so an equation with one waits for that. *)
+let flexible_atom st level (atom, _) =
+  match Eval.force st atom with
+  | Term.VFlex _ -> true
+  | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid -> true
+  | Term.VBlocked _ as stuck -> mentions_meta (Eval.quote st level stuck)
+  | _ -> false
+
+(* The head of [β ?i ?j] stays rigid, but other constraints can
+   settle its operands. Retain the whole shifted maximum for retry.
+   Such an application cannot itself be assigned zero by [all_zero]. *)
+let has_flexible st level (_, atoms) =
+  List.exists
+    (function
+      | (Term.VRigid (_, _ :: _) as atom), _
+        when st.Term.operand_capture = None && not (Eval.rewriting_active st) ->
+          Term.tick st;
+          Eval.readback_has_meta st level
+            (fun id -> not (Term.meta_frozen st id))
+            atom
+      | atom -> flexible_atom st level atom)
+    atoms
+
+(* [?a = ?a ⊔ b] only bounds [b] by [?a]; it waits instead of failing
+   the occurs check. [?a = suc ?a ⊔ b] still fails it. *)
+let among st meta offset atoms =
+  List.exists
+    (fun (atom, other_offset) ->
+      Term.tick st;
+      other_offset <= offset
+      &&
+      match Eval.force st atom with
+      | Term.VFlex (other, _) -> other = meta
+      | _ -> false)
+    atoms
+
+(* Solve the metavariable of a side with a single atom by the level [other].
+   [left] and [right] are the sides of the equation. *)
+let assign_level engine st level left right (constant, atoms)
+    ((target, rest) as other) =
+  match atoms with
+  (* In [max(c, ?m + k) = n] with [c < n], only the shifted
+     meta can supply the closed target. Equality leaves slack. *)
+  | [ (atom, offset) ]
+    when constant <= offset || (rest = [] && constant < target) -> (
+      match Eval.force st atom with
+      | Term.VFlex (meta, _) when among st meta offset rest -> false
+      | Term.VFlex (meta, spine) -> (
+          match lower_level other offset with
+          | Some value ->
+              Metavariables.solve engine st level meta spine value left right;
+              true
+          | None -> false)
+      | _ -> false)
+  | _ -> false
+
+(* In [max(?m + k, i + a, ...) = target], discard a rigid component
+   only when the target contains the same variable at a strictly
+   greater offset. Equal offsets could mask a smaller solution.
+   Reuse [assign_level] to subtract k from every target component. *)
+let assign_raised engine st level left right (constant, atoms)
+    ((_, targets) as target) =
+  let raised i a =
+    List.exists
+      (fun (atom, b) ->
+        Term.tick st;
+        match atom with Term.VRigid (j, []) -> i = j && a < b | _ -> false)
+      targets
+  in
+  let rec remaining meta = function
+    | [] -> (
+        match meta with
+        | Some entry ->
+            assign_level engine st level left right (0, [ entry ]) target
+        | None -> false)
+    | ((Term.VFlex _, _) as entry) :: rest when Option.is_none meta ->
+        remaining (Some entry) rest
+    | (Term.VRigid (i, []), a) :: rest when raised i a -> remaining meta rest
+    | _ -> false
+  in
+  constant = 0
+  && List.compare_length_with atoms 2 >= 0
+  && List.for_all
+       (function Term.VRigid (_, []), _ -> true | _ -> false)
+       targets
+  && remaining None atoms
+
+let all_zero st level (constant, atoms) =
+  constant = 0
+  && List.for_all (fun (_, offset) -> offset = 0) atoms
+  && List.for_all (flexible_atom st level) atoms
+
+(* Each atom of a maximum that is zero is zero. A single atom that is a
+   blocked call is the whole side, so comparing it with zero again
+   would come back here: it is inverted as other blocked calls are, or
+   the equation waits. *)
+let equate_with_zero (engine : Spines.engine) st level left right = function
+  | [ (atom, _) ] -> (
+      match Eval.force st atom with
+      | Term.VBlocked (id, spine, blocker) ->
+          if
+            not
+              (Injectivity.use_injectivity engine st level id spine blocker
+                 Term.zero_level)
+          then engine.postpone st Spines.Solve level left right
+      | _ -> engine.unify st Spines.Solve level atom Term.zero_level)
+  | atoms ->
+      List.iter
+        (fun (atom, _) ->
+          engine.unify st Spines.Solve level atom Term.zero_level)
+        atoms
+
+let unify_level (engine : Spines.engine) st (mode @ local) level left right =
   let left_view = Eval.level_view st left in
   let right_view = Eval.level_view st right in
   if not (level_equal engine st level left_view right_view) then
-    (* A call stuck on a variable can still change once a metavariable among
-       its arguments is solved, so the equation waits for that. *)
-    let flexible (atom, _) =
-      match Eval.force st atom with
-      | Term.VFlex _ -> true
-      | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid -> true
-      | Term.VBlocked _ as stuck -> mentions_meta (Eval.quote st level stuck)
-      | _ -> false
-    in
-    (* The head of [β ?i ?j] stays rigid, but other constraints can
-       settle its operands. Retain the whole shifted maximum for retry.
-       Such an application cannot itself be assigned zero by [all_zero]. *)
-    let has_flexible (_, atoms) =
-      List.exists
-        (function
-          | (Term.VRigid (_, _ :: _) as atom), _
-            when st.Term.operand_capture = None
-                 && not (Eval.rewriting_active st) ->
-              Term.tick st;
-              Eval.readback_has_meta st level
-                (fun id -> not (Term.meta_frozen st id))
-                atom
-          | atom -> flexible atom)
-        atoms
-    in
-    (* [?a = ?a ⊔ b] only bounds [b] by [?a]; it waits instead of failing
-       the occurs check. [?a = suc ?a ⊔ b] still fails it. *)
-    let among meta offset (_, atoms) =
-      List.exists
-        (fun (atom, other_offset) ->
-          Term.tick st;
-          other_offset <= offset
-          &&
-          match Eval.force st atom with
-          | Term.VFlex (other, _) -> other = meta
-          | _ -> false)
-        atoms
-    in
-    let assign (constant, atoms) ((target, rest) as other) =
-      match atoms with
-      (* In [max(c, ?m + k) = n] with [c < n], only the shifted
-         meta can supply the closed target. Equality leaves slack. *)
-      | [ (atom, offset) ]
-        when constant <= offset || (rest = [] && constant < target) -> (
-          match Eval.force st atom with
-          | Term.VFlex (meta, _) when among meta offset other -> false
-          | Term.VFlex (meta, spine) -> (
-              match lower_level other offset with
-              | Some value ->
-                  Metavariables.solve engine st level meta spine value left
-                    right;
-                  true
-              | None -> false)
-          | _ -> false)
-      | _ -> false
-    in
-    (* In [max(?m + k, i + a, ...) = target], discard a rigid component
-       only when the target contains the same variable at a strictly
-       greater offset. Equal offsets could mask a smaller solution.
-       Reuse [assign] to subtract k from every target component. *)
-    let raised_maximum (constant, atoms) ((_, targets) as target) =
-      let raised i a =
-        List.exists
-          (fun (atom, b) ->
-            Term.tick st;
-            match atom with Term.VRigid (j, []) -> i = j && a < b | _ -> false)
-          targets
-      in
-      let rec remaining meta = function
-        | [] -> (
-            match meta with
-            | Some entry -> assign (0, [ entry ]) target
-            | None -> false)
-        | ((Term.VFlex _, _) as entry) :: rest when Option.is_none meta ->
-            remaining (Some entry) rest
-        | (Term.VRigid (i, []), a) :: rest when raised i a ->
-            remaining meta rest
-        | _ -> false
-      in
-      constant = 0
-      && List.compare_length_with atoms 2 >= 0
-      && List.for_all
-           (function Term.VRigid (_, []), _ -> true | _ -> false)
-           targets
-      && remaining None atoms
-    in
-    let all_zero (constant, atoms) =
-      constant = 0
-      && List.for_all (fun (_, offset) -> offset = 0) atoms
-      && List.for_all flexible atoms
-    in
-    (* Each atom of a maximum that is zero is zero. A single atom that is a
-       blocked call is the whole side, so comparing it with zero again
-       would come back here: it is inverted as other blocked calls are, or
-       the equation waits. *)
-    let zero_atoms = function
-      | [ (atom, _) ] -> (
-          match Eval.force st atom with
-          | Term.VBlocked (id, spine, blocker) ->
-              if
-                not
-                  (Injectivity.use_injectivity engine st level id spine blocker
-                     Term.zero_level)
-              then engine.postpone st Spines.Solve level left right
-          | _ -> engine.unify st Spines.Solve level atom Term.zero_level)
-      | atoms ->
-          List.iter
-            (fun (atom, _) ->
-              engine.unify st Spines.Solve level atom Term.zero_level)
-            atoms
+    let assign = assign_level engine st level left right
+    and assign_raised = assign_raised engine st level left right
+    and equate_with_zero (_, atoms) =
+      equate_with_zero engine st level left right atoms
     in
     if not (Spines.can_solve mode) then raise Term.Mismatch
     else if absorb_level_maximum engine st level left right then ()
     else if assign left_view right_view then ()
     else if assign right_view left_view then ()
-    else if raised_maximum left_view right_view then ()
-    else if raised_maximum right_view left_view then ()
-    else if right_view = (0, []) && all_zero left_view then
-      zero_atoms (snd left_view)
-    else if left_view = (0, []) && all_zero right_view then
-      zero_atoms (snd right_view)
-    else if has_flexible left_view || has_flexible right_view then
-      engine.postpone st mode level left right
+    else if assign_raised left_view right_view then ()
+    else if assign_raised right_view left_view then ()
+    else if right_view = (0, []) && all_zero st level left_view then
+      equate_with_zero left_view
+    else if left_view = (0, []) && all_zero st level right_view then
+      equate_with_zero right_view
+    else if has_flexible st level left_view || has_flexible st level right_view
+    then engine.postpone st mode level left right
     else raise Term.Mismatch
-
-(* [a = a ⊔ b] constrains [b] without choosing it. The reciprocal
-   equation [b = a ⊔ b] makes [a = b] necessary. For a local variable
-   and an applied meta, require that variable in the same variable
-   spine on both bounds, even when extra binders surround one of them. *)
-and absorb_level_maximum (engine : Spines.engine) st level left right =
-  (* Check syntax only. Pending applications need not yet be reducible. *)
-  let same a b =
-    match (Eval.observed st a, Eval.observed st b) with
-    | Term.VRigid (x, []), Term.VRigid (y, []) -> x = y
-    | ( Term.VLevel (0, [ (Term.VRigid (x, []), 1) ]),
-        Term.VLevel (0, [ (Term.VRigid (y, []), 1) ]) ) ->
-        x = y
-    | Term.VFlex (x, xs), Term.VFlex (y, ys) when x = y ->
-        List.equal
-          (fun x y ->
-            Term.tick st;
-            match (x, y) with
-            | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
-                Term.EApp { Term.operand_raw = Term.VRigid (j, []) } ) ->
-                i = j
-            | ( Term.EApp { Term.operand_raw = Term.VFlex (i, []) },
-                Term.EApp { Term.operand_raw = Term.VFlex (j, []) } ) ->
-                i = j && Term.meta_frozen st i
-            | _ -> false)
-          xs ys
-    | _ -> false
-  in
-  let supported a b =
-    match (Eval.observed st a, Eval.observed st b) with
-    | Term.VFlex (x, []), Term.VFlex (y, (_ :: _ as args))
-    | Term.VFlex (y, (_ :: _ as args)), Term.VFlex (x, [])
-      when x < y && Term.meta_frozen st x && st.Term.metas.(x).Term.kept
-           && not st.metas.(y).Term.kept ->
-        (* Rescoping prepends generalized parameters to the reversed
-           spine. Require distinct frozen parameters followed by ordinary
-           binders, and the level itself in the parameter prefix. *)
-        let rec variables limit = function
-          | [] -> true
-          | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest
-            when i >= 0 && i < limit ->
-              Term.tick st;
-              variables i rest
-          | _ -> false
-        in
-        let rec parameters limit found = function
-          | Term.EApp { Term.operand_raw = Term.VFlex (i, []) } :: rest
-            when i < limit && Term.meta_frozen st i && st.metas.(i).Term.kept ->
-              Term.tick st;
-              parameters i (found || i = x) rest
-          | rest -> found && variables level rest
-        in
-        parameters y false args
-    | Term.VFlex (x, xs), Term.VFlex (y, ys) ->
-        (* Two applied metas can share a level when their arguments
-           name the same distinct slots in binder order. *)
-        let rec aligned limit xs ys =
-          match (xs, ys) with
-          | [], [] -> true
-          | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: xs,
-              Term.EApp { Term.operand_raw = Term.VRigid (j, []) } :: ys ) ->
-              Term.tick st;
-              i = j && i >= 0 && i < limit && aligned i xs ys
-          | _ -> false
-        in
-        x <> y && aligned level xs ys
-    | Term.VRigid (x, []), Term.VFlex (_, args)
-    | Term.VFlex (_, args), Term.VRigid (x, [])
-    | Term.VLevel (0, [ (Term.VRigid (x, []), 1) ]), Term.VFlex (_, args)
-    | Term.VFlex (_, args), Term.VLevel (0, [ (Term.VRigid (x, []), 1) ]) ->
-        (* Generalization can append earlier slots after written binders.
-           Keep the ordered walk cheap and check the whole permutation
-           for duplicates only when it encounters an inversion. *)
-        let rec absent y = function
-          | [] -> true
-          | Term.EApp { Term.operand_raw = Term.VRigid (z, []) } :: tail ->
-              Term.tick st;
-              y <> z && absent y tail
-          | _ -> false
-        in
-        let rec permuted found = function
-          | [] -> found
-          | Term.EApp { Term.operand_raw = Term.VRigid (y, []) } :: rest
-            when y >= 0 && y < level ->
-              Term.tick st;
-              absent y rest && permuted (found || x = y) rest
-          | _ -> false
-        in
-        let rec binds limit found = function
-          | [] -> found
-          | Term.EApp { Term.operand_raw = Term.VRigid (y, []) } :: rest
-            when y >= 0 && y < limit ->
-              Term.tick st;
-              binds y (found || x = y) rest
-          | Term.EApp { Term.operand_raw = Term.VRigid (y, []) } :: _
-            when y > limit && y < level ->
-              permuted false args
-          | _ -> false
-        in
-        binds level false args
-    | _ -> false
-  in
-  (* Preserve the successor as part of the bound. Both equations must
-     contain the same maximum, including the offset on the same slot. *)
-  let bounds = function
-    | Term.VLevel (0, [ (a, 0); (b, 0) ]) -> Some (a, b)
-    | Term.VLevel
-        (0, [ ((Term.VFlex _ as m), 0); ((Term.VRigid (_, []), 1) as atom) ])
-    | Term.VLevel
-        (0, [ ((Term.VRigid (_, []), 1) as atom); ((Term.VFlex _ as m), 0) ]) ->
-        Some (m, Term.VLevel (0, [ atom ]))
-    | _ -> None
-  in
-  (* Two different atoms equal to the same three-way maximum must
-     coincide. Keep the third atom in the delayed equation. *)
-  let triple single a b c =
-    let rec find remaining = function
-      | _ when remaining = 0 -> false
-      | [] -> false
-      | (eq : Term.postponed) :: rest ->
-          Term.tick st;
-          let candidate other = function
-            | Term.VLevel (0, [ (x, 0); (y, 0); (z, 0) ])
-              when same x a && same y b && same z c
-                   && (same other a || same other b || same other c)
-                   && (not (same single other))
-                   && supported single other ->
-                engine.unify st Spines.Solve level single other;
-                true
-            | _ -> false
-          in
-          (not eq.Term.guarded)
-          && (candidate eq.left eq.right || candidate eq.right eq.left)
-          || find (remaining - 1) rest
-    in
-    find 32 st.postponed
-  in
-  (* A common local level can itself be one of the bounds. The two
-     metas still need matching spines or access to that local slot. *)
-  let triple_atoms a b c =
-    match (a, b, c) with
-    | Term.VFlex _, Term.VFlex _, (Term.VFlex _ | Term.VRigid (_, []))
-    | Term.VFlex _, Term.VRigid (_, []), Term.VFlex _
-    | Term.VRigid (_, []), Term.VFlex _, Term.VFlex _ ->
-        true
-    | _ -> false
-  in
-  let meet single maximum =
-    match maximum with
-    | Term.VLevel (0, [ (a, 0); (b, 0); (c, 0) ])
-      when triple_atoms a b c
-           && (same single a || same single b || same single c) ->
-        if not (triple single a b c) then
-          engine.postpone st Spines.Solve level left right;
-        true
-    | _ -> (
-        match bounds maximum with
-        | Some (a, b) when supported a b && (same single a || same single b) ->
-            let bound = if same single a then b else a in
-            let opposite other maximum =
-              match bounds maximum with
-              | Some (x, y) ->
-                  same other bound
-                  && ((same x a && same y b) || (same x b && same y a))
-              | None -> false
-            in
-            let rec pending remaining = function
-              | _ when remaining = 0 -> false
-              | [] -> false
-              | equation :: rest ->
-                  Term.tick st;
-                  (not equation.Term.guarded)
-                  && (opposite equation.left equation.right
-                     || opposite equation.right equation.left)
-                  || pending (remaining - 1) rest
-            in
-            if pending 32 st.postponed then
-              engine.unify st Spines.Solve level single bound
-            else engine.postpone st Spines.Solve level left right;
-            true
-        | _ -> false)
-  in
-  match (left, right) with
-  | ( ( Term.VFlex _
-      | Term.VRigid (_, [])
-      | Term.VLevel (0, [ (Term.VRigid (_, []), 1) ]) ),
-      _ ) ->
-      meet left right
-  | ( _,
-      ( Term.VFlex _
-      | Term.VRigid (_, [])
-      | Term.VLevel (0, [ (Term.VRigid (_, []), 1) ]) ) ) ->
-      meet right left
-  | _ -> false

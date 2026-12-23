@@ -101,6 +101,7 @@
   unify_intersection
   unify_injectivity
   unify_interval
+  unify_level_bounds
   unify_level_order
   unify_metavariables
   unify_solutions
@@ -251,6 +252,7 @@
   unify_rigid_pairs_test
   unify_rigid_patterns_test
   unify_rigid_support_test
+  unify_level_bounds_test
   unify_sorts_test
   unify_path_lines_test
   unify_paths_test
@@ -354,6 +356,7 @@
   unify/unify_rigid_pairs.agda
   unify/unify_rigid_patterns.agda
   unify/unify_rigid_support.agda
+  unify/unify_level_bounds.agda
   unify/unify_sorts.agda
   unify/unify_split.agda
   unify/unify_spines.agda
