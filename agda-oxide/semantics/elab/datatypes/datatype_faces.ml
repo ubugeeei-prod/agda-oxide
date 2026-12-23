@@ -67,71 +67,88 @@ let parameter_line e data ~first ~limit ~moving value =
   in
   first > 0 && line true (Eval.force e.core value)
 
+(* Whether the value is the variable [slot], or its complement. *)
+let is_coordinate core slot value =
+  match value with
+  | Term.VRigid (other, []) -> other = slot
+  | point -> (
+      match Eval.interval_view core point with
+      | Eval.Interval_complement (Term.VRigid (other, [])) -> other = slot
+      | _ -> false)
+
+(* Whether the path is an application [f x] of an earlier definition to the
+   field [x], the variable [field]. *)
+let is_applied_loop core data ~field path =
+  match path with
+  | Term.VBlocked (fn, [ Term.EApp argument ], blocker)
+    when blocker = Term.rigid && fn < data -> (
+      match Eval.force core (Eval.force_operand core argument) with
+      | Term.VRigid (slot, []) when slot = field -> (
+          match Term.global core fn with
+          | {
+           sealed = false;
+           definition = Term.Function { tree = Some _; builtin = None; _ };
+           _;
+          } ->
+              true
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* Whether the type is an earlier datatype without parameters or indices. *)
+let is_closed_datatype e data type_ =
+  match type_ with
+  | Term.VDef (carrier, []) when carrier >= 0 && carrier < data -> (
+      match Session.datatype_of e carrier with
+      | Some info ->
+          info.Term.defined && info.parameters = 0 && info.indices = 0
+          && not info.record
+      | None -> false)
+  | _ -> false
+
 (* A point [c : A → D] can carry a loop [f x] in an earlier closed
    datatype A. Match the whole application, including its two endpoints.
    Both outer edges must compute to [c x] at a fresh coordinate. *)
 let point_loop_square e data slot family left right x y =
   let core = e.Session.core in
-  let force arg = Eval.force core (Eval.force_operand core arg) in
-  let field arg =
-    match force arg with Term.VRigid (i, []) -> i = slot - 1 | _ -> false
-  in
-  let coordinate arg =
-    match force arg with
-    | Term.VRigid (j, []) -> j = slot
-    | point -> (
-        match Eval.interval_view core point with
-        | Eval.Interval_complement (Term.VRigid (j, [])) -> j = slot
-        | _ -> false)
-  in
-  let applied_loop path =
-    match force path with
-    | Term.VBlocked (fn, [ Term.EApp arg ], blocker)
-      when blocker = Term.rigid && fn < data && field arg -> (
-        let entry = Term.global core fn in
-        (not entry.sealed)
-        &&
-        match entry.definition with
-        | Term.Function { tree = Some _; builtin = None; _ } -> true
-        | _ -> false)
+  let field = slot - 1 in
+  let force argument = Eval.force core (Eval.force_operand core argument) in
+  let is_field argument =
+    match force argument with
+    | Term.VRigid (other, []) -> other = field
     | _ -> false
   in
-  let closed_carrier line =
-    let fresh = Term.VRigid (slot + 1, []) in
-    match Eval.force core (Eval.apply core (force line) fresh) with
-    | Term.VDef (carrier, []) when carrier >= 0 && carrier < data -> (
-        match Session.datatype_of e carrier with
-        | Some ty ->
-            ty.defined && ty.parameters = 0 && ty.indices = 0 && not ty.record
-        | None -> false)
-    | _ -> false
-  in
-  let loop arg =
-    match force arg with
+  let is_loop argument =
+    match force argument with
     | Term.VDef
-        ( op,
+        ( operation,
           [
-            Term.EApp i;
+            Term.EApp point;
             Term.EApp path;
-            Term.EApp b;
-            Term.EApp a;
+            Term.EApp finish;
+            Term.EApp start;
             Term.EApp line;
             Term.EApp _;
           ] )
-      when op = core.faces.path_elim ->
-        field a && field b && coordinate i && applied_loop path
-        && closed_carrier line
+      when operation = core.faces.path_elim ->
+        is_field start && is_field finish
+        && is_coordinate core slot (force point)
+        && is_applied_loop core data ~field (force path)
+        &&
+        let fresh = Term.VRigid (slot + 1, []) in
+        is_closed_datatype e data
+          (Eval.force core (Eval.apply core (force line) fresh))
     | _ -> false
   in
   match (Eval.force core x, Eval.force core y) with
-  | Term.VCon (c, [ a ]), Term.VCon (d, [ b ]) when c = d ->
-      let info = Session.constructor_of e c in
-      let fixed v =
-        match Eval.force core v with
-        | Term.VCon (p, [ arg ]) -> p = c && field arg
+  | Term.VCon (constructor, [ a ]), Term.VCon (other, [ b ])
+    when constructor = other ->
+      let is_point value =
+        match Eval.force core value with
+        | Term.VCon (id, [ argument ]) -> id = constructor && is_field argument
         | _ -> false
       in
-      let boundary endpoint edge =
+      let is_constant_edge endpoint edge =
         endpoint >= 0
         &&
         match
@@ -139,89 +156,109 @@ let point_loop_square e data slot family left right x y =
             (Eval.apply core family (Term.VDef (endpoint, [])))
         with
         | Some (level, family, a, b) ->
-            fixed a && fixed b
-            && fixed
+            is_point a && is_point b
+            && is_point
                  (Eval.apply_global core core.faces.path_elim
                     [ level; family; a; b; edge; Term.VRigid (slot, []) ])
         | _ -> false
       in
+      let info = Session.constructor_of e constructor in
       info.datatype = data && info.fields = 1
-      && ((field a && loop b) || (field b && loop a))
-      && boundary core.faces.endpoints.zero left
-      && boundary core.faces.endpoints.one right
+      && ((is_field a && is_loop b) || (is_field b && is_loop a))
+      && is_constant_edge core.faces.endpoints.zero left
+      && is_constant_edge core.faces.endpoints.one right
   | _ -> false
+
+(* Whether an earlier constructor of the datatype is saturated. *)
+let is_saturated_point e data constructor arguments =
+  let info = Session.constructor_of e constructor in
+  info.Term.datatype = data
+  && List.compare_length_with arguments info.fields = 0
+
+(* A point may wrap a single earlier line, as in [up (unit xs i)].
+   Its siblings and the opposite point remain fixed. Admit at most
+   one further layer of saturated points with fixed arguments. Answers whether
+   the point [value] wraps a line, or [None] for any other value. *)
+let wraps_line (e : Session.state) data ~first ~limit value =
+  let is_fixed argument =
+    Term.tick e.core;
+    match Eval.force e.core argument with
+    | Term.VRigid (slot, ([] | [ Term.EProj _ ])) when slot < first -> true
+    | argument -> fixed_natural e ~first ~limit argument
+  in
+  let rec scan has_line = function
+    | [] -> Some has_line
+    | argument :: rest -> (
+        let argument = Eval.force_operand e.core argument in
+        Term.tick e.core;
+        match Eval.force e.core argument with
+        | Term.VCon (id, fields) when is_saturated_point e data id fields ->
+            if Eval.for_all_values e.core is_fixed fields then
+              scan has_line rest
+            else None
+        | argument when is_fixed argument -> scan has_line rest
+        | argument
+          when (not has_line) && Indices.line_side e data ~first ~limit argument
+          ->
+            scan true rest
+        | _ -> None)
+  in
+  match Eval.force e.core value with
+  | Term.VCon (id, fields) when is_saturated_point e data id fields ->
+      scan false fields
+  | _ -> None
 
 (* Positivity inspects the two outer boundaries. Inside the family
    only a point or an earlier line applied to rigid fields may occur.
    The signature checker has already compared the four corners. *)
 let constructor_square (e : Session.state) data ~first slot family left right x
     y =
-  let earlier constructor args =
-    let info = Session.constructor_of e constructor in
-    info.Term.datatype = data && List.compare_length_with args info.fields = 0
-  in
-  let boundary name value =
+  let limit = slot in
+  let is_boundary endpoint value =
     match Eval.force e.core value with
-    | Term.VCon (id, args) -> (slot <> 0 || args = []) && earlier id args
+    | Term.VCon (id, arguments) ->
+        (slot <> 0 || arguments = []) && is_saturated_point e data id arguments
     | Term.VLam (_, body) when first > 0 ->
-        parameter_line e data ~first ~limit:slot ~moving:true
+        parameter_line e data ~first ~limit ~moving:true
           (Eval.instantiate e.core body (Term.VRigid (slot, [])))
     | _ when slot <> 0 -> false
     | _ -> (
-        match Session.builtin e name with
+        match Session.builtin e endpoint with
         | Some side ->
             constant_face e data slot
               (Eval.apply e.core family (Term.VDef (side, [])))
               value
         | None -> false)
   in
-  let point value =
+  let is_point value =
     match Eval.force e.core value with
-    | Term.VCon (id, args) ->
-        earlier id args && Indices.square_fields e ~first ~limit:slot args
+    | Term.VCon (id, arguments) ->
+        is_saturated_point e data id arguments
+        && Indices.square_fields e ~first ~limit arguments
     | _ -> false
   in
-  (* A point may wrap a single earlier line, as in [up (unit xs i)].
-     Its siblings and the opposite point remain fixed. Admit at most
-     one further layer of saturated points with fixed arguments. *)
-  let wrapped value =
-    let fixed arg =
-      Term.tick e.core;
-      match Eval.force e.core arg with
-      | Term.VRigid (i, ([] | [ Term.EProj _ ])) when i < first -> true
-      | arg -> fixed_natural e ~first ~limit:slot arg
-    in
-    let rec fields moving = function
-      | [] -> Some moving
-      | arg :: rest -> (
-          let arg = Eval.force_operand e.core arg in
-          Term.tick e.core;
-          match Eval.force e.core arg with
-          | Term.VCon (id, args) when earlier id args ->
-              if Eval.for_all_values e.core fixed args then fields moving rest
-              else None
-          | arg when fixed arg -> fields moving rest
-          | arg
-            when (not moving) && Indices.line_side e data ~first ~limit:slot arg
-            ->
-              fields true rest
-          | _ -> None)
-    in
-    match Eval.force e.core value with
-    | Term.VCon (id, args) when earlier id args -> fields false args
-    | _ -> None
+  let is_line = Indices.line_side e data ~first ~limit in
+  let x_line = is_line x and y_line = is_line y in
+  let joins_line () =
+    (slot = 0 || x_line || y_line)
+    && (x_line || is_point x)
+    && (y_line || is_point y)
   in
-  let x_line = Indices.line_side e data ~first ~limit:slot x
-  and y_line = Indices.line_side e data ~first ~limit:slot y in
-  (((slot = 0 || x_line || y_line) && (x_line || point x) && (y_line || point y))
-  || parameter_line e data ~first ~limit:slot ~moving:true x
-     && parameter_line e data ~first ~limit:slot ~moving:true y
-  || slot > first
-     &&
-     match (wrapped x, wrapped y) with
-     | Some true, Some false | Some false, Some true -> true
-     | _ -> false)
-  && boundary "IZERO" left && boundary "IONE" right
+  let joins_parameter_lines () =
+    parameter_line e data ~first ~limit ~moving:true x
+    && parameter_line e data ~first ~limit ~moving:true y
+  in
+  let joins_wrapped_line () =
+    slot > first
+    &&
+    let x_wraps = wraps_line e data ~first ~limit x in
+    let y_wraps = wraps_line e data ~first ~limit y in
+    match (x_wraps, y_wraps) with
+    | Some x_wraps, Some y_wraps -> x_wraps <> y_wraps
+    | _ -> false
+  in
+  (joins_line () || joins_parameter_lines () || joins_wrapped_line ())
+  && is_boundary "IZERO" left && is_boundary "IONE" right
   || first = 0 && slot = 1
      && (Term.datatype_info e.core data).indices = 0
      && e.core.operand_capture = None
