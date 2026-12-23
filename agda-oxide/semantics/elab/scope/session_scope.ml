@@ -272,29 +272,20 @@ let reflected_fixity (fixity : Mixfix.fixity) =
   in
   (assoc, fixity.level)
 
-let declare ?(hide = true) e name entity =
-  let fixity = Names.find_opt name e.fixities in
-  let entry =
-    Scope.entry entity (Option.value ~default:Mixfix.default_fixity fixity)
-  in
-  (match fixity with
-  | None -> ()
-  | Some fixity -> (
-      let recorded = Some (reflected_fixity fixity) in
-      let record id =
-        (Term.global e.core id).Term.declared_fixity <- recorded
-      in
-      match entity with
-      | Global { id; _ } -> record id
-      | Constructors constructors ->
-          List.iter (fun use -> record use.constructor) constructors
-      | _ -> ()));
-  (match entity with
-  | Global { id; prefix; _ }
-    when prefix > 0 && not (Ids.mem e.session.module_parameters id) ->
-      Ids.replace e.session.module_parameters id prefix
-  | _ -> ());
-  (match entity with
+(* Keep the declared fixity with the definitions that the name stands for. *)
+let record_fixity e entity fixity =
+  let recorded = Some (reflected_fixity fixity) in
+  let record id = (Term.global e.core id).Term.declared_fixity <- recorded in
+  match entity with
+  | Global { id; _ } -> record id
+  | Constructors constructors ->
+      List.iter (fun use -> record use.constructor) constructors
+  | _ -> ()
+
+(* Bind a declared name in the scope and, unless it is private, in the
+   exports. Constructors and pattern synonyms join those that are there. *)
+let publish e name (entry : entity Scope.entry) =
+  match entry.entity with
   | Constructors _ | Synonym _ ->
       let previous = Scope.find e.scope name in
       let visible = add_overloads entry previous in
@@ -311,23 +302,23 @@ let declare ?(hide = true) e name entity =
         e.exports <- Scope.add e.exports name entry
   | _ ->
       e.scope <- Scope.add e.scope name entry;
-      if not e.private_ then e.exports <- Scope.add e.exports name entry);
-  if hide then e.defined <- name :: e.defined;
-  e.declared <- Spellings.add name e.declared;
-  (match e.navigation with
-  | None -> ()
-  | Some m -> (
-      let module_name = e.qualifier in
-      match (entity, navigation_target e entity) with
-      | Generalizable index, _ ->
-          Resolutions.generalizable m ~module_name name index
-      | Global { id; _ }, Some target ->
-          Resolutions.declared m ~module_name name [ id ] target
-      | Constructors uses, Some target ->
-          Resolutions.declared m ~module_name name
-            (List.map (fun use -> use.constructor) uses)
-            target
-      | _ -> ()));
+      if not e.private_ then e.exports <- Scope.add e.exports name entry
+
+let note_declared e m name entity =
+  let module_name = e.qualifier in
+  match (entity, navigation_target e entity) with
+  | Generalizable index, _ ->
+      Resolutions.generalizable m ~module_name name index
+  | Global { id; _ }, Some target ->
+      Resolutions.declared m ~module_name name [ id ] target
+  | Constructors uses, Some target ->
+      Resolutions.declared m ~module_name name
+        (List.map (fun use -> use.constructor) uses)
+        target
+  | _ -> ()
+
+(* Declare the notations that waited for this name. *)
+let declare_delayed_syntax e name =
   if e.delayed_syntax <> [] then
     let ready, waiting =
       List.partition
@@ -338,6 +329,23 @@ let declare ?(hide = true) e name entity =
       (* The notation is exported with its target. *)
       e.delayed_syntax <- waiting;
       List.iter (fun delayed -> e.hooks.syntax e delayed.declaration) ready)
+
+let declare ?(hide = true) e name entity =
+  let fixity = Names.find_opt name e.fixities in
+  let entry =
+    Scope.entry entity (Option.value ~default:Mixfix.default_fixity fixity)
+  in
+  Option.iter (record_fixity e entity) fixity;
+  (match entity with
+  | Global { id; prefix; _ }
+    when prefix > 0 && not (Ids.mem e.session.module_parameters id) ->
+      Ids.replace e.session.module_parameters id prefix
+  | _ -> ());
+  publish e name entry;
+  if hide then e.defined <- name :: e.defined;
+  e.declared <- Spellings.add name e.declared;
+  Option.iter (fun m -> note_declared e m name entity) e.navigation;
+  declare_delayed_syntax e name
 
 (* The projection a field name projects with, if it still projects, and how
    many arguments it takes before the record value: a projection, or what
@@ -431,27 +439,27 @@ let named_entity e ctx (atom : Parse.expr) =
    a field. An overloaded projection gives each projection it can stand
    for; the record type it projects from chooses among them. *)
 let fields_of_entity e entity =
+  let origin entity =
+    match alias_target entity with
+    | Global { id; _ } -> projection_origin e id
+    | _ -> None
+  in
   match Option.map alias_target entity with
   | Some (Global { id; _ }) when Ids.mem e.session.fields id -> [ id ]
-  (* A copy that still projects, as [Initial.⊥] after [open Init (Sets o)],
-     is its original projection. *)
-  | Some (Global { id; _ }) when Option.is_some (projection_origin e id) ->
-      [ Option.get (projection_origin e id) ]
   | Some entity -> (
-      match field_candidates e entity with
-      | Some candidates ->
+      match (origin entity, field_candidates e entity) with
+      (* A copy that still projects, as [Initial.⊥] after
+         [open Init (Sets o)], is its original projection. *)
+      | Some origin, _ -> [ origin ]
+      | None, Some candidates ->
           List.fold_left
-            (fun found entity ->
-              match alias_target entity with
-              | Global { id; _ } -> (
-                  match projection_origin e id with
-                  | Some origin when not (List.mem origin found) ->
-                      origin :: found
-                  | _ -> found)
+            (fun found candidate ->
+              match origin candidate with
+              | Some origin when not (List.mem origin found) -> origin :: found
               | _ -> found)
             [] candidates
           |> List.rev
-      | None -> [])
+      | None, None -> [])
   | None -> []
 
 let fields_of e ctx atom = fields_of_entity e (named_entity e ctx atom)

@@ -93,41 +93,45 @@ let library_module e =
   String.starts_with ~prefix:"Agda.Builtin." e.qualifier
   || String.equal e.qualifier "Agda.Primitive"
 
+(* The types of Agda.Builtin.Equality:
+   [_≡_ {a} {A : Set a} (x : A) : A → Set a] with [refl : x ≡ x]. *)
+let equality_types equality =
+  let hidden name domain body =
+    Term.Pi
+      ( { (Term.explicit name) with Term.visibility = Term.Implicit },
+        domain,
+        body )
+  in
+  let set index = Term.Sort (Term.Universe (Term.Var index)) in
+  let level = Term.Def Term.level_type in
+  let equality_type =
+    hidden "a" level
+      (hidden "A" (set 0)
+         (Term.Pi
+            ( Term.explicit "x",
+              Term.Var 0,
+              Term.Pi (Term.explicit "y", Term.Var 1, set 3) )))
+  in
+  let reflexive =
+    List.fold_left
+      (fun fn arg -> Term.App (fn, arg))
+      (Term.Def equality)
+      [ Term.Var 2; Term.Var 1; Term.Var 0; Term.Var 0 ]
+  in
+  let refl_type =
+    hidden "a" level (hidden "A" (set 0) (hidden "x" (Term.Var 0) reflexive))
+  in
+  (equality_type, refl_type)
+
 (* Agda accepts any polymorphic relation with one reflexivity constructor as
    EQUALITY. Primitives that state equations build [_≡_ {a} {A} x y] and
    require the shape of Agda.Builtin.Equality. Abstraction separately
-   checks a small equality with no universe parameter for rewrite and with.
-   The universe-polymorphic shape is
-   [_≡_ {a} {A : Set a} (x : A) : A → Set a] with [refl : x ≡ x]. *)
+   checks a small equality with no universe parameter for rewrite and with. *)
 let standard_equality e =
   match (builtin e "EQUALITY", builtin e "REFL") with
   | Some equality, Some refl ->
       let core = e.core in
-      let hidden name domain body =
-        Term.Pi
-          ( { (Term.explicit name) with Term.visibility = Term.Implicit },
-            domain,
-            body )
-      in
-      let set index = Term.Sort (Term.Universe (Term.Var index)) in
-      let level = Term.Def Term.level_type in
-      let equality_type =
-        hidden "a" level
-          (hidden "A" (set 0)
-             (Term.Pi
-                ( Term.explicit "x",
-                  Term.Var 0,
-                  Term.Pi (Term.explicit "y", Term.Var 1, set 3) )))
-      in
-      let refl_type =
-        hidden "a" level
-          (hidden "A" (set 0)
-             (hidden "x" (Term.Var 0)
-                (List.fold_left
-                   (fun fn arg -> Term.App (fn, arg))
-                   (Term.Def equality)
-                   [ Term.Var 2; Term.Var 1; Term.Var 0; Term.Var 0 ])))
-      in
+      let equality_type, refl_type = equality_types equality in
       let has_type id expected =
         Unify.convertible core 0 (Term.global core id).Term.type_value
           (Eval.eval core [] expected)
@@ -378,42 +382,43 @@ let proposition_domain e ctx sort domain =
       false
   | Term.VOmega _ -> e.sorts_unused && proposition e ctx domain
 
+(* Compare the level that an obligation expects of a solved type with the
+   level of that type's own universe. *)
+let infer_solution_level e obligation =
+  let core = e.core in
+  match (obligation.obligation_type, obligation.obligation_meta) with
+  | Term.VSort (Term.VUniverse level), Term.VFlex (id, _)
+    when Term.meta_solved core id
+         && match Eval.force core level with Term.VFlex _ -> true | _ -> false
+    -> (
+      match Eval.force core obligation.obligation_meta with
+      | (Term.VDef _ | Term.VRigid (_, [])) as solution -> (
+          let ctx = obligation.obligation_ctx in
+          match type_of e ctx solution with
+          | Some (Term.VSort (Term.VUniverse other)) -> (
+              match Eval.force core other with
+              | ( Term.VLevel (0, _ :: _ :: _)
+                | Term.VFlex _
+                | Term.VRigid (_, []) ) as other ->
+                  ignore (Unify.try_equate core ctx.level level other)
+              | _ -> ())
+          | _ -> ())
+      | _ -> ())
+  | _ -> ()
+
 (* Compare the universe of a solved type before the result of a
    dependent application can hide that level in a maximum. A local
    carrier or level must be a bare variable in the original telescope.
    Leave projections and applied variables to the ordinary obligation,
    which remains in the queue and checks the solution again. *)
 let infer_solution_levels ~budget e =
-  let core = e.core in
-  let inspect obligation =
-    match (obligation.obligation_type, obligation.obligation_meta) with
-    | Term.VSort (Term.VUniverse level), Term.VFlex (id, _)
-      when Term.meta_solved core id
-           &&
-           match Eval.force core level with Term.VFlex _ -> true | _ -> false
-      -> (
-        match Eval.force core obligation.obligation_meta with
-        | (Term.VDef _ | Term.VRigid (_, [])) as ty -> (
-            let ctx = obligation.obligation_ctx in
-            match type_of e ctx ty with
-            | Some (Term.VSort (Term.VUniverse other)) -> (
-                match Eval.force core other with
-                | ( Term.VLevel (0, _ :: _ :: _)
-                  | Term.VFlex _
-                  | Term.VRigid (_, []) ) as other ->
-                    ignore (Unify.try_equate core ctx.level level other)
-                | _ -> ())
-            | _ -> ())
-        | _ -> ())
-    | _ -> ()
-  in
   let rec loop budget = function
     | [] -> ()
     | _ when budget = 0 -> ()
-    | x :: xs ->
-        Term.tick core;
-        inspect x;
-        loop (budget - 1) xs
+    | obligation :: rest ->
+        Term.tick e.core;
+        infer_solution_level e obligation;
+        loop (budget - 1) rest
   in
   loop budget e.obligations
 
@@ -435,32 +440,29 @@ let infer_family_levels e inferred expected =
       solved <> Term.solved_count e.core
   | _ -> false
 
-(* Checked equality with an Agda-style mismatch report. *)
-(* A metavariable of a record type with eta is a tuple of its fields. Agda
-   compares a projection of it by expanding it, so a comparison that fails
-   on one is tried again once it is expanded. *)
+let equate e ctx inferred expected =
+  Unify.equate_types e.core
+    ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+    ctx.Context.level inferred expected [@nontail]
+
+(* Checked equality with an Agda-style mismatch report. A metavariable of a
+   record type with eta is a tuple of its fields. Agda compares a projection of
+   it by expanding it, so a comparison that fails on one is tried again once it
+   is expanded. *)
 let equate_types e ctx token inferred expected =
   Term.set_origin e.core token;
   let mismatch () =
     fail e token
       (Printf.sprintf "%s !=< %s" (show e ctx inferred) (show e ctx expected))
   in
-  try
-    Unify.equate_types e.core
-      ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-      ctx.Context.level inferred expected
+  try equate e ctx inferred expected
   with Term.Mismatch -> (
     if
       not
         (e.hooks.expand_projected e ctx inferred expected
         || infer_family_levels e inferred expected)
     then mismatch ()
-    else
-      try
-        Unify.equate_types e.core
-          ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-          ctx.level inferred expected
-      with Term.Mismatch -> mismatch ())
+    else try equate e ctx inferred expected with Term.Mismatch -> mismatch ())
 
 let rec contains_join budget = function
   | _ when budget <= 0 -> false
