@@ -424,10 +424,12 @@ and rename_spine ?(receiver = false) st meta domain codomain (inverse @ local)
         match (inverse, head, argument) with
         (* Copy equal neighbors once, so the copy shares them too. *)
         | _ when repeats st argument rest -> last_argument fn
-        | Sparse (_, Refined (slot, record, _)), Term.Meta _, Term.VCon _
+        | ( Sparse (_, Refined (slot, record, _)),
+            (Term.Meta _ | Term.Def _),
+            Term.VCon _ )
           when record == argument ->
-            (* A nested meta can be applied to the very same refined
-               argument. Do not rebuild it from dependent projections. *)
+            (* A family or a nested meta can take the very same refined
+               argument. Its later fields may depend on the fixed tag. *)
             Term.Var (domain - slot - 1)
         | _, _, Term.VCall (id, args, Term.VCon _)
           when receiver && st.call_inference = Term.Unique -> (

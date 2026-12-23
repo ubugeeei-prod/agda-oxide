@@ -61,7 +61,7 @@ let register it =
       escapes (fun () -> read opaque (variable 1));
       Rename_fixture_test.mismatch (fun () -> read fn (Term.VFlex (meta, [])));
       assert_eq ~expected:false (Term.meta_solved st meta));
-  it "should pass a shared refinement intact to a nested metavariable"
+  it "should pass a shared refinement intact to a family or nested metavariable"
     (fun () ->
       let check mode =
         let st = Term.create ~eval_mode:mode () in
@@ -124,6 +124,7 @@ let register it =
           | None -> Test.fail "missing refined inverse"
         in
         let apply arg = Term.App (Term.Def typ, arg) in
+        assert_eq ~expected:(apply (Term.Var 2)) (body (result config));
         assert_eq
           ~expected:(apply (Term.App (Term.Meta other, Term.Var 2)))
           (body (nested config));
@@ -136,6 +137,8 @@ let register it =
             result tail;
             result p;
             result (variable 0);
+            result (value tail);
+            result (value (variable 2));
             nested (value (variable 2));
           ];
         Term.restore_depth st 0;
