@@ -36,61 +36,6 @@ checkIt = λ (x , y , w , eq) → case eq of λ { refl → choose .snd w }
 checkLaw : checkIt (zero , zero , point zero , refl) ≡ refl
 checkLaw = refl
 |});
-  it "should refine a nested projection from an earlier sibling" (fun () ->
-      let source equality result =
-        Printf.sprintf
-          {|{-# OPTIONS --safe --without-K #-}
-module Demo where
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Sigma using (Σ; _,_; fst)
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-data At : Nat → Set where
-  point : (n : Nat) → At n
-Pack : Set
-Pack = Σ Nat (λ x → Σ Nat (λ y → Σ (At y) (λ _ → %s)))
-case_of_ : {A B : Set} → A → (A → B) → B
-case x of f = f x
-swap : (p : Pack) → At (%s)
-swap = λ (x , y , w , eq) → case eq of λ { refl → w }
-|}
-          equality result
-      in
-      let computes =
-        {|
-law : swap (zero , zero , point zero , refl) ≡ point zero
-law = refl
-|}
-      in
-      accepts ~bare:true (source "x ≡ y" "fst p" ^ computes);
-      accepts ~bare:true (source "y ≡ x" "fst p" ^ computes);
-      rejects ~bare:true (source "x ≡ y" "suc (fst p)") "!=<";
-      rejects ~bare:true (source "y ≡ y" "fst p")
-        "cannot eliminate the reflexive equation";
-      rejects ~bare:true
-        (source "y ≡ suc y" "fst p")
-        "cannot decide whether the constructor refl applies");
-  it "should leave a nested projection of a no-eta record rigid" (fun () ->
-      rejects ~bare:true
-        {|{-# OPTIONS --safe --without-K #-}
-module Demo where
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Sigma using (Σ; _,_; snd)
-open import Agda.Builtin.Nat using (Nat)
-record Inner (x : Nat) : Set where
-  no-eta-equality
-  constructor hold
-  field
-    index : Nat
-    proof : x ≡ index
-open Inner using (index; proof)
-Pack : Set
-Pack = Σ Nat Inner
-case_of_ : {A B : Set} → A → (A → B) → B
-case x of f = f x
-bad : Pack → Nat
-bad p = case proof (snd p) of λ { refl → index (snd p) }
-|}
-        "cannot decide whether the constructor refl applies");
   it "should infer the carrier after refining a point to a local application"
     (fun () ->
       let source ?(eta = "") ?(hidden = "T") clause =

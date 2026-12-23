@@ -249,6 +249,13 @@
  (modules
   indices_test
   index_cycles_test
+  index_constructors_test
+  index_dependencies_test
+  index_forced_fields_test
+  index_nested_fields_test
+  index_partial_eta_test
+  index_paths_test
+  index_symbolic_test
   index_fields_test
   index_parameters_test
   index_projections_test

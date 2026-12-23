@@ -2,8 +2,11 @@
    that field and leaves the others open. Each operation decides whether the
    value may fill the field, and returns the record to put in the slot. *)
 
-let depends_through_types, eta_record_field, replace_eta_field =
-  Index_fields.(depends_through_types, eta_record_field, replace_eta_field)
+let depends_through_types, relevant_slot =
+  Index_dependencies.(depends_through_types, relevant_slot)
+
+let eta_record_field, replace_eta_field =
+  Index_fields.(eta_record_field, replace_eta_field)
 
 type equation = {
   state : Session.state;
@@ -23,10 +26,6 @@ let convertible equation =
 
 let fits_domain equation type_ =
   Option.fold ~none:true ~some:(convertible equation type_) equation.domain
-
-let relevant_slot (ctx : Session.ctx) slot =
-  let binder = Context.slot_binder ctx slot in
-  not (binder.Term.erased || binder.irrelevant)
 
 let erased equation id = Session.Ids.mem equation.state.session.erased id
 

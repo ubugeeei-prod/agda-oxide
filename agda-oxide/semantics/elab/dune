@@ -160,6 +160,7 @@
   (scope/imports.agda as imports.agda)
   (scope/imports_scope.agda as imports_scope.agda)
   (constraints/index_cycles.agda as index_cycles.agda)
+  (constraints/index_constructors.agda as index_constructors.agda)
   (constraints/index_fields.agda as index_fields.agda)
   (constraints/index_parameters.agda as index_parameters.agda)
   (constraints/index_projections.agda as index_projections.agda)

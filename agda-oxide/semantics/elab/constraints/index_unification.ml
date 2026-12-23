@@ -1,6 +1,6 @@
-include Index_fields
-
 (* First-order unification of datatype indices over the flexible slots. *)
+
+let depends_through_types = Index_dependencies.depends_through_types
 
 (* Shared by every step of one run. Slots from [flexible] on can be solved.
    A [strict] run deletes and decomposes equations even without K. *)
@@ -66,7 +66,7 @@ let read_equation ?domain ?fresh solver ctx (left, right) rest =
   let e = solver.state in
   let read value =
     let call = Index_parameters.refresh e ctx value in
-    #(call, eta_index_variable e ctx (Eval.force e.core call))
+    #(call, Index_constructors.eta_index_variable e ctx (Eval.force e.core call))
   in
   let #(left_call, left) = read left in
   let #(right_call, right) = read right in
@@ -203,7 +203,7 @@ and unify_equation solver equation =
   in
   let solve_tail slot spine value =
     refine_record solver equation slot
-      (tail_field e ctx ~domain slot spine value)
+      (Index_nested_fields.tail_field e ctx ~domain slot spine value)
   in
   match (left, right) with
   | Term.VRigid (x, []), Term.VRigid (y, []) when x = y ->
@@ -232,7 +232,8 @@ and unify_equation solver equation =
   | ( ((Term.VCon _ | Term.VBlocked _ | Term.VRigid (_, ([] | [ Term.EProj _ ])))
        as value),
       Term.VRigid (slot, (_ :: _ :: _ as spine)) )
-    when slot >= flexible && prefer_tail e ctx ~flexible slot spine value ->
+    when slot >= flexible
+         && Index_nested_fields.prefer_tail e ctx ~flexible slot spine value ->
       solve_tail slot spine value
   | Term.VRigid (x, []), _ when x >= flexible && fits x -> solve_left x
   | _, Term.VRigid (y, []) when y >= flexible && fits y -> solve_right y
@@ -244,7 +245,8 @@ and unify_projections solver equation =
   let { ctx; left; right; domain; _ } = equation in
   let solve_nested slot ~outer ~inner value =
     refine_record solver equation slot
-      (nested_eta_refinement e ctx ~domain slot outer inner value)
+      (Index_nested_fields.nested_eta_refinement e ctx ~domain slot outer inner
+         value)
   in
   let solve = solve_projection solver equation in
   match (left, right) with
@@ -395,7 +397,8 @@ and solve_variable solver equation slot ~value ~call =
   let ctx =
     match equation.fresh with
     | None -> equation.ctx
-    | Some first -> bind_forced_fields e equation.ctx first slot value
+    | Some first ->
+        Index_forced_fields.bind_forced_fields e equation.ctx first slot value
   in
   let continue_with solution =
     unify_all solver
@@ -411,7 +414,7 @@ and solve_variable solver equation slot ~value ~call =
   else
     let term = Eval.quote e.core ctx.level value in
     if Term.free_in (ctx.level - 1 - slot) term then
-      match partial_eta e ctx slot value with
+      match Index_partial_eta.partial_eta e ctx slot value with
       | Some expanded ->
           unify_all solver ctx ((expanded, value) :: equation.rest)
       | None ->
@@ -486,7 +489,8 @@ and unify_fields solver equation id left_fields right_fields =
     | datatype, _ -> (
         let outcome =
           unify_all solver ctx
-            (constructor_equations e ctx id left_fields right_fields rest)
+            (Index_constructors.constructor_equations e ctx id left_fields
+               right_fields rest)
         in
         match (datatype, outcome) with
         | Some { Term.indices; _ }, Session.Unified _

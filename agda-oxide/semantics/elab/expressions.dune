@@ -395,8 +395,8 @@
 (library
  (name indices)
  (public_name agx-semantics.indices)
- (modules indices index_cycles index_fields index_parameters index_projections index_unification index_equations)
- (private_modules index_cycles index_fields index_parameters index_projections index_unification index_equations)
+ (modules indices index_cycles index_fields index_parameters index_projections index_unification index_equations index_constructors index_dependencies index_forced_fields index_nested_fields index_partial_eta index_paths index_symbolic)
+ (private_modules index_cycles index_fields index_parameters index_projections index_unification index_equations index_constructors index_dependencies index_forced_fields index_nested_fields index_partial_eta index_paths index_symbolic)
  (libraries
   agx-semantics.metas
   agx-mixfix
