@@ -233,12 +233,121 @@ let open_pair_domains (e : Session.state) ctx (expr : Parse.expr) expected =
       | _ -> false)
   | _ -> false
 
+let is_flexible (e : Session.state) type_ =
+  match Eval.force e.core type_ with Term.VFlex _ -> true | _ -> false
+
+(* Whether the operand saved with a lambda has an unknown goal or field. *)
+let operand_waits e ctx = function
+  | Some (_, _, (Term.VFlex _ as goal)) -> is_flexible e goal
+  | Some (_, Term.App (Term.Con _, argument), _) ->
+      is_flexible e (Session.eval e ctx argument)
+  | _ -> false
+
+(* Whether the form of a postponed lambda needs a better known type.
+   Other terms are postponed for reasons of their own. *)
+let form_waits (e : Session.state) ctx (lambda : Parse.expr) tree expected =
+  let cubical = Options.cubical e.options <> `None in
+  match lambda.form with
+  | Parse.Absurd_lambda visibility ->
+      waits_for_empty_domain e ctx (Operators.visibility_of visibility) expected
+  | Parse.Lambda _ when waits_for_instance e expected -> true
+  | Parse.Lambda ({ pattern = Some pattern; _ } :: _, _) ->
+      Expression_waiting.waits_for_record_domain e ctx pattern expected
+      || waits_for_telescope e ctx expected
+      || (cubical && waits_for_lambda_domain e ctx lambda expected)
+  | Parse.Lambda _
+    when Expression_context.waits_for_second_binder e ctx lambda expected ->
+      true
+  | Parse.Lambda _ when cubical ->
+      open_pair_domains e ctx lambda expected
+      || waits_for_lambda_domain e ctx lambda expected
+  | Parse.Ident when Option.is_none tree -> is_flexible e expected
+  | Parse.Raw_app _ | Parse.Ident ->
+      let operand_waits tree =
+        Option.is_some (Heads.pending_macro e ctx tree expected)
+        || Expression_waiting.waits_for_map e ctx expected
+      in
+      let is_section () =
+        match
+          match tree with
+          | Some tree -> tree
+          | None -> Operators.tree_of e ctx lambda
+        with
+        | Mixfix.Section _ -> true
+        | _ -> false
+      in
+      Option.fold ~none:false ~some:operand_waits tree
+      || Expression_waiting.waits_for_hidden_head e ctx lambda
+      || is_section ()
+         && Expression_context.waits_for_section ~leading:true e expected
+  | Parse.Ext_lambda (_, clauses) -> waits_for_domain e ctx clauses expected
+  | _ -> waits_for_domain e ctx [] expected
+
+(* Whether the clauses split a face, whose carrier must be known. *)
+let is_system e (lambda : Parse.expr) =
+  match lambda.form with
+  | Parse.Ext_lambda (_, clauses) -> leading_variable e clauses <> None
+  | _ -> false
+
+let needs_carrier (lambda : Parse.expr) =
+  match lambda.form with
+  (* A typed binder rules out a path lambda. Once the other
+     operands have had their turn, use its annotation to infer
+     the function type before splitting a path clause. *)
+  | Parse.Lambda
+      ({ visibility = Explicit; type_ = Some _; pattern = None; _ } :: _, _) ->
+      false
+  | Parse.Lambda _ -> true
+  | _ -> false
+
+let check_postponed (rules : Expression_context.checker) (e : Session.state) ctx
+    (lambda : Parse.expr) tree expected =
+  match lambda.form with
+  | Parse.Ext_lambda (_, clauses) when is_system e lambda ->
+      Expression_systems.check_variable_then_system ~check:rules.check e ctx
+        lambda clauses expected
+  | Parse.Lambda (bindings, body) ->
+      Expression_lambdas.check rules e ctx lambda.first
+        (Operators.lambda_names e bindings)
+        body expected
+  | Parse.Raw_app _ | Parse.Ident ->
+      (* Replay the original section directly, including
+         when a forced retry still has a flexible domain. *)
+      let tree =
+        match tree with
+        | Some tree -> tree
+        | None -> Operators.tree_of e ctx lambda
+      in
+      rules.check_tree e ctx tree expected
+  | _ -> e.hooks.extended_lambda e ctx lambda expected
+
+(* Give the placeholder of a postponed lambda its checked term. *)
+let solve_placeholder (e : Session.state) obligation (lambda : Parse.expr) term
+    =
+  let ctx = obligation.Session.constructor_ctx in
+  Term.set_origin e.core obligation.constructor_token;
+  let value = Session.eval e ctx term in
+  (* A nested split can refine a variable in an earlier index.
+     The helper captures the whole context, but the placeholder
+     takes only accessible slots. Read the captures in the final
+     branch context before solving the placeholder. *)
+  let value =
+    match lambda.form with
+    | Parse.Ext_lambda _ when List.exists not ctx.bound ->
+        Context.refresh e.core ctx value
+    | _ -> value
+  in
+  match
+    Unify.equate e.core ctx.level obligation.constructor_placeholder value
+  with
+  | () -> ()
+  | exception Term.Mismatch ->
+      Session.fail e obligation.constructor_token
+        "lambda conflicts with the expected result"
+
 (* Check a postponed lambda once its domain is known, or, with [force],
    as it stands. *)
-let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
-    =
-  let module Lambdas = Expression_lambdas in
-  let module Systems = Expression_systems in
+let rec resolve_lambda rules ~force (e : Session.state) obligation =
   match obligation.Session.constructor_operands with
   | Session.Postponed_lambda
       {
@@ -251,172 +360,55 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
         lambda_compile_time;
         lambda_instances;
         lambda_operand;
-      } -> (
+      } ->
       let ctx = obligation.constructor_ctx in
-      let clauses =
-        match lambda.form with
-        | Parse.Ext_lambda (_, clauses) -> clauses
-        | _ -> []
-      in
-      let scope, fixities, notations, erasing, compile_time =
-        ( e.Session.scope,
+      let expected = obligation.constructor_type in
+      let scope, fixities, notations, erasing, compile_time, operand_goal =
+        ( e.scope,
           e.fixities,
           e.field_notations,
           e.erasing,
-          e.compile_time )
-      in
-      e.scope <- lambda_scope;
-      e.fixities <- lambda_fixities;
-      e.field_notations <- lambda_notations;
-      e.erasing <- lambda_erasing;
-      e.compile_time <- lambda_compile_time;
-      let saved_operand = e.operand_goal in
-      Option.iter (fun goal -> e.operand_goal <- Some goal) lambda_operand;
-      let system = leading_variable e clauses <> None in
-      let needs_carrier =
-        match lambda.form with
-        (* A typed binder rules out a path lambda. Once the other
-           operands have had their turn, use its annotation to rules.infer
-           the function type before splitting a path clause. *)
-        | Parse.Lambda
-            ( { visibility = Explicit; type_ = Some _; pattern = None; _ } :: _,
-              _ ) ->
-            false
-        | Parse.Lambda _ -> true
-        | _ -> false
+          e.compile_time,
+          e.operand_goal )
       in
       let restore () =
         e.scope <- scope;
         e.fixities <- fixities;
         e.field_notations <- notations;
         e.erasing <- erasing;
-        e.operand_goal <- saved_operand;
+        e.operand_goal <- operand_goal;
         e.compile_time <- compile_time
       in
-      if
+      e.scope <- lambda_scope;
+      e.fixities <- lambda_fixities;
+      e.field_notations <- lambda_notations;
+      e.erasing <- lambda_erasing;
+      e.compile_time <- lambda_compile_time;
+      Option.iter (fun goal -> e.operand_goal <- Some goal) lambda_operand;
+      let waits =
         (not force)
-        && ((match lambda_operand with
-            | Some (_, _, (Term.VFlex _ as ty)) -> (
-                match Eval.force e.core ty with
-                | Term.VFlex _ -> true
-                | _ -> false)
-            | Some (_, Term.App (Term.Con _, arg), _) -> (
-                match Eval.force e.core (Session.eval e ctx arg) with
-                | Term.VFlex _ -> true
-                | _ -> false)
-            | _ -> false)
-           || (match lambda.form with
-              | Parse.Absurd_lambda visibility ->
-                  waits_for_empty_domain e ctx
-                    (Operators.visibility_of visibility)
-                    obligation.constructor_type
-              | Parse.Lambda _
-                when waits_for_instance e obligation.constructor_type ->
-                  true
-              | Parse.Lambda ({ pattern = Some p; _ } :: _, _) ->
-                  Expression_waiting.waits_for_record_domain e ctx p
-                    obligation.constructor_type
-                  || waits_for_telescope e ctx obligation.constructor_type
-                  || Options.cubical e.options <> `None
-                     && waits_for_lambda_domain e ctx lambda
-                          obligation.constructor_type
-              | Parse.Lambda _
-                when Expression_context.waits_for_second_binder e ctx lambda
-                       obligation.constructor_type ->
-                  true
-              | Parse.Lambda _ when Options.cubical e.options <> `None ->
-                  open_pair_domains e ctx lambda obligation.constructor_type
-                  || waits_for_lambda_domain e ctx lambda
-                       obligation.constructor_type
-              | Parse.Ident when Option.is_none lambda_tree -> (
-                  match Eval.force e.core obligation.constructor_type with
-                  | Term.VFlex _ -> true
-                  | _ -> false)
-              | Parse.Raw_app _ | Parse.Ident ->
-                  (match lambda_tree with
-                  | None -> false
-                  | Some tree ->
-                      Option.is_some
-                        (Heads.pending_macro e ctx tree
-                           obligation.constructor_type)
-                      || Expression_waiting.waits_for_map e ctx
-                           obligation.constructor_type)
-                  || Expression_waiting.waits_for_hidden_head e ctx lambda
-                  (* Other terms are postponed for reasons of their own. *)
-                  || (match
-                        match lambda_tree with
-                        | Some tree -> tree
-                        | None -> Operators.tree_of e ctx lambda
-                      with
-                     | Mixfix.Section _ -> true
-                     | _ -> false)
-                     && Expression_context.waits_for_section ~leading:true e
-                          obligation.constructor_type
-              | _ -> waits_for_domain e ctx clauses obligation.constructor_type)
-           || (system || needs_carrier)
-              &&
-              match Eval.force e.core obligation.constructor_type with
-              | Term.VFlex _ -> true
-              | _ -> false)
-      then (
-        restore ();
-        false)
-      else
-        let term =
-          (* It belongs to the declaration being finished, which settles
-             what the lambda leaves, including the equations it waited on. *)
-          (* A section can outlive a let with anonymous instances. Resolve
-             it in the same instance scope as its other operands. *)
-          let instances = e.scoped_instances in
-          e.scoped_instances <- lambda_instances;
-          e.nesting <- e.nesting + 1;
-          Fun.protect
-            ~finally:(fun () ->
-              e.nesting <- e.nesting - 1;
-              e.scoped_instances <- instances;
-              restore ())
-            (fun () ->
-              if system then
-                Systems.check_variable_then_system ~check:rules.check e ctx
-                  lambda clauses obligation.constructor_type
-              else
-                match lambda.form with
-                | Parse.Lambda (bindings, body) ->
-                    Lambdas.check rules e ctx lambda.first
-                      (Operators.lambda_names e bindings)
-                      body obligation.constructor_type
-                | Parse.Raw_app _ | Parse.Ident ->
-                    (* Replay the original section directly, including
-                       when a forced retry still has a flexible domain. *)
-                    rules.check_tree e ctx
-                      (match lambda_tree with
-                      | Some tree -> tree
-                      | None -> Operators.tree_of e ctx lambda)
-                      obligation.constructor_type
-                | _ ->
-                    e.hooks.extended_lambda e ctx lambda
-                      obligation.constructor_type)
-        in
-        Term.set_origin e.core obligation.constructor_token;
-        let value = Session.eval e ctx term in
-        (* A nested split can refine a variable in an earlier index.
-           The helper captures the whole context, but the placeholder
-           takes only accessible slots. Read the captures in the final
-           branch context before solving the placeholder. *)
-        let value =
-          match lambda.form with
-          | Parse.Ext_lambda _ when List.exists not ctx.bound ->
-              Context.refresh e.core ctx value
-          | _ -> value
-        in
-        match
-          Unify.equate e.core ctx.Context.level
-            obligation.constructor_placeholder value
-        with
-        | () -> true
-        | exception Term.Mismatch ->
-            Session.fail e obligation.constructor_token
-              "lambda conflicts with the expected result")
+        && (operand_waits e ctx lambda_operand
+           || form_waits e ctx lambda lambda_tree expected
+           || (is_system e lambda || needs_carrier lambda)
+              && is_flexible e expected)
+      in
+      (if waits then restore ()
+       else
+         (* It belongs to the declaration being finished, which settles
+           what the lambda leaves, including the equations it waited on.
+           A section can outlive a let with anonymous instances. Resolve
+           it in the same instance scope as its other operands. *)
+         let instances = e.scoped_instances in
+         e.scoped_instances <- lambda_instances;
+         e.nesting <- e.nesting + 1;
+         Fun.protect
+           ~finally:(fun () ->
+             e.nesting <- e.nesting - 1;
+             e.scoped_instances <- instances;
+             restore ())
+           (fun () -> check_postponed rules e ctx lambda lambda_tree expected)
+         |> solve_placeholder e obligation lambda);
+      not waits
   | _ -> false
 
 and resolve_constructor rules e obligation =
