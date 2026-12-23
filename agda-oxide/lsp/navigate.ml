@@ -108,8 +108,7 @@ let definition_link (location : Json.t) =
   match (Json.member location "uri", Json.member location "range") with
   | Some (Json.String uri), Some range -> (
       match
-        Option.bind (Json.member range "start") (fun start ->
-            Option.bind (Json.member start "line") Json.integer)
+        Option.bind (Wire.member_at range [ "start"; "line" ]) Json.integer
       with
       | Some line ->
           let file =
@@ -135,72 +134,67 @@ let command_link title command arguments =
     json;
   Printf.sprintf "[%s](command:%s?%s)" title command (Buffer.contents buffer)
 
+let written document (occurrence : Navigation.occurrence) =
+  Option.value ~default:""
+    (Source.slice
+       (Workspace.source document)
+       ~start:occurrence.start ~length:occurrence.length)
+
+let middle_dot = " \xc2\xb7 "
+
+let input_note written =
+  let key (character, key) = Printf.sprintf "`%s` `\\%s`" character key in
+  match input_keys written with
+  | [] -> []
+  | keys -> [ "Input: " ^ String.concat middle_dot (List.map key keys) ]
+
+(* Links that run a client command on the hovered name. *)
+let command_note document value definition =
+  let position = Json.object_member value "position" in
+  let target =
+    Wire.object_
+      [
+        ("uri", Json.string (Workspace.uri document));
+        ("position", Option.value position ~default:Json.null);
+      ]
+  in
+  let reveal =
+    match definition with
+    | Some definition ->
+        [
+          command_link "Go to definition" "ag2o.revealDefinition" [ definition ];
+        ]
+    | None -> []
+  in
+  String.concat middle_dot
+    (reveal @ [ command_link "Show in infoview" "ag2o.showInfoview" [ target ] ])
+
 let hover ?(format = Markdown) ?(location @ local = fun _ -> None)
     ?(commands = false) index document value =
   match occurrence index document value with
   | None -> Json.null
   | Some occurrence ->
-      let written =
-        Option.value ~default:""
-          (Source.slice
-             (Workspace.source document)
-             ~start:occurrence.start ~length:occurrence.length)
-      in
       let definition =
         match occurrence.symbol.site with
         | Some site -> location site
         | None -> None
       in
-      let footer =
-        (match input_keys written with
-        | [] -> []
-        | keys ->
-            [
-              "Input: "
-              ^ String.concat " \xc2\xb7 "
-                  (List.map
-                     (fun (character, key) ->
-                       Printf.sprintf "`%s` `\\%s`" character key)
-                     keys);
-            ])
+      let footer () =
+        input_note (written document occurrence)
         @ (match Option.bind definition definition_link with
           | Some link -> [ "Defined at " ^ link ]
           | None -> [])
-        @
-        if commands then
-          let position = Json.object_member value "position" in
-          let target =
-            Wire.object_
-              [
-                ("uri", Json.string (Workspace.uri document));
-                ("position", Option.value position ~default:Json.null);
-              ]
-          in
-          [
-            String.concat " \xc2\xb7 "
-              ((match definition with
-               | Some definition ->
-                   [
-                     command_link "Go to definition" "ag2o.revealDefinition"
-                       [ definition ];
-                   ]
-               | None -> [])
-              @ [
-                  command_link "Show in infoview" "ag2o.showInfoview" [ target ];
-                ]);
-          ]
-        else []
+        @ if commands then [ command_note document value definition ] else []
       in
       let kind, text =
         match format with
-        | Markdown ->
-            ( "markdown",
-              match footer with
-              | [] -> Navigation.hover occurrence
-              | lines ->
-                  Navigation.hover occurrence
-                  ^ "\n\n---\n\n" ^ String.concat "  \n" lines )
         | Plaintext -> ("plaintext", plain_hover occurrence.symbol)
+        | Markdown -> (
+            let text = Navigation.hover occurrence in
+            ( "markdown",
+              match footer () with
+              | [] -> text
+              | lines -> text ^ "\n\n---\n\n" ^ String.concat "  \n" lines ))
       in
       Wire.object_
         [
@@ -279,31 +273,59 @@ let definition ?(file_uri @ local = Sync.file_uri) workspace index document
           | Some location -> location
           | None -> Json.null))
 
+let display text = Wire.object_ [ ("text", Json.string text) ]
+let optional name = function Some value -> [ (name, value) ] | None -> []
+
+let members list =
+  Json.array
+    (List.map
+       (fun (member : Navigation.member) ->
+         Wire.object_
+           (("name", Json.string member.member_name)
+           :: optional "type" (Option.map display member.member_type)))
+       list)
+
+let relation_fields = function
+  | Navigation.Constructor_of parent | Navigation.Field_of parent ->
+      [ ("parent", Json.string parent) ]
+  | Navigation.Constructors list -> [ ("constructors", members list) ]
+  | Navigation.Fields list -> [ ("fields", members list) ]
+  | Navigation.Unrelated -> []
+
+let input_fields written =
+  let input (character, key) =
+    Wire.object_
+      [
+        ("character", Json.string character); ("key", Json.string ("\\" ^ key));
+      ]
+  in
+  match input_keys written with
+  | [] -> []
+  | keys -> [ ("input", Json.array (List.map input keys)) ]
+
 (* [ag2o/hoverInfo]: what a hover shows, as values a hover card renders. *)
 let hover_info ?(location @ local = fun _ -> None) index document value =
   match occurrence index document value with
   | None -> Json.null
-  | Some occurrence ->
-      let symbol = occurrence.symbol in
-      let display text = Wire.object_ [ ("text", Json.string text) ] in
-      let optional name = function
-        | Some value -> [ (name, value) ]
-        | None -> []
+  | Some ({ symbol; _ } as occurrence) ->
+      let signature =
+        match symbol.type_ with
+        | Some type_ -> Navigation.signature symbol.name type_
+        | None -> symbol.name
       in
-      let written =
-        Option.value ~default:""
-          (Source.slice
-             (Workspace.source document)
-             ~start:occurrence.start ~length:occurrence.length)
+      let qualified =
+        match symbol.kind with
+        | Navigation.Variable | Navigation.Literal -> []
+        | _ -> [ ("qualified", Json.string symbol.qualified) ]
       in
-      let members list =
-        Json.array
-          (List.map
-             (fun (member : Navigation.member) ->
-               Wire.object_
-                 ([ ("name", Json.string member.member_name) ]
-                 @ optional "type" (Option.map display member.member_type)))
-             list)
+      let builtins =
+        match symbol.builtins with
+        | [] -> []
+        | names -> [ ("builtins", Json.array (List.map Json.string names)) ]
+      in
+      let documentation = Option.bind symbol.site Navigation.documentation in
+      let definition =
+        match symbol.site with Some site -> location site | None -> None
       in
       Wire.object_
         ([
@@ -311,115 +333,70 @@ let hover_info ?(location @ local = fun _ -> None) index document value =
            ("range", Wire.range document occurrence.start occurrence.length);
            ("name", Json.string symbol.name);
            ("kind", Json.string (Navigation.caption_kind symbol.kind));
-           ( "signature",
-             display
-               (match symbol.type_ with
-               | Some type_ -> Navigation.signature symbol.name type_
-               | None -> symbol.name) );
+           ("signature", display signature);
          ]
-        @ (match symbol.kind with
-          | Navigation.Variable | Navigation.Literal -> []
-          | _ -> [ ("qualified", Json.string symbol.qualified) ])
+        @ qualified
         @ optional "module" (Option.map Json.string symbol.module_name)
-        @ (match symbol.relation with
-          | Navigation.Constructor_of parent | Navigation.Field_of parent ->
-              [ ("parent", Json.string parent) ]
-          | Navigation.Constructors list -> [ ("constructors", members list) ]
-          | Navigation.Fields list -> [ ("fields", members list) ]
-          | Navigation.Unrelated -> [])
-        @ (match symbol.builtins with
-          | [] -> []
-          | names -> [ ("builtins", Json.array (List.map Json.string names)) ])
-        @ optional "documentation"
-            (Option.map Json.string
-               (Option.bind symbol.site Navigation.documentation))
-        @ optional "definition"
-            (match symbol.site with Some site -> location site | None -> None)
-        @
-        match input_keys written with
-        | [] -> []
-        | keys ->
-            [
-              ( "input",
-                Json.array
-                  (List.map
-                     (fun (character, key) ->
-                       Wire.object_
-                         [
-                           ("character", Json.string character);
-                           ("key", Json.string ("\\" ^ key));
-                         ])
-                     keys) );
-            ])
+        @ relation_fields symbol.relation
+        @ builtins
+        @ optional "documentation" (Option.map Json.string documentation)
+        @ optional "definition" definition
+        @ input_fields (written document occurrence))
 
-let same_site (first : Navigation.site) (second : Navigation.site) =
-  first.site_start = second.site_start
-  && first.site_length = second.site_length
-  && String.equal first.path second.path
-  && String.equal first.site_module second.site_module
+let max_highlights = 4096
+
+(* Every occurrence of the symbol, with a variable's binder in this document
+   even when it has no occurrence of its own. *)
+let highlighted_spans index document (symbol : Navigation.symbol)
+    (site : Navigation.site) =
+  let same ({ symbol = other; _ } : Navigation.occurrence) =
+    other.kind = symbol.kind
+    && (match other.site with
+       | Some found -> Navigation.same_site site found
+       | None -> false)
+    && String.equal symbol.qualified other.qualified
+  in
+  let uses =
+    List.filter_map
+      (fun (occurrence : Navigation.occurrence) ->
+        if same occurrence then Some (occurrence.start, occurrence.length)
+        else None)
+      (Navigation.occurrences index)
+  in
+  let binder = (site.site_start, site.site_length) in
+  let binder_is_missing =
+    symbol.kind = Navigation.Variable
+    && String.equal
+         (Source.bytes (Workspace.source document))
+         (Source.bytes site.source)
+    && not (List.mem binder uses)
+  in
+  let spans =
+    if binder_is_missing then
+      List.merge
+        (fun (left, _) (right, _) -> Int.compare left right)
+        [ binder ] uses
+    else uses
+  in
+  if List.compare_length_with spans max_highlights > 0 then Wire.resource ();
+  spans
 
 let document_highlight index document value =
-  let byte = offset document value in
-  let occurrences = lazy (Navigation.occurrences index) in
-  let bytes = Source.bytes (Workspace.source document) in
-  let same_snapshot (site : Navigation.site) =
-    String.equal bytes (Source.bytes site.source)
-  in
-  let selected =
-    match Navigation.at_cursor index ~offset:byte with
-    | Some occurrence -> Some occurrence.symbol
-    | None ->
-        (* Some pattern binders have a declaration site on their uses but
-           no occurrence of their own. The site can still select the binder. *)
-        List.find_map
-          (fun ({ symbol; _ } : Navigation.occurrence) ->
-            match symbol with
-            | { kind = Navigation.Variable; site = Some site; _ }
-              when site.site_start <= byte
-                   && byte - site.site_start <= site.site_length
-                   && same_snapshot site ->
-                Some symbol
-            | _ -> None)
-          (Lazy.force occurrences)
-  in
-  match selected with
-  | None | Some { site = None; _ } | Some { kind = Navigation.Literal; _ } ->
+  match
+    Navigation.selected index
+      (Workspace.source document)
+      ~offset:(offset document value)
+  with
+  | None
+  | Some { symbol = { site = None; _ } | { kind = Navigation.Literal; _ }; _ }
+    ->
       Json.null
-  | Some { site = Some target; kind; qualified; _ } ->
-      let limit = 4096 in
-      let rec collect remaining spans = function
-        | [] -> List.rev spans
-        | {
-            Navigation.start;
-            length;
-            symbol =
-              { site = Some site; kind = other_kind; qualified = other_name; _ };
-          }
-          :: rest
-          when kind = other_kind && same_site target site
-               && String.equal qualified other_name ->
-            if remaining = 0 then Wire.resource ();
-            collect (remaining - 1) ((start, length) :: spans) rest
-        | _ :: rest -> collect remaining spans rest
-      in
-      let spans = collect limit [] (Lazy.force occurrences) in
-      let declaration = (target.site_start, target.site_length) in
-      let spans =
-        if
-          kind = Navigation.Variable && same_snapshot target
-          && not (List.mem declaration spans)
-        then (
-          if List.compare_length_with spans limit = 0 then Wire.resource ();
-          List.merge
-            (fun (left, _) (right, _) -> Int.compare left right)
-            [ declaration ] spans)
-        else spans
+  | Some { symbol = { site = Some site; _ } as symbol; _ } ->
+      let highlight (start, length) =
+        Wire.object_ [ ("range", Wire.range document start length) ]
       in
       Json.array
-        (List.map
-           (fun (start, length) ->
-             Wire.object_ [ ("range", Wire.range document start length) ])
-           spans)
+        (List.map highlight (highlighted_spans index document symbol site))
 
 (* The text of an embedded builtin module, by its [agx-builtin] URI. *)
 let virtual_document value =

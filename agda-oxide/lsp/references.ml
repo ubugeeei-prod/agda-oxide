@@ -3,31 +3,10 @@
 
 let max_locations = 4096
 
-let same_site (first : Navigation.site) (second : Navigation.site) =
-  first.site_start = second.site_start
-  && first.site_length = second.site_length
-  && String.equal first.path second.path
-  && String.equal first.site_module second.site_module
-
-(* The symbol at the cursor, or the pattern binder whose site the cursor is
-   on: such a binder has no occurrence of its own. *)
 let selected index document value =
-  let offset = Wire.position_offset document value in
-  match Navigation.at_cursor index ~offset with
-  | Some occurrence ->
-      Some (occurrence.start, occurrence.length, occurrence.symbol)
-  | None ->
-      let bytes = Source.bytes (Workspace.source document) in
-      List.find_map
-        (fun ({ symbol; _ } : Navigation.occurrence) ->
-          match symbol with
-          | { kind = Navigation.Variable; site = Some site; _ }
-            when site.site_start <= offset
-                 && offset - site.site_start <= site.site_length
-                 && String.equal bytes (Source.bytes site.source) ->
-              Some (site.site_start, site.site_length, symbol)
-          | _ -> None)
-        (Navigation.occurrences index)
+  Navigation.selected index
+    (Workspace.source document)
+    ~offset:(Wire.position_offset document value)
 
 (* Every occurrence of the site in the documents, by document, with the
    declaration itself when it lies in one of them. *)
@@ -39,7 +18,8 @@ let occurrences indexed (site : Navigation.site) =
       List.filter_map
         (fun ({ start; length; symbol } : Navigation.occurrence) ->
           match symbol.site with
-          | Some other when same_site site other -> Some (start, length)
+          | Some other when Navigation.same_site site other ->
+              Some (start, length)
           | Some _ | None -> None)
         (Navigation.occurrences index)
     in
@@ -77,8 +57,8 @@ let references ~documents sync (files @ local) document params =
       document
       (Wire.required params "position")
   with
-  | None | Some (_, _, { site = None; _ }) -> Json.null
-  | Some (_, _, { site = Some site; kind; _ }) ->
+  | None | Some { symbol = { site = None; _ }; _ } -> Json.null
+  | Some { symbol = { site = Some site; kind; _ }; _ } ->
       let documents =
         if kind = Navigation.Variable then [ document ]
         else candidates documents document
@@ -134,7 +114,7 @@ let renamed sync (files @ local) document params =
       document
       (Wire.required params "position")
   with
-  | Some (start, length, ({ site = Some site; name; _ } as symbol))
+  | Some { start; length; symbol = { site = Some site; name; _ } as symbol }
     when (not (String.contains name '_'))
          && Navigation.builtin_module ~path:site.path = None
          && Source.slice (Workspace.source document) ~start ~length = Some name
@@ -147,71 +127,42 @@ let prepare_rename sync (files @ local) document params =
   | Some (start, length, _, _) -> Wire.range document start length
   | None -> Json.null
 
+(* A qualified use spells more than the name; renaming it would drop the
+   qualifier. *)
+let require_unqualified (symbol : Navigation.symbol) (target, spans) =
+  let source = Workspace.source target in
+  List.iter
+    (fun (start, length) ->
+      if Source.slice source ~start ~length <> Some symbol.name then
+        Wire.failed "a qualified use of this name cannot be renamed")
+    spans
+
+let declares (site : Navigation.site) (target, _) =
+  String.equal
+    (Source.bytes (Workspace.source target))
+    (Source.bytes site.source)
+
 let rename ~documents sync (files @ local) document params =
   let name = Wire.text (Wire.required params "newName") in
   if not (valid_name name) then Wire.invalid "invalid name";
   match renamed sync files document params with
-  | None -> raise (Wire.Request_error (-32803, "this name cannot be renamed"))
+  | None -> Wire.failed "this name cannot be renamed"
   | Some (_, _, site, symbol) ->
       let documents =
         if symbol.kind = Navigation.Variable then [ document ]
         else candidates documents document
       in
       let changes = occurrences (indexed sync files documents) site in
-      (* A qualified use spells more than the name; renaming it would drop
-         the qualifier. *)
-      List.iter
-        (fun (target, spans) ->
-          List.iter
-            (fun (start, length) ->
-              if
-                Source.slice (Workspace.source target) ~start ~length
-                <> Some symbol.name
-              then
-                raise
-                  (Wire.Request_error
-                     (-32803, "a qualified use of this name cannot be renamed")))
-            spans)
-        changes;
-      let declared =
-        List.exists
-          (fun (target, _) ->
-            String.equal
-              (Source.bytes (Workspace.source target))
-              (Source.bytes site.source))
-          changes
+      List.iter (require_unqualified symbol) changes;
+      if not (List.exists (declares site) changes) then
+        Wire.failed "the declaration is not in an open document";
+      let edits (target, spans) =
+        Wire.versioned_edits target
+          (List.map
+             (fun (start, length) -> Wire.text_edit target ~start ~length name)
+             spans)
       in
-      if not declared then
-        raise
-          (Wire.Request_error
-             (-32803, "the declaration is not in an open document"));
-      Wire.object_
-        [
-          ( "documentChanges",
-            Json.array
-              (List.map
-                 (fun (target, spans) ->
-                   Wire.object_
-                     [
-                       ( "textDocument",
-                         Wire.object_
-                           [
-                             ("uri", Json.string (Workspace.uri target));
-                             ("version", Json.int (Workspace.version target));
-                           ] );
-                       ( "edits",
-                         Json.array
-                           (List.map
-                              (fun (start, length) ->
-                                Wire.object_
-                                  [
-                                    ("range", Wire.range target start length);
-                                    ("newText", Json.string name);
-                                  ])
-                              spans) );
-                     ])
-                 changes) );
-        ]
+      Wire.workspace_edit (List.map edits changes)
 
 (* The symbols of the open documents whose name contains the query, ignoring
    ASCII case. *)

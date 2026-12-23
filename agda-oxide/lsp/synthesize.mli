@@ -13,6 +13,21 @@ val create : unit -> t
 val forget : t -> uri:string -> unit
 (** Drop the cached fills of a closed document. *)
 
+val goal_at : Workspace.document -> offset:int -> Fill.goal option
+(** The goal containing a byte offset or ending at it. *)
+
+val with_checker :
+  Sync.t ->
+  Sync.files option @ local ->
+  Workspace.document ->
+  (Fill.checker -> 'a) ->
+  'a
+(** Run with a checker of sources in the document's place, with its imports and
+    the workspace's step budget. *)
+
+val rejections : Fill.rejection list -> Json.t
+(** The proposals the checker refused, each with its reason. *)
+
 val fills_method : string
 (** ["ag2o/fills"]. *)
 

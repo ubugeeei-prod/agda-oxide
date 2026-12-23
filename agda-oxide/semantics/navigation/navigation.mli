@@ -114,6 +114,13 @@ val occurrences : t -> occurrence list
 
 val truncated : t -> bool
 
+val same_site : site -> site -> bool
+(** Whether two sites are the same span of the same module's file. *)
+
+val selected : t -> Source.t -> offset:int -> occurrence option
+(** [at_cursor], else the pattern binder of [source] whose site the cursor is
+    on: such a binder can have uses but no occurrence of its own. *)
+
 (** {1 Declarations} *)
 
 val documentation : site -> string option

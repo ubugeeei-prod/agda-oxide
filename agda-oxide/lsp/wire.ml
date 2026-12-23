@@ -4,6 +4,12 @@ exception Request_error of int * string
 
 let invalid message = raise (Request_error (-32602, message))
 
+let bounded_text value =
+  let length = Utf8.prefix_length value ~limit:4096 in
+  if length = String.length value then value else String.sub value 0 length
+
+let failed message = raise (Request_error (-32803, bounded_text message))
+
 let resource () =
   raise (Request_error (-32001, "request resource budget exhausted"))
 
@@ -32,9 +38,10 @@ let params (request : Json_rpc.request) =
   | Some value -> require_object value
   | None -> invalid "missing parameters"
 
-let bounded_text value =
-  let length = Utf8.prefix_length value ~limit:4096 in
-  if length = String.length value then value else String.sub value 0 length
+let member_at value path =
+  List.fold_left
+    (fun value name -> Option.bind value (fun value -> Json.member value name))
+    (Some value) path
 
 let point line character =
   object_ [ ("line", Json.int line); ("character", Json.int character) ]
@@ -104,3 +111,49 @@ let document workspace value =
   match Workspace.find workspace ~uri with
   | Some document -> (identifier, document)
   | None -> invalid "document is not open; reopen it before requesting analysis"
+
+let command_target workspace arguments =
+  let value =
+    match arguments with
+    | Some (Json.Array [ value ]) -> require_object value
+    | _ -> invalid "expected one command argument object"
+  in
+  let document =
+    match Workspace.find workspace ~uri:(text (required value "uri")) with
+    | Some document -> document
+    | None -> raise Workspace.Closed_document
+  in
+  if integer (required value "version") <> Workspace.version document then
+    raise Workspace.Stale_version;
+  (value, document)
+
+let utf16_offsets text =
+  let length = String.length text in
+  let offsets = Array.make (length + 1) 0 in
+  let units = ref 0 in
+  for index = 0 to length - 1 do
+    offsets.(index) <- !units;
+    let byte = Char.code (String.unsafe_get text index) in
+    if byte land 0xc0 <> 0x80 then
+      units := !units + if byte >= 0xf0 then 2 else 1
+  done;
+  offsets.(length) <- !units;
+  offsets
+
+let text_edit document ~start ~length text =
+  object_
+    [ ("range", range document start length); ("newText", Json.string text) ]
+
+let versioned_edits document edits =
+  object_
+    [
+      ( "textDocument",
+        object_
+          [
+            ("uri", Json.string (Workspace.uri document));
+            ("version", Json.int (Workspace.version document));
+          ] );
+      ("edits", Json.array edits);
+    ]
+
+let workspace_edit changes = object_ [ ("documentChanges", Json.array changes) ]

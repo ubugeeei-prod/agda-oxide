@@ -63,80 +63,60 @@ let arguments bytes ~from ~until =
   in
   count from 0 false 0
 
+(* The head of an application: its first resolved name with a type. *)
+let head index ~from ~until =
+  Navigation.occurrences index
+  |> List.filter (fun ({ start; length; symbol } : Navigation.occurrence) ->
+         start >= from && start + length <= until && symbol.type_ <> None)
+  |> List.sort (fun (left : Navigation.occurrence) right ->
+         compare left.start right.start)
+  |> function
+  | [] -> None
+  | first :: _ -> Some first
+
+(* The index of the parameter being written at [offset], after a head that
+   ends at [from]. *)
+let active_parameter bytes ~count ~from ~offset =
+  let written = arguments bytes ~from ~until:offset in
+  (* An argument the cursor follows with a space is complete. *)
+  let typing = offset > 0 && bytes.[offset - 1] <> ' ' && written > 0 in
+  max 0 (min (count - 1) (if typing then written - 1 else written))
+
+(* The signature [name : type], with each parameter as a UTF-16 range of the
+   label. *)
+let signature ~name ~type_ parts =
+  let prefix = name ^ " : " in
+  let label = prefix ^ type_ in
+  let offsets = Wire.utf16_offsets label in
+  let parameter (first, width) =
+    let first = String.length prefix + first in
+    let range = [ offsets.(first); offsets.(first + width) ] in
+    Wire.object_ [ ("label", Json.array (List.map Json.int range)) ]
+  in
+  Wire.object_
+    [
+      ("label", Json.string label);
+      ("parameters", Json.array (List.map parameter parts));
+    ]
+
 let signature_help index document params =
   let offset =
     Wire.position_offset document (Wire.required params "position")
   in
   let bytes = Source.bytes (Workspace.source document) in
-  let start = application_start bytes offset in
-  (* The first resolved name of the application is its head. *)
-  let head =
-    List.find_opt
-      (fun ({ start = name; length; symbol } : Navigation.occurrence) ->
-        name >= start && name + length <= offset && symbol.type_ <> None)
-      (List.sort
-         (fun (left : Navigation.occurrence) right ->
-           compare left.start right.start)
-         (Navigation.occurrences index))
-  in
-  match head with
-  | Some { start = name; length; symbol = { type_ = Some type_; _ } as symbol }
-    -> (
+  match head index ~from:(application_start bytes offset) ~until:offset with
+  | Some { start; length; symbol = { type_ = Some type_; name; _ } } -> (
       match parameters type_ with
       | [] -> Json.null
       | parts ->
-          let prefix = symbol.name ^ " : " in
-          let shift = String.length prefix in
-          let utf16 text =
-            String.fold_left
-              (fun count char ->
-                let code = Char.code char in
-                if code land 0xc0 = 0x80 then count
-                else if code >= 0xf0 then count + 2
-                else count + 1)
-              0 text
-          in
-          let label = prefix ^ type_ in
-          let written = arguments bytes ~from:(name + length) ~until:offset in
           let active =
-            (* An argument the cursor follows with a space is complete. *)
-            let typing =
-              offset > 0 && bytes.[offset - 1] <> ' ' && written > 0
-            in
-            min
-              (List.length parts - 1)
-              (if typing then written - 1 else written)
+            active_parameter bytes ~count:(List.length parts)
+              ~from:(start + length) ~offset
           in
           Wire.object_
             [
-              ( "signatures",
-                Json.array
-                  [
-                    Wire.object_
-                      [
-                        ("label", Json.string label);
-                        ( "parameters",
-                          Json.array
-                            (List.map
-                               (fun (first, width) ->
-                                 let from =
-                                   utf16 (String.sub label 0 (shift + first))
-                                 in
-                                 let until =
-                                   from
-                                   + utf16
-                                       (String.sub label (shift + first) width)
-                                 in
-                                 Wire.object_
-                                   [
-                                     ( "label",
-                                       Json.array
-                                         [ Json.int from; Json.int until ] );
-                                   ])
-                               parts) );
-                      ];
-                  ] );
+              ("signatures", Json.array [ signature ~name ~type_ parts ]);
               ("activeSignature", Json.int 0);
-              ("activeParameter", Json.int (max 0 active));
+              ("activeParameter", Json.int active);
             ])
   | Some _ | None -> Json.null

@@ -42,6 +42,19 @@ val invalid : string -> 'a
 val resource : unit -> 'a
 (** Raise the exhausted request budget, [-32001]. *)
 
+val failed : string -> 'a
+(** Raise a failed request, [-32803], with its message cut as for
+    {!bounded_text}. *)
+
+val member_at : Json.t -> string list -> Json.t option
+(** The value reached by following member names, if every one is present. *)
+
+val command_target :
+  Workspace.t -> Json.t option -> (string * Json.t) list * Workspace.document
+(** The single argument object of a command and the open document it names. A
+    closed document raises [Workspace.Closed_document]; a version other than its
+    current one raises [Workspace.Stale_version]. *)
+
 (** {1 Writing responses} *)
 
 val object_ : (string * Json.t) list -> Json.t
@@ -52,6 +65,20 @@ val point : int -> int -> Json.t
 val range : Workspace.document -> int -> int -> Json.t
 (** The range of [length] bytes from byte [start] of the document, in positions
     of the document's text. *)
+
+val utf16_offsets : string -> int array
+(** The UTF-16 offset of each byte offset of a text that starts a scalar, and of
+    its end. *)
+
+val text_edit :
+  Workspace.document -> start:int -> length:int -> string -> Json.t
+(** A [TextEdit] replacing [length] bytes from byte [start]. *)
+
+val versioned_edits : Workspace.document -> Json.t list -> Json.t
+(** A [TextDocumentEdit] of the document's current version. *)
+
+val workspace_edit : Json.t list -> Json.t
+(** A [WorkspaceEdit] of [versioned_edits]. *)
 
 val diagnostic :
   Workspace.document ->

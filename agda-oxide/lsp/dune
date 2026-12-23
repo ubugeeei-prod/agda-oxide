@@ -199,7 +199,8 @@
   agx-workspace
   agx-lsp.wire
   agx-lsp.sync
-  agx-lsp.interaction)
+  agx-lsp.interaction
+  agx-lsp.synthesize)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 

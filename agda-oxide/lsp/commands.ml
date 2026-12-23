@@ -25,9 +25,7 @@ let names =
   ]
 
 let edits = [ give; elaborate_and_give; refine; case_split ]
-
-let failed message =
-  raise (Wire.Request_error (-32803, Wire.bounded_text message))
+let failed = Wire.failed
 
 type request = {
   document : Workspace.document;
@@ -36,28 +34,19 @@ type request = {
   expression : string option;
 }
 
-(* The single argument object, naming the version the client saw. *)
-let parse workspace ~goals arguments =
-  let value =
-    match arguments with
-    | Some (Json.Array [ value ]) -> Wire.require_object value
-    | _ -> Wire.invalid "expected one command argument object"
-  in
-  let uri = Wire.text (Wire.required value "uri") in
-  let document =
-    match Workspace.find workspace ~uri with
-    | Some document -> document
-    | None -> raise Workspace.Closed_document
-  in
-  if Wire.integer (Wire.required value "version") <> Workspace.version document
-  then raise Workspace.Stale_version;
-  let id = Wire.text (Wire.required value "goal") in
-  (match Json.object_member value "mode" with
+let check_mode value =
+  match Json.object_member value "mode" with
   | None -> ()
   | Some mode -> (
       match Wire.text mode with
       | "simplified" | "normalised" | "instantiated" | "headNormal" -> ()
-      | _ -> Wire.invalid "unknown normalisation mode"));
+      | _ -> Wire.invalid "unknown normalisation mode")
+
+(* The single argument object, naming the version the client saw. *)
+let parse workspace ~goals arguments =
+  let value, document = Wire.command_target workspace arguments in
+  let id = Wire.text (Wire.required value "goal") in
+  check_mode value;
   let original : Goals.t = goals document in
   let goal =
     match
@@ -202,11 +191,13 @@ let given (request : request) text =
   in
   if atomic || enclosed || (opens && closes) then text else "(" ^ text ^ ")"
 
+let replace_goal (request : request) text =
+  Edit { start = request.goal.start; length = request.goal.length; text }
+
 let fill sync (files @ local) request text =
   let text = given request text in
   match check sync files request text with
-  | Ok _ ->
-      Edit { start = request.goal.start; length = request.goal.length; text }
+  | Ok _ -> replace_goal request text
   | Error message -> failed message
 
 let reached (request : request) =
@@ -279,77 +270,65 @@ let goal_and_context (goal : Goals.goal) =
      ]
     @ List.concat_map row rows)
 
+(* As Agda, apply the expression to as many new goals as it needs, trying at
+   most ten. *)
+let refine_with sync (files @ local) request text =
+  let rec attempt arguments =
+    let candidate =
+      given request
+        (String.concat " " (text :: List.init arguments (fun _ -> "?")))
+    in
+    match check sync files request candidate with
+    | Ok _ -> replace_goal request candidate
+    | Error message ->
+        if arguments = 10 then failed message else attempt (arguments + 1)
+  in
+  attempt 0 [@nontail]
+
+let refine_goal sync (files @ local) (request : request) =
+  match (request.expression, request.goal.intro) with
+  | Some text, _ -> refine_with sync files request text
+  | None, Ok text -> fill sync files request text
+  | None, Error message -> failed message
+
+let split_goal sync (files @ local) (request : request) =
+  let variables =
+    match request.expression with
+    | None -> []
+    | Some text ->
+        String.split_on_char ' ' text |> List.filter (fun word -> word <> "")
+  in
+  let check ~start ~removed text =
+    Result.map ignore (check_region sync files request ~start ~removed text)
+  in
+  let syntax =
+    match Workspace.syntax request.document with
+    | Ok syntax -> syntax
+    | Error failure -> failed failure.message
+  in
+  match Case_split.split ~check syntax request.goal variables with
+  | Ok (start, length, text) -> Edit { start; length; text }
+  | Error message -> failed message
+
 let execute sync (files @ local) workspace command arguments =
   let request =
     parse workspace
       ~goals:(fun document -> Sync.goals sync files document)
       arguments
   in
+  if not (List.mem command names) then
+    raise (Wire.Request_error (-32601, "unknown command"));
+  reached request;
+  let evaluated () = evaluated sync files request (expression request) in
   let outcome =
-    if command = goal_type_and_context then (
-      reached request;
-      Display (goal_and_context request.goal))
-    else if command = infer_type then (
-      reached request;
-      Display (evaluated sync files request (expression request)).probe_type)
-    else if command = normalize then (
-      reached request;
-      Display (evaluated sync files request (expression request)).normal_form)
-    else if command = give then (
-      reached request;
-      fill sync files request (expression request))
-    else if command = elaborate_and_give then (
-      reached request;
-      let probed = evaluated sync files request (expression request) in
-      fill sync files request probed.normal_form.text)
-    else if command = refine then (
-      reached request;
-      match request.expression with
-      | None -> (
-          match request.goal.intro with
-          | Ok text -> fill sync files request text
-          | Error message -> failed message)
-      | Some text ->
-          (* As Agda, apply the expression to as many new goals as it needs,
-             trying at most ten. *)
-          let rec attempt arguments =
-            let candidate =
-              String.concat " " (text :: List.init arguments (fun _ -> "?"))
-            in
-            let candidate = given request candidate in
-            match check sync files request candidate with
-            | Ok _ ->
-                Edit
-                  {
-                    start = request.goal.start;
-                    length = request.goal.length;
-                    text = candidate;
-                  }
-            | Error message ->
-                if arguments = 10 then failed message
-                else attempt (arguments + 1)
-          in
-          attempt 0)
-    else if command = case_split then (
-      reached request;
-      let variables =
-        match request.expression with
-        | None -> []
-        | Some text ->
-            String.split_on_char ' ' text
-            |> List.filter (fun word -> word <> "")
-      in
-      let check ~start ~removed text =
-        Result.map ignore (check_region sync files request ~start ~removed text)
-      in
-      let syntax =
-        match Workspace.syntax request.document with
-        | Ok syntax -> syntax
-        | Error failure -> failed failure.message
-      in
-      match Case_split.split ~check syntax request.goal variables with
-      | Ok (start, length, text) -> Edit { start; length; text }
-      | Error message -> failed message)
-    else raise (Wire.Request_error (-32601, "unknown command"))
+    if command = goal_type_and_context then
+      Display (goal_and_context request.goal)
+    else if command = infer_type then Display (evaluated ()).probe_type
+    else if command = normalize then Display (evaluated ()).normal_form
+    else if command = give then fill sync files request (expression request)
+    else if command = elaborate_and_give then
+      fill sync files request (evaluated ()).normal_form.text
+    else if command = refine then refine_goal sync files request
+    else split_goal sync files request
   in
   (request.document, outcome)

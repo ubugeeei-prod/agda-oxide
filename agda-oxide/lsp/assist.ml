@@ -24,9 +24,7 @@ let configure t options =
 let enabled t = match t.state with On _ -> true | Off | Invalid _ -> false
 let suggest_method = "ag2o/suggest"
 let explain_method = "ag2o/explain"
-
-let failed message =
-  raise (Wire.Request_error (-32803, Wire.bounded_text message))
+let failed = Wire.failed
 
 let config t =
   match t.state with
@@ -93,11 +91,6 @@ let subject config sync (files @ local) document ~offset ?diagnostic goal =
     rejected = [];
   }
 
-let goal_at document ~offset =
-  match Workspace.tokens document with
-  | Ok tokens -> Fill.goal_at tokens ~offset
-  | Error _ -> None
-
 let unverified (config : Suggest.config) = function
   | None -> []
   | Some text ->
@@ -114,26 +107,32 @@ let unverified (config : Suggest.config) = function
             ] );
       ]
 
+let fill_json document (goal : Fill.goal) (fill : Fill.fill) =
+  Wire.object_
+    [
+      ("text", Json.string fill.expression);
+      ("replacement", Json.string fill.replacement);
+      ( "edit",
+        Interaction.document_edit document ~start:goal.start ~length:goal.length
+          fill.replacement );
+    ]
+
 let suggest t ~(provider @ local) sync (files @ local) document value =
   let config = config t in
   let offset = Wire.position_offset document (Wire.required value "position") in
   let goal =
-    match goal_at document ~offset with
+    match Synthesize.goal_at document ~offset with
     | Some goal -> goal
     | None -> Wire.invalid "no goal at this position"
   in
   let subject = subject config sync files document ~offset (Some goal) in
   let reply = ask ~provider config Suggest.Fill subject in
-  let source = Workspace.source document in
-  let max_steps = Workspace.max_steps (Sync.workspace sync) in
   let result =
-    Sync.with_imports sync files document (fun ~library ~path ~rewind ->
-        let check ~solve source =
-          Check.run ~library ~max_steps ~solve ~path ~load:(rewind ()) source
-        in
+    Synthesize.with_checker sync files document (fun check ->
         Fill.check_texts ~max_rechecks:config.max_suggestions
-          ~path:(Workspace.uri document) ~check source ~offset:goal.start
-          reply.suggestions)
+          ~path:(Workspace.uri document) ~check
+          (Workspace.source document)
+          ~offset:goal.start reply.suggestions)
   in
   match result with
   | Error failure -> failed failure.message
@@ -143,29 +142,8 @@ let suggest t ~(provider @ local) sync (files @ local) document value =
            ("version", Json.int (Workspace.version document));
            ("range", Wire.range document goal.start goal.length);
            ( "fills",
-             Json.array
-               (List.map
-                  (fun (fill : Fill.fill) ->
-                    Wire.object_
-                      [
-                        ("text", Json.string fill.expression);
-                        ("replacement", Json.string fill.replacement);
-                        ( "edit",
-                          Interaction.document_edit document ~start:goal.start
-                            ~length:goal.length fill.replacement );
-                      ])
-                  result.fills) );
-           ( "rejected",
-             Json.array
-               (List.map
-                  (fun (rejection : Fill.rejection) ->
-                    Wire.object_
-                      [
-                        ("text", Json.string rejection.candidate);
-                        ( "reason",
-                          Json.string (Wire.bounded_text rejection.reason) );
-                      ])
-                  result.rejected) );
+             Json.array (List.map (fill_json document goal) result.fills) );
+           ("rejected", Synthesize.rejections result.rejected);
          ]
         @ unverified config reply.explanation)
 
@@ -174,9 +152,9 @@ let messages_at published ~line =
   List.filter_map
     (fun diagnostic ->
       let line_of edge =
-        Option.bind (Json.member diagnostic "range") (fun range ->
-            Option.bind (Json.member range edge) (fun point ->
-                Option.bind (Json.member point "line") Json.integer))
+        Option.bind
+          (Wire.member_at diagnostic [ "range"; edge; "line" ])
+          Json.integer
       in
       match
         (line_of "start", line_of "end", Json.member diagnostic "message")
@@ -202,7 +180,7 @@ let explain t ~(provider @ local) sync (files @ local) ~published document value
     | [] -> None
     | messages -> Some (String.concat "\n" messages)
   in
-  let goal = goal_at document ~offset in
+  let goal = Synthesize.goal_at document ~offset in
   if goal = None && diagnostic = None then
     Wire.invalid "no goal or diagnostic at this position";
   let subject = subject config sync files document ~offset ?diagnostic goal in

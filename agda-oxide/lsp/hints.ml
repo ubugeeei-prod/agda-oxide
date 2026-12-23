@@ -280,12 +280,9 @@ let inlay_hints ?(options = default_options) index document params =
 
 (* The line of a published diagnostic. *)
 let line diagnostic =
-  match Json.member diagnostic "range" with
-  | Some range -> (
-      match Json.member range "start" with
-      | Some start -> Option.bind (Json.member start "line") Json.integer
-      | None -> None)
-  | None -> None
+  Option.bind
+    (Wire.member_at diagnostic [ "range"; "start"; "line" ])
+    Json.integer
 
 let severity diagnostic =
   Option.value ~default:1
@@ -302,14 +299,13 @@ let code_lenses document ~published ~goals =
   in
   (* Declarations that start a line, not constructors or fields inside one. *)
   let start_line symbol =
-    Option.bind (Json.member symbol "location") (fun location ->
-        Option.bind (Json.member location "range") (fun range ->
-            Option.bind (Json.member range "start") (fun start ->
-                match
-                  Option.bind (Json.member start "character") Json.integer
-                with
-                | Some 0 -> Option.bind (Json.member start "line") Json.integer
-                | Some _ | None -> None)))
+    match Wire.member_at symbol [ "location"; "range"; "start" ] with
+    | None -> None
+    | Some start -> (
+        let field name = Option.bind (Json.member start name) Json.integer in
+        match field "character" with
+        | Some 0 -> field "line"
+        | Some _ | None -> None)
   in
   let lines = List.sort_uniq compare (List.filter_map start_line symbols) in
   let goal_lines =

@@ -169,6 +169,28 @@ let build ~source_length ~truncated recorded =
 let occurrences index = Iarray.to_list index.occurrences
 let truncated index = index.truncated
 
+let same_site first second =
+  first.site_start = second.site_start
+  && first.site_length = second.site_length
+  && String.equal first.path second.path
+  && String.equal first.site_module second.site_module
+
+let selected index source ~offset =
+  match at_cursor index ~offset with
+  | Some _ as found -> found
+  | None ->
+      let bytes = Source.bytes source in
+      let binder { symbol; _ } =
+        match symbol with
+        | { kind = Variable; site = Some site; _ }
+          when site.site_start <= offset
+               && offset - site.site_start <= site.site_length
+               && String.equal bytes (Source.bytes site.source) ->
+            Some { start = site.site_start; length = site.site_length; symbol }
+        | _ -> None
+      in
+      List.find_map binder (occurrences index)
+
 let kind_name = function
   | Function -> "function"
   | Postulate -> "postulate"

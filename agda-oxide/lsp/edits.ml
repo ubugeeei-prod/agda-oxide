@@ -2,11 +2,9 @@
 
 let checked_tool = function
   | Ok value -> value
-  | Error (error : Check.diagnostic) ->
-      raise
-        (Wire.Request_error
-           ( (if error.kind = Check.Resource then -32001 else -32803),
-             Wire.bounded_text error.message ))
+  | Error { Check.kind = Check.Resource; message; _ } ->
+      raise (Wire.Request_error (-32001, Wire.bounded_text message))
+  | Error { message; _ } -> Wire.failed message
 
 let formatting_document document value =
   let options = Wire.require_object (Wire.required value "options") in
@@ -17,19 +15,13 @@ let formatting_document document value =
   | _ -> Wire.invalid "expected insertSpaces boolean");
   document
 
-let text_edit document ~start ~length replacement =
-  Wire.object_
-    [
-      ("range", Wire.range document start length);
-      ("newText", Json.string replacement);
-    ]
-
 let format_edits document edits =
   if List.length edits > 4096 then Wire.resource ();
   Json.array
     (List.map
        (fun (edit : Fmt.edit) ->
-         text_edit document ~start:edit.start ~length:edit.removed edit.inserted)
+         Wire.text_edit document ~start:edit.start ~length:edit.removed
+           edit.inserted)
        edits)
 
 let formatting document =
@@ -129,30 +121,17 @@ let goal_edits document tokens solutions =
       if String.length solution.replacement > !remaining then Wire.resource ();
       remaining := !remaining - String.length solution.replacement;
       let token = Lex.token tokens solution.token in
-      text_edit document ~start:token.#start ~length:token.#length
+      Wire.text_edit document ~start:token.#start ~length:token.#length
         solution.replacement)
     solutions
 
 (* One quick fix that edits exactly the document version that was checked. *)
 let fill_goals document edits =
-  let document_edit =
-    Wire.object_
-      [
-        ( "textDocument",
-          Wire.object_
-            [
-              ("uri", Json.string (Workspace.uri document));
-              ("version", Json.int (Workspace.version document));
-            ] );
-        ("edits", Json.array edits);
-      ]
-  in
   Wire.object_
     [
       ("title", Json.string "Fill checked goals in this document");
       ("kind", Json.string "quickfix");
-      ( "edit",
-        Wire.object_ [ ("documentChanges", Json.array [ document_edit ]) ] );
+      ("edit", Wire.workspace_edit [ Wire.versioned_edits document edits ]);
     ]
 
 let proof_actions ?(prove @ local = Workspace.prove) document = function

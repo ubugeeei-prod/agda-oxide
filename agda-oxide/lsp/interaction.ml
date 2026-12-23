@@ -34,20 +34,6 @@ let span_kind : Goals.role -> string = function
   | Goals.Name Navigation.Literal | Goals.Literal -> "literal"
   | Goals.Goal _ | Goals.Metavariable -> "meta"
 
-(* The UTF-16 offset of each byte offset of a text that starts a scalar. *)
-let utf16_offsets text =
-  let length = String.length text in
-  let offsets = Array.make (length + 1) 0 in
-  let units = ref 0 in
-  for index = 0 to length - 1 do
-    offsets.(index) <- !units;
-    let byte = Char.code (String.unsafe_get text index) in
-    if byte land 0xc0 <> 0x80 then
-      units := !units + if byte >= 0xf0 then 2 else 1
-  done;
-  offsets.(length) <- !units;
-  offsets
-
 (* With [handle], the display and each explorable span carry an
    [ag2o/explore] handle: the display's, and the display's followed by
    [/a] and the span's index. *)
@@ -60,7 +46,7 @@ let display ~(location @ local) ?handle (shown : Goals.display) =
   match shown.spans with
   | [] -> Wire.object_ (("text", Json.string shown.text) :: term)
   | spans ->
-      let offsets = utf16_offsets shown.text in
+      let offsets = Wire.utf16_offsets shown.text in
       let index = ref (-1) in
       let span_json (span : Goals.span) =
         incr index;
@@ -304,30 +290,10 @@ let did_check workspace messages =
     messages
 
 let document_edit document ~start ~length text =
-  Wire.object_
+  Wire.workspace_edit
     [
-      ( "documentChanges",
-        Json.array
-          [
-            Wire.object_
-              [
-                ( "textDocument",
-                  Wire.object_
-                    [
-                      ("uri", Json.string (Workspace.uri document));
-                      ("version", Json.int (Workspace.version document));
-                    ] );
-                ( "edits",
-                  Json.array
-                    [
-                      Wire.object_
-                        [
-                          ("range", Wire.range document start length);
-                          ("newText", Json.string text);
-                        ];
-                    ] );
-              ];
-          ] );
+      Wire.versioned_edits document
+        [ Wire.text_edit document ~start ~length text ];
     ]
 
 (* [ag2o/explore]. A handle is [document:version:goal:part] followed by
@@ -398,5 +364,4 @@ let explore ~(resolve @ local) value =
   | Ok shown ->
       Wire.object_
         [ ("display", display ~location ~handle:(handle ^ "/" ^ letter) shown) ]
-  | Error message ->
-      raise (Wire.Request_error (-32803, Wire.bounded_text message))
+  | Error message -> Wire.failed message
