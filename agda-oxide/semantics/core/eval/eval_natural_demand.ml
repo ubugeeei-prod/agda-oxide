@@ -25,12 +25,13 @@ exception Unsupported
 let stop () = raise_notrace Unsupported
 let ready head = { content = Ready head }
 
-let reduce engine st env body =
+let attempt ~indexed engine st env body =
   let depth = st.Term.depth in
   (* Leave fuel for ordinary evaluation on fallback. Bound retained cells
      by visits, and bound wide arithmetic separately since each result
      can retain up to [Term.Wide.max_bytes] bytes. *)
-  let floor = st.fuel - min (st.fuel / 2) 524_288 in
+  let limit = if indexed then 1 lsl 24 else 524_288 in
+  let floor = st.fuel - min (st.fuel / 2) limit in
   let wide = ref 8_192 in
   let step () =
     if st.fuel <= floor then stop ();
@@ -125,11 +126,10 @@ let reduce engine st env body =
   and apply head args =
     match (head, args) with
     | _, [] -> head
-    | Lambda (env, body), arg :: rest ->
-        enter ();
-        let head = eval (arg :: env) body rest in
-        st.depth <- st.depth - 1;
-        head
+    (* Tail applications retain no continuation. Calls and body visits
+       still consume fuel. Forcing a delayed cell or projecting its
+       receiver keeps the depth guard until evaluation returns. *)
+    | Lambda (env, body), arg :: rest -> eval (arg :: env) body rest
     | Constructor (id, []), [ arg ] when id = st.nat_suc ->
         number (Term.natural_add (natural arg) (Term.Nat 1))
     | Constructor (id, fields), _ ->
@@ -148,29 +148,24 @@ let reduce engine st env body =
     if id < 0 || id >= st.global_count then stop ();
     let global = Term.global st id in
     if global.sealed then stop ();
-    enter ();
-    let head =
-      match global.definition with
-      | Term.Function { tree = Some tree; builtin = None; _ } ->
-          run id args tree [] 0 args
-      | Term.Function { tree = Some _; builtin = Some builtin; _ } -> (
-          let arity =
-            match builtin with
-            | Term.Nat_div_helper | Term.Nat_mod_helper -> 4
-            | _ -> 2
-          in
-          let supplied = List.compare_length_with args arity in
-          if supplied < 0 then Function (id, args)
-          else if supplied > 0 then stop ()
-          else
-            let values = List.map (fun arg -> Term.VLit (natural arg)) args in
-            match Naturals.builtin_nat engine st id builtin values with
-            | This result -> value result
-            | Null -> stop ())
-      | _ -> stop ()
-    in
-    st.depth <- st.depth - 1;
-    head
+    match global.definition with
+    | Term.Function { tree = Some tree; builtin = None; _ } ->
+        run id args tree [] 0 args
+    | Term.Function { tree = Some _; builtin = Some builtin; _ } -> (
+        let arity =
+          match builtin with
+          | Term.Nat_div_helper | Term.Nat_mod_helper -> 4
+          | _ -> 2
+        in
+        let supplied = List.compare_length_with args arity in
+        if supplied < 0 then Function (id, args)
+        else if supplied > 0 then stop ()
+        else
+          let values = List.map (fun arg -> Term.VLit (natural arg)) args in
+          match Naturals.builtin_nat engine st id builtin values with
+          | This result -> value result
+          | Null -> stop ())
+    | _ -> stop ()
   and run id all tree env size args =
     step ();
     match tree with
@@ -202,6 +197,9 @@ let reduce engine st env body =
   in
   match eval (original env) body [] with
   | Number n -> This (Term.VLit n)
+  | Constructor (id, [])
+    when indexed && (Term.constructor_info st id).fields = 0 ->
+      This (Term.VCon (id, []))
   | _ -> Null
   | exception Unsupported ->
       st.depth <- depth;
@@ -211,6 +209,23 @@ let reduce engine st env body =
       raise exn
 
 let candidate st = function
+  | [ { Term.operand_raw = Term.VLit (Term.Nat n) } ] ->
+      n >= 8192 && Deferred.demand_enabled st
   | { Term.operand_raw = Term.VLit (Term.Wide_nat _) } :: _ ->
       Deferred.demand_enabled st
   | _ -> false
+
+(* In [scan (suc n) (observe n)] forcing the whole input before the
+   observer selects a position can build an unused recursive branch
+   at each step. The shape only selects an evaluation strategy. *)
+let reduce engine st env body =
+  match (env, body) with
+  | { Term.operand_raw = Term.VLit (Term.Wide_nat _) } :: _, _ ->
+      attempt ~indexed:false engine st env body
+  | ( [ { Term.operand_raw = Term.VLit (Term.Nat n) } ],
+      Term.App
+        ( Term.App (Term.Def _, Term.App (Term.Con suc, Term.Var 0)),
+          Term.App (Term.Def _, Term.Var 0) ) )
+    when n >= 8192 && suc = st.Term.nat_suc ->
+      attempt ~indexed:true engine st env body
+  | _ -> Null

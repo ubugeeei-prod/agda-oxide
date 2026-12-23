@@ -2,6 +2,55 @@ let equal_int, raises, assert_eq = Test.(equal_int, raises, assert_eq)
 let install, naturals, normal = Eval_fixture_test.(install, naturals, normal)
 
 let register it =
+  it
+    "should follow long tail calls to an indexed constructor within a shallow \
+     stack" (fun () ->
+      let check eval_mode =
+        let add, function_, set, booleans =
+          Eval_fixture_test.(add, function_, set, booleans)
+        in
+        let st = Term.create ~eval_mode ~max_steps:1_000_000 ~max_depth:32 () in
+        let nat, zero, suc, _ = naturals st in
+        Term.bind_naturals st ~zero ~suc;
+        let _, yes, no = booleans st in
+        let scan = add st "scan" set (function_ ()) in
+        let observe = add st "observe" set (function_ ()) in
+        let outer = add st "outer" set (function_ ()) in
+        let call a b = Term.App (Term.App (Term.Def scan, a), b) in
+        let split slot base step =
+          Term.Split
+            {
+              slot;
+              data = nat;
+              index_refinements = None;
+              branches =
+                [: Some (0, Term.Body base); Some (1, Term.Body step) :];
+            }
+        in
+        install st observe (Term.Bind (split 0 (Term.Con no) (Term.Con yes)));
+        install st scan
+          (Term.Bind
+             (Term.Bind (split 0 (Term.Var 0) (call (Term.Var 0) (Term.Var 1)))));
+        let body =
+          call
+            (Term.App (Term.Con suc, Term.Var 0))
+            (Term.App (Term.Def observe, Term.Var 0))
+        in
+        install st outer (Term.Bind (Term.Body body));
+        let run n =
+          normal st (Term.App (Term.Def outer, Term.Lit (Term.Nat n)))
+        in
+        assert_eq ~expected:(Term.Con no) (run 0);
+        assert_eq ~expected:(Term.Con yes) (run 1);
+        let before = Term.remaining_steps st in
+        assert_eq ~expected:(Term.Con yes) (run 10000);
+        Test.require
+          (before - Term.remaining_steps st >= 10000)
+          "tail calls did not consume fuel";
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   let wide = Term.natural_add (Term.Nat max_int) (Term.Nat 1) in
   (* [carry 3 (n , n + 0)] passes the pair down three calls. Addition
      has no builtin here and splits on the wide argument. *)
