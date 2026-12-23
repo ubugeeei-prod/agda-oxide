@@ -44,6 +44,7 @@ module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
 module SplitCompositions = Eval_split_compositions
 module Transport = Eval_transport
+module Unglue = Eval_unglue
 
 (* Share one stateless record of recursive entry points across rules. *)
 let rec engine : Operands.engine @ portable =

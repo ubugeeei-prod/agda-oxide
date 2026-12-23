@@ -47,6 +47,7 @@
   eval_rewriting
   eval_sealed
   eval_split_compositions
+  eval_unglue
   eval_transport)
  (libraries
   agx-word-select
@@ -167,6 +168,7 @@
   eval_identity_test
   eval_faces_test
   eval_split_compositions_test
+  eval_unglue_test
   eval_glue_test
   eval_fibres_test
   eval_function_test
@@ -284,6 +286,7 @@
   eval/eval_rewriting.agda
   eval/eval_sealed.agda
   eval/eval_split_compositions.agda
+  eval/eval_unglue.agda
   eval/eval_transport.agda
   rename/rename.agda
   rename/rename_inverse.agda

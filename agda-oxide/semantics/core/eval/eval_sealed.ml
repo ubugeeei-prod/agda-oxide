@@ -8,6 +8,7 @@ module Operands = Eval_operands
 module Primitives = Eval_primitives
 module Rewriting = Eval_rewriting
 module Transport = Eval_transport
+module Unglue = Eval_unglue
 
 (* Reinstalling the same immutable tree may produce a fresh call plan.
    Keep promotion local to this evaluator and keyed by the original tree. *)
@@ -230,6 +231,86 @@ let saturates st id count =
   | Term.Function { Term.tree = Some tree; _ } -> binders count tree
   | _ -> false
 
+let erase_equality (engine : Operands.engine) st id refl left right arguments =
+  match Interval.erase_endpoints engine st left right with
+  | Rewriting.Matched -> Term.VCon (refl, [])
+  | Rewriting.Waiting blocker ->
+      Term.VBlocked (id, Term.spine_of arguments, blocker)
+  | Rewriting.Unmatched | Rewriting.Undecided ->
+      Term.VBlocked (id, Term.spine_of arguments, Term.rigid)
+
+let apply_primitive (engine : Operands.engine) st id primitive arguments =
+  match (primitive, arguments) with
+  | Term.Level_suc, [ level ] -> Levels.level_successor engine st level
+  | Term.Level_max, [ left; right ] -> Levels.level_maximum engine st left right
+  | Term.Level_zero, [] -> Term.zero_level
+  | Term.Strict strict, _ ->
+      Primitives.apply_strict engine st id strict arguments
+  | Term.Text_operation operation, _ ->
+      Primitives.apply_text engine st id operation arguments
+  | Term.Word_operation operation, _ ->
+      Primitives.apply_word engine st id operation arguments
+  | Term.Float_operation operation, _ ->
+      Primitives.apply_float engine st id operation arguments
+  | Term.Name_operation operation, _ ->
+      Primitives.apply_name engine st id operation arguments
+  | Term.Conversion_injective (_, refl), _ ->
+      Interval.apply_injective engine st id refl arguments
+  | Term.Erase_equality refl, [ _; _; left; right; _ ] ->
+      erase_equality engine st id refl left right arguments
+  | (Term.Interval_min | Term.Interval_max), [ left; right ] ->
+      Interval.interval_connection engine st id primitive left right arguments
+  | Term.Interval_negation names, [ operand ] ->
+      Interval.interval_negation engine st id names operand arguments
+  | Term.Sub_out inclusion, _ :: _ :: face :: partial :: element :: rest ->
+      Interval.sub_out engine st id inclusion face partial element rest
+        arguments
+  | Term.Path_apply, _ :: _ :: left :: right :: path :: point :: rest ->
+      Interval.path_apply engine st id left right path point rest arguments
+  | ( Term.Partial_union _,
+      level :: left_face :: right_face :: family :: left :: right :: rest ) ->
+      (* The proof of [IsOne] that a partial element is applied to is
+         irrelevant, so a stuck union keeps the canonical one. *)
+      let rest, arguments =
+        match rest with
+        | _ :: later ->
+            let rest = Term.VDef (Term.erased, []) :: later in
+            ( rest,
+              level :: left_face :: right_face :: family :: left :: right
+              :: rest )
+        | [] -> (rest, arguments)
+      in
+      Interval.partial_union engine st id left_face right_face left right rest
+        arguments
+  | Term.Kan (Term.Face_forall, names), [ line ] ->
+      Interval.face_forall engine st id names line arguments
+  | Term.Kan (Term.Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
+  | ( Term.Kan (Term.Glue _, _),
+      _ :: _ :: _ :: face :: _ :: _ :: side :: _ :: rest )
+  | Term.Kan (Term.Glue_universe _, _), _ :: face :: _ :: _ :: side :: _ :: rest
+    ->
+      Unglue.on_side engine st id face side rest arguments
+  | ( Term.Kan (Term.Unglue { equiv_fun; glue }, names),
+      la :: lt :: base :: face :: family :: equiv :: element :: rest ) ->
+      Unglue.unglue engine st id names ~equiv_fun ~glue ~la ~lt ~base ~face
+        ~family ~equiv ~element rest arguments
+  | ( Term.Kan (Term.Unglue_universe { transport; glue }, names),
+      level :: face :: family :: sub :: element :: rest ) ->
+      Unglue.unglue_universe engine st id names ~transport ~glue ~level ~face
+        ~family ~sub ~element rest arguments
+  | Term.Kan (Term.Transport, names), level :: family :: face :: base :: rest ->
+      Transport.transport engine st id names level family face base rest
+        arguments
+  | ( Term.Kan (Term.Homogeneous_composition, names),
+      level :: type_ :: face :: sides :: base :: rest ) ->
+      Faces.composition engine st id names level type_ face sides base rest
+        arguments
+  | ( Term.Kan (Term.Composition { transport; composition }, names),
+      level :: family :: face :: sides :: base :: rest ) ->
+      Faces.heterogeneous_composition engine st ~transport ~composition names
+        level family face sides base rest
+  | _ -> Term.VDef (id, Term.spine_of arguments)
+
 let rec global_value (engine : Operands.engine) st id =
   match st.Term.globals.(id).Term.definition with
   | Term.Function { Term.constant = Some value; _ } -> value
@@ -431,199 +512,7 @@ and apply_definition (engine : Operands.engine) st id definition arguments =
               in
               st.depth <- st.depth - 1;
               value))
-  | Term.Primitive primitive -> (
-      match (primitive, arguments) with
-      | Term.Level_suc, [ level ] -> Levels.level_successor engine st level
-      | Term.Level_max, [ left; right ] ->
-          Levels.level_maximum engine st left right
-      | Term.Level_zero, [] -> Term.zero_level
-      | Term.Strict strict, _ ->
-          Primitives.apply_strict engine st id strict arguments
-      | Term.Text_operation operation, _ ->
-          Primitives.apply_text engine st id operation arguments
-      | Term.Word_operation operation, _ ->
-          Primitives.apply_word engine st id operation arguments
-      | Term.Float_operation operation, _ ->
-          Primitives.apply_float engine st id operation arguments
-      | Term.Name_operation operation, _ ->
-          Primitives.apply_name engine st id operation arguments
-      | Term.Conversion_injective (_, refl), _ ->
-          Interval.apply_injective engine st id refl arguments
-      | Term.Erase_equality refl, [ _; _; left; right; _ ] -> (
-          match Interval.erase_endpoints engine st left right with
-          | Rewriting.Matched -> Term.VCon (refl, [])
-          | Rewriting.Waiting blocker ->
-              Term.VBlocked (id, Term.spine_of arguments, blocker)
-          | Rewriting.Unmatched | Rewriting.Undecided ->
-              Term.VBlocked (id, Term.spine_of arguments, Term.rigid))
-      | (Term.Interval_min | Term.Interval_max), [ left; right ] ->
-          Interval.interval_connection engine st id primitive left right
-            arguments
-      | Term.Interval_negation names, [ operand ] ->
-          Interval.interval_negation engine st id names operand arguments
-      | Term.Sub_out inclusion, _ :: _ :: face :: partial :: element :: rest ->
-          Interval.sub_out engine st id inclusion face partial element rest
-            arguments
-      | Term.Path_apply, _ :: _ :: left :: right :: path :: point :: rest ->
-          Interval.path_apply engine st id left right path point rest arguments
-      | ( Term.Partial_union _,
-          level :: left_face :: right_face :: family :: left :: right :: rest )
-        ->
-          (* The proof of [IsOne] that a partial element is applied to is
-             irrelevant, so a stuck union keeps the canonical one. *)
-          let rest, arguments =
-            match rest with
-            | _ :: later ->
-                let rest = Term.VDef (Term.erased, []) :: later in
-                ( rest,
-                  level :: left_face :: right_face :: family :: left :: right
-                  :: rest )
-            | [] -> (rest, arguments)
-          in
-          Interval.partial_union engine st id left_face right_face left right
-            rest arguments
-      | Term.Kan (Term.Face_forall, names), [ line ] ->
-          Interval.face_forall engine st id names line arguments
-      | Term.Kan (Term.Glue_type _, _), _ :: _ :: _ :: face :: side :: _ :: rest
-      | ( Term.Kan (Term.Glue _, _),
-          _ :: _ :: _ :: face :: _ :: _ :: side :: _ :: rest )
-      | ( Term.Kan (Term.Glue_universe _, _),
-          _ :: face :: _ :: _ :: side :: _ :: rest ) -> (
-          let face = engine.force st face in
-          match Interval.interval_endpoint st face with
-          | Some Term.Interval_one ->
-              engine.apply_all st
-                (engine.apply st side (Term.VDef (Term.erased, [])))
-                rest
-          | _ -> Interval.interval_stuck id arguments [ face ])
-      | ( Term.Kan (Term.Unglue { equiv_fun; glue }, names),
-          la :: lt :: base :: face :: family :: equiv :: element :: rest ) -> (
-          let face = engine.force st face in
-          match Interval.interval_endpoint st face with
-          | Some Term.Interval_one ->
-              engine.apply_all st
-                (Interval.glue_image engine st equiv_fun la lt base family equiv
-                   element)
-                rest
-          | _ -> (
-              match engine.force st element with
-              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _; _; _ ])
-                when head = glue ->
-                  let base = Operands.force_operand st base in
-                  engine.apply_all st base rest
-              | Term.VDef
-                  ( h,
-                    [ Term.EApp x; Term.EApp u; Term.EApp psi; Term.EApp ty; _ ]
-                  )
-                when h = st.faces.hcomp && h >= 0 && st.operand_capture = None
-                     && (not (Operands.rewriting_active st))
-                     && Interval.path_transport_ready st names
-                     && Eval_function.glue_domain st
-                          (engine.force st (Operands.force_operand st ty)) ->
-                  let force x = Operands.force_operand st x in
-                  let result =
-                    Eval_fibres.unglue_box engine st id names
-                      (Equivalence (equiv_fun, lt, equiv))
-                      la face family base (force psi) (force u) (force x)
-                  in
-                  engine.apply_all st result rest
-              | Term.VDef
-                  (head, [ Term.EApp base; Term.EApp psi; Term.EApp family; _ ])
-                as element
-                when head = st.faces.transport && st.operand_capture = None
-                     && (match st.universe_kit with
-                        | Some { extension = Some ext; _ } -> id = ext.unglue
-                        | _ -> false)
-                     && not (Operands.rewriting_active st) -> (
-                  let family =
-                    engine.force st (Operands.force_operand st family)
-                  in
-                  let #(size, line) = engine.open_record_line st family in
-                  match
-                    Transport.try_uniform_glue ~unglue:true engine st head names
-                      size line
-                      ~face:(Operands.force_operand st psi)
-                      ~base:(Operands.force_operand st base)
-                  with
-                  | Some v -> engine.apply_all st v rest
-                  | None ->
-                      Interval.interval_stuck id arguments [ face; element ])
-              | element ->
-                  Interval.interval_stuck id arguments [ face; element ]))
-      | ( Term.Kan (Term.Unglue_universe { transport; glue }, names),
-          level :: face :: family :: sub :: element :: rest ) -> (
-          let face = engine.force st face in
-          match Interval.interval_endpoint st face with
-          | Some Term.Interval_one ->
-              engine.apply_all st
-                (Interval.transport_back engine st names transport level family
-                   element)
-                rest
-          | _ -> (
-              match engine.force st element with
-              | Term.VDef (head, [ Term.EApp base; _; _; _; _; _ ])
-                when head = glue ->
-                  let base = Operands.force_operand st base in
-                  engine.apply_all st base rest
-              | Term.VDef
-                  ( h,
-                    [ Term.EApp x; Term.EApp u; Term.EApp psi; Term.EApp ty; _ ]
-                  ) as element
-                when h = st.faces.hcomp && h >= 0 && st.faces.union >= 0
-                     && st.universe_kit <> None && st.operand_capture = None
-                     && (not (Operands.rewriting_active st))
-                     && Interval.path_transport_ready st names -> (
-                  let force x = Operands.force_operand st x in
-                  match engine.force st (force ty) with
-                  | Term.VDef
-                      (op, [ Term.EApp carrier; _; _; Term.EApp sort; _ ])
-                    when h = op
-                         &&
-                         match engine.force st (force sort) with
-                         | Term.VSort (Term.VUniverse _) -> true
-                         | _ -> false ->
-                      let result =
-                        Eval_fibres.unglue_box engine st id names
-                          (Reversed (transport, sub))
-                          level face family (force carrier) (force psi)
-                          (force u) (force x)
-                      in
-                      engine.apply_all st result rest
-                  | _ -> Interval.interval_stuck id arguments [ face; element ])
-              | Term.VDef
-                  (head, [ Term.EApp base; Term.EApp psi; Term.EApp family; _ ])
-                as element
-                when head = transport && st.universe_kit <> None
-                     && st.operand_capture = None
-                     && not (Operands.rewriting_active st) -> (
-                  let family =
-                    engine.force st (Operands.force_operand st family)
-                  in
-                  let #(size, line) = engine.open_record_line st family in
-                  match
-                    Transport.try_uniform_glue ~eliminate:true engine st
-                      transport names size line
-                      ~face:(Operands.force_operand st psi)
-                      ~base:(Operands.force_operand st base)
-                  with
-                  | Some v -> engine.apply_all st v rest
-                  | None ->
-                      Interval.interval_stuck id arguments [ face; element ])
-              | element ->
-                  Interval.interval_stuck id arguments [ face; element ]))
-      | ( Term.Kan (Term.Transport, names),
-          level :: family :: face :: base :: rest ) ->
-          Transport.transport engine st id names level family face base rest
-            arguments
-      | ( Term.Kan (Term.Homogeneous_composition, names),
-          level :: type_ :: face :: sides :: base :: rest ) ->
-          Faces.composition engine st id names level type_ face sides base rest
-            arguments
-      | ( Term.Kan (Term.Composition { transport; composition }, names),
-          level :: family :: face :: sides :: base :: rest ) ->
-          Faces.heterogeneous_composition engine st ~transport ~composition
-            names level family face sides base rest
-      | _ -> Term.VDef (id, Term.spine_of arguments))
+  | Term.Primitive primitive -> apply_primitive engine st id primitive arguments
   | Term.Axiom | Term.Datatype _ ->
       Rewriting.stuck_run engine st id arguments
         (Term.VDef (id, Term.spine_of arguments))

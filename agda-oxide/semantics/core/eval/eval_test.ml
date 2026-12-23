@@ -33,6 +33,7 @@ let () =
   Eval_retained_test.register it;
   Eval_glue_test.register it;
   Eval_fibres_test.register it;
+  Eval_unglue_test.register it;
   Eval_function_test.register it;
   Eval_paths_test.register it;
   Eval_filler_test.register it;
