@@ -231,130 +231,137 @@ let shadow_completed_let e name ~signature =
         if signature then e.let_outer <- Scope.add e.let_outer name entry
     | _ -> ()
 
+(* The variables in scope of a dotted let's value. Agda checks the value under
+   the binding's modality. Only variables already in scope become relevant.
+   The value's own binders keep their declared relevance. *)
+let relevant_context (ctx : Session.ctx) =
+  let relevant (binder : Term.binder) =
+    if binder.irrelevant then { binder with Term.irrelevant = false }
+    else binder
+  in
+  { ctx with binders = List.map relevant ctx.binders }
+
+(* Check the clauses of [id], the definition that [name] stands for, in its
+   own modality. *)
+let define_in_modality (e : Session.state) ctx id name head clauses =
+  let outer = e.irrelevant_body and captured = e.captured_patterns in
+  let is_irrelevant = Session.Ids.mem e.session.irrelevant id in
+  let is_erased = Session.Ids.mem e.session.erased id in
+  if is_irrelevant then e.irrelevant_body <- true;
+  let body_ctx =
+    if e.shadowing && is_irrelevant then (
+      e.captured_patterns <- Term.global_count e.core;
+      relevant_context ctx)
+    else ctx
+  in
+  Fun.protect
+    ~finally:(fun () ->
+      e.irrelevant_body <- outer;
+      e.captured_patterns <- captured)
+    (fun () ->
+      (* The clauses of an erased definition are checked in
+         compile-time mode. *)
+      Session.erased_position e is_erased (fun () ->
+          checking_body e id (fun () ->
+              define_group ~let_clause:e.shadowing e body_ctx id name head
+                clauses)))
+
+(* Define a let-bound function with a signature. A let is not recursive: as
+   Agda's [letToAbstract] unbinds it, a let-bound function's own name stands
+   in its clauses for what it stood for around the let. *)
+let define_signed_let e ctx id name head clauses =
+  let_function e ctx head clauses;
+  let own = e.Session.scope in
+  e.scope <-
+    (match Scope.find e.let_outer name with
+    | Some entry -> Scope.add own name entry
+    | None -> Scope.remove own name);
+  define_in_modality e ctx id name head clauses;
+  match Scope.find own name with
+  | Some entry ->
+      register_let e id;
+      e.defined <- name :: e.defined;
+      e.scope <- Scope.add e.scope name entry
+  | None -> ()
+
+(* Whether a clause is only a name and its value. *)
+let is_bare lhs (clause : Parse.clause) =
+  (match lhs with Patterns.Lhs_name (_, _, []) -> true | _ -> false)
+  && clause.withs = [] && clause.rewrites = [] && clause.using_ = []
+  && clause.with_patterns = []
+
+(* Define [name], which has no signature, by its [clauses]. *)
+let define_inferred e ctx name head clauses (on_binding @ local) =
+  shadow_completed_let e name ~signature:false;
+  if Session.Spellings.mem name e.Session.declared then
+    Session.fail e head ("duplicate definition of " ^ name);
+  match clauses with
+  | [ (_, clause, lhs) ] when is_bare lhs clause ->
+      if e.sealing <> Session.Transparent && not e.shadowing then
+        missing_sealed_signature e head name;
+      if name <> "_" then Session.fresh e head name Session.Definition;
+      let id = infer_definition e ctx name head clause in
+      if name = "_" || e.shadowing then on_binding name head id
+  | [ (_, clause, Patterns.Lhs_name (_, _, (_ :: _ as arguments))) ]
+    when e.shadowing && name <> "_" ->
+      let_function ~inferred:true e ctx head clauses;
+      Session.fresh e head name Session.Definition;
+      ignore (infer_definition ~arguments e ctx name head clause : int)
+  | _ -> Session.fail e head ("missing type signature for " ^ name)
+
+(* The first clauses that define [name], and the ones that follow. A signed let
+   groups all of its clauses and must have exactly one. Consecutive inferred
+   bindings are [separate]. *)
+let own_clauses name ~separate clauses =
+  let continues ((_, clause, lhs) : int * Parse.clause * Patterns.lhs) =
+    match Patterns.lhs_root lhs with
+    | None -> true
+    | Some (other, _) ->
+        String.equal other name && ((not separate) || clause.with_patterns <> [])
+  in
+  let rec own taken = function
+    | clause :: rest when continues clause -> own (clause :: taken) rest
+    | rest -> (List.rev taken, rest)
+  in
+  match clauses with
+  (* The first clause already supplied this root. Reuse the list
+     when there is no following clause to group. *)
+  | [] | [ _ ] -> (clauses, [])
+  | first :: following -> own [ first ] following
+
 let rec define_clauses e ctx clauses (on_binding @ local) =
   match clauses with
   | [] -> ()
-  | ((token, (clause : Parse.clause), first) as entry) :: following -> (
+  | (token, clause, lhs) :: following -> (
       let before = e.Session.defined in
-      match Patterns.lhs_root first with
+      let define_rest = function
+        | [] -> ()
+        | rest ->
+            define_clauses e (after_let_group e ctx before) rest on_binding
+      in
+      match Patterns.lhs_root lhs with
       | None -> Session.fail e token "an ellipsis needs a preceding with clause"
-      | Some (name, head) when let_pattern e ctx name first clause ->
+      | Some (name, head) when let_pattern e ctx name lhs clause ->
           (* Each binding expands its own pattern synonyms before the
              record and relevance checks, even with the same head. *)
           pattern_binding e ctx head clause;
-          if following <> [] then
-            define_clauses e (after_let_group e ctx before) following on_binding
+          define_rest following [@nontail]
       | Some (name, head) ->
-          let pending = function_of e name in
-          (* A signed let groups all of its clauses and must have exactly
-             one. Consecutive inferred bindings are independent. *)
+          let signed = function_of e name in
           let separate =
-            match first with
+            match lhs with
             | Patterns.Lhs_name ("_", _, []) -> true
-            | _ -> e.shadowing && Option.is_none pending
+            | _ -> e.shadowing && Option.is_none signed
           in
-          let rec own taken = function
-            | ((_, (clause : Parse.clause), lhs) as entry) :: rest
-              when match Patterns.lhs_root lhs with
-                   | None -> true
-                   | Some (other, _) ->
-                       String.equal other name
-                       && ((not separate) || clause.with_patterns <> []) ->
-                own (entry :: taken) rest
-            | rest -> (List.rev taken, rest)
-          in
-          (* The first clause already supplied this root. Reuse its list
-             when there is no following clause to group. *)
-          let mine, rest =
-            match following with
-            | [] -> (clauses, [])
-            | _ -> own [ entry ] following
-          in
-          (match pending with
+          let own, rest = own_clauses name ~separate clauses in
+          (match signed with
           | Some id ->
-              if e.shadowing then let_function e ctx head mine;
-              (* A let is not recursive: as Agda's [letToAbstract] unbinds
-                 it, a let-bound function's own name stands in its clauses
-                 for what it stood for around the let. *)
-              let own = e.scope in
-              if e.shadowing then
-                e.scope <-
-                  (match Scope.find e.let_outer name with
-                  | Some entry -> Scope.add own name entry
-                  | None -> Scope.remove own name);
-              let outer = e.irrelevant_body
-              and captured = e.captured_patterns in
-              let irrelevant = Session.Ids.mem e.session.irrelevant id in
-              if irrelevant then e.irrelevant_body <- true;
-              (* Agda checks a dotted let's value under the binding's
-                 modality. Only variables already in scope become relevant.
-                 The value's own binders keep their declared relevance. *)
-              let body_ctx =
-                if e.shadowing && irrelevant then (
-                  e.captured_patterns <- Term.global_count e.core;
-                  let binders =
-                    List.map
-                      (fun (b : Term.binder) ->
-                        if b.Term.irrelevant then
-                          { b with Term.irrelevant = false }
-                        else b)
-                      ctx.Context.binders
-                  in
-                  { ctx with Context.binders })
-                else ctx
-              in
-              (* The clauses of an erased definition are checked in
-                 compile-time mode. *)
-              Fun.protect
-                ~finally:(fun () ->
-                  e.irrelevant_body <- outer;
-                  e.captured_patterns <- captured)
-                (fun () ->
-                  Session.erased_position e
-                    (Session.Ids.mem e.session.erased id) (fun () ->
-                      checking_body e id (fun () ->
-                          define_group ~let_clause:e.shadowing e body_ctx id
-                            name head mine)));
-              (if e.shadowing then
-                 match Scope.find own name with
-                 | Some entry ->
-                     register_let e id;
-                     e.defined <- name :: e.defined;
-                     e.scope <- Scope.add e.scope name entry
-                 | None -> ());
+              if e.shadowing then define_signed_let e ctx id name head own
+              else define_in_modality e ctx id name head own;
               if name = "_" || e.shadowing then on_binding name head id
-          | None -> (
-              shadow_completed_let e name ~signature:false;
-              if Session.Spellings.mem name e.declared then
-                Session.fail e head ("duplicate definition of " ^ name)
-              else if
-                (match first with
-                | Patterns.Lhs_name (_, _, []) -> true
-                | _ -> false)
-                && List.length mine = 1
-                && clause.withs = [] && clause.rewrites = []
-                && clause.using_ = [] && clause.with_patterns = []
-              then (
-                if e.sealing <> Session.Transparent && not e.shadowing then
-                  missing_sealed_signature e head name;
-                if name <> "_" then Session.fresh e head name Session.Definition;
-                let id = infer_definition e ctx name head clause in
-                if name = "_" || e.shadowing then on_binding name head id)
-              else
-                match first with
-                | Patterns.Lhs_name (_, _, (_ :: _ as arguments))
-                  when e.shadowing && name <> "_" && List.length mine = 1 ->
-                    let_function ~inferred:true e ctx head mine;
-                    Session.fresh e head name Session.Definition;
-                    ignore
-                      (infer_definition ~arguments e ctx name head clause : int)
-                | _ -> Session.fail e head ("missing type signature for " ^ name)
-              ));
-          if rest <> [] then
-            define_clauses e (after_let_group e ctx before) rest on_binding)
+          | None -> define_inferred e ctx name head own on_binding);
+          define_rest rest [@nontail])
 
-(* A dotted signature declares an irrelevant definition: its clauses are
-   checked as irrelevant, and it can only be used in irrelevant positions. *)
 (* A [@(tactic t)] attribute belongs to a field or a function type's binder;
    agx refuses it on any other declaration. *)
 let refuse_tactic e = function
@@ -363,71 +370,81 @@ let refuse_tactic e = function
       Session.unsupported e tactic.first
         "a tactic attribute outside a record's fields"
 
-let declare_signature ?(irrelevant = false) ?(erased = false)
-    ?(declared = ignore) e ctx ~postulate name (type_ : Parse.expr) =
-  let mark = Term.meta_count e.Session.core in
+(* Check the type of a signature, and answer it with its sort. *)
+let signature_type (e : Session.state) ctx ~mark ~postulate ~sorts type_ =
   (* Like upstream, what a type signature declares, such as a
      pattern-matching lambda, does not belong to an opaque block. *)
   let sealing = e.sealing in
   (match sealing with
   | Session.Sealing_opaque _ -> e.sealing <- Session.Transparent
   | _ -> ());
-  let check_size_postulate =
+  let outer = e.core.Term.signature_mark in
+  if e.defer_local_types && sealing <> Session.Transparent && not postulate then
+    e.core.signature_mark <- mark;
+  Fun.protect
+    ~finally:(fun () ->
+      e.sealing <- sealing;
+      e.core.signature_mark <- outer)
+    (fun () ->
+      if e.shadowing && Option.is_some e.generalizing && not postulate then
+        (* A typed let in a signature shares that signature's
+           generalizable variables. Do not quantify them again. *)
+        Session.erased_position e true (fun () ->
+            Expression.check_type e ctx type_)
+      else
+        let term, sort, _ = Generalization.signature ~sorts e ctx type_ in
+        (term, sort))
+
+(* Settle the sizes that a signature left open. The constraints in [earlier]
+   were there before it. *)
+let settle_signature_sizes (e : Session.state) ~mark earlier =
+  (* A sealed local signature must be complete before its body. *)
+  if
+    ((earlier = [] && e.nesting = 0)
+    || (e.sealing <> Session.Transparent && not e.shadowing))
+    && !(e.size_constraints) != earlier
+    && Term.postponed e.core = []
+  then
+    Sizes.with_signature_constraints e earlier (fun () ->
+        Sizes.solve ~signature:mark e ~default:false);
+  Sizes.default_signature e mark
+
+(* A dotted signature, with [irrelevant], declares an irrelevant definition:
+   its clauses are checked as irrelevant, and it can only be used in irrelevant
+   positions. *)
+let declare_signature ?(irrelevant = false) ?(erased = false)
+    ?(declared = ignore) (e : Session.state) ctx ~postulate name
+    (type_ : Parse.expr) =
+  let mark = Term.meta_count e.core in
+  let is_size_postulate =
     postulate && ctx.Context.level > 0 && Sizes.active e
   in
-  let pending_sizes = !(e.size_constraints) in
-  let term, sort, _ =
-    let outer = e.core.Term.signature_mark in
-    if e.defer_local_types && sealing <> Session.Transparent && not postulate
-    then e.core.signature_mark <- mark;
-    Fun.protect
-      ~finally:(fun () ->
-        e.sealing <- sealing;
-        e.core.signature_mark <- outer)
-      (fun () ->
-        if e.shadowing && Option.is_some e.generalizing && not postulate then
-          (* A typed let in a signature shares that signature's
-             generalizable variables. Do not quantify them again. *)
-          let term, sort =
-            Session.erased_position e true (fun () ->
-                Expression.check_type e ctx type_)
-          in
-          (term, sort, 0)
-        else Generalization.signature ~sorts:check_size_postulate e ctx type_)
+  let earlier_sizes = !(e.size_constraints) in
+  let term, sort =
+    signature_type e ctx ~mark ~postulate ~sorts:is_size_postulate type_
   in
-  if not postulate then (
-    (* A sealed local signature must be complete before its body. *)
-    if
-      ((pending_sizes = [] && e.nesting = 0)
-      || (sealing <> Session.Transparent && not e.shadowing))
-      && !(e.size_constraints) != pending_sizes
-      && Term.postponed e.core = []
-    then
-      Sizes.with_signature_constraints e pending_sizes (fun () ->
-          Sizes.solve ~signature:mark e ~default:false);
-    Sizes.default_signature e mark);
+  if not postulate then settle_signature_sizes e ~mark earlier_sizes;
   (* A clause can determine its local assumptions as well as its own
      signature. The enclosing check owns their metavariable range.
      A size postulate still needs a known sort at this boundary. *)
   Metas.finish_declaration
-    ~defer:((not postulate) || (e.defer_local_types && not check_size_postulate))
+    ~defer:((not postulate) || (e.defer_local_types && not is_size_postulate))
     e mark;
-  if check_size_postulate && sort = Term.VSize_universe then
+  if is_size_postulate && sort = Term.VSize_universe then
     Session.fail e name "cannot postulate a size in a parameterized module";
-  if sealing <> Session.Transparent && not (e.shadowing || postulate) then
-    Metas.inherit_local_levels e mark;
-  let limit = Term.meta_count e.core in
-  let anonymous = (Lex.token e.tokens name).#kind = Lex.Underscore in
-  let spelling = if anonymous then "_" else Session.text e name in
-  if not anonymous then (
-    shadow_completed_let e spelling ~signature:true;
-    Session.fresh e name spelling Session.Definition);
   (* A let annotation belongs to the expression. As for an unannotated
      let, its body may solve holes even inside an abstract or opaque block. *)
-  if
-    e.sealing <> Session.Transparent
-    && (not e.shadowing) && (not postulate) && limit > mark
-  then
+  let is_sealed =
+    e.sealing <> Session.Transparent && not (e.shadowing || postulate)
+  in
+  if is_sealed then Metas.inherit_local_levels e mark;
+  let limit = Term.meta_count e.core in
+  let is_anonymous = (Lex.token e.tokens name).#kind = Lex.Underscore in
+  let spelling = if is_anonymous then "_" else Session.text e name in
+  if not is_anonymous then (
+    shadow_completed_let e spelling ~signature:true;
+    Session.fresh e name spelling Session.Definition);
+  if is_sealed then
     for meta = mark to limit - 1 do
       if not (Term.meta_solved e.core meta || Term.meta_frozen e.core meta) then
         missing_sealed_signature e name spelling
@@ -448,7 +465,7 @@ let declare_signature ?(irrelevant = false) ?(erased = false)
     e.pending <- (id, name) :: e.pending;
     if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred);
   (* [_ : T] followed by [_ = e] checks a term without naming it. *)
-  if not anonymous then
+  if not is_anonymous then
     (* A let signature names the upcoming clause, but the old context
        variable remains visible until the right-hand side is checked. *)
     Session.declare
