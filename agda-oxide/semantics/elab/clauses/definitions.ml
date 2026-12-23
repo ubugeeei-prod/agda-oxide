@@ -57,6 +57,35 @@ let missing_sealed_signature e token name =
        | Session.Transparent | Session.Sealing_abstract -> "abstract")
        name)
 
+(* The term and type of [rhs] after the binders that [arguments] write. *)
+let infer_body e ctx token arguments rhs =
+  match arguments with
+  | [] when e.Session.defer_local_types && local_pattern_lambda e rhs ->
+      let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
+      (Expression.postpone_lambda e ctx rhs expected, expected)
+  | []
+    when e.defer_local_types
+         && Options.cubical e.options = `Full
+         && delayed_local_lambda e rhs ->
+      let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
+      (Expression.check e ctx rhs expected, expected)
+  | [] ->
+      let term, type_ = Expression.infer e ctx rhs in
+      (* An inferred constructor alias instantiates its remaining
+         leading hidden fields once. All uses share that choice.
+         A function alias keeps its original telescope. *)
+      let rec constructor = function
+        | Term.Con _ -> true
+        | Term.App (head, _) ->
+            Term.tick e.core;
+            constructor head
+        | _ -> false
+      in
+      if constructor term then Heads.insert_implicit e ctx term type_
+      else (term, type_)
+  | arguments ->
+      Expression.infer_lambda e ctx token (lambda_binders e ctx arguments) rhs
+
 let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
     =
   match clause.rhs with
@@ -67,34 +96,7 @@ let infer_definition ?(arguments = []) e ctx name token (clause : Parse.clause)
            declarations are checked. Check its name in their scope too. *)
         if Option.is_some clause.where_ && name <> "_" then
           Session.fresh e token name Session.Definition;
-        match arguments with
-        | [] when e.defer_local_types && local_pattern_lambda e rhs ->
-            let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
-            (Expression.postpone_lambda e ctx rhs expected, expected)
-        | []
-          when e.defer_local_types
-               && Options.cubical e.options = `Full
-               && delayed_local_lambda e rhs ->
-            let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
-            (Expression.check e ctx rhs expected, expected)
-        | [] ->
-            let term, type_ = Expression.infer e ctx rhs in
-            (* An inferred constructor alias instantiates its remaining
-               leading hidden fields once. All uses share that choice.
-               A function alias keeps its original telescope. *)
-            let rec constructor = function
-              | Term.Con _ -> true
-              | Term.App (head, _) ->
-                  Term.tick e.core;
-                  constructor head
-              | _ -> false
-            in
-            if constructor term then Heads.insert_implicit e ctx term type_
-            else (term, type_)
-        | arguments ->
-            Expression.infer_lambda e ctx token
-              (lambda_binders e ctx arguments)
-              rhs
+        infer_body e ctx token arguments rhs
       in
       let term, type_ =
         match clause.where_ with

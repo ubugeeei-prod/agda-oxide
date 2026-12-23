@@ -128,6 +128,43 @@ let initial_row ~trailing node =
     Session.trailing;
   }
 
+(* Check the clauses and compile them to a tree. *)
+let compile_clauses e (problem : Session.problem) nodes ~postpone
+    ~waits_for_telescope =
+  if
+    waits_for_telescope
+    || postpone && e.Session.defer_local_types && (not e.shadowing)
+       && e.compile_time = 0 && (not e.irrelevant_body)
+       && Definition_ranges.nested_split e problem.owner nodes
+  then
+    raise
+      (Clauses.Stuck_split (problem.owner_token, "undetermined function type"));
+  Clauses.check_absurd_clauses ~postpone e problem;
+  let tree =
+    compile_clause_bodies ~postpone ~parameters:problem.ctx.level e problem
+  in
+  check_unreachable_clauses ~postpone e problem;
+  tree
+
+(* Leave a definition whose split is stuck until its block is retried. *)
+let postpone_definition (e : Session.state) checked ~trailing ~written stuck =
+  e.clause_modules <- checked.outer_modules;
+  e.nesting <- e.nesting - 1;
+  let waiting =
+    {
+      Session.definition = checked.id;
+      Session.definition_ctx = checked.ctx;
+      Session.written_in = written;
+      Session.definition_token = checked.token;
+      Session.clauses = List.map copy_clause checked.nodes;
+      Session.trailing;
+      Session.open_before = signature_open_count e checked.id;
+      Session.stuck;
+    }
+  in
+  e.postponed_definitions <-
+    Some (waiting :: Option.value e.postponed_definitions ~default:[])
+
 (* [written_in]: a postponed definition is checked again in the scope its
    clauses are written in. *)
 let define_function ?(trailing = Session.As_written) ?written_in ?field_modules
@@ -178,21 +215,10 @@ let define_function ?(trailing = Session.As_written) ?written_in ?field_modules
       Session.boundaries;
     }
   in
-  let compile_here () =
-    if
-      waits_for_telescope
-      || postpone && e.defer_local_types && (not e.shadowing)
-         && e.compile_time = 0 && (not e.irrelevant_body)
-         && Definition_ranges.nested_split e id nodes
-    then raise (Clauses.Stuck_split (token, "undetermined function type"));
-    Clauses.check_absurd_clauses ~postpone e problem;
-    let tree =
-      compile_clause_bodies ~postpone ~parameters:ctx.level e problem
-    in
-    check_unreachable_clauses ~postpone e problem;
-    tree
-  in
   let compile () =
+    let compile_here () =
+      compile_clauses e problem nodes ~postpone ~waits_for_telescope
+    in
     match written_in with
     | None -> compile_here ()
     | Some written -> in_scope e written compile_here
@@ -204,22 +230,7 @@ let define_function ?(trailing = Session.As_written) ?written_in ?field_modules
     | tree -> finish_function e checked tree
     | exception Clauses.Stuck_split (stuck_token, message) ->
         restore ();
-        e.clause_modules <- outer_modules;
-        e.nesting <- e.nesting - 1;
-        let waiting =
-          {
-            Session.definition = id;
-            Session.definition_ctx = ctx;
-            Session.written_in = written;
-            Session.definition_token = token;
-            Session.clauses = List.map copy_clause nodes;
-            Session.trailing;
-            Session.open_before = signature_open_count e id;
-            Session.stuck = (stuck_token, message);
-          }
-        in
-        e.postponed_definitions <-
-          Some (waiting :: Option.value e.postponed_definitions ~default:[])
+        postpone_definition e checked ~trailing ~written (stuck_token, message)
 
 (* Check the definitions that wait for their signatures again: those whose
    signatures have fewer open metavariables, or all of them when the block
