@@ -230,6 +230,55 @@ module Comparison = struct
     try snapshot ~fixture directory
     with Invalid detail -> failwith (directory ^ ": " ^ detail)
 
+  (* Both runs need the same inputs. A focused run may omit unrelated
+     checkouts, but shared inputs, including libraries imported by another
+     fixture, must agree on their pins. *)
+  let require_same_inputs before after =
+    List.iter
+      (fun (key, value) ->
+        if List.assoc key after.settings <> value then
+          failwith ("different corpus inputs: " ^ key))
+      before.settings;
+    Checkouts.iter
+      (fun name revision ->
+        match Checkouts.find_opt name after.checkouts with
+        | Some other when other <> revision ->
+            failwith ("different corpus checkout: " ^ name)
+        | _ -> ())
+      before.checkouts
+
+  let transition (previous, current) =
+    [
+      ("before", Json.string (label previous));
+      ("after", Json.string (label current));
+    ]
+
+  (* The outcomes of each source before and after, in path order. *)
+  let paired_outcomes before after =
+    Files.merge
+      (fun file left right ->
+        match (left, right) with
+        | Some previous, Some current -> Some (previous, current)
+        | _ -> failwith ("different corpus sources: " ^ file))
+      before.files after.files
+
+  let transition_totals pairs =
+    let count _ pair totals =
+      Transitions.update pair
+        (fun n -> Some (1 + Option.value ~default:0 n))
+        totals
+    in
+    Files.fold count pairs Transitions.empty
+    |> Transitions.bindings
+    |> List.map (fun (pair, count) ->
+           Json.object_ (transition pair @ [ ("count", Json.int count) ]))
+
+  let changed_files pairs =
+    Files.bindings pairs
+    |> List.filter (fun (_, (previous, current)) -> previous <> current)
+    |> List.map (fun (file, pair) ->
+           Json.object_ (("file", Json.string file) :: transition pair))
+
   let compare_fixture ~fixture ~before ~after =
     if
       fixture = "results"
@@ -238,59 +287,8 @@ module Comparison = struct
     then raise (Arg.Bad "expected a fixture name");
     let before = read ~fixture before in
     let after = read ~fixture after in
-    List.iter
-      (fun (key, value) ->
-        if List.assoc key after.settings <> value then
-          failwith ("different corpus inputs: " ^ key))
-      before.settings;
-    (* A focused run may omit unrelated checkouts. Shared inputs, including
-       libraries imported by another fixture, must agree on their pins. *)
-    Checkouts.iter
-      (fun name revision ->
-        match Checkouts.find_opt name after.checkouts with
-        | Some other when other <> revision ->
-            failwith ("different corpus checkout: " ^ name)
-        | _ -> ())
-      before.checkouts;
-    let transition (previous, current) =
-      [
-        ("before", Json.string (label previous));
-        ("after", Json.string (label current));
-      ]
-    in
-    let record file previous current (transitions, changes) =
-      let pair = (previous, current) in
-      let transitions =
-        Transitions.update pair
-          (fun n -> Some (1 + Option.value ~default:0 n))
-          transitions
-      in
-      let changes =
-        if previous = current then changes
-        else
-          Json.object_ (("file", Json.string file) :: transition pair)
-          :: changes
-      in
-      (transitions, changes)
-    in
-    let paired =
-      Files.merge
-        (fun file left right ->
-          match (left, right) with
-          | Some previous, Some current -> Some (previous, current)
-          | _ -> failwith ("different corpus sources: " ^ file))
-        before.files after.files
-    in
-    let transitions, changes =
-      Files.fold
-        (fun file (previous, current) -> record file previous current)
-        paired (Transitions.empty, [])
-    in
-    let totals =
-      Transitions.bindings transitions
-      |> List.map (fun (pair, count) ->
-             Json.object_ (transition pair @ [ ("count", Json.int count) ]))
-    in
+    require_same_inputs before after;
+    let pairs = paired_outcomes before after in
     Json.object_
       [
         ("schema", Json.int 1);
@@ -298,8 +296,8 @@ module Comparison = struct
         ("inputs", Json.object_ before.settings);
         ("before", before.summary);
         ("after", after.summary);
-        ("transitions", Json.array totals);
-        ("changes", Json.array (List.rev changes));
+        ("transitions", Json.array (transition_totals pairs));
+        ("changes", Json.array (changed_files pairs));
       ]
 end
 

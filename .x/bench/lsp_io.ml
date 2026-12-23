@@ -256,88 +256,94 @@ let pad source bytes =
 
 let import_count = 8
 let import_bytes = 8192
+let main_source = "module Main where\nU : Set₁\nU = Set\n"
+
+(* Each workload opens its documents, and returns how many files the server
+   reads from the disk and, for a version, the edit or request to send with
+   the check of its answer. *)
+
+let prepare_stdio channel root bytes =
+  let source = pad main_source bytes in
+  open_document channel root source;
+  (0, fun version -> (replace root version source, diagnostics root version))
+
+let prepare_edit channel root mode =
+  let prefix = main_source ^ "-- " in
+  let tail = String.make ((256 * 1024) - String.length prefix - 2) 'x' ^ "\n" in
+  let source marker = prefix ^ marker ^ tail in
+  open_document channel root (source "x");
+  let position column =
+    object_ [ ("line", int 3); ("character", int column) ]
+  in
+  let range = object_ [ ("start", position 3); ("end", position 4) ] in
+  let fields marker =
+    match mode with
+    | Whole -> [ ("text", str (source marker)) ]
+    | Range -> [ ("text", str marker); ("range", range) ]
+  in
+  let first = fields "a" and second = fields "b" in
+  ( 0,
+    fun version ->
+      let fields = if version mod 2 = 0 then first else second in
+      (change root version fields, diagnostics root version) )
+
+let prepare_outline channel root =
+  let count = 512 in
+  let name index = "decl" ^ string_of_int index in
+  let source = Buffer.create 16384 in
+  Buffer.add_string source "module Main where\n";
+  for index = 0 to count - 1 do
+    Printf.bprintf source "%s : Set₁\n%s = Set\n" (name index) (name index)
+  done;
+  open_document channel root (Buffer.contents source);
+  let expected = List.init count (fun index -> Some (str (name index))) in
+  let check id body =
+    let names =
+      match result id body with
+      | Json.Array values ->
+          List.map (fun value -> Json.member value "name") values
+      | _ -> []
+    in
+    expect (names = expected) "outline" body
+  in
+  ( 0,
+    fun id ->
+      (request id "textDocument/documentSymbol" [ document root [] ], check id)
+  )
+
+(* A chain of modules, each importing the next. *)
+let prepare_imports channel path root backing =
+  for index = import_count - 1 downto 0 do
+    let name = "Lib" ^ string_of_int index in
+    let module_path = path (name ^ ".agda") in
+    let declarations =
+      if index = import_count - 1 then "T : Set₁\nT = Set\n"
+      else Printf.sprintf "open import Lib%d public\n" (index + 1)
+    in
+    let source =
+      pad ("module " ^ name ^ " where\n" ^ declarations) import_bytes
+    in
+    match backing with
+    | Disk ->
+        Out_channel.with_open_bin module_path (fun out ->
+            output_string out source)
+    | Overlay -> open_document channel (uri module_path) source
+  done;
+  let source = "module Main where\nopen import Lib0\nU : Set₁\nU = T\n" in
+  open_document channel root source;
+  let reads = match backing with Disk -> import_count | Overlay -> 0 in
+  ( reads,
+    fun version ->
+      let edit = source ^ if version mod 2 = 0 then "-- a\n" else "-- b\n" in
+      (replace root version edit, diagnostics root version) )
 
 let prepare channel path workload =
   let root = uri (path "Main.agda") in
-  let main = "module Main where\nU : Set₁\nU = Set\n" in
   match workload with
-  | Stdio bytes ->
-      let source = pad main bytes in
-      open_document channel root source;
-      (0, fun version -> (replace root version source, diagnostics root version))
-  | Edit mode ->
-      let prefix = main ^ "-- " in
-      let tail =
-        String.make ((256 * 1024) - String.length prefix - 2) 'x' ^ "\n"
-      in
-      let source marker = prefix ^ marker ^ tail in
-      open_document channel root (source "x");
-      let position column =
-        object_ [ ("line", int 3); ("character", int column) ]
-      in
-      let range = object_ [ ("start", position 3); ("end", position 4) ] in
-      let fields marker =
-        match mode with
-        | Whole -> [ ("text", str (source marker)) ]
-        | Range -> [ ("text", str marker); ("range", range) ]
-      in
-      let first = fields "a" and second = fields "b" in
-      ( 0,
-        fun version ->
-          let fields = if version mod 2 = 0 then first else second in
-          (change root version fields, diagnostics root version) )
-  | Outline ->
-      let source = Buffer.create 16384 in
-      Buffer.add_string source "module Main where\n";
-      for index = 0 to 511 do
-        Printf.bprintf source "decl%d : Set₁\ndecl%d = Set\n" index index
-      done;
-      open_document channel root (Buffer.contents source);
-      let check id body =
-        let fields = function
-          | Json.Array values ->
-              List.mapi
-                (fun index value ->
-                  Json.member value "name"
-                  = Some (str ("decl" ^ string_of_int index)))
-                values
-          | _ -> []
-        in
-        let names = fields (result id body) in
-        expect
-          (List.length names = 512 && List.for_all Fun.id names)
-          "outline" body
-      in
-      ( 0,
-        fun id ->
-          ( request id "textDocument/documentSymbol" [ document root [] ],
-            check id ) )
-  | Imports backing ->
-      for index = import_count - 1 downto 0 do
-        let name = "Lib" ^ string_of_int index in
-        let module_path = path (name ^ ".agda") in
-        let declarations =
-          if index = import_count - 1 then "T : Set₁\nT = Set\n"
-          else Printf.sprintf "open import Lib%d public\n" (index + 1)
-        in
-        let source =
-          pad ("module " ^ name ^ " where\n" ^ declarations) import_bytes
-        in
-        match backing with
-        | Disk ->
-            Out_channel.with_open_bin module_path (fun out ->
-                output_string out source)
-        | Overlay -> open_document channel (uri module_path) source
-      done;
-      let source = "module Main where\nopen import Lib0\nU : Set₁\nU = T\n" in
-      open_document channel root source;
-      let count = match backing with Disk -> import_count | Overlay -> 0 in
-      ( count,
-        fun version ->
-          let edit =
-            source ^ if version mod 2 = 0 then "-- a\n" else "-- b\n"
-          in
-          (replace root version edit, diagnostics root version) )
+  | Stdio bytes -> prepare_stdio channel root bytes
+  | Edit mode -> prepare_edit channel root mode
+  | Outline -> prepare_outline channel root
+  | Imports backing -> prepare_imports channel path root backing
 
 let sample executable ~runs ~warmup (name, workload) =
   Exec.with_directory (fun directory ->

@@ -154,60 +154,74 @@ let median samples =
   let sorted = List.sort Float.compare samples in
   List.nth sorted (List.length sorted / 2)
 
+let batches = 8
+
+(* The CPU times that the rounds take on one backend, and its body size. *)
+type samples = {
+  mutable prepare : float list;
+  mutable batch : float list;
+  mutable body_bytes : int;
+}
+
+let timed action =
+  let start = Sys.time () in
+  let result = action () in
+  (Sys.time () -. start, result)
+
+(* Prepare the program once and run its batches on one backend. *)
+let sample samples ~native program (checked, entry, inputs, expected) =
+  let elapsed, code =
+    timed (fun () ->
+        Result.get_ok (Nat_jit.prepare ~front_end ~native checked ~entry))
+  in
+  samples.prepare <- elapsed :: samples.prepare;
+  samples.body_bytes <- Nat_jit.code_size code;
+  run program code inputs expected;
+  let elapsed, () =
+    timed (fun () ->
+        for _ = 1 to batches do
+          run program code inputs expected
+        done)
+  in
+  samples.batch <- elapsed :: samples.batch
+
+let report program backend samples ~object_bytes =
+  let prepare_s = median samples.prepare in
+  let batch_s = median samples.batch /. float_of_int batches in
+  Printf.printf "%s,%s,%.1f,%.1f,%.2f,%d,%d\n%!" program.name backend
+    (prepare_s *. 1e6) (batch_s *. 1e6)
+    (batch_s *. 1e9 /. float_of_int count)
+    samples.body_bytes object_bytes
+
+let measure_program ~rounds program =
+  let ((checked, entry, _, _) as prepared) = prepare program in
+  let object_bytes =
+    match Nat_jit.object_code ~front_end ~max_bytes:max_int checked ~entry with
+    | Ok bytes -> String.length bytes
+    | Error _ -> failwith (program.name ^ ": no object")
+  in
+  let samples () = { prepare = []; batch = []; body_bytes = 0 } in
+  let native = samples () and portable = samples () in
+  let sample_native () = sample native ~native:true program prepared in
+  let sample_portable () = sample portable ~native:false program prepared in
+  for round = 1 to rounds do
+    if round mod 2 = 0 then (
+      sample_native ();
+      sample_portable ())
+    else (
+      sample_portable ();
+      sample_native ())
+  done;
+  report program "native" native ~object_bytes;
+  report program "portable" portable ~object_bytes
+
 (* Alternate the backends within each round. Report the median CPU time
    of one preparation and of one batch, with the native body size and the
    size of the equivalent host object. *)
 let measure rounds =
   print_endline
     "program,backend,prepare_us,batch_us,ns_per_input,body_bytes,object_bytes";
-  List.iter
-    (fun program ->
-      let checked, entry, inputs, expected = prepare program in
-      let object_bytes =
-        match
-          Nat_jit.object_code ~front_end ~max_bytes:max_int checked ~entry
-        with
-        | Ok bytes -> String.length bytes
-        | Error _ -> failwith (program.name ^ ": no object")
-      in
-      let timings = Hashtbl.create 4 in
-      let time key f =
-        let start = Sys.time () in
-        let result = f () in
-        let elapsed = Sys.time () -. start in
-        Hashtbl.replace timings key
-          (elapsed :: Option.value ~default:[] (Hashtbl.find_opt timings key));
-        result
-      in
-      let sizes = Hashtbl.create 2 in
-      for round = 1 to rounds do
-        List.iter
-          (fun native ->
-            let code =
-              time (native, `Prepare) (fun () ->
-                  Result.get_ok
-                    (Nat_jit.prepare ~front_end ~native checked ~entry))
-            in
-            Hashtbl.replace sizes native (Nat_jit.code_size code);
-            run program code inputs expected;
-            time (native, `Batch) (fun () ->
-                for _ = 1 to 8 do
-                  run program code inputs expected
-                done))
-          (if round mod 2 = 0 then [ true; false ] else [ false; true ])
-      done;
-      List.iter
-        (fun native ->
-          let prepare_s = median (Hashtbl.find timings (native, `Prepare)) in
-          let batch_s = median (Hashtbl.find timings (native, `Batch)) /. 8. in
-          Printf.printf "%s,%s,%.1f,%.1f,%.2f,%d,%d\n%!" program.name
-            (if native then "native" else "portable")
-            (prepare_s *. 1e6) (batch_s *. 1e6)
-            (batch_s *. 1e9 /. float_of_int count)
-            (Hashtbl.find sizes native)
-            object_bytes)
-        [ true; false ])
-    programs
+  List.iter (measure_program ~rounds) programs
 
 (* Print one line per program with the largest expected result, after
    comparing both backends with the reference. *)
