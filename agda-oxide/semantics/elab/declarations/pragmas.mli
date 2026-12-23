@@ -11,33 +11,27 @@ val possible_usage_warning : Session.state -> Interface.usage -> bool
 val finish_usage_warnings : Session.state -> unit
 (** Check for local aliases before publishing an interface. *)
 
-include module type of Builtin_signatures
-include module type of Intrinsic_bindings
-include module type of Builtin_datatypes
-
-(* Keep constructor fields and roles owned by the public Pragmas module. *)
-type reflection_field =
-  | Builtin of string
-  | Container of string * reflection_field
-  | Pair of reflection_field * reflection_field
-
-type reflection_shape =
-  | Wrapper of string * string
-  | Closed of (string * reflection_field list) list
-
-val reflection_data : (string * reflection_shape) list
-val reflection_roles : (string * (string * reflection_field list option)) list
 val reflection_operations : string list
+(** The builtin names of the reflection monad's postulated operations. *)
 
-val reflection_container :
-  Session.state -> int -> string -> int -> Term.datatype -> string -> unit
+(** {1 Primitive declarations} *)
 
-val reflection_field :
-  Session.state -> int -> string -> reflection_field -> Term.term
+val primitive : Session.state -> int -> string -> Term.value -> Term.definition
+(** Check the declared type of a primitive and return the kernel operation that
+    it installs. *)
 
-val reflection_operation : Session.state -> int -> string -> Term.term
+val kan_type : Session.state -> int -> string -> Term.term option
+(** The complete type of a Kan operation, whose declaration leaves the type of
+    an unused interval binder open. *)
 
-include module type of Builtin_bindings
+val complete_composition :
+  Session.state -> Term.kan_names -> composition:int -> unit
+(** Let [primComp] reduce once homogeneous composition is declared. *)
+
+val bind_kan : Session.state -> int -> string -> int -> unit
+(** Record a Glue primitive under its name. *)
+
+(** {1 Pragmas} *)
 
 (** Apply file flags in source order and handle declaration pragmas. *)
 

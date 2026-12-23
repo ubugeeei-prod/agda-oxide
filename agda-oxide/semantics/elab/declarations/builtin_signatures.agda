@@ -3,21 +3,18 @@
 module builtin_signatures where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Nat using (Nat; zero; suc; _-_)
+open import Agda.Builtin.Bool using (Bool; true; false)
 
--- NATMINUS permits the right-zero check to split on the first argument
--- when reduction of an open subtraction is blocked on that argument.
-module Subtraction (f : Nat → Nat → Nat)
-                   (base : f zero zero ≡ zero)
-                   (positive : ∀ n → f (suc n) zero ≡ suc n)
-                   (saturated : ∀ m → f zero (suc m) ≡ zero)
-                   (cancel : ∀ n m → f (suc n) (suc m) ≡ f n m) where
+-- An embedded declaration needs both its module name and its exact source.
+embedded : (name source : Bool) → Bool
+embedded true source = source
+embedded false _ = false
 
-  right-zero : ∀ n → f n zero ≡ n
-  right-zero zero = base
-  right-zero (suc n) = positive n
+data Verbatim : Bool → Bool → Set where
+  verbatim : Verbatim true true
 
-  agrees : ∀ n m → f n m ≡ n - m
-  agrees n zero = right-zero n
-  agrees zero (suc m) = saturated m
-  agrees (suc n) (suc m) rewrite cancel n m = agrees n m
+embedded-is-verbatim : ∀ name source →
+  embedded name source ≡ true → Verbatim name source
+embedded-is-verbatim true true _ = verbatim
+embedded-is-verbatim true false ()
+embedded-is-verbatim false _ ()

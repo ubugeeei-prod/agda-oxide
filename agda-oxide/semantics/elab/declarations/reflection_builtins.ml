@@ -1,15 +1,13 @@
 (* The field types of Agda.Builtin.Reflection. Resolve names at the role
    pragma, after the mutually recursive datatypes have been bound. *)
-type reflection_field =
+type field =
   | Builtin of string
-  | Container of string * reflection_field
-  | Pair of reflection_field * reflection_field
+  | Container of string * field
+  | Pair of field * field
 
-type reflection_shape =
-  | Wrapper of string * string
-  | Closed of (string * reflection_field list) list
+type shape = Wrapper of string * string | Closed of (string * field list) list
 
-let reflection_data =
+let data =
   let enum names = Closed (List.map (fun name -> (name, [])) names) in
   let list t = Container ("LIST", t) and arg t = Container ("ARG", t) in
   let nat = Builtin "NATURAL"
@@ -119,16 +117,16 @@ let reflection_data =
 
 (* A wrapper's only constructor is checked with its parameter telescope
    when binding the parent. *)
-let reflection_roles =
+let roles =
   List.concat_map
     (function
       | parent, Wrapper (role, _) -> [ (role, (parent, None)) ]
       | parent, Closed roles ->
           List.map (fun (role, fields) -> (role, (parent, Some fields))) roles)
-    reflection_data
+    data
 
 (* The postulated operations of the TC monad that Agda 2.8.0 declares. *)
-let reflection_operations =
+let operations =
   [
     "AGDATCMRETURN";
     "AGDATCMBIND";
@@ -177,58 +175,37 @@ let reflection_operations =
     "AGDATCMEXEC";
   ]
 
-(* Reflected arguments and abstractions store one closed annotation before
-   the payload. The constructor quantifies both parameters implicitly. *)
-let reflection_container e token builtin id (info : Term.datatype) annotation =
-  let field =
-    match Session.builtin e annotation with
-    | Some id -> Term.Def id
-    | None -> Session.fail e token (builtin ^ " needs " ^ annotation)
-  in
-  let arrow domain body = Term.Pi (Term.explicit "_", domain, body) in
-  if
-    not
-      (info.defined && info.parameters = 2
-      && Builtin_datatypes.element_container e id info info.constructors
-           [ (fun applied -> arrow field (arrow (Term.Var 1) (applied 2))) ])
-  then
-    Session.fail e token
-      (builtin ^ " needs a universe-polymorphic wrapper with a " ^ annotation
-     ^ " field")
-
-let reflection_field e token builtin field =
-  let known name =
-    match Session.builtin e name with
+(* The type of a constructor field, at level zero. *)
+let rec field_type (request : Builtin_request.t) field =
+  let zero = Signature_terms.zero in
+  let known role =
+    match Session.builtin request.state role with
     | Some id -> id
-    | None -> Session.fail e token (builtin ^ " needs " ^ name)
+    | None -> Builtin_request.fail request (request.builtin ^ " needs " ^ role)
   in
-  let zero = Term.Def Term.level_zero in
-  let rec resolve = function
-    | Builtin name -> Term.Def (known name)
-    | Container (name, item) ->
-        let id = known name in
-        (* LIST also admits a monomorphic declaration. *)
-        let head =
-          if (Term.datatype_info e.Session.core id).Term.parameters = 1 then
-            Term.Def id
-          else Term.App (Term.Def id, zero)
-        in
-        Term.App (head, resolve item)
-    | Pair (left, right) ->
-        let sigma =
-          Term.App (Term.App (Term.Def (known "SIGMA"), zero), zero)
-        in
-        Term.App
-          ( Term.App (sigma, resolve left),
-            Term.Lam (Term.explicit "_", resolve right) )
-  in
-  resolve field
+  match field with
+  | Builtin role -> Term.Def (known role)
+  | Container (role, item) ->
+      let id = known role in
+      (* LIST also admits a monomorphic declaration. *)
+      let monomorphic =
+        (Term.datatype_info request.state.core id).Term.parameters = 1
+      in
+      let levels = if monomorphic then [] else [ zero ] in
+      Signature_terms.apply (Term.Def id) (levels @ [ field_type request item ])
+  | Pair (left, right) ->
+      let sigma = Term.Def (known "SIGMA") in
+      Signature_terms.product sigma (field_type request left)
+        (field_type request right)
 
 (* A TC postulate fixes both the universe arguments consumed by the
    interpreter and the type of its result. Check the whole signature,
    including for operations that cannot yet be executed. *)
-let reflection_operation e token builtin =
-  let field = reflection_field e token builtin in
+let operation_type (request : Builtin_request.t) =
+  let var, set, level, zero = Signature_terms.(var, set, level, zero) in
+  let arrow = Signature_terms.arrow in
+  let hidden domain body = Signature_terms.implicit "_" domain body in
+  let field = field_type request in
   let list t = Container ("LIST", t) and arg t = Container ("ARG", t) in
   let nat = Builtin "NATURAL" and name = Builtin "QNAME" in
   let term = Builtin "AGDATERM" and unit = Builtin "UNIT" in
@@ -236,40 +213,32 @@ let reflection_operation e token builtin =
   let errors = list (Builtin "AGDAERRORPART") in
   let telescope = list (Pair (string, arg term)) in
   let reduce_defs = Pair (bool, list name) in
-  let level = Term.Def Term.level_type and zero = Term.Def Term.level_zero in
-  let var n = Term.Var n in
-  let set n = Term.Sort (Term.Universe (var n)) in
-  let hidden domain body =
-    Term.Pi
-      ( { (Term.explicit "_") with Term.visibility = Term.Implicit },
-        domain,
-        body )
-  in
-  let arrow domain body = Term.Pi (Term.explicit "_", domain, body) in
   let args fields body =
     List.fold_right (fun item body -> arrow (field item) body) fields body
   in
-  let tc l a = Term.App (Term.App (field (Builtin "AGDATCM"), l), a) in
+  let tc level type_ =
+    Signature_terms.apply (field (Builtin "AGDATCM")) [ level; type_ ]
+  in
   let plain fields result = args fields (tc zero (field result)) in
   (* Under {a : Level} {A : Set a} and [n] further binders. *)
-  let poly body = hidden level (hidden (set 0) body) in
+  let poly body = hidden level @@ hidden (set (var 0)) @@ body in
   let action n = tc (var (n + 1)) (var n) in
   let under fields =
     let n = List.length fields in
     poly (args fields (arrow (action n) (action (n + 1))))
   in
-  match builtin with
-  | "AGDATCM" -> hidden level (arrow (set 0) (set 1))
+  match request.builtin with
+  | "AGDATCM" -> hidden level @@ arrow (set (var 0)) @@ set (var 1)
   | "AGDATCMRETURN" -> poly (arrow (var 0) (action 1))
   | "AGDATCMBIND" ->
       (* {a b} {A : Set a} {B : Set b} → TC A → (A → TC B) → TC B *)
       let result = tc (var 4) (var 2) in
       let continuation = arrow (var 2) result in
-      hidden level
-        (hidden level
-           (hidden (set 1)
-              (hidden (set 1)
-                 (arrow (tc (var 3) (var 1)) (arrow continuation result)))))
+      hidden level @@ hidden level
+      @@ hidden (set (var 1))
+      @@ hidden (set (var 1))
+      @@ arrow (tc (var 3) (var 1))
+      @@ arrow continuation result
   | "AGDATCMUNIFY" -> plain [ term; term ] unit
   | "AGDATCMTYPEERROR" -> poly (arrow (field errors) (action 1))
   | "AGDATCMINFERTYPE" | "AGDATCMNORMALISE" | "AGDATCMREDUCE" ->
@@ -309,14 +278,112 @@ let reflection_operation e token builtin =
   | "AGDATCMDEBUGPRINT" -> plain [ string; nat; errors ] unit
   | "AGDATCMNOCONSTRAINTS" | "AGDATCMWORKONTYPES" -> under []
   | "AGDATCMRUNSPECULATIVE" ->
-      let sigma = Term.App (Term.App (field (Builtin "SIGMA"), var 1), zero) in
       let pair =
-        Term.App
-          (Term.App (sigma, var 0), Term.Lam (Term.explicit "_", field bool))
+        Signature_terms.(
+          apply (field (Builtin "SIGMA"))
+            [ var 1; zero; var 0; constant (field bool) ])
       in
       poly (arrow (tc (var 1) pair) (action 1))
   | "AGDATCMGETINSTANCES" -> plain [ Builtin "AGDAMETA" ] (list term)
   | "AGDATCMCHECKFROMSTRING" -> plain [ string; term ] term
   | "AGDATCMEXEC" ->
       plain [ string; list string; string ] (Pair (nat, Pair (string, string)))
-  | _ -> Session.unsupported e token ("builtin " ^ builtin)
+  | builtin ->
+      Session.unsupported request.state request.token ("builtin " ^ builtin)
+
+(* Reflected arguments and abstractions store one closed annotation before
+   the payload. The constructor quantifies both parameters implicitly. *)
+let require_wrapper request id (info : Term.datatype) annotation =
+  let payload = Term.Var 1 in
+  let constructor applied =
+    Signature_terms.arrow (field_type request (Builtin annotation))
+    @@ Signature_terms.arrow payload
+    @@ applied 2
+  in
+  let standard =
+    info.defined && info.parameters = 2
+    && Builtin_datatypes.element_container request id info info.constructors
+         [ constructor ]
+  in
+  if not standard then
+    Builtin_request.fail request
+      (Printf.sprintf "%s needs a universe-polymorphic wrapper with a %s field"
+         request.builtin annotation)
+
+let require_closed (request : Builtin_request.t) id (info : Term.datatype) roles
+    =
+  let sorted = List.sort Int.compare in
+  let expected = List.map (fun (_, fields) -> List.length fields) roles in
+  let actual =
+    Array.to_list info.constructors
+    |> List.map (Builtin_datatypes.constructor_fields request)
+  in
+  if not (info.defined && Builtin_request.closed_in_set request id info) then
+    Builtin_request.fail request
+      (request.builtin ^ " needs a closed datatype in Set");
+  if sorted actual <> sorted expected then
+    Session.unsupported request.state request.token
+      (request.builtin ^ " has unexpected constructor arities")
+
+(* The embedded builtin modules declare every type and role verbatim. *)
+let embedded (request : Builtin_request.t) =
+  Builtin_request.in_embedded_module request.state
+
+let bind_data request shape =
+  let id, info = Builtin_request.datatype request in
+  let count =
+    match shape with Wrapper _ -> 1 | Closed roles -> List.length roles
+  in
+  if info.Term.record || Array.length info.constructors <> count then
+    Builtin_request.fail request
+      (Printf.sprintf "%s needs a datatype with exactly %d constructors"
+         request.builtin count);
+  (if not (embedded request) then
+     match shape with
+     | Wrapper (_, annotation) -> require_wrapper request id info annotation
+     | Closed roles -> require_closed request id info roles);
+  Builtin_request.bind request id
+
+(* A constructor of [parent] takes this role. The scope may offer several
+   constructors of the same name. *)
+let bind_role (request : Builtin_request.t) (parent, fields) =
+  let e = request.state in
+  let data = Session.builtin e parent in
+  let candidates =
+    match Builtin_request.entity request with
+    | Some (Session.Constructors uses) -> Session.constructor_ids uses
+    | _ -> []
+  in
+  let owned id = Some (Session.constructor_of e id).Term.datatype = data in
+  match List.filter owned candidates with
+  | [ id ] ->
+      let has_fields fields =
+        let info = Session.constructor_of e id in
+        let domains = List.map (field_type request) fields in
+        info.fields = List.length fields
+        && Builtin_request.has_type request id
+             (List.fold_right Signature_terms.arrow domains
+                (Term.Def info.datatype))
+      in
+      (match fields with
+      | Some fields when not (embedded request || has_fields fields) ->
+          Builtin_request.fail request
+            (request.builtin ^ " needs its declared constructor type")
+      | _ -> ());
+      Builtin_request.bind request id
+  | _ ->
+      Builtin_request.fail request
+        (request.builtin ^ " needs a constructor of " ^ parent)
+
+let bind_operation request =
+  let id =
+    Builtin_request.postulate request
+      ~otherwise:(request.builtin ^ " needs a postulate")
+  in
+  if not (Builtin_request.has_type request id (operation_type request)) then
+    Builtin_request.fail request
+      (request.builtin ^ " needs its type-checking monad signature");
+  Builtin_request.bind request id
+
+let is_operation builtin =
+  String.equal builtin "AGDATCM" || List.mem builtin operations

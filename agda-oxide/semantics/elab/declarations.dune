@@ -142,16 +142,32 @@
  (modules
   pragmas
   display_forms
+  signature_terms
+  builtin_request
   builtin_signatures
   intrinsic_bindings
+  literal_builtins
+  arithmetic_builtins
   builtin_datatypes
+  coinduction_builtins
+  size_builtins
+  interval_builtins
+  equivalence_builtins
   reflection_builtins
   builtin_bindings)
  (private_modules
   display_forms
+  signature_terms
+  builtin_request
   builtin_signatures
   intrinsic_bindings
+  literal_builtins
+  arithmetic_builtins
   builtin_datatypes
+  coinduction_builtins
+  size_builtins
+  interval_builtins
+  equivalence_builtins
   reflection_builtins
   builtin_bindings)
  (libraries

@@ -10,11 +10,12 @@ let pragma_words body =
   |> String.split_on_char ' '
   |> List.filter (fun word -> word <> "")
 
-include Builtin_signatures
-include Intrinsic_bindings
-include Builtin_datatypes
-include Reflection_builtins
-include Builtin_bindings
+let reflection_operations = Reflection_builtins.operations
+let bind_kan = Equivalence_builtins.bind_kan
+let kan_type = Builtin_signatures.kan_type
+
+let primitive, complete_composition =
+  Intrinsic_bindings.(primitive, complete_composition)
 
 let refuse_unsupported e token =
   Option.iter
@@ -422,7 +423,9 @@ let pragma e (ctx : Context.t) token =
   let body = pragma_body e token in
   let words = pragma_words body in
   (match words with
-  | word :: _ when Options.safe e.Session.options && not (builtin_module e) ->
+  | word :: _
+    when Options.safe e.Session.options
+         && not (Builtin_request.in_embedded_module e) ->
       Option.iter (Session.fail e token) (unsafe_pragma word)
   | _ -> ());
   match words with
@@ -458,7 +461,8 @@ let pragma e (ctx : Context.t) token =
         ("Builtin " ^ old ^ " no longer exists. It is now bound by BUILTIN "
        ^ owner)
   | [ "BUILTIN"; "REWRITE"; name ] -> Rewriting.bind_relation e token name
-  | [ "BUILTIN"; builtin; name ] -> bind_builtin e token builtin name
+  | [ "BUILTIN"; builtin; name ] ->
+      Builtin_bindings.bind_builtin e token builtin name
   | "POLARITY" :: _ ->
       (* The block's pragmas were read before its declarations, and a
          postulate reads its polarities when it is declared. *)
