@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/literature/wikipedia-list-of-theorems.lagda.md	0	88.65	81.11	1558052864	817915923102
+cached	.x/fixtures/git/agda_unimath/src/literature/wikipedia-list-of-theorems.lagda.md	0	79.01	73.12	1561722880	818319141242
+native	.x/fixtures/git/agda_unimath/src/literature/wikipedia-list-of-theorems.lagda.md	0	82.07	75.32	1557561344	818513108298
+projection	.x/fixtures/git/agda_unimath/src/literature/wikipedia-list-of-theorems.lagda.md	0	127.95	96.22	1561853952	849842016394
