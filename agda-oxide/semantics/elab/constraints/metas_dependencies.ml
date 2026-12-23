@@ -205,7 +205,11 @@ let closed_record (core : Term.t) ~block pending solution =
       when core.call_inference = Term.Unique
            && core.retain_calls && plain_file core ~block
            && shared_structure core fields ->
+        (* A different local obligation may still be waiting. Inspect
+           these methods and the inputs of their completed structure
+           before expanding its proofs in the ordinary readback. *)
         Metas_closed.settled_store core pending
+        || closed ~observed:true core pending solution
     | _ ->
         distinct_blocked core ~block solution
         && closed ~observed:true core pending solution

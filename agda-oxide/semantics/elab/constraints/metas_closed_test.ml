@@ -90,6 +90,39 @@ let register it =
         Test.assert_eq ~expected:false (closed ())
       in
       List.iter check modes);
+  it "should separate pending structure arguments from unrelated local holes"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let id =
+          Term.add_global st ~name:"family"
+            ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
+            Term.Axiom
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let hole = Term.fresh_meta st in
+        let pending = Term.VFlex (hole, []) in
+        let cell operand_raw = { Term.operand_raw } in
+        let parameter = Term.VRigid (0, []) in
+        let closed argument capture =
+          let body = Term.Var 1 and env = [ cell capture ] in
+          let fn = cell (Term.VLam (Term.explicit "x", { body; env })) in
+          let call =
+            cell (Term.VCall (id, Term.spine_of [ argument ], parameter))
+          in
+          let fields = [ fn; fn; fn; fn; cell parameter; call ] in
+          Metas.Dependencies.closed_record st ~block:(-1) (( = ) hole)
+            (Term.VCon (0, fields))
+        in
+        Test.assert_eq ~expected:true (closed parameter parameter);
+        Test.assert_eq ~expected:false (closed pending parameter);
+        Test.assert_eq ~expected:false (closed parameter pending);
+        Test.assert_eq ~expected:false (Term.meta_solved st hole);
+        Test.assert_eq ~expected:[] st.postponed
+      in
+      List.iter check modes);
   it "should finish a large record scan only with enough fuel for every field"
     (fun () ->
       let check eval_mode =
