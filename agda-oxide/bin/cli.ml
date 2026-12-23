@@ -289,6 +289,18 @@ let wasm_artifacts ~module_name ~output ~reject program =
        Promise<WebAssembly.Exports>;\n" );
   ]
 
+(* The host-language bindings that the modules' pragmas declare. *)
+let foreign_bindings ~backend modules =
+  let+ parts =
+    List.fold_left
+      (fun parts (module_name, path, text) ->
+        let* parts = parts in
+        let+ part = Erase.foreign_pragmas ~backend ~module_name ~path text in
+        part :: parts)
+      (Ok []) modules
+  in
+  Erase.merge_foreign parts
+
 let compile_web ~(web : Request.web) ~roots ~output sources
     ({ path; display; source } as input : CliCheck.input) =
   let imports = ref [] in
@@ -307,22 +319,11 @@ let compile_web ~(web : Request.web) ~roots ~output sources
       (display, "cannot compile to " ^ language ^ ": " ^ message)
   in
   let* foreign =
-    List.fold_left
-      (fun parts (module_name, path, text) ->
-        let* parts = parts in
-        let+ part =
-          Erase.foreign_pragmas ~backend ~module_name ~path text
-          |> Result.map_error reject
-        in
-        part :: parts)
-      (Ok [])
-      ((module_name, path, source) :: !imports)
+    foreign_bindings ~backend ((module_name, path, source) :: !imports)
+    |> Result.map_error reject
   in
   let* program =
-    Erase.lower ?roots
-      ~foreign:(Erase.merge_foreign foreign)
-      checked ~module_name
-    |> Result.map_error reject
+    Erase.lower ?roots ~foreign checked ~module_name |> Result.map_error reject
   in
   match web with
   | Request.Wasm -> wasm_artifacts ~module_name ~output ~reject program
