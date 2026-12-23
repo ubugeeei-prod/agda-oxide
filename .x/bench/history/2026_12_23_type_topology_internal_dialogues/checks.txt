@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda (65 definitions)

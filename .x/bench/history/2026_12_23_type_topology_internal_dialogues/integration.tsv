@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda	65	8.28	1.37	105562112	9821016370
+cached	.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda	65	9.53	1.29	104710144	9785003921
+native	.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda	65	7.34	1.31	104529920	9778375979
+projection	.x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/Internal.lagda	65	4.81	1.33	106610688	9908043233
