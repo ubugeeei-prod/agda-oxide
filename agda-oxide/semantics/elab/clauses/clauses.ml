@@ -284,6 +284,124 @@ let may_refine e (earlier : Session.row) (later : Session.row) =
   || (earlier.rest <> [] || later.rest <> [])
      && arguments earlier.rest later.rest
 
+(* Whether the clause mode already decides how the body of a clause of [owner]
+   is checked. *)
+let has_own_mode e owner (node : Session.node) =
+  match e.Session.clause_mode with
+  | Session.Partial other
+  | Session.Absurd_rest other
+  | Session.Check_forced other
+  | Session.Own_context (other, _)
+    when other = owner ->
+      true
+  | Session.Uses_clause_functions { owner = other; helpers; _ }
+    when other = owner ->
+      List.mem_assq node helpers
+  | _ -> false
+
+(* Record metavariable solutions until a clause's leaf, so a left-hand side
+   that fails alone leaves nothing behind. The body is checked without the
+   trail: instance search only keeps what it found for termination when no
+   trial can undo it. *)
+type trial = {
+  (* Keep the solutions so far. *)
+  commit : unit -> unit;
+  (* Forget everything since the trial began. *)
+  rollback : unit -> unit;
+}
+
+let start_trial (e : Session.state) =
+  let core = e.core in
+  let outer_trail = core.Term.solution_trail in
+  let count = core.meta_count and solved = core.solved in
+  let postponed = core.postponed
+  and depth = core.depth
+  and origin = core.origin in
+  let obligations = e.obligations
+  and instances = e.instance_obligations
+  and constructors = e.constructor_obligations in
+  let is_over = ref false in
+  let commit () =
+    if not !is_over then (
+      is_over := true;
+      match outer_trail with
+      | None -> core.solution_trail <- None
+      | Some earlier ->
+          core.solution_trail <-
+            Some (Option.value core.solution_trail ~default:[] @ earlier))
+  in
+  let rollback () =
+    Term.retract core (Option.value core.solution_trail ~default:[]) ~count;
+    core.solved <- solved;
+    core.postponed <- postponed;
+    core.depth <- depth;
+    core.origin <- origin;
+    core.solution_trail <- outer_trail;
+    is_over := true;
+    e.obligations <- obligations;
+    e.instance_obligations <- instances;
+    e.constructor_obligations <- constructors
+  in
+  core.solution_trail <- Some [];
+  { commit; rollback }
+
+(* Check the body of one clause in the context of its own patterns, unless its
+   left-hand side cannot be compiled alone. *)
+let check_alone e (p : Session.problem) (row : Session.row) =
+  let node = row.rhs.node in
+  let used = node.used and outer = e.Session.clause_mode in
+  let trial = start_trial e in
+  let own =
+    {
+      Session.own_reached = false;
+      Session.own_result = None;
+      Session.own_commit = trial.commit;
+    }
+  in
+  e.clause_mode <- Session.Own_context (p.owner, own);
+  let restore () =
+    (* Forget the left-hand side when the clause reached no leaf here.
+       A split may have solved an instance that the case tree must
+       search for again. *)
+    if own.own_reached then trial.commit () else trial.rollback ();
+    e.clause_mode <- outer;
+    node.used <- used
+  in
+  match compile e { p with Session.rows = [ row ] } with
+  | _ ->
+      restore ();
+      Option.map
+        (fun checked ->
+          {
+            checked with
+            Session.checked_base = p.ctx.Context.level;
+            Session.checked_base_exposed = List.length p.exposed;
+          })
+        own.own_result
+  | exception
+      ( Session.Error _ | Stuck_split _ | Undecided_split _ | Term.Mismatch
+      | Term.Internal _ )
+    when not own.own_reached ->
+      restore ();
+      None
+  | exception error ->
+      restore ();
+      raise error
+
+(* How many clauses there are up to the last one that an earlier clause may
+   refine. *)
+let count_refined e rows =
+  let rec count index found earlier = function
+    | [] -> found
+    | row :: rest ->
+        let is_refined =
+          List.exists (fun before -> may_refine e before row) earlier
+        in
+        let found = if is_refined then index + 1 else found in
+        count (index + 1) found (row :: earlier) rest
+  in
+  count 0 0 [] rows
+
 (* Agda checks each clause under its own patterns before it builds the
    case tree ([checkClause] before [coverageCheck]). Check each clause's
    body once in that context, in source order, so the splits of earlier
@@ -292,123 +410,21 @@ let may_refine e (earlier : Session.row) (later : Session.row) =
    alone keeps leaf checking. Path endpoints are checked in the case tree,
    where earlier clauses can compute. *)
 let own_contexts e (p : Session.problem) =
-  let skipped (node : Session.node) =
-    match e.Session.clause_mode with
-    | Session.Partial owner
-    | Session.Absurd_rest owner
-    | Session.Check_forced owner
-    | Session.Own_context (owner, _)
-      when owner = p.owner ->
-        true
-    | Session.Uses_clause_functions { owner; helpers; _ } when owner = p.owner
-      ->
-        List.mem_assq node helpers
-    | _ -> false
-  in
   let check (row : Session.row) =
     let node = row.rhs.node in
-    if
-      skipped node
-      || node.body = None && node.withs = [] && node.rewrites = []
-         && row.rhs.rewrites = []
-    then None
-    else
-      (* Record metavariable solutions until the leaf, so a left-hand side
-         that fails alone leaves nothing behind. The body is checked
-         without the trail: instance search only keeps what it found for
-         termination when no trial can undo it. *)
-      let core = e.core in
-      let outer_trail = core.Term.solution_trail in
-      let count = core.meta_count and solved = core.solved in
-      let postponed = core.postponed
-      and depth = core.depth
-      and origin = core.origin in
-      let committed = ref false in
-      let commit () =
-        if not !committed then (
-          committed := true;
-          match outer_trail with
-          | None -> core.solution_trail <- None
-          | Some earlier ->
-              core.solution_trail <-
-                Some (Option.value core.solution_trail ~default:[] @ earlier))
-      in
-      let own =
-        {
-          Session.own_reached = false;
-          Session.own_result = None;
-          Session.own_commit = commit;
-        }
-      in
-      let used = node.used and outer = e.clause_mode in
-      let obligations = e.obligations
-      and instances = e.instance_obligations
-      and constructors = e.constructor_obligations in
-      (* Forget the left-hand side when the clause reached no leaf here.
-         A split may have solved an instance that the case tree must
-         search for again. *)
-      let rollback () =
-        if not own.own_reached then (
-          Term.retract core
-            (Option.value core.solution_trail ~default:[])
-            ~count;
-          core.solved <- solved;
-          core.postponed <- postponed;
-          core.depth <- depth;
-          core.origin <- origin;
-          core.solution_trail <- outer_trail;
-          committed := true;
-          e.obligations <- obligations;
-          e.instance_obligations <- instances;
-          e.constructor_obligations <- constructors)
-      in
-      e.clause_mode <- Session.Own_context (p.owner, own);
-      core.solution_trail <- Some [];
-      let restore () =
-        rollback ();
-        commit ();
-        e.clause_mode <- outer;
-        node.used <- used
-      in
-      match compile e { p with Session.rows = [ row ] } with
-      | _ -> (
-          restore ();
-          match own.own_result with
-          | Some checked ->
-              Some
-                {
-                  checked with
-                  Session.checked_base = p.ctx.Context.level;
-                  Session.checked_base_exposed = List.length p.exposed;
-                }
-          | None -> None)
-      | exception
-          ( Session.Error _ | Stuck_split _ | Undecided_split _ | Term.Mismatch
-          | Term.Internal _ )
-        when not own.own_reached ->
-          restore ();
-          None
-      | exception error ->
-          restore ();
-          raise error
-  in
-  (* Only a clause that an earlier one may refine needs its own context
-     first. The clauses before it are checked too, in order. *)
-  let rec last_refined index found earlier = function
-    | [] -> found
-    | (row : Session.row) :: rest ->
-        let found =
-          if List.exists (fun before -> may_refine e before row) earlier then
-            index
-          else found
-        in
-        last_refined (index + 1) found (row :: earlier) rest
+    let has_no_body =
+      node.body = None && node.withs = [] && node.rewrites = []
+      && row.rhs.rewrites = []
+    in
+    if has_own_mode e p.owner node || has_no_body then None
+    else check_alone e p row
   in
   match p.rows with
   | [] | [ _ ] -> []
   | rows ->
-      let last = last_refined 0 (-1) [] rows in
-      List.filter_map check (List.filteri (fun index _ -> index <= last) rows)
+      (* Only a clause that an earlier one may refine needs its own context
+         first. The clauses before it are checked too, in order. *)
+      List.filter_map check (Context.take (count_refined e rows) rows)
 
 (* [postpone]: let a split that no clause could decide escape as
    [Stuck_split] for the caller to postpone the definition. *)
