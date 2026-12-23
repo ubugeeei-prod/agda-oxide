@@ -483,6 +483,7 @@
  (modules
   declarations_test
   declaration_blocks_test
+  block_grouping_test
   declaration_order_test
   declaration_lambdas_test
   declaration_modules_test

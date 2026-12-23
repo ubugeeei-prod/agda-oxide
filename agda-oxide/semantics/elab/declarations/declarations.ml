@@ -1,10 +1,9 @@
 let apply_module, fresh_module = Declaration_modules.(apply_module, fresh_module)
 
-let ignore_binding, syntax, face_systems =
-  Declaration_order.(ignore_binding, syntax, face_systems)
+let ignore_binding, syntax, later_syntax =
+  Declaration_order.(ignore_binding, syntax, later_syntax)
 
-let interleave, later_syntax, declare_local_lambda =
-  Declaration_order.(interleave, later_syntax, declare_local_lambda)
+let interleave = Block_grouping.interleave
 
 type frame = Declaration_order.frame = {
   outer_fixities : Mixfix.fixity Session.Names.t;

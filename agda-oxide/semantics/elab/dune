@@ -40,6 +40,8 @@
   (declarations/declaration_blocks.agda as declaration_blocks.agda)
   (declarations/declaration_lambdas.agda as declaration_lambdas.agda)
   (declarations/declaration_modules.agda as declaration_modules.agda)
+  (declarations/face_systems.agda as face_systems.agda)
+  (declarations/block_grouping.agda as block_grouping.agda)
   (declarations/declaration_order.agda as declaration_order.agda)
   (datatypes/datatype_headers.agda as datatype_headers.agda)
   (datatypes/datatype_faces.agda as datatype_faces.agda)

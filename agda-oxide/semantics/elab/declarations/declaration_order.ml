@@ -1,3 +1,7 @@
+(* Check a list of declarations in the order in which they are written.
+   Consecutive clauses form one definition, a pragma belongs to what follows
+   it, and a definition may wait for the use that fixes its type. *)
+
 let ignore_binding _ _ _ = ()
 
 (* Like fixity, [syntax] can wait for its target in the same block. *)
@@ -10,228 +14,6 @@ let syntax e (declaration : Parse.declaration) =
           { Session.target; Session.declaration } :: e.delayed_syntax
       else Notations.declare e declaration.token name arguments notation
   | _ -> raise (Term.Internal "not a syntax declaration")
-
-(* Consecutive clauses that differ only in their trailing face constraints,
-   such as [f i (i = i0) = a] and [f i (i = i1) = b], define one system:
-   [f i = λ { (i = i0) → a ; (i = i1) → b }]. Their common patterns must be
-   written alike, and they must have no auxiliary declarations. *)
-let face_systems e (clauses : (int * Parse.clause) list) =
-  let split (clause : Parse.clause) =
-    match clause.lhs.form with
-    | Parse.Raw_app atoms
-      when clause.with_patterns = [] && clause.rewrites = []
-           && clause.using_ = [] && clause.withs = [] && clause.where_ = None
-           && clause.rhs <> None -> (
-        let face (atom : Parse.expr) =
-          match atom.form with
-          | Parse.Paren { form = Parse.Equal _; _ } -> true
-          | _ -> false
-        in
-        let rec prefix = function
-          | atom :: rest when not (face atom) ->
-              let common, faces = prefix rest in
-              (atom :: common, faces)
-          | faces -> ([], faces)
-        in
-        match prefix atoms with
-        | (_ :: _ as common), (_ :: _ as faces) when List.for_all face faces ->
-            Some (common, faces)
-        | _ -> None)
-    | _ -> None
-  in
-  let spelling (atoms : Parse.expr list) =
-    List.concat_map
-      (fun (atom : Parse.expr) ->
-        List.init
-          (atom.last - atom.first + 1)
-          (fun offset -> Session.text e (atom.first + offset)))
-      atoms
-  in
-  let rec group = function
-    | [] -> []
-    | ((token, (clause : Parse.clause)) as entry) :: rest -> (
-        match split clause with
-        | None -> entry :: group rest
-        | Some (common, faces) ->
-            let written = spelling common in
-            let rec gather alternatives = function
-              | (_, (next : Parse.clause)) :: more as remaining -> (
-                  match split next with
-                  | Some (other, next_faces)
-                    when List.equal String.equal (spelling other) written ->
-                      gather ((next_faces, next) :: alternatives) more
-                  | _ -> (List.rev alternatives, remaining))
-              | [] -> (List.rev alternatives, [])
-            in
-            let alternatives, remaining = gather [ (faces, clause) ] rest in
-            let first = List.hd common
-            and last = List.nth common (List.length common - 1) in
-            let body =
-              List.map
-                (fun (faces, (clause : Parse.clause)) ->
-                  {
-                    Parse.patterns = faces;
-                    body = clause.rhs;
-                    local_where = None;
-                  })
-                alternatives
-            in
-            let system : Parse.expr =
-              {
-                first = (List.hd faces).first;
-                last = clause.lhs.last;
-                form = Parse.Ext_lambda (None, body);
-              }
-            in
-            let merged =
-              {
-                clause with
-                lhs =
-                  {
-                    first = first.first;
-                    last = last.last;
-                    form = Parse.Raw_app common;
-                  };
-                rhs = Some system;
-              }
-            in
-            (token, merged) :: group remaining)
-  in
-  group clauses
-
-(* Group bodies at their first occurrence without moving signatures.
-   An ellipsis inherits only an adjacent with-clause's group. *)
-let interleave e (inner : Parse.declaration list) =
-  let order = ref [] in
-  let emit group = order := group :: !order in
-  let single entry = emit (ref [ entry ]) in
-  let functions = ref (Scope.no_names ()) in
-  let datatypes = ref (Scope.no_names ()) in
-  let parent = ref None in
-  let data_body (entry : Parse.declaration) name members =
-    let spelling = Session.text e name in
-    match Session.Names.find_opt spelling !datatypes with
-    | None -> Session.fail e name ("missing type signature for " ^ spelling)
-    | Some (_, _, constructors) ->
-        if !constructors = None then single entry;
-        let prior = Option.value !constructors ~default:[] in
-        constructors := Some (List.rev_append members prior)
-  in
-  let rec target (expr : Parse.expr) =
-    Term.tick e.Session.core;
-    match expr.form with
-    | Parse.Arrow (_, body)
-    | Parse.Pi (_, body)
-    | Parse.Paren body
-    | Parse.Erased_arrow (_, _, body) ->
-        target body
-    | Parse.Ident -> expr.first
-    | Parse.Raw_app ({ form = Parse.Ident; first; _ } :: _) -> first
-    | _ -> Session.unsupported e expr.first "an anonymous constructor target"
-  in
-  let anonymous (member : Parse.declaration) =
-    match member.decl with
-    | Parse.Signature { type_; _ } -> (
-        let result = target type_ in
-        match Session.Names.find_opt (Session.text e result) !datatypes with
-        | None ->
-            Session.fail e result "no matching data signature for constructor"
-        | Some (name, _, _) ->
-            let decl =
-              Parse.Data
-                {
-                  erasure = None;
-                  name;
-                  params = [];
-                  signature = None;
-                  constructors = Some [];
-                }
-            in
-            data_body { member with decl } name [ member ])
-    | _ ->
-        Session.unsupported e member.token
-          "an anonymous constructor declaration"
-  in
-  List.iter
-    (fun (entry : Parse.declaration) ->
-      Term.tick e.core;
-      let previous = !parent in
-      parent := None;
-      match entry.decl with
-      | Parse.Signature { names; _ } ->
-          List.iter
-            (fun name ->
-              let spelling = Session.text e name in
-              if Session.Names.mem spelling !functions then
-                Session.fail e name ("duplicate signature for " ^ spelling);
-              functions := Session.Names.add spelling (ref []) !functions)
-            names;
-          single entry
-      | Parse.Clause clause -> (
-          let head =
-            match (clause.lhs.form, previous) with
-            | Parse.Ellipsis, Some head -> head
-            | Parse.Ident, _ -> clause.lhs.first
-            | Parse.Raw_app ({ form = Parse.Ident; first; _ } :: _), _ -> first
-            | _ ->
-                Session.unsupported e entry.token "an interleaved clause head"
-          in
-          if clause.withs <> [] || clause.with_patterns <> [] then
-            parent := Some head;
-          match Session.Names.find_opt (Session.text e head) !functions with
-          | Some group ->
-              if !group = [] then emit group;
-              group := entry :: !group
-          | None when clause.lhs.form = Parse.Ident -> single entry
-          | None ->
-              Session.fail e head
-                ("missing type signature for " ^ Session.text e head))
-      | Parse.Data { name; constructors = Some members; _ }
-        when Lex.kind e.tokens name = Lex.Underscore ->
-          List.iter anonymous members
-      | Parse.Data { name; params; signature; constructors; _ } -> (
-          if Option.is_some signature then (
-            let spelling = Session.text e name in
-            if Session.Names.mem spelling !datatypes then
-              Session.fail e name ("duplicate signature for " ^ spelling);
-            datatypes :=
-              Session.Names.add spelling (name, params, ref None) !datatypes);
-          match constructors with
-          | None -> single entry
-          | Some members -> data_body entry name members)
-      | Parse.Record _ -> single entry
-      | _ ->
-          Session.unsupported e entry.token
-            "a declaration in an interleaved mutual block")
-    inner;
-  let complete (entry : Parse.declaration) =
-    match entry.decl with
-    | Parse.Data ({ name; constructors = Some _; _ } as data) ->
-        let _, params, members =
-          Session.Names.find (Session.text e name) !datatypes
-        in
-        (* The signature names the binders even if a later block renames them. *)
-        let params =
-          if Option.is_some data.signature then params
-          else
-            List.map
-              (fun (param : Parse.binding) ->
-                {
-                  param with
-                  type_ = None;
-                  erasure = None;
-                  irrelevant = false;
-                  tactic = None;
-                })
-              params
-        in
-        let constructors = Option.map List.rev !members in
-        { entry with decl = Parse.Data { data with params; constructors } }
-    | _ -> entry
-  in
-  List.fold_left
-    (fun rest group -> List.rev_append (List.map complete !group) rest)
-    [] !order
 
 (* Queue this block's later syntax when the target signature appears. *)
 let later_syntax e declarations =
@@ -300,359 +82,460 @@ type frame = {
   frame_hidden : string list;
 }
 
-(* Return the updated context and names hidden by declarations in order.
-   [boundary] receives each remaining suffix before its first declaration.
-   [resume] continues at such a boundary. *)
-let check ?boundary ?resume
-    ~(declare_one :
-        ?postulate_mode:[ `Instance | `Instance_block | `Ordinary ] ->
-        ?before_final_clauses:(Session.ctx -> unit) ->
-        Session.state ->
-        Session.ctx ->
-        Parse.declaration ->
-        unit) ~keyword ~postulate_mode ~before_retry e ctx
-    (list : Parse.declaration list) (on_binding @ local) =
-  (* Cubical systems and projected definitions need the enclosing
-     expression even before their first check. *)
-  let before_final_clauses =
-    match before_retry with
-    | Some _ when Options.cubical e.Session.options <> `None -> before_retry
-    | _ -> None
+let open_frame (e : Session.state) ctx declarations ~keyword =
+  let outer_fixities = e.fixities in
+  e.fixities <- Session.declared_fixities e outer_fixities declarations;
+  (* A keyword block shares the POLARITY pragmas of the block around it,
+     which looked into it. *)
+  let outer_polarities = e.polarity_pragmas in
+  if not keyword then
+    e.polarity_pragmas <- Declaration_warnings.polarities e declarations;
+  let outer_delayed = e.delayed_syntax in
+  let queued = later_syntax e declarations in
+  e.delayed_syntax <- queued;
+  let outer_postponed = e.postponed_definitions in
+  e.postponed_definitions <- Some [];
+  {
+    outer_fixities;
+    outer_polarities;
+    outer_delayed;
+    outer_postponed;
+    queued;
+    frame_ctx = ctx;
+    frame_hidden = [];
+  }
+
+let close_frame (e : Session.state) frame ~keyword =
+  e.postponed_definitions <- frame.outer_postponed;
+  e.fixities <- frame.outer_fixities;
+  e.polarity_pragmas <- frame.outer_polarities;
+  match e.delayed_syntax with
+  (* A keyword block shares the names of the block around it. *)
+  | { declaration = { decl = Parse.Syntax { name; _ }; _ }; _ } :: _
+    when not keyword ->
+      Session.fail e name ("not in scope: " ^ Session.text e name)
+  | _ :: _ when not keyword ->
+      raise (Term.Internal "delayed syntax declaration")
+  | waiting -> e.delayed_syntax <- waiting @ frame.outer_delayed
+
+type postulate_mode = [ `Instance | `Instance_block | `Ordinary ]
+
+type declare_one =
+  ?postulate_mode:postulate_mode ->
+  ?before_final_clauses:(Session.ctx -> unit) ->
+  Session.state ->
+  Session.ctx ->
+  Parse.declaration ->
+  unit
+
+type clause = int * Parse.clause * Patterns.lhs
+
+(* A local definition whose type a later use can determine. *)
+type waiting_definition = {
+  signature : int * int;
+  definition_ctx : Session.ctx;
+  written_in : Session.written_scope;
+  notations : (Term.term Lazy.t list * Mixfix.notation) list;
+  clauses : clause list;
+}
+
+type progress = {
+  e : Session.state;
+  declare_one : declare_one;
+  postulate_mode : postulate_mode;
+  enclosing_use : (Session.ctx -> unit) option;
+      (** Check the expression around local declarations, whose use of them can
+          fix their types. *)
+  frame : frame;
+  boundary : (Parse.declaration list -> frame -> unit) option;
+  mutable ctx : Session.ctx;
+  mutable hidden : string list;
+  mutable waiting : waiting_definition list;
+      (** A later use can determine a local record's carrier or the domain of an
+          interval pattern. Replay the whole group in its written scope so a
+          later declaration may constrain the type but cannot add names. *)
+}
+
+(* Cubical systems and projected definitions need the enclosing expression
+   even before their first check. *)
+let use_before_final_clauses { e; enclosing_use; _ } =
+  if Options.cubical e.options = `None then None else enclosing_use
+
+let supply_use progress =
+  Option.iter (fun use -> use progress.ctx) progress.enclosing_use
+
+(* Finish the declaration at [token]: the names it defined come into scope. *)
+let step progress token =
+  let e = progress.e in
+  Definitions.retry_postponed_definitions ~final:false e;
+  (* Cached instances serve repeated demands within one declaration.
+     Release them before the next one retains more values. *)
+  Term.release_instances e.core;
+  (* Outside let, a definition cannot take the name of a variable that is
+     bound around it: a pattern variable or a module parameter. *)
+  let refuse_bound name =
+    if Context.lookup progress.ctx name >= 0 then
+      Session.fail e token
+        ("duplicate definition of " ^ name ^ ": it is a variable bound here")
   in
-  let start =
-    match resume with
-    | Some (frame, _) -> frame
-    | None ->
-        let outer_fixities = e.fixities in
-        e.fixities <- Session.declared_fixities e outer_fixities list;
-        (* A keyword block shares the POLARITY pragmas of the block around
-           it, which looked into it. *)
-        let outer_polarities = e.polarity_pragmas in
-        if not keyword then
-          e.polarity_pragmas <- Declaration_warnings.polarities e list;
-        let outer_delayed = e.delayed_syntax in
-        let queued = later_syntax e list in
-        e.delayed_syntax <- queued;
-        let outer_postponed = e.postponed_definitions in
-        e.postponed_definitions <- Some [];
+  if not e.shadowing then List.iter refuse_bound e.defined;
+  progress.ctx <- Context.hide e.defined progress.ctx;
+  progress.hidden <- e.defined @ progress.hidden;
+  e.defined <- [];
+  Session.conceal e
+
+let reach_boundary progress remaining =
+  match (progress.boundary, remaining, progress.waiting) with
+  | Some reach, _ :: _, [] ->
+      reach remaining
         {
-          outer_fixities;
-          outer_polarities;
-          outer_delayed;
-          outer_postponed;
-          queued;
-          frame_ctx = ctx;
-          frame_hidden = [];
+          progress.frame with
+          frame_ctx = progress.ctx;
+          frame_hidden = progress.hidden;
         }
+  | _ -> ()
+
+(* The clauses at the head of a list. *)
+
+let take_clauses e declarations =
+  let rec take clauses catchall = function
+    | ({ decl = Parse.Pragma; token } : Parse.declaration) :: rest
+      when Pragmas.is_catchall e token ->
+        if Option.is_none catchall then take clauses (Some token) rest
+        else (
+          Pragmas.invalid_catchall e token;
+          take clauses catchall rest)
+    | { decl = Parse.Clause clause; token } :: rest
+      when not (Patterns.record_binding e clause) ->
+        (* Agda retains no pragma range on the first clause. *)
+        let clause =
+          if Option.is_some catchall && clauses <> [] then
+            { clause with catchall }
+          else clause
+        in
+        take ((token, clause) :: clauses) None rest
+    | rest ->
+        Option.iter (Pragmas.invalid_catchall e) catchall;
+        (List.rev clauses, rest)
   in
-  let list = match resume with Some (_, rest) -> rest | None -> list in
-  let queued = start.queued in
-  let ctx = ref start.frame_ctx in
-  let hidden = ref start.frame_hidden in
-  (* A later use can determine a local record's carrier or the domain
-     of an interval pattern. Replay the whole group in its written scope
-     so a later declaration may constrain the type but cannot add names. *)
-  let waiting_projections = ref [] in
-  let local_path (ctx : Session.ctx) id =
-    let target = ref (Term.global e.core id).Term.type_value in
-    for slot = 0 to ctx.Context.level - 1 do
-      target :=
-        Session.instantiate_pi e !target
-          (Context.slot_value e.Session.core ctx slot)
-    done;
-    match Eval.force e.core !target with
-    | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body) ->
-        Definitions.pending_path_domain e ctx domain body
+  take [] None declarations
+
+(* Record for the editor what the names in a clause head refer to. *)
+let note_clause_head e ctx ((_, source, lhs) : clause) =
+  (* Projections in a clause head, as [fst (f x) = …]. *)
+  let rec note_fields = function
+    | Patterns.Lhs_field (inner, id :: _, (atom : Parse.expr), _) ->
+        Session.note_components e atom;
+        Session.note_global e atom.last id;
+        note_fields inner
+    | Patterns.Lhs_field (inner, [], _, _) -> note_fields inner
+    | Patterns.Lhs_name _ | Patterns.Lhs_ellipsis -> ()
+  in
+  (* Postfix projections in a clause head, as [p .fst = …]. *)
+  let rec note_postfix (expr : Parse.expr) =
+    match expr.form with
+    | Parse.Raw_app atoms -> List.iter note_postfix atoms
+    | Parse.Paren inner -> note_postfix inner
+    | Parse.Dot ({ form = Parse.Ident; _ } as field) ->
+        Option.iter
+          (fun (projection, _) -> Session.note_global e field.last projection)
+          (Session.field_of e ctx field)
+    | _ -> ()
+  in
+  note_fields lhs;
+  note_postfix source.lhs;
+  Option.iter
+    (fun (name, head) ->
+      Option.iter (Session.note_global e head) (Definitions.function_of e name))
+    (Patterns.lhs_root lhs)
+
+(* Whether every clause defines the function [id] and satisfies [admits]. *)
+let all_define (e : Session.state) id clauses ~admits =
+  let defines ((_, _, lhs) as clause : clause) =
+    admits clause
+    &&
+    match Patterns.lhs_root lhs with
+    | Some (name, _) -> Definitions.function_of e name = Some id
+    | None -> false
+  in
+  clauses <> [] && List.for_all defines clauses
+
+(* As upstream postpones a where definition stuck on a split, a final
+   copattern definition sees the enclosing use first. The use can fix the
+   record's parameters before a field splits. *)
+let needs_use_first progress id clauses =
+  let e = progress.e in
+  let has_macro_body (source : Parse.clause) =
+    Option.fold ~none:false ~some:(Heads.macro_head e progress.ctx) source.rhs
+  in
+  let is_system (source : Parse.clause) =
+    match source.rhs with
+    | Some { form = Parse.Ext_lambda (_, branches); _ } ->
+        List.for_all Expression.face_clause branches
     | _ -> false
   in
-  let step token =
-    Definitions.retry_postponed_definitions ~final:false e;
-    (* Cached instances serve repeated demands within one declaration.
-       Release them before the next one retains more values. *)
-    Term.release_instances e.Session.core;
-    (* Outside let, a definition cannot take the name of a variable that is
-       bound around it: a pattern variable or a module parameter. *)
-    if not e.shadowing then
-      List.iter
-        (fun name ->
-          if Context.lookup !ctx name >= 0 then
-            Session.fail e token
-              ("duplicate definition of " ^ name
-             ^ ": it is a variable bound here"))
-        e.defined;
-    ctx := Context.hide e.defined !ctx;
-    hidden := e.defined @ !hidden;
-    e.defined <- [];
-    Session.conceal e
+  let cubical = Option.is_some (use_before_final_clauses progress) in
+  Definitions.signature_open_count e id > 0
+  && all_define e id clauses ~admits:(fun ((_, source, _) as clause) ->
+         (Copatterns.projected clause && not (has_macro_body source))
+         || (cubical && is_system source))
+
+(* Whether the local function [id] takes an argument that a later use can
+   turn into an interval point. *)
+let has_pending_path_domain (e : Session.state) (ctx : Session.ctx) id =
+  let type_ = ref (Term.global e.core id).Term.type_value in
+  for slot = 0 to ctx.level - 1 do
+    type_ :=
+      Session.instantiate_pi e !type_ (Context.slot_value e.core ctx slot)
+  done;
+  match Eval.force e.core !type_ with
+  | Term.VPi ({ Term.visibility = Term.Explicit; _ }, domain, body) ->
+      Definitions.pending_path_domain e ctx domain body
+  | _ -> false
+
+let can_wait_for_use progress id clauses =
+  let e = progress.e in
+  let names_itself lhs =
+    match Patterns.lhs_root lhs with
+    | Some (name, _) -> name <> "_"
+    | None -> false
   in
-  let record_binding clause = Patterns.record_binding e clause in
-  let rec loop (list : Parse.declaration list) (on_binding @ local) =
-    (match (boundary, list, !waiting_projections) with
-    | Some reach, _ :: _, [] ->
-        reach list { start with frame_ctx = !ctx; frame_hidden = !hidden }
-    | _ -> ());
-    let prefix =
-      match list with
-      | { decl = Parse.Pragma; token } :: _ ->
-          Pragmas.pragma_words (Pragmas.pragma_body e token)
-      | _ -> []
-    in
-    match list with
-    | [] -> ()
-    | { decl = Parse.Clause clause; token } :: rest when record_binding clause
-      ->
-        if
-          clause.withs <> [] || clause.rewrites <> [] || clause.using_ <> []
-          || clause.with_patterns <> [] || clause.where_ <> None
-          || clause.rhs = None || clause.catchall <> None
-        then Session.fail e token "not a valid let binding";
-        Definitions.pattern_binding e !ctx token clause;
-        step token;
-        loop rest on_binding
-    | first :: _
-      when match first.decl with
-           | Parse.Clause _ -> true
-           | Parse.Pragma -> prefix = [ "CATCHALL" ]
-           | _ -> false ->
-        (* A where helper sees preceding imports and opens. Declare it at
-           its own position so they can also expose name conflicts. *)
-        (match (before_retry, list, e.pending) with
-        | Some _, [ { decl = Parse.Clause clause; _ } ], []
-          when Session.Spellings.is_empty e.declared ->
-            declare_local_lambda e !ctx clause
-        | _ -> ());
-        let rec run clauses pending = function
-          | ({ decl = Parse.Pragma; token } : Parse.declaration) :: rest
-            when Pragmas.is_catchall e token -> (
-              match pending with
-              | None -> run clauses (Some token) rest
-              | Some _ ->
-                  Pragmas.invalid_catchall e token;
-                  run clauses pending rest)
-          | ({ decl = Parse.Clause clause; token } : Parse.declaration) :: rest
-            when not (record_binding clause) ->
-              (* Agda retains no pragma range on the first clause. *)
-              let clause =
-                match pending with
-                | Some _ when clauses <> [] ->
-                    { clause with catchall = pending }
-                | _ -> clause
-              in
-              run ((token, clause) :: clauses) None rest
-          | rest ->
-              Option.iter (Pragmas.invalid_catchall e) pending;
-              (List.rev clauses, rest)
-        in
-        let clauses, rest = run [] None list in
-        let clauses =
-          List.map
-            (fun (token, clause) -> (token, clause, Patterns.lhs e !ctx clause))
-            (face_systems e clauses)
-        in
-        if Session.navigating e then
-          List.iter
-            (fun (_, (source : Parse.clause), lhs) ->
-              (* Projections in a clause head, as [fst (f x) = …]. *)
-              let rec fields = function
-                | Patterns.Lhs_field (inner, id :: _, (atom : Parse.expr), _) ->
-                    Session.note_components e atom;
-                    Session.note_global e atom.last id;
-                    fields inner
-                | Patterns.Lhs_field (inner, [], _, _) -> fields inner
-                | Patterns.Lhs_name _ | Patterns.Lhs_ellipsis -> ()
-              in
-              fields lhs;
-              (* Postfix projections in a clause head, as [p .fst = …]. *)
-              let rec postfix (expr : Parse.expr) =
-                match expr.form with
-                | Parse.Raw_app atoms -> List.iter postfix atoms
-                | Parse.Paren inner -> postfix inner
-                | Parse.Dot ({ form = Parse.Ident; _ } as field) -> (
-                    match Session.field_of e !ctx field with
-                    | Some (projection, _) ->
-                        Session.note_global e field.last projection
-                    | None -> ())
-                | _ -> ()
-              in
-              postfix source.lhs;
-              match Patterns.lhs_root lhs with
-              | Some (name, head) ->
-                  Option.iter
-                    (fun id -> Session.note_global e head id)
-                    (Definitions.function_of e name)
-              | None -> ())
-            clauses;
-        (* As upstream postpones a where definition stuck on a split, a
-           final copattern definition sees the enclosing use first. The
-           use can fix the record's parameters before a field splits. *)
-        (match (before_retry, rest, e.pending) with
-        | Some use, [], [ (id, _) ]
-          when clauses <> []
-               && Definitions.signature_open_count e id > 0
-               && List.for_all
-                    (fun ((_, (source : Parse.clause), lhs) as clause) ->
-                      (Copatterns.projected clause
-                       && not
-                            (Option.fold ~none:false
-                               ~some:(Heads.macro_head e !ctx) source.rhs)
-                      || Option.is_some before_final_clauses
-                         &&
-                         match source.rhs with
-                         | Some { form = Parse.Ext_lambda (_, clauses); _ } ->
-                             List.for_all Expression.face_clause clauses
-                         | _ -> false)
-                      &&
-                      match Patterns.lhs_root lhs with
-                      | Some (name, _) ->
-                          Definitions.function_of e name = Some id
-                      | None -> false)
-                    clauses ->
-            use !ctx
-        | _ -> ());
-        (match (before_retry, rest, e.pending) with
-        | Some _, _ :: _, [ ((id, _) as entry) ]
-          when e.defer_local_types && (not e.shadowing)
-               && (not e.irrelevant_body) && e.compile_time = 0 && clauses <> []
-               && List.for_all
-                    (fun ((_, (source : Parse.clause), lhs) as clause) ->
-                      Copatterns.projected clause
-                      && source.where_ = None
-                      &&
-                      match Patterns.lhs_root lhs with
-                      | Some (name, _) ->
-                          name <> "_"
-                          && Definitions.function_of e name = Some id
-                      | None -> false)
-                    clauses
-               && ((Option.is_some before_final_clauses && local_path !ctx id)
-                  || Definitions.signature_open_count e id > 0) ->
-            waiting_projections :=
-              ( entry,
-                !ctx,
-                Definitions.current_scope e,
-                e.field_notations,
-                clauses )
-              :: !waiting_projections;
-            e.pending <- []
-        | _ -> Definitions.define_clauses e !ctx clauses on_binding);
-        (match clauses with (token, _, _) :: _ -> step token | [] -> ());
-        loop rest on_binding
-    | { decl = Parse.Pragma; _ }
-      :: ({ decl = Parse.Signature _; _ } as signature)
-      :: rest
-      when prefix = [ "TERMINATING" ] && Pragmas.terminating_allowed e ->
-        (* Agda assumes the mutual group of a TERMINATING definition
-           terminates. Its clauses are checked and reduce as usual. *)
-        declare_one ~postulate_mode e !ctx signature;
-        List.iter
-          (fun (id, _) ->
-            Session.Ids.replace e.session.assumed_terminating id ())
-          e.pending;
-        step signature.token;
-        loop rest on_binding
-    | { decl = Parse.Pragma; _ }
-      :: ({ decl = Parse.Clause clause; _ } :: _ as rest)
-      when prefix = [ "TERMINATING" ]
-           && Pragmas.terminating_allowed e
-           && Option.is_some
-                (Definitions.function_of e (Session.text e clause.lhs.first)) ->
-        (* Between a signature and its first clause, the pragma marks the
-           function that the clause defines. *)
-        Option.iter
-          (fun id -> Session.Ids.replace e.session.assumed_terminating id ())
-          (Definitions.function_of e (Session.text e clause.lhs.first));
-        loop rest on_binding
-    | { decl = Parse.Pragma; _ }
-      :: ({
-            decl =
-              ( Parse.Unquote { kind = Parse.Unquote_decl; _ }
-              | Parse.Block (Parse.Mutual, _) );
-            _;
-          } as unquote)
-      :: rest
-      when prefix = [ "TERMINATING" ] && Pragmas.terminating_allowed e ->
-        e.session.terminating_scope <- true;
-        Fun.protect
-          ~finally:(fun () -> e.session.terminating_scope <- false)
-          (fun () -> loop [ unquote ] on_binding);
-        loop rest on_binding
-    | { decl = Parse.Pragma; token }
-      :: ({ decl = Parse.Signature _; _ } :: _ as signatures)
-      when Pragmas.non_terminating_signature e token prefix ->
-        (* Adjacent signatures form one implicit mutual group. Match all
-           pending tokens before sealing the group ahead of its first body. *)
-        let rec declare names (decls : Parse.declaration list) =
-          match decls with
-          | ({ decl = Parse.Signature s; _ } as signature) :: rest ->
-              declare_one ~postulate_mode e !ctx signature;
-              step signature.token;
-              declare (List.rev_append s.names names) rest
-          | { decl = Parse.Clause clause; _ } :: _
-            when List.exists
-                   (fun name ->
-                     String.equal (Session.text e name)
-                       (Session.text e clause.lhs.first))
-                   names ->
-              Pragmas.seal_non_terminating e token names;
-              decls
-          | _ -> Session.unsupported e token "pragma NON_TERMINATING"
-        in
-        loop (declare [] signatures) on_binding
-    | ({ decl = Parse.Syntax _; _ } as declaration) :: rest
+  e.defer_local_types && (not e.shadowing) && (not e.irrelevant_body)
+  && e.compile_time = 0
+  && all_define e id clauses ~admits:(fun ((_, source, lhs) as clause) ->
+         Copatterns.projected clause && source.where_ = None && names_itself lhs)
+  && (Option.is_some (use_before_final_clauses progress)
+      && has_pending_path_domain e progress.ctx id
+     || Definitions.signature_open_count e id > 0)
+
+let define_clauses progress clauses ~last (on_binding @ local) =
+  let e = progress.e in
+  match (progress.enclosing_use, e.pending) with
+  | Some _, [ ((id, _) as signature) ]
+    when (not last) && can_wait_for_use progress id clauses ->
+      let waiting =
+        {
+          signature;
+          definition_ctx = progress.ctx;
+          written_in = Definitions.current_scope e;
+          notations = e.field_notations;
+          clauses;
+        }
+      in
+      progress.waiting <- waiting :: progress.waiting;
+      e.pending <- []
+  | use, pending ->
+      (match (use, pending) with
+      | Some use, [ (id, _) ] when last && needs_use_first progress id clauses
+        ->
+          use progress.ctx
+      | _ -> ());
+      Definitions.define_clauses e progress.ctx clauses on_binding
+
+(* Check the definition at the head of the list and return what follows. *)
+let check_clauses progress declarations (on_binding @ local) =
+  let e = progress.e in
+  (* A where helper sees preceding imports and opens. Declare it at its own
+     position so they can also expose name conflicts. *)
+  (match (progress.enclosing_use, declarations, e.pending) with
+  | Some _, [ { Parse.decl = Parse.Clause clause; _ } ], []
+    when Session.Spellings.is_empty e.declared ->
+      declare_local_lambda e progress.ctx clause
+  | _ -> ());
+  let clauses, rest = take_clauses e declarations in
+  let clauses =
+    List.map
+      (fun (token, clause) ->
+        (token, clause, Patterns.lhs e progress.ctx clause))
+      (Face_systems.join e clauses)
+  in
+  if Session.navigating e then
+    List.iter (note_clause_head e progress.ctx) clauses;
+  define_clauses progress clauses ~last:(rest = []) on_binding;
+  (match clauses with (token, _, _) :: _ -> step progress token | [] -> ());
+  rest
+
+(* [record { x = a } = r] or [(a , b) = r] in a let block. *)
+let check_record_binding progress token (clause : Parse.clause) =
+  let is_plain =
+    clause.withs = [] && clause.rewrites = [] && clause.using_ = []
+    && clause.with_patterns = [] && clause.where_ = None && clause.rhs <> None
+    && clause.catchall = None
+  in
+  if not is_plain then Session.fail progress.e token "not a valid let binding";
+  Definitions.pattern_binding progress.e progress.ctx token clause;
+  step progress token
+
+let check_declaration ?before_final_clauses progress
+    (declaration : Parse.declaration) =
+  progress.declare_one ~postulate_mode:progress.postulate_mode
+    ?before_final_clauses progress.e progress.ctx declaration
+
+let assume_terminating (e : Session.state) id =
+  Session.Ids.replace e.session.assumed_terminating id ()
+
+(* Adjacent signatures form one implicit mutual group. Match all pending
+   tokens before sealing the group ahead of its first body. *)
+let check_non_terminating_signatures progress token declarations =
+  let e = progress.e in
+  let rec declare names = function
+    | ({ Parse.decl = Parse.Signature group; _ } as signature) :: rest ->
+        check_declaration progress signature;
+        step progress signature.token;
+        declare (List.rev_append group.names names) rest
+    | { decl = Parse.Clause clause; _ } :: _ as rest
       when List.exists
-             (fun delayed -> delayed.Session.declaration == declaration)
-             queued ->
-        loop rest on_binding
-    | declaration :: rest ->
-        let before_final_clauses =
-          if rest = [] then before_final_clauses else None
-        in
-        declare_one ~postulate_mode ?before_final_clauses e !ctx declaration;
-        step declaration.token;
-        loop rest on_binding
+             (fun name ->
+               String.equal (Session.text e name)
+                 (Session.text e clause.lhs.first))
+             names ->
+        Pragmas.seal_non_terminating e token names;
+        rest
+    | _ -> Session.unsupported e token "pragma NON_TERMINATING"
   in
-  loop list on_binding;
-  (* A where function with a missing type can be waiting for the
-     enclosing expression to decide whether its patterns bind ordinary
-     arguments or interval points. Supply that use before the last retry. *)
-  (match (before_retry, e.postponed_definitions) with
+  declare [] declarations
+
+let rec check_all progress (declarations : Parse.declaration list)
+    (on_binding @ local) =
+  let e = progress.e in
+  let is_queued declaration =
+    List.exists
+      (fun delayed -> delayed.Session.declaration == declaration)
+      progress.frame.queued
+  in
+  reach_boundary progress declarations;
+  match declarations with
+  | [] -> ()
+  | ({ decl = Parse.Pragma; _ } as pragma) :: rest ->
+      check_pragma progress pragma rest on_binding
+  | { decl = Parse.Clause clause; token } :: rest
+    when Patterns.record_binding e clause ->
+      check_record_binding progress token clause;
+      check_all progress rest on_binding
+  | { decl = Parse.Clause _; _ } :: _ ->
+      let rest = check_clauses progress declarations on_binding in
+      check_all progress rest on_binding
+  | ({ decl = Parse.Syntax _; _ } as declaration) :: rest
+    when is_queued declaration ->
+      check_all progress rest on_binding
+  | declaration :: rest -> check_single progress declaration rest on_binding
+
+and check_single progress declaration rest (on_binding @ local) =
+  let before_final_clauses =
+    if rest = [] then use_before_final_clauses progress else None
+  in
+  check_declaration ?before_final_clauses progress declaration;
+  step progress declaration.token;
+  check_all progress rest on_binding
+
+(* A pragma that marks what follows it. Agda assumes the mutual group of a
+   TERMINATING definition terminates. Its clauses are checked and reduce as
+   usual. *)
+and check_pragma progress pragma following (on_binding @ local) =
+  let e = progress.e in
+  let token = pragma.token in
+  let words = Pragmas.pragma_words (Pragmas.pragma_body e token) in
+  let terminating =
+    words = [ "TERMINATING" ] && Pragmas.terminating_allowed e
+  in
+  let defined (clause : Parse.clause) =
+    Definitions.function_of e (Session.text e clause.lhs.first)
+  in
+  match following with
+  | _ when words = [ "CATCHALL" ] ->
+      let rest = check_clauses progress (pragma :: following) on_binding in
+      check_all progress rest on_binding
+  | ({ decl = Parse.Signature _; _ } as signature) :: rest when terminating ->
+      check_declaration progress signature;
+      List.iter (fun (id, _) -> assume_terminating e id) e.pending;
+      step progress signature.token;
+      check_all progress rest on_binding
+  | { decl = Parse.Clause clause; _ } :: _
+    when terminating && Option.is_some (defined clause) ->
+      (* Between a signature and its first clause, the pragma marks the
+         function that the clause defines. *)
+      Option.iter (assume_terminating e) (defined clause);
+      check_all progress following on_binding
+  | ({
+       decl =
+         ( Parse.Unquote { kind = Parse.Unquote_decl; _ }
+         | Parse.Block (Parse.Mutual, _) );
+       _;
+     } as group)
+    :: rest
+    when terminating ->
+      e.session.terminating_scope <- true;
+      Fun.protect
+        ~finally:(fun () -> e.session.terminating_scope <- false)
+        (fun () -> check_all progress [ group ] on_binding);
+      check_all progress rest on_binding
+  | { decl = Parse.Signature _; _ } :: _
+    when Pragmas.non_terminating_signature e token words ->
+      let rest = check_non_terminating_signatures progress token following in
+      check_all progress rest on_binding
+  | _ -> check_single progress pragma following on_binding
+
+(* A where function with a missing type can be waiting for the enclosing
+   expression to decide whether its patterns bind ordinary arguments or
+   interval points. Supply that use before the last retry. *)
+let settle_postponed_definitions progress =
+  let e = progress.e in
+  match (progress.enclosing_use, e.postponed_definitions) with
   | Some use, Some (_ :: _) ->
-      use !ctx;
+      use progress.ctx;
+      let has_postponed () = Term.postponed e.core <> [] in
+      let determines_operand () =
+        e.constructor_obligations <> []
+        || (e.instance_obligations <> [] && has_postponed ())
+      in
       (* A delayed operand in the enclosing use can supply the entire
          telescope of a helper. Settle it before the last clause retry,
          just as for the instance determining a literal index. *)
-      if
-        Options.cubical e.options <> `None
-        && (e.constructor_obligations <> []
-           || (e.instance_obligations <> [] && Term.postponed e.core <> []))
-      then Metas.settle_pending ~defer:true e
-      else if Term.postponed e.core <> [] then Metas.retry_equations e
-  | _ -> ());
-  (match !waiting_projections with
-  | [] -> ()
-  | waiting ->
-      Option.iter (fun use -> use !ctx) before_retry;
-      List.iter
-        (fun (entry, inner, written, notations, clauses) ->
-          let outer = e.field_notations in
-          e.field_notations <- notations;
-          e.pending <- entry :: e.pending;
-          Fun.protect
-            ~finally:(fun () -> e.field_notations <- outer)
-            (fun () ->
-              Definitions.in_scope e written (fun () ->
-                  Definitions.define_clauses e inner clauses ignore_binding)))
-        (List.rev waiting));
+      if Options.cubical e.options <> `None && determines_operand () then
+        Metas.settle_pending ~defer:true e
+      else if has_postponed () then Metas.retry_equations e
+  | _ -> ()
+
+let define_waiting (e : Session.state) definition =
+  let outer = e.field_notations in
+  e.field_notations <- definition.notations;
+  e.pending <- definition.signature :: e.pending;
+  Fun.protect
+    ~finally:(fun () -> e.field_notations <- outer)
+    (fun () ->
+      Definitions.in_scope e definition.written_in (fun () ->
+          Definitions.define_clauses e definition.definition_ctx
+            definition.clauses ignore_binding))
+
+(* Return the updated context and names hidden by declarations in order.
+   [boundary] receives each remaining suffix before its first declaration.
+   [resume] continues at such a boundary. *)
+let check ?boundary ?resume ~(declare_one : declare_one) ~keyword
+    ~postulate_mode ~before_retry:enclosing_use e ctx declarations
+    (on_binding @ local) =
+  let frame, declarations =
+    match resume with
+    | Some (frame, remaining) -> (frame, remaining)
+    | None -> (open_frame e ctx declarations ~keyword, declarations)
+  in
+  let progress =
+    {
+      e;
+      declare_one;
+      postulate_mode;
+      enclosing_use;
+      frame;
+      boundary;
+      ctx = frame.frame_ctx;
+      hidden = frame.frame_hidden;
+      waiting = [];
+    }
+  in
+  check_all progress declarations on_binding;
+  settle_postponed_definitions progress;
+  if progress.waiting <> [] then (
+    supply_use progress;
+    List.iter (define_waiting e) (List.rev progress.waiting));
   Definitions.retry_postponed_definitions ~final:true e;
-  e.postponed_definitions <- start.outer_postponed;
-  e.fixities <- start.outer_fixities;
-  e.polarity_pragmas <- start.outer_polarities;
-  (* A keyword block shares the names of the block around it. *)
-  (match e.delayed_syntax with
-  | { Session.declaration; _ } :: _ when not keyword -> (
-      match declaration.decl with
-      | Parse.Syntax { name; _ } ->
-          Session.fail e name ("not in scope: " ^ Session.text e name)
-      | _ -> raise (Term.Internal "delayed syntax declaration"))
-  | waiting -> e.delayed_syntax <- waiting @ start.outer_delayed);
-  (!ctx, !hidden)
+  close_frame e frame ~keyword;
+  (progress.ctx, progress.hidden)

@@ -369,6 +369,8 @@
  (public_name agx-semantics.declarations)
  (modules
   declarations
+  face_systems
+  block_grouping
   declaration_order
   declaration_blocks
   declaration_modules
