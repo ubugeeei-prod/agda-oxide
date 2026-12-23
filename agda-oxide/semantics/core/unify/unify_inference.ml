@@ -244,11 +244,9 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
         | _ -> false)
     | _ -> false
   in
-  (* A narrowed head can leave just the equations [fst (?f Γ) = x]
-     and [snd (?f Γ) = y]. Use the pair only when both observations are
-     on the same variable spine. If both right sides project the same
-     fields of a single variable, record eta recovers that variable.
-     Ordinary assignment checks scope in either case. *)
+  (* Combine [fst (?f Γ) = x] and [snd (?f Γ) = y] only for identical
+     variable spines. Record eta recovers the receiver if x and y project
+     its two fields. Ordinary assignment checks scope in either case. *)
   let complete_pair level meta args first x =
     match eta_pair first with
     | None -> false
@@ -481,8 +479,7 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
           (Term.VRigid (_, ([] | [ Term.EProj (0, _) ])) as x) ) ->
           complete_pair level meta args first x
       | _ when reconstruct_pair level meta spine value spine -> true
-      (* A branch fixes one field. Give the enclosing application a chance
-         to determine its own arguments before using that local equality. *)
+      (* Let the enclosing application settle before using local equations. *)
       | ( _,
           ( Term.VLevel (_, [])
           | Term.VDef _ | Term.VCon _ | Term.VBlocked _
@@ -541,6 +538,8 @@ let try_stuck_family ~same ?(projection = fun _ -> None) st =
                         ~shared_scope:true st level meta rest value
                   | _ -> false)
               | _ -> false)
+              || Unify_projected_calls.mapped_fields same st level meta spine
+                   source elims
               || Metavariables.restrict_datatype_arguments ~projection st level
                    meta spine value
           | _ -> false)

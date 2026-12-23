@@ -333,3 +333,55 @@ let relation st wrapper prefix left right target =
         | Term.VCall (id, _, _) as call when id = target -> This call
         | _ -> Null)
     | _ -> Null
+
+(* In [?F Γ (g p.fst , (g p.snd.fst , tt)) = h (g p.fst) (g p.snd.fst)]
+   the fresh receiver p is outside Γ. Abstract its two images together
+   and let pattern assignment invert the resulting constructor spine.
+   The original constraints still have to hold with the inferred map. *)
+let mapped_fields same st level meta spine head elims =
+  let force arg = Eval.force st (Eval.force_operand st arg) in
+  let image value inner =
+    match value with
+    | Term.VRigid (g, Term.EApp arg :: projections)
+      when g < level - 1
+           && List.compare_length_with projections 8 <= 0
+           && List.for_all
+                (function Term.EProj _ -> true | _ -> false)
+                projections -> (
+        match force arg with
+        | Term.VRigid (p, [ Term.EProj (0, _) ]) -> p = level - 1 && not inner
+        | Term.VRigid (p, [ Term.EProj (0, _); Term.EProj (1, _) ]) ->
+            p = level - 1 && inner
+        | _ -> false)
+    | _ -> false
+  in
+  match (spine, elims) with
+  | ( Term.EApp { operand_raw = Term.VCon (pair, [ tail; first ]) } :: args,
+      [ Term.EApp y; Term.EApp x ] )
+    when head < level - 1
+         && st.Term.operand_capture = None
+         && (not (Eval.rewriting_active st))
+         && Rename.full_context (level - 1) args -> (
+      match force tail with
+      | Term.VCon (nested, [ unit; second ]) when nested = pair ->
+          let a = force first and b = force second and last = force unit in
+          if
+            (match last with
+            | Term.VCon (_, [])
+            | Term.VCon (_, [ { operand_raw = Term.VCon (_, []) } ]) ->
+                true
+            | _ -> false)
+            && image a false && image b true
+            && same st level a (force x)
+            && same st level b (force y)
+          then
+            let fresh i = { Term.operand_raw = Term.VRigid (i, []) } in
+            let left = fresh (level - 1) and right = fresh level in
+            let pack x y = { Term.operand_raw = Term.VCon (pair, [ y; x ]) } in
+            let vector = pack left (pack right { Term.operand_raw = last }) in
+            Unify_metavariables.assign st (level + 1) meta
+              (Term.EApp vector :: args)
+              (Term.VRigid (head, [ Term.EApp right; Term.EApp left ]))
+          else false
+      | _ -> false)
+  | _ -> false
