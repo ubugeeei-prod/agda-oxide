@@ -39,6 +39,16 @@ let register it =
         (shared
        ^ "test : (x : {u : ⊤} → Bool) → of-value (leaf x) ≡ 1\ntest x = refl\n"
         ));
+  it "should wait for a let use before checking a constructor's applied operand"
+    (fun () ->
+      let source input =
+        shared ^ "use : " ^ input ^ " → Nat\nuse _ = zero\n"
+        ^ "test : (f : Nat → Bool → Nat) → Nat\n"
+        ^ "test f = let z = leaf (f zero true) in use z\n"
+      in
+      accepts ~bare:true (source "Left");
+      rejects ~bare:true (source "Right") "Nat !=< Bool";
+      rejects ~bare:true (source "{A : Set} → A") "ambiguous constructor");
   it "should leave a name with no fitting operand ambiguous" (fun () ->
       rejects ~bare:true
         (shared
