@@ -1,24 +1,38 @@
 (library
  (name mixfix)
  (public_name agx-mixfix)
- (modules mixfix notation joined delimiters)
- (private_modules notation joined delimiters)
+ (modules mixfix notation joined delimiters cursor grammar)
+ (private_modules notation joined delimiters cursor grammar)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (tests
- (names mixfix_test notation_test joined_test delimiters_test)
+ (names
+  mixfix_test
+  notation_test
+  joined_test
+  delimiters_test
+  cursor_test
+  grammar_test)
  (modules
   mixfix_fixture_test
   mixfix_test
   notation_test
   joined_test
-  delimiters_test)
+  delimiters_test
+  cursor_test
+  grammar_test)
  (libraries agx-mixfix agx-test))
 
 (install
  (section lib)
- (files mixfix.agda notation.agda joined.agda delimiters.agda))
+ (files
+  mixfix.agda
+  notation.agda
+  joined.agda
+  delimiters.agda
+  cursor.agda
+  grammar.agda))
 
 (install
  (section share)

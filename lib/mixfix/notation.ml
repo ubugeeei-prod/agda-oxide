@@ -157,10 +157,9 @@ let all_delimiters_required ~step tokens =
   in
   collect 0 0 0
 
-(* An unshared part must be consumed. A tail that only follows a single
-   binder can force the head two tokens before it. Treat a candidate as
-   possible whenever all its parts occur, ignoring order and precedence. *)
-let (forced_binding_heads @ portable) ~step tokens =
+(* The spellings of all parts, or [None] unless every token is an atom or a
+   plain part. *)
+let plain_spellings ~step tokens =
   let plain = ref true in
   let spellings =
     Array.fold_left
@@ -174,101 +173,114 @@ let (forced_binding_heads @ portable) ~step tokens =
             found)
       (Parts.of_list []) tokens
   in
-  if not !plain then []
-  else
-    let active =
-      Array.fold_left
-        (fun found (token, _) ->
-          step ();
-          match token with
-          | Part (_, name, candidates) ->
-              List.fold_left
-                (fun found candidate ->
+  if !plain then Some spellings else None
+
+(* The notations that begin at some token and whose parts all occur, by name.
+   Declarations that disagree on their binding holes bind nothing. *)
+let possible_notations ~step tokens spellings =
+  let is_possible name candidate =
+    candidate.parts.(0) = name
+    && Array.for_all
+         (fun part ->
+           step ();
+           part = " " || Parts.mem part spellings)
+         candidate.parts
+  in
+  let merge candidate = function
+    | None -> Some candidate
+    | Some earlier when earlier.binder_before = candidate.binder_before ->
+        Some earlier
+    | Some earlier -> Some { earlier with binder_before = [||] }
+  in
+  Array.fold_left
+    (fun found (token, _) ->
+      step ();
+      match token with
+      | Part (_, name, candidates) ->
+          List.fold_left
+            (fun found candidate ->
+              step ();
+              if is_possible name candidate then
+                Heads.update candidate.name (merge candidate) found
+              else found)
+            found candidates
+      | _ -> found)
+    (Heads.of_list []) tokens
+
+let rec later_part ~step spelling parts index =
+  index < Array.length parts
+  &&
+  (step ();
+   parts.(index) = spelling || later_part ~step spelling parts (index + 1))
+
+(* Whether [spelling] occurs only as the second part of [candidate], after a
+   single binder. *)
+let is_binding_tail ~step spelling candidate =
+  Array.length candidate.binder_before > 1
+  && candidate.binder_before.(1)
+  && candidate.parts.(0) <> spelling
+  && candidate.parts.(1) = spelling
+  && not (later_part ~step spelling candidate.parts 2)
+
+(* Whether the part at [at] can only be a tail that follows a binder. *)
+let must_be_tail ~step tokens possible at name candidates =
+  let can_be_binder =
+    at + 1 < Array.length tokens
+    &&
+    match tokens.(at + 1) with
+    | Part (_, next, options), _ ->
+        List.exists
+          (fun candidate ->
+            step ();
+            Heads.mem candidate.name possible
+            && later_part ~step next candidate.parts 1)
+          options
+    | _ -> false
+  in
+  (not can_be_binder)
+  && List.for_all
+       (fun candidate ->
+         step ();
+         match Heads.find_opt candidate.name possible with
+         | Some candidate -> is_binding_tail ~step name candidate
+         | None -> true)
+       candidates
+
+(* An unshared part must be consumed. A tail that only follows a single
+   binder can force the head two tokens before it. Treat a candidate as
+   possible whenever all its parts occur, ignoring order and precedence. *)
+let (forced_binding_heads @ portable) ~step tokens =
+  let forced possible at =
+    match (tokens.(at), tokens.(at - 2)) with
+    | (Part (_, tail, candidates), false), (Part (head, start, heads), true)
+      when must_be_tail ~step tokens possible at tail candidates
+           && List.exists
+                (fun head ->
                   step ();
-                  if
-                    candidate.parts.(0) = name
-                    && Array.for_all
-                         (fun part ->
-                           step ();
-                           part = " " || Parts.mem part spellings)
-                         candidate.parts
-                  then
-                    Heads.update candidate.name
-                      (function
-                        | None -> Some candidate
-                        | Some earlier ->
-                            if earlier.binder_before = candidate.binder_before
-                            then Some earlier
-                            else Some { earlier with binder_before = [||] })
-                      found
-                  else found)
-                found candidates
-          | _ -> found)
-        (Heads.of_list []) tokens
-    in
-    let has_adjacent_hole =
-      Heads.exists (fun _ candidate -> Array.mem " " candidate.parts) active
-    in
-    if has_adjacent_hole then []
-    else
-      let rec later_part spelling parts index =
-        index < Array.length parts
-        &&
-        (step ();
-         parts.(index) = spelling || later_part spelling parts (index + 1))
+                  head.parts.(0) = start
+                  && Heads.mem head.name possible
+                  && is_binding_tail ~step tail head)
+                heads ->
+        Some head
+    | _ -> None
+  in
+  let rec collect possible at found =
+    if at = Array.length tokens then List.rev found
+    else (
+      step ();
+      match forced possible at with
+      | Some head -> collect possible (at + 1) (head :: found)
+      | None -> collect possible (at + 1) found)
+  in
+  match plain_spellings ~step tokens with
+  | None -> []
+  | Some spellings ->
+      let possible = possible_notations ~step tokens spellings in
+      let has_adjacent_hole =
+        Heads.exists (fun _ candidate -> Array.mem " " candidate.parts) possible
       in
-      let binding_tail spelling candidate =
-        Array.length candidate.binder_before > 1
-        && candidate.binder_before.(1)
-        && candidate.parts.(0) <> spelling
-        && candidate.parts.(1) = spelling
-        && not (later_part spelling candidate.parts 2)
-      in
-      let force at name candidates =
-        let can_be_binder =
-          at + 1 < Array.length tokens
-          &&
-          match tokens.(at + 1) with
-          | Part (_, next, options), _ ->
-              List.exists
-                (fun candidate ->
-                  step ();
-                  Heads.mem candidate.name active
-                  && later_part next candidate.parts 1)
-                options
-          | _ -> false
-        in
-        (not can_be_binder)
-        && List.for_all
-             (fun candidate ->
-               step ();
-               match Heads.find_opt candidate.name active with
-               | Some candidate -> binding_tail name candidate
-               | None -> true)
-             candidates
-      in
-      let rec collect at found =
-        if at = Array.length tokens then List.rev found
-        else (
-          step ();
-          let found =
-            match (tokens.(at), tokens.(at - 2)) with
-            | ( (Part (_, tail, candidates), false),
-                (Part (head, start, heads), true) )
-              when force at tail candidates
-                   && List.exists
-                        (fun head ->
-                          step ();
-                          head.parts.(0) = start
-                          && Heads.mem head.name active
-                          && binding_tail tail head)
-                        heads ->
-                head :: found
-            | _ -> found
-          in
-          collect (at + 1) found)
-      in
-      collect (min 2 (Array.length tokens)) []
+      if has_adjacent_hole then []
+      else collect possible (min 2 (Array.length tokens)) []
 
 type 'atom tree =
   | Leaf of 'atom
