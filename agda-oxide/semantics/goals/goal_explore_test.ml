@@ -1,14 +1,7 @@
-let describe, equal_string, require = Test.(describe, equal_string, require)
+let equal_string, require = Test.(equal_string, require)
+let collect, text = Goal_display_test.(collect, text)
 
-let collect text =
-  match Result.bind (Check.scan (Source.of_string text)) Check.parse with
-  | Ok syntax ->
-      Goals.collect syntax ~check:(fun interact navigate ->
-          Check.from_syntax ~interact ~navigate syntax)
-  | Error (diagnostic : Check.diagnostic) -> Test.fail diagnostic.message
-
-let () =
-  describe "goal explore" @@ fun it ->
+let register it =
   let result =
     collect
       "open import Agda.Builtin.Nat\n\
@@ -18,7 +11,7 @@ let () =
   in
   let explore part steps =
     match Goals.explore result ~goal:0 part steps with
-    | Ok (shown : Goals.display) -> shown.text
+    | Ok shown -> text shown
     | Error message -> "error: " ^ message
   in
   it "should show hidden arguments and the types of atoms" (fun () ->

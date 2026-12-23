@@ -20,29 +20,22 @@ let environment (ctx : Context.t) names =
       { Term.operand_raw = Term.VRigid (ctx.level + extra - 1 - index, []) })
   @ ctx.env
 
-let start ~names core (ctx : Context.t) (goal : Elab.goal) = function
-  | Goal_type ->
-      Ok
-        {
-          term = Eval.quote core ctx.level goal.goal_type;
-          names;
-          braced = false;
-        }
+let start ~names core (ctx : Context.t) (goal : Elab.goal) part =
+  let show value =
+    Ok { term = Eval.quote core ctx.level value; names; braced = false }
+  in
+  let entry index values = List.nth_opt (List.rev values) index in
+  let unknown = Error "unknown context entry" in
+  match part with
+  | Goal_type -> show goal.goal_type
   | Entry_type index -> (
-      match List.nth_opt (List.rev ctx.types) index with
-      | Some type_ ->
-          Ok { term = Eval.quote core ctx.level type_; names; braced = false }
-      | None -> Error "unknown context entry")
+      match entry index ctx.types with
+      | Some type_ -> show type_
+      | None -> unknown)
   | Entry_value index -> (
-      match List.nth_opt (List.rev ctx.env) index with
-      | Some operand ->
-          Ok
-            {
-              term = Eval.quote core ctx.level (Eval.force_operand core operand);
-              names;
-              braced = false;
-            }
-      | None -> Error "unknown context entry")
+      match entry index ctx.env with
+      | Some operand -> show (Eval.force_operand core operand)
+      | None -> unknown)
 
 (* The term the [index]th printed atom stands for, with its names. *)
 let atom context core state index =
@@ -128,36 +121,22 @@ let act ~goals context core (ctx : Context.t) state = function
 let explore ~goals context ~goal part steps =
   match goals goal with
   | None -> Error "the goal was not reached"
-  | Some (recorded : Elab.goal) ->
+  | Some _ when List.length steps > max_steps ->
+      Error "too many exploration steps"
+  | Some (recorded : Elab.goal) -> (
       let core = recorded.goal_core and ctx = recorded.goal_ctx in
-      if List.length steps > max_steps then Error "too many exploration steps"
-      else
-        let fuel = core.Term.fuel and depth = core.depth in
-        core.fuel <- 1_000_000;
-        Fun.protect
-          ~finally:(fun () ->
-            core.fuel <- fuel;
-            core.depth <- depth)
-          (fun () ->
-            let names = Goal_display.shown_names ctx in
-            let step state = function
-              | Atom index -> atom context core state index
-              | Act action -> act ~goals context core ctx state action
-            in
-            match
-              List.fold_left
-                (fun state part ->
-                  Result.bind state (fun state -> step state part))
-                (start ~names core ctx recorded part)
-                steps
-            with
-            | Ok state ->
-                Ok
-                  (Goal_display.print ~braced:state.braced context core
-                     state.names state.term)
-            | Error message -> Error message
-            | exception
-                ( Term.Resource_exhausted _ | Term.Internal _
-                | Invalid_argument _ | Not_found | Failure _ | Stack_overflow )
-              ->
-                Error "The term could not be explored within the budget")
+      Goal_display.with_own_steps core @@ fun () ->
+      let names = Goal_display.shown_names ctx in
+      let take state step =
+        Result.bind state @@ fun state ->
+        match step with
+        | Atom index -> atom context core state index
+        | Act action -> act ~goals context core ctx state action
+      in
+      let print { term; names; braced } =
+        Goal_display.print ~braced context core names term
+      in
+      match List.fold_left take (start ~names core ctx recorded part) steps with
+      | state -> Result.map print state
+      | exception error when Goal_display.is_failure error ->
+          Error "The term could not be explored within the budget")

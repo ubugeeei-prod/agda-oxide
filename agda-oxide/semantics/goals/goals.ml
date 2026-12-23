@@ -32,7 +32,7 @@ type split = Forms.split = {
   fields : field list;
 }
 
-type entry = {
+type entry = Goal_view.entry = {
   slot : int;
   name : string;
   type_ : display;
@@ -117,137 +117,6 @@ let contents source ~start ~length =
       | inner -> Some inner)
   | Some _ | None -> None
 
-let printing_failure = function
-  | Term.Resource_exhausted _ | Term.Internal _ | Invalid_argument _ | Not_found
-  | Failure _ | Stack_overflow ->
-      true
-  | _ -> false
-
-(* Print one goal's type and context. Values are read back at the goal's
-   level, so every entry is printed with the names of the whole context. *)
-(* The names a goal's context is shown with, newest first. A variable that
-   the clause does not bind, such as an inserted hidden argument, takes the
-   name of its binder, as Agda shows it, made distinct from the others. *)
-let shown_names = Goal_display.shown_names
-
-(* A with-clause names copies of the with-function's unnamed parameters: the
-   unnamed slot each named copy stands for, by slot. Agda lists the copy
-   once, as a variable with its written name. *)
-let copies core (ctx : Context.t) =
-  let level = ctx.Context.level in
-  let written = Array.of_list (List.rev ctx.names) in
-  let operands = Array.of_list (List.rev ctx.env) in
-  Array.init level (fun slot ->
-      if written.(slot) = "" then None
-      else
-        match Eval.force_operand core operands.(slot) with
-        | Term.VRigid (target, [])
-          when target <> slot && target >= 0 && target < level
-               && written.(target) = "" ->
-            Some target
-        | _ -> None
-        | exception error when printing_failure error -> None)
-
-let print_goal ~print (recorded : Elab.goal) =
-  let core = recorded.Session.goal_core in
-  let ctx = recorded.goal_ctx in
-  let level = ctx.Context.level in
-  let copies =
-    match copies core ctx with
-    | copies -> copies
-    | exception Invalid_argument _ -> Array.make level None
-  in
-  let copied = Array.make level None in
-  Array.iteri
-    (fun slot target ->
-      Option.iter
-        (fun target ->
-          copied.(target) <- Some (List.nth ctx.names (level - 1 - slot)))
-        target)
-    copies;
-  let names =
-    match shown_names ctx with
-    | names ->
-        (* A copied slot shows by its copy's written name. *)
-        List.mapi
-          (fun index name ->
-            Option.value ~default:name copied.(level - 1 - index))
-          names
-    | exception Invalid_argument _ ->
-        List.map (fun name -> if name = "" then "_" else name) ctx.names
-  in
-  let show value =
-    match Eval.quote core level value with
-    | term -> print names term
-    | exception error when printing_failure error -> plain "…"
-  in
-  let in_scope name = Option.is_some (Scope.find recorded.goal_scope name) in
-  let rec entries index names shown types env bound acc =
-    match (names, shown, types, env, bound) with
-    | ( name :: names,
-        display :: shown,
-        type_ :: types,
-        operand :: env,
-        accessible :: bound ) ->
-        let slot = level - 1 - index in
-        let copy = slot < Array.length copies && Option.is_some copies.(slot) in
-        let value =
-          match Eval.force_operand core operand with
-          | _ when copy -> None
-          | Term.VRigid (rigid, []) when rigid = slot -> None
-          | value -> Some (show value)
-          | exception error when printing_failure error -> None
-        in
-        (* A copied slot is listed as its copy, and an unnamed slot with a
-           definition, such as one a pattern refined, is not a variable of
-           Agda's goal context. *)
-        if
-          (slot < Array.length copied && Option.is_some copied.(slot))
-          || (name = "" && Option.is_some value)
-        then entries (index + 1) names shown types env bound acc
-        else
-          let entry =
-            {
-              slot;
-              name = display;
-              type_ = show type_;
-              value;
-              hidden =
-                name = ""
-                || name.[0] = '.'
-                || ((not accessible) && value = None && not copy);
-              constructors =
-                (match Forms.constructors ~in_scope core ~level type_ with
-                | found -> found
-                | exception error when printing_failure error -> None);
-              may_be_empty =
-                (match Forms.may_be_empty core type_ with
-                | empty -> empty
-                | exception error when printing_failure error -> false);
-            }
-          in
-          entries (index + 1) names shown types env bound (entry :: acc)
-    | _ -> acc
-  in
-  let intro =
-    match Forms.intro core ctx.names recorded.goal_type with
-    | result -> result
-    | exception error when printing_failure error -> Forms.no_intro
-  in
-  let arguments =
-    match Forms.arguments core ~level recorded.goal_type with
-    | binders ->
-        List.fold_left
-          (fun chosen binder ->
-            chosen @ [ Forms.fresh (names @ chosen) binder ])
-          [] binders
-    | exception error when printing_failure error -> []
-  in
-  ( show recorded.goal_type,
-    entries 0 ctx.names names ctx.types ctx.env ctx.bound [],
-    intro,
-    arguments )
-
 (* The concrete token that starts at a byte offset. *)
 let token_at syntax offset =
   let tokens = Parse.tokens syntax in
@@ -258,198 +127,143 @@ let token_at syntax offset =
   in
   find 0
 
-(* The faces a goal under a path lambda must agree with, as Agda's goal
-   buffer prints them: the equations, waiting in the editor check, between
-   the goal's metavariable applied with an interval variable at an endpoint
-   and the value it must have there, such as [i = i0 ⊢ y]. *)
-let boundary ~print ~waiting (recorded : Elab.goal) ~meta =
-  let core = recorded.Session.goal_core and ctx = recorded.goal_ctx in
-  let level = ctx.Context.level in
-  let names =
-    match shown_names ctx with
-    | names -> names
-    | exception Invalid_argument _ -> List.map (fun _ -> "_") ctx.names
-  in
-  let oldest = Array.of_list (List.rev names) in
-  let endpoints = core.Term.faces.endpoints in
-  let endpoint value =
-    match Eval.force core value with
-    | Term.VDef (id, []) | Term.VCon (id, []) ->
-        if id = endpoints.zero then Some "i0"
-        else if id = endpoints.one then Some "i1"
-        else None
-    | _ -> None
-  in
-  let face spine =
-    let arguments =
-      List.rev
-        (List.filter_map
-           (function
-             | Term.EApp operand -> Some (Eval.force_operand core operand)
-             | Term.EProj _ -> None)
-           spine)
-    in
-    if List.length arguments <> Array.length oldest then []
-    else
-      List.concat
-        (List.mapi
-           (fun index value ->
-             match endpoint value with
-             | Some point -> [ oldest.(index) ^ " = " ^ point ]
-             | None -> [])
-           arguments)
-  in
-  let goal_side value =
-    match Eval.force core value with
-    | Term.VFlex (other, spine) when other = meta -> Some spine
-    | _ -> None
-  in
-  List.filter_map
-    (fun (equation : Term.postponed) ->
-      if equation.level <> level then None
-      else
-        match (goal_side equation.left, goal_side equation.right) with
-        | Some spine, None -> Some (spine, equation.right)
-        | None, Some spine -> Some (spine, equation.left)
-        | _ -> None)
-    waiting
-  |> List.filter_map (fun (spine, value) ->
-         match face spine with
-         | [] -> None
-         | atoms ->
-             Some
-               (concat
-                  [
-                    plain
-                      (String.concat " \xe2\x88\xa7 " atoms ^ " \xe2\x8a\xa2 ");
-                    print names (Eval.quote core level value);
-                  ]))
-  (* The same face can wait more than once; Agda lists each once, the
-     faces at [i0] before those at [i1]. *)
-  |> List.sort_uniq (fun left right -> String.compare left.text right.text)
+(* What the editor check reported about the holes, numbered in source
+   order. *)
+type recording = {
+  numbers : (int, int) Hashtbl.t;  (** the hole of each token *)
+  reached : (int, Elab.goal) Hashtbl.t;
+      (** The last elaboration of a goal is the one the check kept. *)
+  metas : (int, int) Hashtbl.t;  (** the hole of each metavariable *)
+  mutable probed : (Elab.goal * Term.term) option;
+  mutable equations : Term.postponed list;  (** still waiting, latest first *)
+}
 
-let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
-    ~(check @ local) syntax =
-  let holes = hole_tokens syntax in
+let max_waiting = 256
+
+let recording holes =
   let numbers = Hashtbl.create 16 in
   List.iteri
     (fun number (token, _, _) -> Hashtbl.replace numbers token number)
     holes;
-  (* The last elaboration of a goal is the one the check kept. *)
-  let recorded = Hashtbl.create 16 in
-  let metas = Hashtbl.create 16 in
-  let probed = ref None in
-  let waiting = ref [] in
-  let interaction =
+  {
+    numbers;
+    reached = Hashtbl.create 16;
+    metas = Hashtbl.create 16;
+    probed = None;
+    equations = [];
+  }
+
+let interaction recording ~probe_token =
+  let record_goal goal (expr : Parse.expr) meta =
+    match Hashtbl.find_opt recording.numbers expr.first with
+    | Some number ->
+        Hashtbl.replace recording.reached number goal;
+        Hashtbl.replace recording.metas meta number
+    | None -> ()
+  in
+  let record_equation equation =
+    let known = recording.equations in
+    if List.length known < max_waiting && not (List.memq equation known) then
+      recording.equations <- equation :: known
+  in
+  {
+    Elab.goal = record_goal;
+    probe_token;
+    probe = (fun goal term -> recording.probed <- Some (goal, term));
+    waiting = record_equation;
+  }
+
+(* Print from the state of the check that recorded the goal. *)
+let printing context (recorded : Elab.goal) body =
+  let core = recorded.goal_core in
+  Goal_display.with_own_steps core (fun () ->
+      body (Goal_display.print context core))
+
+(* The metavariable that stands for a goal. *)
+let goal_meta recording number =
+  Hashtbl.fold
+    (fun meta found result -> if found = number then Some meta else result)
+    recording.metas None
+
+let print_boundary recording context recorded number =
+  match goal_meta recording number with
+  | None -> []
+  | Some meta ->
+      let waiting = List.rev recording.equations in
+      Goal_display.attempt ~otherwise:[] (fun () ->
+          printing context recorded (fun print ->
+              Goal_boundary.print ~print ~waiting recorded ~meta))
+
+let print_goal source recording context number (_, start, length) =
+  let unreached =
     {
-      Elab.goal =
-        (fun goal (expr : Parse.expr) meta ->
-          match Hashtbl.find_opt numbers expr.first with
-          | Some number ->
-              Hashtbl.replace recorded number goal;
-              Hashtbl.replace metas meta number
-          | None -> ());
-      probe_token =
-        (match probe with Some offset -> token_at syntax offset | None -> -1);
-      probe = (fun goal term -> probed := Some (goal, term));
-      waiting =
-        (fun equation ->
-          if List.length !waiting < 256 && not (List.memq equation !waiting)
-          then waiting := equation :: !waiting);
+      number;
+      start;
+      length;
+      contents = contents source ~start ~length;
+      reached = false;
+      type_ = plain "?";
+      context = [];
+      intro = Forms.no_intro;
+      arguments = [];
+      boundary = [];
     }
   in
+  match Hashtbl.find_opt recording.reached number with
+  | None -> unreached
+  | Some recorded ->
+      let { Goal_view.goal_type; context = entries; intro; arguments } =
+        printing context recorded (fun print -> Goal_view.print ~print recorded)
+      in
+      let boundary = print_boundary recording context recorded number in
+      {
+        unreached with
+        reached = true;
+        type_ = goal_type;
+        context = entries;
+        intro;
+        arguments;
+        boundary;
+      }
+
+let print_probe context ((recorded : Elab.goal), term) =
+  printing context recorded @@ fun print ->
+  let core = recorded.goal_core and ctx = recorded.goal_ctx in
+  let names = Goal_display.shown_names ctx in
+  let show = Goal_display.show ~print core ~level:ctx.Context.level names in
+  let normal_form =
+    match Context.eval core ctx term with
+    | value -> show value
+    | exception error when Goal_display.is_failure error -> plain "…"
+  in
+  { probe_type = show recorded.goal_type; normal_form }
+
+let collect ?(max_goals = 1024) ?(max_output = 4 * 1024 * 1024) ?probe
+    ~(check @ local) syntax =
+  let holes = hole_tokens syntax in
+  let recording = recording holes in
+  let probe_token = Option.fold ~none:(-1) ~some:(token_at syntax) probe in
   let navigation = ref None in
-  let failure =
-    match check interaction (fun recorded -> navigation := Some recorded) with
-    | Ok _ -> None
-    | Error diagnostic -> Some diagnostic
+  let outcome =
+    check (interaction recording ~probe_token) (fun recorded ->
+        navigation := Some recorded)
   in
+  let failure = Result.fold ~ok:(fun _ -> None) ~error:Option.some outcome in
   let context =
-    { Goal_display.navigation = !navigation; metas; remaining = max_output }
-  in
-  (* Print with the checker's state after the check, within a step
-     allowance of its own, and restore its counters. *)
-  let printing (recorded : Elab.goal) body =
-    let core = recorded.goal_core in
-    let print names term = Goal_display.print context core names term in
-    let fuel = core.Term.fuel and depth = core.depth in
-    core.fuel <- 1_000_000;
-    Fun.protect
-      ~finally:(fun () ->
-        core.fuel <- fuel;
-        core.depth <- depth)
-      (fun () -> body print)
+    {
+      Goal_display.navigation = !navigation;
+      metas = recording.metas;
+      remaining = max_output;
+    }
   in
   let source = Lex.source (Parse.tokens syntax) in
-  let goal number (_, start, length) =
-    let base =
-      {
-        number;
-        start;
-        length;
-        contents = contents source ~start ~length;
-        reached = false;
-        type_ = plain "?";
-        context = [];
-        intro = Forms.no_intro;
-        arguments = [];
-        boundary = [];
-      }
-    in
-    match Hashtbl.find_opt recorded number with
-    | None -> base
-    | Some recorded ->
-        let type_, context, intro, arguments =
-          printing recorded (fun print -> print_goal ~print recorded)
-        in
-        let boundary =
-          match
-            Hashtbl.fold
-              (fun meta found acc -> if found = number then Some meta else acc)
-              metas None
-          with
-          | Some meta -> (
-              match
-                printing recorded (fun print ->
-                    boundary ~print ~waiting:(List.rev !waiting) recorded ~meta)
-              with
-              | faces -> faces
-              | exception error when printing_failure error -> [])
-          | None -> []
-        in
-        { base with reached = true; type_; context; intro; arguments; boundary }
-  in
   let goals =
-    List.filteri (fun number _ -> number < max_goals) holes |> List.mapi goal
+    List.filteri (fun number _ -> number < max_goals) holes
+    |> List.mapi (print_goal source recording context)
   in
-  let probe =
-    Option.map
-      (fun ((recorded : Elab.goal), term) ->
-        printing recorded (fun print ->
-            let core = recorded.goal_core and ctx = recorded.goal_ctx in
-            let names =
-              match shown_names ctx with
-              | names -> names
-              | exception Invalid_argument _ ->
-                  List.map
-                    (fun name -> if name = "" then "_" else name)
-                    ctx.names
-            in
-            let show value =
-              match Eval.quote core ctx.Context.level value with
-              | term -> print names term
-              | exception error when printing_failure error -> plain "…"
-            in
-            {
-              probe_type = show recorded.goal_type;
-              normal_form =
-                (match Context.eval core ctx term with
-                | value -> show value
-                | exception error when printing_failure error -> plain "…");
-            }))
-      !probed
-  in
-  { goals; failure; probe; explorer = Some { context; recorded } }
+  let probe = Option.map (print_probe context) recording.probed in
+  let explorer = Some { context; recorded = recording.reached } in
+  { goals; failure; probe; explorer }
 
 let goal_at result ~offset =
   List.find_opt

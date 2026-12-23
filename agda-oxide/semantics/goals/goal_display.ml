@@ -117,3 +117,31 @@ let shown_names (ctx : Context.t) =
        else Forms.fresh (written @ shown) base)
       :: shown)
     [] (List.rev ctx.names) (List.rev ctx.binders)
+
+(* Displaying is an extra of the editor. Where evaluation fails or exceeds
+   its budget, something simpler is shown. *)
+let is_failure = function
+  | Term.Resource_exhausted _ | Term.Internal _ | Invalid_argument _ | Not_found
+  | Failure _ | Stack_overflow ->
+      true
+  | _ -> false
+
+let attempt ~otherwise compute =
+  match compute () with
+  | result -> result
+  | exception error when is_failure error -> otherwise
+
+(* Read a value back and print it. Only the reading may fail. *)
+let show ~print core ~level names value =
+  match Eval.quote core level value with
+  | term -> print names term
+  | exception error when is_failure error -> plain "…"
+
+(* Print with the checker's state after the check, within a step allowance of
+   its own, and restore its counters. *)
+let with_own_steps (core : Term.t) body =
+  let fuel = core.fuel and depth = core.depth in
+  core.fuel <- 1_000_000;
+  Fun.protect body ~finally:(fun () ->
+      core.fuel <- fuel;
+      core.depth <- depth)

@@ -1,7 +1,7 @@
 (library
  (name goals)
  (public_name agx-semantics.goals)
- (modules goals forms goal_display goal_explore)
+ (modules goals forms goal_display goal_view goal_boundary goal_explore)
  (libraries
   agx-text-source
   agx-syntax.lex
@@ -18,9 +18,15 @@
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
-(tests
- (names goals_test forms_test goal_display_test goal_explore_test)
- (modules goals_test forms_test goal_display_test goal_explore_test)
+(test
+ (name goals_test)
+ (modules
+  goals_test
+  forms_test
+  goal_display_test
+  goal_view_test
+  goal_boundary_test
+  goal_explore_test)
  (libraries
   agx-semantics.goals
   agx-semantics.check
@@ -30,4 +36,10 @@
 
 (install
  (section lib)
- (files goals.agda forms.agda goal_display.agda goal_explore.agda))
+ (files
+  goals.agda
+  forms.agda
+  goal_display.agda
+  goal_view.agda
+  goal_boundary.agda
+  goal_explore.agda))

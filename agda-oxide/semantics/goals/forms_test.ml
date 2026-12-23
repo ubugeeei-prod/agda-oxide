@@ -1,21 +1,12 @@
-let describe, assert_eq = Test.(describe, assert_eq)
+let assert_eq = Test.assert_eq
 
-let () =
-  describe "goal forms" @@ fun it ->
+let register it =
   it "should introduce a fresh argument when the context already binds x"
     (fun () ->
       let text =
         "open import Agda.Builtin.Nat\nf : Nat → Nat → Nat\nf x = ?\n"
       in
-      let syntax =
-        match Result.bind (Check.scan (Source.of_string text)) Check.parse with
-        | Ok syntax -> syntax
-        | Error (diagnostic : Check.diagnostic) -> Test.fail diagnostic.message
-      in
-      let result =
-        Goals.collect syntax ~check:(fun interact _ ->
-            Check.from_syntax ~interact syntax)
-      in
+      let result = Goal_display_test.collect text in
       assert_eq ~expected:None result.failure;
       match result.goals with
       | [ goal ] ->
