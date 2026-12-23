@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/univalent-combinatorics.lagda.md	0	266.11	99.41	1679261696	842004796430
+cached	.x/fixtures/git/agda_unimath/src/univalent-combinatorics.lagda.md	0	203.77	101.97	1674493952	842885449851
+native	.x/fixtures/git/agda_unimath/src/univalent-combinatorics.lagda.md	0	163.25	99.33	1679704064	842759405257
+projection	.x/fixtures/git/agda_unimath/src/univalent-combinatorics.lagda.md	0	141.72	100.62	1615740928	863142057030
