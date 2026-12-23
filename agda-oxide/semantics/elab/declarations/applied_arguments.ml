@@ -118,14 +118,19 @@ let retained_arguments (e : Session.state) (ctx : Session.ctx) prefix count
 
 (* A complete application inside a section can put the same proof in
    many members. Keep calls to completed definitions in those signatures.
-   The readback still unfolds a call whose arguments would escape. *)
+   A local opening can still be waiting for its arguments. Preserve
+   those obligations and keep only calls to earlier definitions outside
+   speculative solutions. Escaping arguments still force readback. *)
 let member_quotation e (ctx : Session.ctx) ~complete =
   let core = e.Session.core in
   if
-    complete && ctx.level > 0 && (not e.defer_local_types) && (not e.shadowing)
-    && core.faces.path < 0
+    complete && ctx.level > 0 && (not e.shadowing) && core.faces.path < 0
     && core.call_inference = Term.Unique
     && (not core.scope.reading_line)
+    && ((not e.defer_local_types)
+       || core.solution_trail = None
+          && core.operand_capture = None
+          && not (core.scope.reading_endpoint || Eval.rewriting_active core))
     && List.for_all Fun.id ctx.bound
   then Eval.quote_let core ctx.level
   else Eval.quote_signature core ctx.level

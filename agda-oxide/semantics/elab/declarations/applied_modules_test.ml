@@ -106,7 +106,24 @@ opaque
       Source_cases.rejects (source "Copy.f" "other") "!=<";
       Source_cases.rejects (source "other" "Copy.f a") "!=<");
   it "should keep completed calls while specializing a bound section" (fun () ->
-      let source depth arg index =
+      let source ~in_clause depth arg index =
+        let use =
+          if in_clause then
+            Printf.sprintf
+              {|result : (m : Nat) → Box (build %s)
+result m = proof
+  where open Family %s
+|}
+              index arg
+          else
+            Printf.sprintf
+              {|module Applied (m : Nat) where
+  open Family %s
+  result : Box (build %s)
+  result = proof
+|}
+              arg index
+        in
         Source.of_string
           (Printf.sprintf
              {|{-# OPTIONS --safe #-}
@@ -126,33 +143,37 @@ data Box (v : Nat → Tree) : Set where
 module Family (n : Nat) where
   proof : Box (build n)
   proof = box
-module Applied (m : Nat) where
-  open Family %s
-  result : Box (build %s)
-  result = proof
-|}
-             depth arg index)
+%s|}
+             depth use)
       in
       List.iter
         (fun eval_mode ->
-          let check max_steps depth arg index =
-            Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
-              (source depth arg index)
+          let run in_clause =
+            let check max_steps depth arg index =
+              Check.run ~eval_mode ~max_steps ~path:"Demo.agda"
+                (source ~in_clause depth arg index)
+            in
+            let index = "(suc m)" in
+            Test.require
+              (Result.is_ok (check 3_500 12 index index))
+              "unfolded the member's index";
+            Test.assert_eq ~expected:Check.Resource
+              (Result.get_error (check 100 12 index index)).kind;
+            let reject argument result expected =
+              let error = Result.get_error (check 3_500 3 argument result) in
+              Test.assert_eq ~expected:Check.Typing error.kind;
+              Test.require (Test.contains error.message expected) error.message
+            in
+            reject index "m" "!=<";
+            if in_clause then
+              Test.require
+                (Result.is_ok (check 3_500 3 "_" index))
+                "lost inference from the local proof"
+            else reject "_" index "unsolved metavariable";
+            reject "(suc missing)" index "not in scope: missing"
           in
-          let index = "(suc m)" in
-          Test.require
-            (Result.is_ok (check 3_500 12 index index))
-            "unfolded the member's index";
-          Test.assert_eq ~expected:Check.Resource
-            (Result.get_error (check 100 12 index index)).kind;
-          let reject argument result expected =
-            let error = Result.get_error (check 3_500 3 argument result) in
-            Test.assert_eq ~expected:Check.Typing error.kind;
-            Test.require (Test.contains error.message expected) error.message
-          in
-          reject index "m" "!=<";
-          reject "_" index "unsolved metavariable";
-          reject "(suc missing)" index "not in scope: missing")
+          run false;
+          run true)
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should retain the tree index of a projection opened in a local block"
     (fun () ->
