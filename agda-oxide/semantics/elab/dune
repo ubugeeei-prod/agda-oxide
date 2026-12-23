@@ -9,6 +9,8 @@
 
 (include tests.dune)
 
+(include clauses_tests.dune)
+
 (install
  (section lib)
  (files
