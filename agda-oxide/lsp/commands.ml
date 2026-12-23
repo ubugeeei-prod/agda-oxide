@@ -143,53 +143,52 @@ let check ?probe sync (files @ local) (request : request) text =
   | Ok result -> Ok result
   | Error (message, _) -> Error message
 
+(* Whether what precedes a byte offset, past blanks, lets a whole term follow
+   without parentheses. *)
+let rec opens_term source offset =
+  offset = 0
+  ||
+  match source.[offset - 1] with
+  | ' ' | '\t' -> opens_term source (offset - 1)
+  | '=' | '(' | '{' | ';' | '\n' -> true
+  | _ -> offset >= 3 && String.sub source (offset - 3) 3 = "→"
+
+(* Whether what follows a byte offset, past blanks, ends a term. *)
+let rec closes_term source offset =
+  offset >= String.length source
+  ||
+  match source.[offset] with
+  | ' ' | '\t' -> closes_term source (offset + 1)
+  | '\n' | '\r' | ')' | '}' | ';' -> true
+  | _ -> false
+
+(* Whether an expression is in one pair of parentheses, as [(b + c)]. *)
+let parenthesized text =
+  let length = String.length text in
+  let rec scan index depth =
+    index < length
+    &&
+    match text.[index] with
+    | '(' -> scan (index + 1) (depth + 1)
+    | ')' when depth = 1 -> index = length - 1
+    | ')' -> scan (index + 1) (depth - 1)
+    | _ -> depth > 0 && scan (index + 1) depth
+  in
+  length >= 2 && text.[0] = '(' && scan 0 0
+
 (* A given expression needs parentheses unless it is atomic or fills a
    whole right-hand side or bracket. *)
-let given (request : request) text =
-  let source = Source.bytes (Workspace.source request.document) in
-  let rec before offset =
-    if offset < 0 then None
-    else
-      match source.[offset] with
-      | ' ' | '\t' -> before (offset - 1)
-      | char -> Some (offset, char)
-  in
-  let rec after offset =
-    if offset >= String.length source then None
-    else
-      match source.[offset] with
-      | ' ' | '\t' -> after (offset + 1)
-      | c -> Some c
-  in
-  let opens =
-    match before (request.goal.start - 1) with
-    | None -> true
-    | Some (_, ('=' | '(' | '{' | ';' | '\n')) -> true
-    | Some (offset, _) -> offset >= 2 && String.sub source (offset - 2) 3 = "→"
-  in
-  let closes =
-    match after (request.goal.start + request.goal.length) with
-    | None | Some ('\n' | '\r' | ')' | '}' | ';') -> true
-    | Some _ -> false
-  in
+let given ({ document; goal; _ } : request) text =
+  let source = Source.bytes (Workspace.source document) in
   let atomic =
     not (String.exists (function ' ' | '\t' | '\n' -> true | _ -> false) text)
   in
-  (* An expression already in one pair of parentheses, as [(b + c)]. *)
-  let enclosed =
-    let length = String.length text in
-    let rec scan index depth =
-      index < length
-      &&
-      match text.[index] with
-      | '(' -> scan (index + 1) (depth + 1)
-      | ')' when depth = 1 -> index = length - 1
-      | ')' -> scan (index + 1) (depth - 1)
-      | _ -> depth > 0 && scan (index + 1) depth
-    in
-    length >= 2 && text.[0] = '(' && scan 0 0
-  in
-  if atomic || enclosed || (opens && closes) then text else "(" ^ text ^ ")"
+  if
+    atomic || parenthesized text
+    || opens_term source goal.start
+       && closes_term source (goal.start + goal.length)
+  then text
+  else "(" ^ text ^ ")"
 
 let replace_goal (request : request) text =
   Edit { start = request.goal.start; length = request.goal.length; text }
