@@ -79,6 +79,7 @@
   (constraints/index_cycles.agda as index_cycles.agda)
   (constraints/index_fields.agda as index_fields.agda)
   (constraints/index_parameters.agda as index_parameters.agda)
+  (constraints/index_projections.agda as index_projections.agda)
   (constraints/index_unification.agda as index_unification.agda)
   (constraints/index_equations.agda as index_equations.agda)
   (constraints/indices.agda as indices.agda)
