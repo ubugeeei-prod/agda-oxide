@@ -69,6 +69,40 @@ let atom context core state index =
       Error "A literal or sort cannot be explored"
   | None -> Error "unknown sub-term"
 
+(* The type of a variable of the goal's context, under the binders that the
+   exploration entered. *)
+let variable_type core (ctx : Context.t) state index =
+  let entered = List.length state.names - ctx.level in
+  if index < entered || index >= List.length state.names then
+    Error "The type of this term is not known"
+  else
+    match List.nth_opt ctx.types (index - entered) with
+    | None -> Error "unknown variable"
+    | Some type_ ->
+        Ok
+          {
+            state with
+            term = Eval.quote core ctx.level type_;
+            names =
+              List.filteri (fun position _ -> position >= entered) state.names;
+          }
+
+let goal_type ~goals context state meta =
+  match Hashtbl.find_opt context.Goal_display.metas meta with
+  | None -> Error "Only a goal's type is known"
+  | Some number -> (
+      match goals number with
+      | None -> Error "the goal was not reached"
+      | Some (other : Elab.goal) ->
+          let ctx = other.goal_ctx in
+          Ok
+            {
+              state with
+              term =
+                Eval.quote other.goal_core ctx.Context.level other.goal_type;
+              names = Goal_display.shown_names ctx;
+            })
+
 let act ~goals context core (ctx : Context.t) state = function
   | Implicit -> Ok { state with braced = true }
   | Normalise ->
@@ -85,44 +119,10 @@ let act ~goals context core (ctx : Context.t) state = function
   | Type -> (
       match state.term with
       | Term.Def id | Term.Con id ->
-          Ok
-            {
-              state with
-              term = Eval.quote core 0 (Term.global core id).type_value;
-              names = [];
-            }
-      | Term.Var index
-        when index >= List.length state.names - ctx.level
-             && index < List.length state.names -> (
-          (* A variable of the goal's context. *)
-          let slot = index - (List.length state.names - ctx.level) in
-          match List.nth_opt ctx.types slot with
-          | Some type_ ->
-              Ok
-                {
-                  state with
-                  term = Eval.quote core ctx.level type_;
-                  names =
-                    List.filteri
-                      (fun position _ -> position >= index - slot)
-                      state.names;
-                }
-          | None -> Error "unknown variable")
-      | Term.Meta meta -> (
-          match Hashtbl.find_opt context.Goal_display.metas meta with
-          | Some number -> (
-              match goals number with
-              | Some (other : Elab.goal) ->
-                  Ok
-                    {
-                      state with
-                      term =
-                        Eval.quote other.goal_core other.goal_ctx.Context.level
-                          other.goal_type;
-                      names = Goal_display.shown_names other.goal_ctx;
-                    }
-              | None -> Error "the goal was not reached")
-          | None -> Error "Only a goal's type is known")
+          let type_ = (Term.global core id).type_value in
+          Ok { state with term = Eval.quote core 0 type_; names = [] }
+      | Term.Var index -> variable_type core ctx state index
+      | Term.Meta meta -> goal_type ~goals context state meta
       | _ -> Error "The type of this term is not known")
 
 let explore ~goals context ~goal part steps =
@@ -140,13 +140,14 @@ let explore ~goals context ~goal part steps =
             core.depth <- depth)
           (fun () ->
             let names = Goal_display.shown_names ctx in
+            let step state = function
+              | Atom index -> atom context core state index
+              | Act action -> act ~goals context core ctx state action
+            in
             match
               List.fold_left
-                (fun state step ->
-                  Result.bind state (fun state ->
-                      match step with
-                      | Atom index -> atom context core state index
-                      | Act action -> act ~goals context core ctx state action))
+                (fun state part ->
+                  Result.bind state (fun state -> step state part))
                 (start ~names core ctx recorded part)
                 steps
             with
