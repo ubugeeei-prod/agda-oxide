@@ -1,5 +1,51 @@
 let run () =
   Test.describe "members of a termination group" @@ fun it ->
+  it
+    "should inspect the last field of an instance after spending the clause \
+     scan" (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Unique;
+        let member =
+          Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+            ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+        in
+        let binder = Term.explicit "x" in
+        let cell operand_raw = { Term.operand_raw } in
+        let rec evidence n =
+          if n = 0 then Term.Var 0
+          else
+            let half = evidence (n - 1) in
+            Term.Pi (binder, half, half)
+        in
+        let field body = cell (Term.VLam (binder, { env = []; body })) in
+        let captured = field (evidence 23) in
+        let earlier = field (Term.Var 0) in
+        let hole = Term.fresh_meta core in
+        let members last =
+          let record =
+            Term.VCon (0, [ earlier; earlier; earlier; earlier; last ])
+          in
+          (* Discard both the oversized capture and the recursive argument.
+             Only the selected record should contribute group members. *)
+          let env = [ captured; cell record ] in
+          let m = Term.fresh_meta core in
+          core.metas.(m).solution <-
+            Some (Term.VLam (binder, { env; body = Term.Var 2 }));
+          Termination.clause_members ~bounded:true core member
+            [ (member, (), (), ()) ]
+            0 []
+            (Term.App (Term.Meta m, Term.Def member))
+        in
+        Test.assert_eq ~expected:[] (members earlier);
+        Test.assert_eq ~expected:[ member ] (members (field (Term.Def member)));
+        let argument = Term.EApp (cell (Term.VDef (member, []))) in
+        Test.assert_eq ~expected:[ member ]
+          (members (cell (Term.VFlex (hole, [ argument ]))));
+        Test.assert_eq ~expected:0 core.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should read a completed solution again on a nonvariable argument"
     (fun () ->
       let core = Term.create () in
