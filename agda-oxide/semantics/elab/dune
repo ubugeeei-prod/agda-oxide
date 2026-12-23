@@ -118,6 +118,8 @@
   (scope/interface.agda as interface.agda)
   (constraints/kernel.agda as kernel.agda)
   (constraints/metas.agda as metas.agda)
+  (constraints/metas_refinement.agda as metas_refinement.agda)
+  (constraints/sizes_clusters.agda as sizes_clusters.agda)
   (reflection/metaprograms.agda as metaprograms.agda)
   (reflection/hole_runs.agda as hole_runs.agda)
   (reflection/macros.agda as macros.agda)

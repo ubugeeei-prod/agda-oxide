@@ -650,6 +650,7 @@ example : ℕ
 example = take branch
 |}
         "unsolved metavariable");
+  Metas_refinement_test.register it;
   Metas_solutions_test.register it;
   Metas_universes_test.register it;
   Metas_inferred_levels_test.register it;

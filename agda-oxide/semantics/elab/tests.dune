@@ -65,6 +65,7 @@
  (modules
   sizes_test
   sizes_constraints_test
+  sizes_clusters_test
   sizes_comparison_test
   sizes_sources_test
   sizes_differential_test)
@@ -77,6 +78,7 @@
   metas_readback_test
   metas_dependencies_test
   metas_map_test
+  metas_refinement_test
   metas_solutions_test
   metas_universes_test
   metas_section_levels_test

@@ -1,5 +1,6 @@
 include Metas_checks
 include Metas_solutions
+include Metas_refinement
 module Dependencies = Metas_dependencies
 
 (* In an editor check, an equation about an open goal, such as the
@@ -361,6 +362,78 @@ let rec force_lambdas ~defer (e : Session.state) due =
       force_lambdas ~defer e due
   | None -> ()
 
+(* Give the levels that cumulativity leaves open their least values. *)
+let rec settle_default_levels ~defer (e : Session.state) first in_range =
+  let solved = Term.solved_count e.core in
+  default_levels e first in_range;
+  if Term.solved_count e.core <> solved then (
+    settle_pending ~defer e;
+    settle_default_levels ~defer e first in_range)
+
+let settle_level_equations ~also ~complete (e : Session.state) mark =
+  if
+    Term.postponed e.core <> []
+    && (e.core.call_inference = Term.Lossy
+       || (e.core.call_inference = Term.Unique && e.core.faces.path < 0))
+    && e.core.operand_capture = None
+    && (not (Eval.rewriting_active e.core))
+    && (complete
+       || e.nesting = 0
+          && Option.is_none e.generalizing
+          && e.quoted_patterns = None
+          && settled_parameters e.core e.deferred)
+  then
+    while
+      List.exists
+        (try_level_equation ~also ~complete e.core mark)
+        (Term.postponed e.core)
+    do
+      settle_pending ~defer:false e
+    done
+
+(* Whether an equation of a complete group can still wait, for the clauses of
+   the definition [wait_for] or for the levels of a cumulative group. *)
+let can_wait ~wait_for (e : Session.state) (equation : Term.postponed) =
+  let rec blocked = function
+    (* Lossy unification retains the original call around the
+       blocked value. Only the same pending definition can wait. *)
+    | Term.VCall (_, _, value) when Option.is_some wait_for ->
+        Term.tick e.core;
+        blocked value
+    | Term.VBlocked (_, _, blocker) -> (
+        match wait_for with
+        | Some id -> blocker = Term.undefined id
+        | None -> false)
+    | _ -> false
+  in
+  Term.tick e.core;
+  ((not equation.guarded) && (blocked equation.left || blocked equation.right))
+  || Option.is_some e.cumulative_mutual
+     && Unify.is_level_equation e.core equation
+
+(* Nothing that follows can solve what a complete group leaves open. *)
+let finish_group ~wait_for (e : Session.state) =
+  (* A solution awaiting its quantity check may have a blocked head
+     whose clauses are still to come. Keep such checks until the group
+     can no longer learn anything from a following declaration. *)
+  e.obligations <- List.filter needs_erasure_check e.obligations;
+  if e.pending = [] then (
+    List.iter (finish_solution_erasure e) (List.rev e.obligations);
+    e.obligations <- []);
+  (match !(e.size_constraints) with
+  | c :: _ -> Sizes.cannot_solve e c "unsolved"
+  | [] -> ());
+  match Term.postponed e.core with
+  | [] -> ()
+  | equation :: _ as pending ->
+      if
+        not
+          (List.for_all
+             (fun equation ->
+               can_wait ~wait_for e equation || waits_on_goal e equation)
+             pending)
+      then Session.fail e equation.origin "unsolved constraint"
+
 (* Finish a declaration: settle type obligations, retry postponed equations,
    and require every metavariable created since [mark] to be solved. With
    [defer], unsolved ones are left for the definition that follows a
@@ -373,18 +446,10 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
     || List.exists (fun (first, limit) -> meta >= first && meta < limit) also
   in
   settle_and_retry ();
-  (if Options.cumulativity e.options && Option.is_none e.cumulative_mutual then
-     let first =
-       List.fold_left (fun first (other, _) -> min first other) mark also
-     in
-     let rec default () =
-       let solved = Term.solved_count e.core in
-       default_levels e first in_range;
-       if Term.solved_count e.core <> solved then (
-         settle_and_retry ();
-         default ())
-     in
-     default ());
+  if Options.cumulativity e.options && Option.is_none e.cumulative_mutual then
+    settle_default_levels ~defer e
+      (List.fold_left (fun first (other, _) -> min first other) mark also)
+      in_range;
   if not defer then (
     (* Size metavariables are solved once the declaration is checked;
        outside a local block, those left unconstrained become ∞. *)
@@ -394,268 +459,39 @@ let finish_declaration ?wait_for ?(defer = false) ?(also = []) ?(owner = -1)
         e
         ~default:(e.nesting = 0 && e.deferred = []);
       settle_and_retry ());
+    (* A signature's final search can use generalizable variables after
+       ordinary search has held them back. *)
+    let generalizing = Option.is_some e.generalizing in
     (* A pattern lambda can finish during a signature or quoteTerm.
        Keep the enclosing obligations until their owner finishes. *)
     let complete =
       e.nesting = 0 && e.deferred = [] && e.quoted_patterns = None
-      && Option.is_none e.generalizing
+      && not generalizing
     in
-    let due meta = complete || in_range meta in
     let finish_search () =
       if e.instance_obligations <> [] then (
-        finish_instances e due;
+        finish_instances e (fun meta -> complete || in_range meta);
         settle_and_retry ())
     in
-    (* A signature's final search can use generalizable variables after
-       ordinary search has held them back. *)
-    let generalizing = Option.is_some e.generalizing in
     if generalizing then finish_search ();
     (* Ranges left open by an earlier signature are due now as well. *)
     let due_obligation o = in_range o.Session.constructor_meta in
     force_lambdas ~defer e due_obligation;
     (* Forcing a nested lambda can expose a pending motive. The enclosing
        body checks its range. A prior signature must still finish here. *)
-    if owner >= 0 && e.nesting > 0 && also = [] && pending_motive e owner then
-      ()
-    else (
+    let owner_waits =
+      owner >= 0 && e.nesting > 0 && also = [] && pending_motive e owner
+    in
+    if not owner_waits then (
       (* The body of a postponed lambda can fix the class parameters of an
-       earlier instance argument. Report unresolved goals after its check. *)
+         earlier instance argument. Report unresolved goals after its check. *)
       if not generalizing then finish_search ();
       List.iter
         (fun obligation ->
           if due_obligation obligation then ambiguous_constructor e obligation)
         e.constructor_obligations;
-      if
-        Term.postponed e.core <> []
-        && (e.core.call_inference = Term.Lossy
-           || (e.core.call_inference = Term.Unique && e.core.faces.path < 0))
-        && e.core.operand_capture = None
-        && (not (Eval.rewriting_active e.core))
-        && (complete
-           || e.nesting = 0 && (not generalizing) && e.quoted_patterns = None
-              && settled_parameters e.core e.deferred)
-      then
-        while
-          List.exists
-            (try_level_equation ~also ~complete e.core mark)
-            (Term.postponed e.core)
-        do
-          settle_and_retry ()
-        done;
+      settle_level_equations ~also ~complete e mark;
       List.iter (fun (first, limit) -> unsolved e first limit) also;
       unsolved e mark (Term.meta_count e.core);
       Sizes.retry_domain_checks e ~complete:(complete && e.pending = []);
-      if complete then (
-        (* A solution awaiting its quantity check may have a blocked head
-         whose clauses are still to come. Keep such checks until the group
-         can no longer learn anything from a following declaration. *)
-        e.obligations <- List.filter needs_erasure_check e.obligations;
-        if e.pending = [] then (
-          List.iter (finish_solution_erasure e) (List.rev e.obligations);
-          e.obligations <- []);
-        (match !(e.size_constraints) with
-        | c :: _ -> Sizes.cannot_solve e c "unsolved"
-        | [] -> ());
-        match Term.postponed e.core with
-        | equation :: _ as pending ->
-            let rec blocked = function
-              (* Lossy unification retains the original call around the
-               blocked value. Only the same pending definition can wait. *)
-              | Term.VCall (_, _, value) when Option.is_some wait_for ->
-                  Term.tick e.core;
-                  blocked value
-              | Term.VBlocked (_, _, blocker) -> (
-                  match wait_for with
-                  | Some id -> blocker = Term.undefined id
-                  | None -> false)
-              | _ -> false
-            in
-            let waits (eq : Term.postponed) =
-              Term.tick e.core;
-              ((not eq.Term.guarded) && (blocked eq.left || blocked eq.right))
-              || Option.is_some e.cumulative_mutual
-                 && Unify.is_level_equation e.core eq
-            in
-            if
-              not
-                (List.for_all
-                   (fun eq -> waits eq || waits_on_goal e eq)
-                   pending)
-            then Session.fail e equation.Term.origin "unsolved constraint"
-        | [] -> ())))
-
-(* In a local map [λ f x → f x] both the target of the second lambda
-   and the type of [f] can project hidden records. Expand only the typed
-   record that owns this projection. The field metas keep their
-   obligations, so the enclosing use must still determine the record. *)
-let expand_projected_type (e : Session.state) meta field projection =
-  let rec find remaining = function
-    | [] -> false
-    | _ when remaining = 0 -> false
-    | obligation :: rest -> (
-        Term.tick e.core;
-        match obligation.Session.obligation_meta with
-        | Term.VFlex (owner, _) when owner = meta -> (
-            match Eval.force e.core obligation.obligation_type with
-            | Term.VDef (data, _)
-              when Session.Ids.find_opt e.session.fields projection
-                   = Some (data, field) ->
-                expand_eta e meta obligation;
-                Term.meta_solved e.core meta
-            | _ -> false)
-        | _ -> find (remaining - 1) rest)
-  in
-  (not (Term.meta_frozen e.core meta)) && find 32 e.obligations
-
-(* A path endpoint can mention the same projection of a hidden record
-   below many binders. Waiting for the first failed comparison can
-   enqueue an equation at every occurrence. Use matching projections
-   only to request typed eta expansion. Ordinary conversion still has
-   to determine every field and check both endpoints. *)
-let prepare_path_endpoints (e : Session.state) ~first token inferred expected =
-  let st = e.core in
-  match (inferred, expected, e.obligations) with
-  | ( Term.VDef (id, [ Term.EApp y; Term.EApp x; Term.EApp _; Term.EApp _ ]),
-      Term.VDef (other, [ Term.EApp y'; Term.EApp x'; Term.EApp _; Term.EApp _ ]),
-      obligation :: _ )
-    when id >= 0 && id = st.faces.path && other = id
-         && first < Term.meta_count st
-         && obligation.obligation_token = token
-         && st.call_inference = Term.Unique
-         && st.solution_trail = None && st.operand_capture = None
-         && not (Eval.rewriting_active st) ->
-      (* Only inspect existing operands. Give each endpoint its own
-         budget so a shared tree on one side cannot starve the other. *)
-      let remaining = ref 0 and attempts = ref 0 in
-      let rec visit depth a b =
-        if !remaining > 0 && !attempts > 0 then (
-          decr remaining;
-          Term.tick st;
-          if a != b then
-            match (a, b) with
-            | ( Term.VFlex (meta, Term.EProj (i, projection) :: _),
-                Term.VRigid (_, [ Term.EProj (j, p) ]) )
-              when i = j && projection = p && meta >= first
-                   && Term.meta_origin st meta = token
-                   && not (Term.meta_solved st meta) ->
-                decr attempts;
-                ignore (expand_projected_type e meta i projection)
-            | Term.VDef (i, xs), Term.VDef (j, ys)
-            | Term.VRigid (i, xs), Term.VRigid (j, ys)
-              when depth > 0 && i = j ->
-                spine (depth - 1) xs ys
-            | Term.VCon (i, xs), Term.VCon (j, ys) when depth > 0 && i = j ->
-                fields (depth - 1) xs ys
-            | _ -> ())
-      and spine depth xs ys =
-        if !remaining > 0 && !attempts > 0 then
-          match (xs, ys) with
-          | Term.EApp a :: xs, Term.EApp b :: ys ->
-              visit depth a.operand_raw b.operand_raw;
-              spine depth xs ys
-          | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys when i = j && p = q
-            ->
-              decr remaining;
-              Term.tick st;
-              spine depth xs ys
-          | _ -> ()
-      and fields depth xs ys =
-        if !remaining > 0 && !attempts > 0 then
-          match (xs, ys) with
-          | a :: xs, b :: ys ->
-              visit depth a.Term.operand_raw b.Term.operand_raw;
-              fields depth xs ys
-          | _ -> ()
-      in
-      let prepare a b =
-        remaining := 64;
-        attempts := 4;
-        visit 5 a.Term.operand_raw b.Term.operand_raw
-      in
-      prepare x x';
-      prepare y y'
-  | _ -> ()
-
-(* A lambda can refine its type at once. For an application the
-   guarded equation must wait for independent evidence. Fresh parts
-   over a pattern spine have exactly the original scope. A nested
-   helper may finish before the enclosing call fixes that type. Keep
-   those parts with the owner for the enclosing settlement. *)
-let refine_to_function ?(guard = false) (e : Session.state) ctx token binder
-    type_ =
-  let core = e.core in
-  let head =
-    match Eval.force core type_ with
-    | Term.VFlex (meta, Term.EProj (field, projection) :: _)
-      when e.defer_local_types && (not e.shadowing)
-           && Options.cubical e.options = `None
-           && binder.Term.visibility = Term.Explicit
-           && expand_projected_type e meta field projection ->
-        Eval.force core type_
-    | other -> other
-  in
-  match head with
-  | Term.VFlex (owner, spine)
-    when List.for_all
-           (function Term.EApp _ -> true | Term.EProj _ -> false)
-           spine ->
-      let arguments level =
-        List.rev_map
-          (function
-            | Term.EApp value ->
-                let value = Eval.force_operand e.core value in
-                Eval.quote core level value
-            | Term.EProj _ ->
-                raise (Term.Internal "projection in a metavariable spine"))
-          spine
-      in
-      let apply meta level =
-        List.fold_left
-          (fun fn argument -> Term.App (fn, argument))
-          (Term.Meta meta) (arguments level)
-      in
-      (* Over a spine of distinct variables the new metavariables take the
-         same spine. Over another spine they could never be solved from it,
-         so they range over the context instead. *)
-      let pattern =
-        let rec distinct seen = function
-          | [] -> true
-          | Term.EApp value :: rest -> (
-              let value = Eval.force_operand e.core value in
-              match Eval.force core value with
-              | Term.VRigid (level, []) when not (List.mem level seen) ->
-                  distinct (level :: seen) rest
-              | _ -> false)
-          | Term.EProj _ :: _ -> false
-        in
-        distinct [] spine
-      in
-      let first = Term.meta_count core in
-      let domain, codomain =
-        if pattern then
-          ( Eval.eval core ctx.Context.env
-              (apply (Term.fresh_meta core) ctx.level),
-            Term.App (apply (Term.fresh_meta core) (ctx.level + 1), Term.Var 0)
-          )
-        else
-          let domain = Eval.eval core ctx.env (Session.fresh_meta e ctx) in
-          (domain, Session.fresh_meta e (Session.bind e ctx "" binder domain))
-      in
-      if
-        guard && e.nesting > 0
-        && Option.is_none e.generalizing
-        && (not (Term.meta_frozen core owner || core.metas.(owner).kept))
-        && (pattern || Term.meta_birth core owner < owner)
-      then Term.adopt_metas core ~first owner;
-      let function_type =
-        Term.VPi (binder, domain, { Term.env = ctx.env; Term.body = codomain })
-      in
-      if guard then (
-        Term.set_origin core token;
-        Unify.postpone_guarded core ctx.level type_ function_type)
-      else Session.unify e ctx token type_ function_type;
-      Some
-        (match Eval.force core type_ with
-        | Term.VPi _ as solved -> solved
-        | _ -> function_type)
-  | _ -> None
+      if complete then finish_group ~wait_for e))

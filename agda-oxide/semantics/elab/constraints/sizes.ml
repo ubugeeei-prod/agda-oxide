@@ -517,142 +517,113 @@ let default_signature e mark =
         | _ -> ())
       e.obligations
 
+module Clusters = Sizes_clusters
+
+(* The constraint in the solver's format, if it has one. *)
+let cluster_member e (c : Session.size_constraint) : _ Clusters.member option =
+  match (solver_expression e c.size_left, solver_expression e c.size_right) with
+  | Some (left, l), Some (right, r) ->
+      let solver = { Size_solver.left; cmp = Le; right } in
+      if not (Size_solver.consistent solver) then
+        cannot_solve e c "the constraint is contradictory";
+      Some { source = c; solver; metas = List.filter_map Fun.id [ l; r ] }
+  | _ -> None
+
+let longest_context
+    (members : (Session.size_constraint, _) Clusters.member list) =
+  List.fold_left
+    (fun (best : Session.ctx) (member : _ Clusters.member) ->
+      let ctx = member.source.Session.size_ctx in
+      if ctx.level > best.level then ctx else best)
+    (List.hd members).source.size_ctx members
+
+let solve_cluster (e : Session.state) ~signature ~due ~default
+    ({ ids; members } : _ Clusters.cluster) =
+  let longest = longest_context members in
+  (* Upstream casts each constraint to the longest context of its
+     cluster and leaves out those it cannot cast; they are compared
+     again afterwards. agx casts a context only into an extension of
+     it. *)
+  let members, uncastable =
+    List.partition
+      (fun (member : _ Clusters.member) ->
+        let ctx = member.source.Session.size_ctx in
+        drop (longest.level - ctx.level) longest.types == ctx.types)
+      members
+  in
+  let metas_of = List.concat_map (fun (m : _ Clusters.member) -> m.metas) in
+  let each check =
+    List.iter (fun (member : _ Clusters.member) -> check e member.source)
+  in
+  let spines = metas_of members in
+  match
+    try
+      Size_solver.solve ~hypotheses:(hypotheses e longest)
+        (List.map (fun (member : _ Clusters.member) -> member.solver) members)
+    with Size_solver.Resource_exhausted ->
+      raise (Term.Resource_exhausted Term.Steps)
+  with
+  | Error reason -> cannot_solve e (List.hd members).source reason
+  | Ok solution ->
+      List.iter
+        (fun (meta, expression) ->
+          match expression with
+          | Size_solver.Infinity | Rigid _ ->
+              assign e (meta, List.assoc meta spines) expression
+          | Const _ | Flex _ ->
+              cannot_solve e (List.hd members).source "no size solves it")
+        solution;
+      (* A comparison between flexible sizes can leave both endpoints
+         open. Default them together only if the whole cluster is due.
+         A pending signature may still constrain an older endpoint. *)
+      let default = default || List.for_all due ids in
+      let default_meta ((id, _) as meta) =
+        let in_signature =
+          match signature with Some mark -> id >= mark | None -> false
+        in
+        if default || in_signature then assign e meta Size_solver.Infinity
+      in
+      List.iter default_meta spines;
+      (* A meta from an uncastable comparison still has its original
+         spine. It was absent from the solver, but can default to ∞
+         there before the comparison is retried in its own context. *)
+      List.iter default_meta (metas_of uncastable);
+      if List.for_all (Term.meta_solved e.core) ids then
+        each check_solved members
+      else each retry members;
+      each retry uncastable
+
 (* [solveSizeConstraints]. With [default], metavariables that remain
    unsolved become ∞ ([DefaultToInfty]). Unconstrained size metavariables
    that are [due] become ∞ as well: agx requires the metavariables of a
    local definition to be solved when it is finished, where upstream
-   leaves them to the enclosing declaration, which sets them to ∞. *)
-(* At a signature boundary, default only fresh unsolved endpoints in
+   leaves them to the enclosing declaration, which sets them to ∞.
+   At a [signature] boundary, default only fresh unsolved endpoints in
    the constraint clusters. The ordinary signature pass handles the
    remaining unconstrained sizes. *)
-let solve ?signature ?(due = fun _ -> false) e ~default =
-  let module Solver = Size_solver in
+let solve ?signature ?(due = fun _ -> false) (e : Session.state) ~default =
   if active e then (
-    let constraints = List.rev !(e.Session.size_constraints) in
+    let constraints = List.rev !(e.size_constraints) in
     e.size_constraints := [];
-    let converted =
-      List.map
-        (fun c ->
-          match
-            ( solver_expression e c.Session.size_left,
-              solver_expression e c.size_right )
-          with
-          | Some (left, l), Some (right, r) ->
-              let solver = { Solver.left; cmp = Le; right } in
-              if not (Solver.consistent solver) then
-                cannot_solve e c "the constraint is contradictory";
-              (c, Some (solver, List.filter_map Fun.id [ l; r ]))
-          | _ -> (c, None))
-        constraints
-    in
-    (* Cluster the constraints by the metavariables they share. *)
-    let clusters = ref [] in
-    List.iter
-      (function
-        | c, Some (solver, metas) ->
-            let ids = List.map fst metas in
-            let joined, others =
-              List.partition
-                (fun (cluster_ids, _) ->
-                  (ids = [] && cluster_ids = [])
-                  || List.exists (fun id -> List.mem id cluster_ids) ids)
-                !clusters
-            in
-            let ids =
-              List.sort_uniq compare (ids @ List.concat_map fst joined)
-            in
-            let members = (c, solver, metas) :: List.concat_map snd joined in
-            clusters := (ids, members) :: others
-        | _, None -> ())
-      converted;
-    let constrained = ref [] in
-    List.iter
-      (fun (ids, members) ->
-        let members = List.rev members in
-        let longest =
-          List.fold_left
-            (fun (best : Session.ctx) (c, _, _) ->
-              if c.Session.size_ctx.level > best.Context.level then c.size_ctx
-              else best)
-            (let c, _, _ = List.hd members in
-             c.Session.size_ctx)
-            members
-        in
-        (* Upstream casts each constraint to the longest context of its
-           cluster and leaves out those it cannot cast; they are compared
-           again afterwards. agx casts a context only into an extension of
-           it. *)
-        let members, uncastable =
-          List.partition
-            (fun (c, _, _) ->
-              drop
-                (longest.Context.level - c.Session.size_ctx.level)
-                longest.types
-              == c.size_ctx.types)
-            members
-        in
-        let spines = List.concat_map (fun (_, _, metas) -> metas) members in
-        match
-          try
-            Solver.solve ~hypotheses:(hypotheses e longest)
-              (List.map (fun (_, solver, _) -> solver) members)
-          with Solver.Resource_exhausted ->
-            raise (Term.Resource_exhausted Term.Steps)
-        with
-        | Error reason ->
-            let c, _, _ = List.hd members in
-            cannot_solve e c reason
-        | Ok solution ->
-            List.iter
-              (fun (meta, expression) ->
-                match expression with
-                | Solver.Infinity | Rigid _ ->
-                    assign e (meta, List.assoc meta spines) expression
-                | Const _ | Flex _ ->
-                    let c, _, _ = List.hd members in
-                    cannot_solve e c "no size solves it")
-              solution;
-            constrained := ids @ !constrained;
-            (* A comparison between flexible sizes can leave both endpoints
-               open. Default them together only if the whole cluster is due.
-               A pending signature may still constrain an older endpoint. *)
-            let default = default || List.for_all due ids in
-            if default || Option.is_some signature then (
-              (* A meta from an uncastable comparison still has its original
-                 spine. It was absent from the solver, but can default to ∞
-                 there before the comparison is retried in its own context. *)
-              let default_meta ((id, _) as meta) =
-                if
-                  default
-                  || Option.fold ~none:false
-                       ~some:(fun mark -> id >= mark)
-                       signature
-                then assign e meta Solver.Infinity
-              in
-              List.iter default_meta spines;
-              List.iter
-                (fun (_, _, metas) -> List.iter default_meta metas)
-                uncastable);
-            if List.for_all (Term.meta_solved e.core) ids then
-              List.iter (fun (c, _, _) -> check_solved e c) members
-            else List.iter (fun (c, _, _) -> retry e c) members;
-            List.iter (fun (c, _, _) -> retry e c) uncastable)
-      (* A copattern's local size hypothesis may refer to an earlier
-         cluster. Merging a later comparison into that cluster moves it
-         in the list. Restore creation order by its oldest member. *)
-      (let oldest = function [] -> max_int | id :: _ -> id in
-       List.stable_sort
-         (fun (a, _) (b, _) -> Int.compare (oldest a) (oldest b))
-         (List.rev !clusters));
+    let members = List.map (fun c -> (c, cluster_member e c)) constraints in
+    let clusters = Clusters.of_members (List.filter_map snd members) in
+    List.iter (solve_cluster e ~signature ~due ~default) clusters;
     (* Constraints outside the solver's format are compared again. *)
-    List.iter (function c, None -> retry e c | _, Some _ -> ()) converted;
+    List.iter
+      (fun (c, member) -> if Option.is_none member then retry e c)
+      members;
+    let is_constrained meta =
+      List.exists
+        (fun (cluster : _ Clusters.cluster) -> List.mem meta cluster.ids)
+        clusters
+    in
     List.iter
       (fun obligation ->
         match size_meta e obligation with
         | Some (meta, spine)
           when (default || due meta)
-               && (not (List.mem meta !constrained))
+               && (not (is_constrained meta))
                && not (Term.meta_frozen e.core meta) ->
-            assign e (meta, spine) Solver.Infinity
+            assign e (meta, spine) Size_solver.Infinity
         | _ -> ())
       e.obligations)
