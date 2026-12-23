@@ -4,50 +4,30 @@ module intrinsic_bindings where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
+open import Agda.Builtin.List using (List; []; _∷_)
 
--- At primHComp, complete_composition may update the definition of primComp
--- only when both its slot and primTransp have already been bound.
-module Completion (Id : Set) (hcomp : Id) where
-  data Update : Set where
-    unchanged : Update
-    install : (slot transport composition : Id) → Update
+-- The families are tried in order. One that does not know the name leaves
+-- the choice to the rest, and the first that does decides the definition.
+module Dispatch (Definition : Set) where
 
-  complete : Maybe Id → Maybe Id → Update
-  complete (just slot) (just transport) = install slot transport hcomp
-  complete _ _ = unchanged
+  first : List (Maybe Definition) → Maybe Definition
+  first [] = nothing
+  first (just found ∷ _) = just found
+  first (nothing ∷ rest) = first rest
 
-  missing-slot : ∀ transport → complete nothing transport ≡ unchanged
-  missing-slot transport = refl
+  unknown-skipped : ∀ rest → first (nothing ∷ rest) ≡ first rest
+  unknown-skipped rest = refl
 
-  missing-transport : ∀ slot → complete slot nothing ≡ unchanged
-  missing-transport nothing = refl
-  missing-transport (just slot) = refl
+  first-decides : ∀ found rest → first (just found ∷ rest) ≡ just found
+  first-decides found rest = refl
 
-  composition-uses-hcomp : ∀ slot transport i t c →
-    complete slot transport ≡ install i t c → c ≡ hcomp
-  composition-uses-hcomp nothing _ _ _ _ ()
-  composition-uses-hcomp (just _) nothing _ _ _ ()
-  composition-uses-hcomp (just _) (just _) _ _ _ refl = refl
+  data Offers (found : Definition) : List (Maybe Definition) → Set where
+    here : ∀ {rest} → Offers found (just found ∷ rest)
+    there : ∀ {offer rest} → Offers found rest → Offers found (offer ∷ rest)
 
--- The endpoint check compares the entire fiber at the empty face.
--- The specification abstracts over the representation of contractions.
-module EmptyFace (A B : Set) (f : A → B) where
-  record Fiber (y : B) : Set where
-    field
-      point : A
-      path : f point ≡ y
-
-  module Transport
-    (Witness : B → Set)
-    (center : ∀ y → Witness y → Fiber y)
-    (extend-empty : ∀ y → Witness y → Fiber y)
-    (computes : ∀ y w → extend-empty y w ≡ center y w) where
-
-    selected : ∀ y → Witness y → A
-    selected y w = Fiber.point (center y w)
-
-    image : ∀ y w → f (selected y w) ≡ y
-    image y w = Fiber.path (center y w)
-
-    endpoint : ∀ y w → Fiber.point (extend-empty y w) ≡ selected y w
-    endpoint y w rewrite computes y w = refl
+  found-is-offered : ∀ offers found →
+    first offers ≡ just found → Offers found offers
+  found-is-offered [] _ ()
+  found-is-offered (just _ ∷ _) _ refl = here
+  found-is-offered (nothing ∷ rest) found eq =
+    there (found-is-offered rest found eq)

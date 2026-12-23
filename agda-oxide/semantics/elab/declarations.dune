@@ -144,7 +144,16 @@
   display_forms
   signature_terms
   builtin_request
-  builtin_signatures
+  cubical_signatures
+  intrinsic_request
+  intrinsic_shapes
+  interval_primitives
+  injectivity_primitives
+  text_primitives
+  float_primitives
+  reflection_primitives
+  glue_primitives
+  equality_primitives
   intrinsic_bindings
   literal_builtins
   arithmetic_builtins
@@ -159,7 +168,16 @@
   display_forms
   signature_terms
   builtin_request
-  builtin_signatures
+  cubical_signatures
+  intrinsic_request
+  intrinsic_shapes
+  interval_primitives
+  injectivity_primitives
+  text_primitives
+  float_primitives
+  reflection_primitives
+  glue_primitives
+  equality_primitives
   intrinsic_bindings
   literal_builtins
   arithmetic_builtins

@@ -131,7 +131,7 @@ let partial request =
     ~body:(fun () -> when_one request (var 1) (var 1))
 
 let dependent_partial request =
-  let proof = apply (Term.Def Term.erased) [ var 0 ] in
+  let proof = Signature_terms.erased (var 0) in
   define_partial request
     ~family:(fun () -> when_one request (var 0) (set (var 2)))
     ~body:(fun () -> when_one request (var 1) (apply (var 1) [ proof ]))

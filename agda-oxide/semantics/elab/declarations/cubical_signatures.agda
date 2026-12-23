@@ -1,6 +1,6 @@
 {-# OPTIONS --safe --without-K #-}
 
-module builtin_signatures where
+module cubical_signatures where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Bool using (Bool; true; false)

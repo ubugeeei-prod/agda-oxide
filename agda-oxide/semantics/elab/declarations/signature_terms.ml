@@ -6,6 +6,10 @@
 
 let var index = Term.Var index
 
+(* The variable of binder number [position], counted from the outside, as seen
+   below [depth] binders. *)
+let binder position depth = Term.Var (depth - position - 1)
+
 let apply head arguments =
   List.fold_left (fun f x -> Term.App (f, x)) head arguments
 
@@ -46,6 +50,9 @@ let pair_constructor_type sigma =
   @@ explicit "x" (var 1)
   @@ arrow (apply (var 1) [ var 0 ])
   @@ apply sigma [ var 5; var 4; var 3; var 2 ]
+
+(* The proof that an irrelevant argument stands for, where a term needs one. *)
+let erased proof = apply (Term.Def Term.erased) [ proof ]
 
 (* The non-dependent product of two types in [Set]. *)
 let product sigma first second =

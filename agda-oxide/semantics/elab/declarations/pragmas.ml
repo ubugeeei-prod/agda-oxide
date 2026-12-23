@@ -12,10 +12,9 @@ let pragma_words body =
 
 let reflection_operations = Reflection_builtins.operations
 let bind_kan = Equivalence_builtins.bind_kan
-let kan_type = Builtin_signatures.kan_type
-
-let primitive, complete_composition =
-  Intrinsic_bindings.(primitive, complete_composition)
+let kan_type = Cubical_signatures.kan_type
+let primitive = Intrinsic_bindings.primitive
+let complete_composition = Interval_primitives.complete_composition
 
 let refuse_unsupported e token =
   Option.iter

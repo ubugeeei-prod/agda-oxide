@@ -379,9 +379,12 @@
   pragmas_inference_modes_test
   pragmas_checking_options_test
   builtin_bindings_test
-  intrinsic_bindings_test
+  literal_builtins_test
+  arithmetic_builtins_test
   builtin_datatypes_test
-  builtin_signatures_test
+  cubical_signatures_test
+  injectivity_primitives_test
+  equality_primitives_test
   display_forms_test
   pragmas_guardedness_and_warnings_test
   reflection_builtins_test

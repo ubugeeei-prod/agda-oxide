@@ -40,7 +40,7 @@ let checked_global (request : Builtin_request.t) ~owner fits =
   let e = request.state in
   let id = named_global request in
   if String.equal e.qualifier owner then
-    Builtin_signatures.require_embedded e request.token request.builtin owner
+    Cubical_signatures.require_embedded e request.token request.builtin owner
   else (
     require_cubical request (request.builtin ^ " requires cubical mode");
     if not (fits id) then
@@ -51,9 +51,9 @@ let checked_global (request : Builtin_request.t) ~owner fits =
 let equivalence (request : Builtin_request.t) role =
   let e = request.state in
   let fits id =
-    let required = Builtin_signatures.equivalence_type e request.token role in
+    let required = Cubical_signatures.equivalence_type e request.token role in
     if role = `Forward && Session.Ids.mem e.session.fields id then
-      Builtin_signatures.equivalence_projection e id required
+      Cubical_signatures.equivalence_projection e id required
     else has_type request id required
   in
   Builtin_request.bind request
@@ -65,12 +65,12 @@ let transport_proof (request : Builtin_request.t) =
   let id =
     checked_global request ~owner (fun id ->
         has_type request id
-          (Builtin_signatures.transport_proof_type e request.token))
+          (Cubical_signatures.transport_proof_type e request.token))
   in
   Builtin_request.bind request id;
   e.core.transp_proof <- true;
   if String.equal e.qualifier owner then
-    let known = Builtin_signatures.cubical_id e request.token in
+    let known = Cubical_signatures.builtin_id e request.token in
     match (Term.datatype_info e.core (known "SIGMA")).projections with
     | [| fibre_point; fibre_path |] ->
         e.core.universe_kit <-
@@ -93,7 +93,7 @@ let bind_kan (e : Session.state) token name id =
   | Some kit
     when String.equal name "prim^unglue"
          && String.equal e.qualifier "Agda.Builtin.Cubical.Glue" -> (
-      let known = Builtin_signatures.cubical_id e token in
+      let known = Cubical_signatures.builtin_id e token in
       let sigma = known "SIGMA" in
       match (Term.datatype_info e.core sigma).constructors with
       | [| pair |] ->
