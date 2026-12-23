@@ -153,206 +153,35 @@ let datatypes program = program.datatypes
 let blocks program = program.blocks
 let trusted program = program.trusted
 
-(* {1 Lambda lifting} *)
+(* {1 Traversal} *)
 
-module Locals = Set.Make (Int)
-
-let rec free (e : expr) =
+(* The expressions directly inside an expression, in evaluation order. *)
+let operands (e : expr) =
   match e with
-  | Local index -> Locals.singleton index
-  | Erased | Literal _ | Constant _ | Foreign _ -> Locals.empty
+  | Local _ | Erased | Literal _ | Constant _ | Foreign _ -> []
   | Call (_, args)
   | Construct (_, args)
   | Primitive (_, args)
   | Closure (_, args) ->
-      free_list args
-  | Apply (fn, args) -> Locals.union (free fn) (free_list args)
-  | If (c, t, f, _) -> free_list [ c; t; f ]
-  | Lambda (bound, body) -> Locals.remove bound (free body)
-  | Field (record, _, _) -> free record
-  | Lazy_record (_, values) -> free_list (Array.to_list values)
+      args
+  | Apply (fn, args) -> fn :: args
+  | If (condition, yes, no, _) -> [ condition; yes; no ]
+  | Lambda (_, body) -> [ body ]
+  | Field (record, _, _) -> [ record ]
+  | Lazy_record (_, values) -> Array.to_list values
 
-and free_list args =
-  List.fold_left (fun acc e -> Locals.union acc (free e)) Locals.empty args
-
-let lift program =
-  let next =
-    ref
-      (1
-      + List.fold_left
-          (fun acc (d : definition) -> max acc d.id)
-          (-1) program.definitions)
-  in
-  let lifted = ref [] in
-  let lift_definition (d : definition) =
-    let count = ref 0 in
-    let rec expr (e : expr) =
-      match e with
-      | Local _ | Erased | Literal _ | Constant _ | Foreign _ -> e
-      | Call (id, args) -> Call (id, List.map expr args)
-      | Apply (fn, args) -> (
-          (* A lambda applied on the spot becomes a direct call. *)
-          match (expr fn, List.map expr args) with
-          | Closure (id, captured), first :: rest ->
-              let call = Call (id, captured @ [ first ]) in
-              if rest = [] then call else Apply (call, rest)
-          | fn, args -> Apply (fn, args))
-      | Construct (shape, args) -> Construct (shape, List.map expr args)
-      | Primitive (op, args) -> Primitive (op, List.map expr args)
-      | Closure (id, args) -> Closure (id, List.map expr args)
-      | Field (record, index, name) -> Field (expr record, index, name)
-      | If (c, t, f, written) -> If (expr c, expr t, expr f, written)
-      | Lazy_record (names, values) -> Lazy_record (names, Array.map expr values)
-      | Lambda (bound, body) ->
-          let body = expr body in
-          let captured = Locals.elements (Locals.remove bound (free body)) in
-          let id = !next in
-          incr next;
-          incr count;
-          lifted :=
-            {
-              id;
-              agda_name = d.agda_name ^ "-λ" ^ string_of_int !count;
-              parameters = captured @ [ bound ];
-              body = Return body;
-              loops = false;
-            }
-            :: !lifted;
-          Closure (id, List.map (fun index -> Local index) captured)
-    and stmt (s : stmt) =
-      match s with
-      | Return e -> Return (expr e)
-      | Let (index, e, rest) -> Let (index, expr e, stmt rest)
-      | Switch switch ->
-          Switch
-            {
-              switch with
-              arms =
-                List.map
-                  (fun (arm : arm) -> { arm with body = stmt arm.body })
-                  switch.arms;
-              default = Option.map stmt switch.default;
-            }
-      | Literal_switch switch ->
-          Literal_switch
-            {
-              switch with
-              arms =
-                List.map (fun (value, body) -> (value, stmt body)) switch.arms;
-              default = stmt switch.default;
-            }
-      | Again args -> Again (List.map expr args)
-      | Unreachable -> Unreachable
-    in
-    { d with body = stmt d.body }
-  in
-  let definitions = List.map lift_definition program.definitions in
-  { program with definitions = definitions @ List.rev !lifted }
-
-(* {1 Folds over the characters of a string} *)
-
-type string_fold = {
-  head : int option;
-  tail : int;
-  on_nil : stmt;
-  on_cons : stmt;
-}
-
-(* Whether [index] occurs in an expression or statement. *)
-let rec mentions_expr index (e : expr) =
-  match e with
-  | Local i -> i = index
-  | Erased | Literal _ | Constant _ | Foreign _ -> false
-  | Call (_, args)
-  | Construct (_, args)
-  | Primitive (_, args)
-  | Closure (_, args) ->
-      List.exists (mentions_expr index) args
-  | Apply (fn, args) -> List.exists (mentions_expr index) (fn :: args)
-  | Lambda (_, body) -> mentions_expr index body
-  | If (c, t, f, _) -> List.exists (mentions_expr index) [ c; t; f ]
-  | Field (record, _, _) -> mentions_expr index record
-  | Lazy_record (_, values) -> Array.exists (mentions_expr index) values
-
-(* The statement mentions [index] only as the first argument of [Again], and
-   every [Again] passes it there. *)
-let rec tail_only index (s : stmt) =
+(* The expressions directly inside a statement. *)
+let expressions (s : stmt) =
   match s with
-  | Return e -> not (mentions_expr index e)
-  | Let (_, e, rest) -> (not (mentions_expr index e)) && tail_only index rest
-  | Switch { scrutinee; arms; default; _ } ->
-      scrutinee <> index
-      && List.for_all (fun (arm : arm) -> tail_only index arm.body) arms
-      && Option.fold ~none:true ~some:(tail_only index) default
-  | Literal_switch { scrutinee; arms; default } ->
-      scrutinee <> index
-      && List.for_all (fun (_, body) -> tail_only index body) arms
-      && tail_only index default
-  | Again (Local first :: rest) ->
-      first = index && not (List.exists (mentions_expr index) rest)
-  | Again _ -> false
-  | Unreachable -> true
+  | Return e | Let (_, e, _) -> [ e ]
+  | Again args -> args
+  | Switch _ | Literal_switch _ | Unreachable -> []
 
-let rec has_again (s : stmt) =
+(* The statements directly inside a statement. *)
+let continuations (s : stmt) =
   match s with
-  | Return _ | Unreachable -> false
-  | Again _ -> true
-  | Let (_, _, rest) -> has_again rest
+  | Return _ | Again _ | Unreachable -> []
+  | Let (_, _, rest) -> [ rest ]
   | Switch { arms; default; _ } ->
-      List.exists (fun (arm : arm) -> has_again arm.body) arms
-      || Option.fold ~none:false ~some:has_again default
-  | Literal_switch { arms; default; _ } ->
-      List.exists (fun (_, body) -> has_again body) arms || has_again default
-
-let string_fold ~nil ~cons (d : definition) =
-  match (d.parameters, d.body) with
-  | ( list :: _,
-      Switch
-        { scrutinee; kind = Tagged_switch; arms = [ a; b ]; default = None; _ }
-    )
-    when scrutinee = list -> (
-      let nil_arm, cons_arm =
-        if a.tag = nil && b.tag = cons then (a, b) else (b, a)
-      in
-      let field name =
-        List.find_map
-          (fun (local, f) -> if String.equal f name then Some local else None)
-          cons_arm.binds
-      in
-      let mentions_list s =
-        let rec go (s : stmt) =
-          match s with
-          | Return e -> mentions_expr list e
-          | Let (_, e, rest) -> mentions_expr list e || go rest
-          | Switch { scrutinee; arms; default; _ } ->
-              scrutinee = list
-              || List.exists (fun (arm : arm) -> go arm.body) arms
-              || Option.fold ~none:false ~some:go default
-          | Literal_switch { scrutinee; arms; default } ->
-              scrutinee = list
-              || List.exists (fun (_, body) -> go body) arms
-              || go default
-          | Again args -> List.exists (mentions_expr list) args
-          | Unreachable -> false
-        in
-        go s
-      in
-      match field "f1" with
-      | Some tail
-        when nil_arm.tag = nil && cons_arm.tag = cons && nil_arm.binds = []
-             && List.for_all
-                  (fun (_, f) -> String.equal f "f0" || String.equal f "f1")
-                  cons_arm.binds
-             && (not (has_again nil_arm.body))
-             && tail_only tail cons_arm.body
-             && (not (mentions_list nil_arm.body))
-             && not (mentions_list cons_arm.body) ->
-          Some
-            {
-              head = field "f0";
-              tail;
-              on_nil = nil_arm.body;
-              on_cons = cons_arm.body;
-            }
-      | _ -> None)
-  | _ -> None
+      List.map (fun (arm : arm) -> arm.body) arms @ Option.to_list default
+  | Literal_switch { arms; default; _ } -> List.map snd arms @ [ default ]

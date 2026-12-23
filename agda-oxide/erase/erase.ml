@@ -14,6 +14,17 @@ let classify = Classification.classify
 let foreign_pragmas ?(backend = "JS") ~module_name ~path source =
   Pragmas.read ~backend ~module_name ~path source
 
+let lift = Erase_lift.lift
+
+type string_fold = Erase_folds.string_fold = {
+  head : int option;
+  tail : int;
+  on_nil : stmt;
+  on_cons : stmt;
+}
+
+let string_fold = Erase_folds.string_fold
+
 (* {1 Top-level definitions} *)
 
 (* The elaborator names a with-function [f-with-n]. *)

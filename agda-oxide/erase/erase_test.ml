@@ -53,6 +53,8 @@ let () =
   Erase_primitives_test.run ();
   Erase_classify_test.run ();
   Erase_ir_test.run ();
+  Erase_lift_test.run ();
+  Erase_folds_test.run ();
   Erase_terms_test.run ();
   Erase_types_test.run ();
   Erase_pragmas_test.run ()

@@ -8,6 +8,8 @@
   erase_relevance
   erase_primitives
   erase_ir
+  erase_lift
+  erase_folds
   erase_terms
   erase_pragmas
   erase_types)
@@ -17,6 +19,8 @@
   erase_relevance
   erase_primitives
   erase_ir
+  erase_lift
+  erase_folds
   erase_terms
   erase_pragmas
   erase_types)
@@ -40,6 +44,8 @@
   erase_relevance_test
   erase_primitives_test
   erase_ir_test
+  erase_lift_test
+  erase_folds_test
   erase_terms_test
   erase_pragmas_test
   erase_types_test)
@@ -54,6 +60,8 @@
   erase_relevance.agda
   erase_primitives.agda
   erase_ir.agda
+  erase_lift.agda
+  erase_folds.agda
   erase_terms.agda
   erase_pragmas.agda
   erase_types.agda))
