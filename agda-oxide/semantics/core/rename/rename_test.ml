@@ -655,6 +655,8 @@ let () =
         = Term.Sort (Term.Universe (Term.Def Term.level_zero)))
         "a closed value changed");
   Rename_calls_test.register it;
+  Rename_positions_test.register it;
+  Rename_families_test.register it;
   Rename_inverse_test.register it;
   Rename_variables_test.register it;
   Rename_refined_test.register it;

@@ -61,9 +61,18 @@
 (library
  (name rename)
  (public_name agx-semantics.rename)
- (modules rename rename_calls rename_inverse rename_refined rename_variables)
+ (modules
+  rename
+  rename_calls
+  rename_positions
+  rename_families
+  rename_inverse
+  rename_refined
+  rename_variables)
  (private_modules
   rename_calls
+  rename_positions
+  rename_families
   rename_inverse
   rename_refined
   rename_variables)
@@ -188,6 +197,8 @@
   rename_test
   rename_fixture_test
   rename_calls_test
+  rename_positions_test
+  rename_families_test
   rename_inverse_test
   rename_refined_test
   rename_variables_test
@@ -297,6 +308,8 @@
   eval/eval_transport.agda
   rename/rename.agda
   rename/rename_calls.agda
+  rename/rename_positions.agda
+  rename/rename_families.agda
   rename/rename_inverse.agda
   rename/rename_refined.agda
   rename/rename_variables.agda
