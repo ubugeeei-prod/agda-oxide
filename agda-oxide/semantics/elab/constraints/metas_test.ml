@@ -118,14 +118,14 @@ let () =
           }
         in
         let calls = ref 0 in
-        let visit ?(ok = true) blocker =
+        let visit ?(ok = true) ?(cost = 8192) blocker =
           let field =
             Term.VBlocked (id, Term.spine_of [ Term.VRigid (0, []) ], blocker)
           in
           Metas.Dependencies.check_rigid_field st
             (fun _ _ _ ->
               incr calls;
-              Term.charge st 16384;
+              Term.charge st cost;
               ok)
             parent (Metas.field_path 1 1) field
             (Term.VDef (id, []))
@@ -146,7 +146,12 @@ let () =
         Test.equal_int ~expected:6 !calls;
         st.scope.completed_globals <- id;
         visit Term.rigid;
-        Test.equal_int ~expected:7 !calls
+        Test.equal_int ~expected:7 !calls;
+        Term.withhold_definitions st;
+        st.scope.completed_globals <- id + 1;
+        visit ~cost:8191 Term.rigid;
+        visit ~cost:8191 Term.rigid;
+        Test.equal_int ~expected:9 !calls
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);

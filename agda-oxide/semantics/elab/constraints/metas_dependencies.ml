@@ -427,7 +427,7 @@ let check_rigid_field (st : Term.t) check obligation path value expected =
          && st.scope.flexible_scrutinee = Null
          && st.faces.path < 0
          && st.call_inference = Term.Unique ->
-      check_costly_field ~minimum:16384 st check obligation path value expected
+      check_costly_field ~minimum:8192 st check obligation path value expected
   | _ -> ignore (check obligation value expected)
 
 (* A record family can contain a large proof under a lambda. Before
