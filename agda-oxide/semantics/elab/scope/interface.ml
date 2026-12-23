@@ -101,29 +101,12 @@ let view () =
 
 let fork view =
   {
+    view with
     builtins = Hashtbl.copy view.builtins;
     instances = Ids.copy view.instances;
-    inline_eta = view.inline_eta;
-    inline_non_eta = view.inline_non_eta;
-    inference_marks = view.inference_marks;
-    imported_ranges = view.imported_ranges;
-    rewrite_relations = view.rewrite_relations;
-    rewrite_rules = view.rewrite_rules;
     brought = Ids.copy view.brought;
-    zero = view.zero;
-    suc = view.suc;
-    true_ = view.true_;
-    false_ = view.false_;
-    from_nat = view.from_nat;
-    from_neg = view.from_neg;
-    from_string = view.from_string;
-    log = view.log;
-    reusable = view.reusable;
-    import_warning = view.import_warning;
     local_usage = Option.map Ids.copy view.local_usage;
     imported_usage = Option.map Ids.copy view.imported_usage;
-    usage = view.usage;
-    nested = view.nested;
   }
 
 let bring_usage_warnings view = function
