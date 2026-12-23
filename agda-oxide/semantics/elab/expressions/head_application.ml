@@ -1,5 +1,6 @@
 include Head_plan
 module Build = Head_build
+module Motives = Equality_motives
 module Order = Head_order
 module Records = Head_records
 module Targets = Head_targets
@@ -78,9 +79,9 @@ let path_before_family { application; _ } binder domain (closure : Term.closure)
           && Order.path_map e ctx family
           && Operands.unknown_domain e ctx.level domain
           && (not
-                (Operands.macro_operand e ctx proof
+                (Head_macros.macro_operand e ctx proof
                 && Option.is_some (Session.path_type e expected)))
-          && Order.independent_path e ctx binder domain closure input
+          && Motives.independent_path e ctx binder domain closure input
          || Options.cubical e.options = `None
             && Records.family_map e ctx family binder domain closure input)
   | _ -> false
@@ -118,7 +119,7 @@ let supplies_later { application; map_before_proof; _ } binder domain closure
   && Order.operand argument
   && (not (Operands.clausal_operand argument.arg_tree))
   && (map_before_proof
-     || Operands.maps_macro e ctx domain expected rest
+     || Head_macros.maps_macro e ctx domain expected rest
      || Records.inverse_map e expected domain closure rest
      || Records.indexed_path_record e expected closure rest
      || Targets.endpoint_proof e expected closure rest
@@ -131,11 +132,11 @@ let open_domain { application; _ } (binder : Term.binder) domain closure
   let { Build.state = e; ctx; expected; _ } = application in
   explicit binder && (not binder.irrelevant) && bare argument
   && (Records.relation_clauses e ctx domain argument rest
-     || Operands.path_macro e ctx domain argument
+     || Head_macros.path_macro e ctx domain argument
      || Operands.returns_clauses e argument.arg_tree
         && Operands.unknown_domain e ctx.level domain
      || Operands.unknown_result e ~through_explicit:false ctx.level domain
-     || ((not binder.erased) && Order.congruence e expected closure rest)
+     || ((not binder.erased) && Motives.congruence e expected closure rest)
      || List.exists Order.has_lambda rest
         && Operands.unknown_result e ~through_explicit:true ctx.level domain)
 
@@ -148,7 +149,7 @@ let family_first { application; function_result; _ } (binder : Term.binder)
   && ((function_result || chain)
       && (Order.returns_type e ctx.level domain
          || Order.index_before_family e function_result argument closure)
-     || Operands.before_macro e ctx domain rest)
+     || Head_macros.before_macro e ctx domain rest)
 
 (* A written argument whose index can determine an instance, before an
    argument whose clauses need the result. *)
@@ -315,9 +316,10 @@ and check_reordered planner plan forced =
   | Term.VPi (binder, domain, closure), family :: proof :: rest
     when explicit binder && unrestricted binder && positional family
          && positional proof
-         && Order.equality_motive e ctx expected domain closure family proof ->
+         && Motives.equality_motive e ctx expected domain closure family proof
+    ->
       let motive, x, y, q, result =
-        Order.transport e ctx token domain closure family proof
+        Motives.transport e ctx token domain closure family proof
           (Build.resolve application)
       in
       check_plan planner
@@ -396,7 +398,7 @@ and check_open_domain planner plan binder domain closure
     }
   in
   if
-    Operands.path_macro e ctx domain argument
+    Head_macros.path_macro e ctx domain argument
     || Records.relation_clauses e ctx domain argument rest
     || overloaded || plan.defer_functions
     || (not binder.erased)
@@ -421,7 +423,7 @@ and check_open_domain planner plan binder domain closure
             check_plan planner next)
         [@nontail]
     | `Clauses | `Other -> check_plan planner next)
-  else if (not binder.erased) && Order.congruence e expected closure rest then
+  else if (not binder.erased) && Motives.congruence e expected closure rest then
     check_plan planner (check_next planner plan domain closure argument rest)
   else in_order planner plan
 
@@ -512,7 +514,7 @@ and check_dependent planner plan forced =
     when Operators.accepts binder argument
          && Order.operand argument
          && (Order.absurd_later rest
-            || Order.equality_indices e expected binder argument rest) ->
+            || Motives.equality_indices e expected binder argument rest) ->
       (* A dependent argument is checked in place, so a later proof or
          absurd function can still wait for the result. *)
       check_plan planner (check_next planner plan domain closure argument rest)

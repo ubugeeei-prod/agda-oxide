@@ -3,6 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head order" @@ fun it ->
+  Equality_motives_test.register it;
   it "should use both equality endpoints before checking an independent input"
     (fun () ->
       let source target argument =

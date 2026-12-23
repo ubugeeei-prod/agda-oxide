@@ -137,8 +137,8 @@ let prioritize_input (e : Session.state) ctx operands domain argument =
             | _ -> false)
          && Order.named_operand argument.arg_tree
          && List.for_all (function Order.Ready _ -> true | _ -> false) earlier
-         && (not (Head_operands.macro_operand e ctx first))
-         && not (Head_operands.macro_operand e ctx argument) -> (
+         && (not (Head_macros.macro_operand e ctx first))
+         && not (Head_macros.macro_operand e ctx argument) -> (
       match Eval.force e.core domain with
       | Term.VBlocked (_, Term.EApp _ :: Term.EApp _ :: _, meta) when meta >= 0
         -> (

@@ -3,6 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head operands" @@ fun it ->
+  Head_macros_test.register it;
   it "should get a nested record domain from a polymorphic map's input"
     (fun () ->
       let options = "{-# OPTIONS --safe --erasure --without-K #-}\n" in

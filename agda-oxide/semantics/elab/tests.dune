@@ -144,7 +144,7 @@
 
 (test
  (name head_elimination_test)
- (modules head_elimination_test)
+ (modules head_elimination_test head_projections_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -154,7 +154,7 @@
 
 (test
  (name head_operands_test)
- (modules head_operands_test)
+ (modules head_operands_test head_macros_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -164,7 +164,7 @@
 
 (test
  (name head_order_test)
- (modules head_order_test)
+ (modules head_order_test equality_motives_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

@@ -3,6 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head elimination" @@ fun it ->
+  Head_projections_test.register it;
   it "should retry a blocked index before selecting a postfix field" (fun () ->
       let source tail =
         {|

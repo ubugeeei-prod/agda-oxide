@@ -165,7 +165,7 @@ let constructor_from_arguments e ctx ids arguments =
    filter. The ordinary application check still verifies every endpoint. *)
 let rec constructor_result_head e level type_ =
   Term.tick e.Session.core;
-  match Head_elimination.force_indexed_type e type_ with
+  match Head_projections.force_indexed_type e type_ with
   | Term.VPi (_, _, closure) ->
       constructor_result_head e (level + 1)
         (Eval.instantiate e.core closure (Term.VRigid (level, [])))

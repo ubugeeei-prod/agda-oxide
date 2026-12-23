@@ -62,7 +62,7 @@ let resolve application operand =
       Session.erased_position e (usage = Erased) (fun () ->
           match (head, written) with
           | Term.Var _, [ only ] when only == argument ->
-              Operands.check_operand application.check e ctx head argument
+              Head_macros.check_operand application.check e ctx head argument
                 domain
           | _ -> check application argument domain)
   | Constrained { argument; domain; placeholder; erased } -> (
@@ -83,8 +83,8 @@ let resolve application operand =
    are available and both endpoints have been constrained. *)
 let resolve_delayed application term = function
   | Waiting (argument, domain, Unrestricted) ->
-      Operands.check_operand application.check application.state application.ctx
-        term argument domain
+      Head_macros.check_operand application.check application.state
+        application.ctx term argument domain
   | operand -> resolve application operand
 
 let rec mark_delayed application ~constrained (operands @ local) =

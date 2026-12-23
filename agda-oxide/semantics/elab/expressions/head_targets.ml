@@ -1,3 +1,13 @@
+(* A datatype of the shape of propositional equality: two indices and one
+   constructor. *)
+let is_equality e id =
+  match Session.datatype_of e id with
+  | Some
+      { record = false; defined = true; indices = 2; constructors = [| _ |]; _ }
+    ->
+      true
+  | _ -> false
+
 (* The premises and the result of a mapped equation such as
    [R x y → S (f x) (f y)], after [hidden] hidden binders: how many premises
    there are, the relations of the first and the last, and the result. *)
@@ -43,19 +53,6 @@ let output_carrier arity domain =
    target's carrier is the map's codomain. *)
 let compare_carrier (e : Session.state) (ctx : Context.t) expected domain
     (arity, first, second, result) =
-  let is_equality id =
-    match Session.datatype_of e id with
-    | Some
-        {
-          record = false;
-          defined = true;
-          indices = 2;
-          constructors = [| _ |];
-          _;
-        } ->
-        true
-    | _ -> false
-  in
   let applies id relation =
     match Term.spine_view [] relation with
     | Term.Def other, _ -> other = id
@@ -68,7 +65,7 @@ let compare_carrier (e : Session.state) (ctx : Context.t) expected domain
         -> (
           match Eval.force e.core expected with
           | Term.VDef (target, _ :: _ :: Term.EApp output :: _)
-            when id = target && is_equality id ->
+            when id = target && is_equality e id ->
               let actual = Eval.eval e.core env (Term.Var index) in
               Unify.try_equate e.core ctx.level actual
                 (Eval.force_operand e.core output)
@@ -104,60 +101,51 @@ let mapped_endpoints (e : Session.state) (ctx : Context.t) expected
       | _ -> false)
   | _ -> false
 
+(* The body of [{x y : A} → P → x ≡ y], where the equality is the head of
+   [expected]. *)
+let proves_equality (e : Session.state) expected = function
+  | Term.Pi
+      ( { visibility = Term.Implicit; _ },
+        _,
+        Term.Pi
+          ( { visibility = Term.Implicit; _ },
+            _,
+            Term.Pi
+              ( { visibility = Term.Explicit; _ },
+                _,
+                Term.App (Term.App (head, Term.Var 2), Term.Var 1) ) ) ) -> (
+      match (Term.spine_view [] head, Eval.force e.core expected) with
+      | (Term.Def id, _), Term.VDef (target, _) ->
+          id = target && id >= 0 && is_equality e id
+      | _ -> false)
+  | _ -> false
+
+(* A cancellation law can hide both endpoints behind a family
+   applied to a map. Inspect only a saturated, unsplit definition. *)
+let unfolds_to_equality (e : Session.state) expected = function
+  | Term.Pi
+      ( { visibility = Term.Implicit; _ },
+        _,
+        (Term.App (_, Term.App (_, Term.Var 0)) as call) ) -> (
+      let rec inspect args tree =
+        match (args, tree) with
+        | _ :: rest, Term.Bind tree -> inspect rest tree
+        | [], Term.Body body -> proves_equality e expected body
+        | _ -> false
+      in
+      match Term.spine_view [] call with
+      | Term.Def id, args when id >= 0 -> (
+          match (Term.global e.core id).definition with
+          | Term.Function { tree = Some tree; _ } -> inspect args tree
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
 (* For [join A B refl], compare the two hidden endpoints with the
    target before reflexivity compares their images. The explicit
    parameters determine the domain of each endpoint. *)
 let endpoint_proof (e : Session.state) expected (closure : Term.closure)
     (rest : Operators.argument list) =
-  let proof = function
-    | Term.Pi
-        ( { visibility = Term.Implicit; _ },
-          _,
-          Term.Pi
-            ( { visibility = Term.Implicit; _ },
-              _,
-              Term.Pi
-                ( { visibility = Term.Explicit; _ },
-                  _,
-                  Term.App (Term.App (head, Term.Var 2), Term.Var 1) ) ) ) -> (
-        match (Term.spine_view [] head, Eval.force e.core expected) with
-        | (Term.Def id, _), Term.VDef (target, _) when id = target && id >= 0
-          -> (
-            match Session.datatype_of e id with
-            | Some
-                {
-                  record = false;
-                  defined = true;
-                  indices = 2;
-                  constructors = [| _ |];
-                  _;
-                } ->
-                true
-            | _ -> false)
-        | _ -> false)
-    | _ -> false
-  in
-  (* A cancellation law can hide both endpoints behind a family
-     applied to a map. Inspect only a saturated, unsplit definition. *)
-  let family = function
-    | Term.Pi
-        ( { visibility = Term.Implicit; _ },
-          _,
-          (Term.App (_, Term.App (_, Term.Var 0)) as call) ) -> (
-        match Term.spine_view [] call with
-        | Term.Def id, args when id >= 0 -> (
-            let rec inspect args tree =
-              match (args, tree) with
-              | _ :: rest, Term.Bind tree -> inspect rest tree
-              | [], Term.Body body -> proof body
-              | _ -> false
-            in
-            match (Term.global e.core id).definition with
-            | Term.Function { tree = Some tree; _ } -> inspect args tree
-            | _ -> false)
-        | _ -> false)
-    | _ -> false
-  in
   e.core.call_inference = Term.Lossy
   && e.core.faces.path < 0
   &&
@@ -170,7 +158,7 @@ let endpoint_proof (e : Session.state) expected (closure : Term.closure)
         };
       ],
       body ) ->
-      proof body || family body
+      proves_equality e expected body || unfolds_to_equality e expected body
   | ( [
         { arg_visibility = Term.Explicit; _ };
         {
@@ -180,7 +168,7 @@ let endpoint_proof (e : Session.state) expected (closure : Term.closure)
         };
       ],
       Term.Pi ({ visibility = Term.Explicit; _ }, _, body) ) ->
-      proof body
+      proves_equality e expected body
   | _ -> false
 
 (* For [forward e (refl _)] the target can determine both endpoints
@@ -233,8 +221,8 @@ let proof (e : Session.state) ctx expected operands argument =
       e.core.call_inference = Term.Lossy
       && Head_operands.clausal_operand argument.Operators.arg_tree
       && Option.is_some (Session.path_type e expected)
-      || Head_operands.proof_operand e ctx argument
-         && Head_operands.indexed_proof e expected
+      || Head_macros.proof_operand e ctx argument
+         && Head_macros.indexed_proof e expected
       || section_proof e ctx expected operands argument
   | _ -> false
 

@@ -1,11 +1,12 @@
 include Head_names
 include Head_elimination
+include Head_projections
 include Head_application
 include Head_records
 include Written_records
 
-let check_operand, macro_head, clause_lambda =
-  Head_operands.(check_operand, macro_head, clause_lambda)
+let check_operand, macro_head = Head_macros.(check_operand, macro_head)
+let clause_lambda = Head_operands.clause_lambda
 
 (* A later pair can fix [P] in [{y : A} → P y → Q y] before a
    local [map id (λ f → f x)] commits [f] to an explicit input. *)

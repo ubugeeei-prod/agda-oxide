@@ -209,11 +209,14 @@
   head_candidates
   head_constructors
   head_elimination
+  head_macros
   head_instances
   head_names
   head_operands
   head_order
+  equality_motives
   head_plan
+  head_projections
   written_records
   head_records
   head_targets)
@@ -223,11 +226,14 @@
   head_candidates
   head_constructors
   head_elimination
+  head_macros
   head_instances
   head_names
   head_operands
   head_order
+  equality_motives
   head_plan
+  head_projections
   written_records
   head_records
   head_targets)

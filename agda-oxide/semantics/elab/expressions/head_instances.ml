@@ -43,7 +43,7 @@ let continue (e : Session.state) ctx expected argument rest =
   | [ { Operators.arg_binders = _ :: _; arg_checker = Some _; _ } ] -> true
   | [ { Operators.arg_visibility = Explicit; arg_checker = None; _ } ]
     when Options.cubical e.options <> `None
-         && Head_operands.macro_operand e ctx argument
+         && Head_macros.macro_operand e ctx argument
          && Option.is_some (Session.path_type e expected) ->
       true
   | _ when Options.cubical e.options <> `None -> (
@@ -76,12 +76,12 @@ let proof_chain (e : Session.state) ctx expected first proof last =
   in
   Options.cubical e.options <> `None
   && plain first && plain proof && plain last
-  && Head_operands.macro_operand e ctx proof
+  && Head_macros.macro_operand e ctx proof
   && (Option.is_some (Session.path_type e expected)
-     || Option.is_some (Head_operands.open_relation e expected))
+     || Option.is_some (Head_macros.open_relation e expected))
 
 let path_macro e ctx expected last =
-  Head_operands.macro_operand e ctx last
+  Head_macros.macro_operand e ctx last
   && Option.is_some (Session.path_type e expected)
 
 let applied_pattern (e : Session.state) ctx expected
@@ -153,7 +153,7 @@ let apply_proof check (e : Session.state) ctx token term last domain body
   ignore (Metas.settle_instances e);
   Metas.retry_equations e;
   ignore (Metas.settle_instances e);
-  let proof = Head_operands.check_operand check e ctx term last domain in
+  let proof = Head_macros.check_operand check e ctx term last domain in
   let value = Session.eval e ctx proof in
   Session.unify e ctx token placeholder value;
   Head_elimination.check_implicit e ctx token
