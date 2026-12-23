@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesArticle.lagda	1677	122.76	80.46	1468661760	678811352928
+cached	.x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesArticle.lagda	1677	148.75	83.63	1451638784	680242160763
+native	.x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesArticle.lagda	1677	118.70	81.36	1470889984	679549739143
+projection	.x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesArticle.lagda	1677	120.21	83.13	1463566336	689173612338

@@ -26,12 +26,12 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_21_enriched_underlying_pseudofunctor/README.md) | ≥490 / 502 | 97.61% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md) | ≥6,556 / 6,760 | 96.98% |
-| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md#coverage-by-project) | 94 / 94 | 100.00% |
-| &emsp;↳ [agda-core](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md#coverage-by-project) | 25 / 25 | 100.00% |
+| [47 additional projects](.x/bench/history/2026_12_23_type_topology_compact_article/README.md) | ≥6,557 / 6,760 | 97.10% |
+| &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_23_type_topology_compact_article/README.md#coverage-by-project) | 94 / 94 | 100.00% |
+| &emsp;↳ [agda-core](.x/bench/history/2026_12_23_type_topology_compact_article/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md#coverage-by-project) | ≥3,025 / 3,071 | 98.50% |
-| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md#coverage-by-project) | ≥1,004 / 1,035 | 97.00% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_23_type_topology_compact_article/README.md#coverage-by-project) | ≥3,025 / 3,071 | 98.50% |
+| &emsp;↳ [TypeTopology](.x/bench/history/2026_12_23_type_topology_compact_article/README.md#coverage-by-project) | ≥1,005 / 1,035 | 97.10% |
 
 <details>
 <summary>How we count</summary>
@@ -40,11 +40,11 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
   [step budget](.x/decisions/2284_per_module_step_budget.md).
 - ≥ marks a lower bound.
 - The 47 additional projects have 9,424 files. We leave out
-  [2,664 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.57%.
-- [All 52 pinned projects](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md#pinned-inventory) together reach 8,518 / 12,343 (69.01%).
+  [2,664 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.58%.
+- [All 52 pinned projects](.x/bench/history/2026_12_23_type_topology_compact_article/README.md#pinned-inventory) together reach 8,519 / 12,343 (69.02%).
   This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
   our own libraries.
-- [16 of the 47 additional projects](.x/bench/history/2026_12_23_type_topology_ordinals_index/README.md#coverage-by-project) reach 100%.
+- [16 of the 47 additional projects](.x/bench/history/2026_12_23_type_topology_compact_article/README.md#coverage-by-project) reach 100%.
 - For 131 files in HoTT-Agda, IAL, Cedille, Schmitty and x86-agda, we pass the source roots explicitly.
 - Files shared by [three Cubical versions](.x/bench/history/2026_12_15_sealed_matches/README.md#additional-projects) count once.
 - [Cubical v0.9](.x/bench/history/2026_12_14_function_lines/README.md#cubical-v09) stops at 172 / 1,091 on one

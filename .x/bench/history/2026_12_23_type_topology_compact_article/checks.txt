@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesArticle.lagda (1677 definitions)
