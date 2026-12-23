@@ -1,4 +1,5 @@
 module Compare = Termination_compare
+module Matrix = Termination_matrix
 module Expansion = Termination_expansion
 module Group = Termination_group
 module Inline = Termination_inline
@@ -13,7 +14,7 @@ module Projections = Termination_projections
 type t = {
   state : Session.state;
   group : Group.t;
-  matrix : Compare.matrix;
+  matrix : Matrix.t;
   first_member : int;
 }
 

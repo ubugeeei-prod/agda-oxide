@@ -1,4 +1,4 @@
-module Compare = Termination_compare
+module Matrix = Termination_matrix
 module Group = Termination_group
 module Shape = Termination_shape
 module Terms = Termination_terms
@@ -6,7 +6,7 @@ module Terms = Termination_terms
 type t = {
   state : Session.state;
   group : Group.t;
-  matrix : Compare.matrix;
+  matrix : Matrix.t;
   shapes : Shape.t;
 }
 

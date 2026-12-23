@@ -6,7 +6,7 @@ let mentioned_members, clause_members =
 
 module Branches = Termination_branches
 module Calls = Termination_calls
-module Compare = Termination_compare
+module Matrix = Termination_matrix
 module Group = Termination_group
 module Reduction = Termination_reduction
 module Shape = Termination_shape
@@ -22,8 +22,7 @@ let undecreasing_caller core graph =
   else SizeChange.check graph
 
 (* Check the strongly connected component of [root]. *)
-let check_component (group : Group.t) (matrix : Compare.matrix) branches core
-    root =
+let check_component (group : Group.t) (matrix : Matrix.t) branches core root =
   matrix.graph := SizeChange.create ~cutoff:group.cutoff ();
   List.iter
     (fun (id, _, _, tree) ->
@@ -77,7 +76,7 @@ let refuse (e : Session.state) (group : Group.t) caller =
    budget, restoring the original definitions even on a failed check. *)
 let check_group captures (e : Session.state) members =
   let group = Group.create e members in
-  let matrix = Compare.build e captures group in
+  let matrix = Matrix.create e captures group in
   let shapes = Shape.create e group matrix in
   let reduction = Reduction.create e group matrix shapes in
   let calls = Calls.create ~captures e group matrix shapes reduction in

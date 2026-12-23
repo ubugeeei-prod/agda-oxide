@@ -1,10 +1,10 @@
-module Compare = Termination_compare
+module Matrix = Termination_matrix
 
 (* Agda compares the interval of an IApply with the corresponding interval
    pattern, alongside the ordinary constructor arguments. Only rebuild a
    direct line at the same rigid coordinate as a real split. The coordinate
    contributes equality, never a decrease. *)
-let line_shape (e : Session.state) (matrix : Compare.matrix) env path point
+let line_shape (e : Session.state) (matrix : Matrix.t) env path point
     constructor fields =
   let core = e.core in
   let info = Term.constructor_info core constructor in
@@ -100,12 +100,12 @@ let is_path_parameter (e : Session.state) path size types =
   | _ -> false
 
 (* The path applied to one more interval, which adds no descent. *)
-let apply_interval (matrix : Compare.matrix) variable spine =
+let apply_interval (matrix : Matrix.t) variable spine =
   Term.VRigid (variable, Term.EApp { Term.operand_raw = matrix.opaque } :: spine)
 
 (* A path that a constructor pattern of this clause bound together with its
    endpoints is smaller than the pattern, and so is a point on it. *)
-let smaller_face (e : Session.state) (matrix : Compare.matrix) env path =
+let smaller_face (e : Session.state) (matrix : Matrix.t) env path =
   (* Quoting an inferred argument already applied the split. Its calls run
      under an identity environment to avoid applying that substitution twice.
      Rigid levels still name the same fields in this leaf, including under the
@@ -140,8 +140,8 @@ let is_application core elimination =
 (* The shape of the path [term] between [left] and [right] at some interval.
    Distinguish an ordinary argument of a path-valued field from a previously
    applied interval. *)
-let path_field (e : Session.state) (matrix : Compare.matrix) env term left right
-    path =
+let path_field (e : Session.state) (matrix : Matrix.t) env term left right path
+    =
   let core = e.core in
   let is_direct variable spine =
     is_applied_variable core env variable term spine

@@ -1,4 +1,4 @@
-module Compare = Termination_compare
+module Matrix = Termination_matrix
 
 (* The types of a clause's variables, by level. Only the types that some
    comparison reads are kept. *)
@@ -6,7 +6,7 @@ type types = (int * Term.value) list
 
 (* An indexed pattern may bind a field already fixed by its target. Sizes
    additionally need the types of variables bounded by [Size< u]. *)
-let remember (e : Session.state) (matrix : Compare.matrix) level domain types =
+let remember (e : Session.state) (matrix : Matrix.t) level domain types =
   let keeps =
     matrix.sized
     ||
@@ -82,8 +82,8 @@ let initial_type (e : Session.state) matrix caller slot =
 (* What the equation of an index of the constructor's target with the same
    index of the matched variable solves. The fields are the levels from
    [size] up to [limit]. *)
-let index_alias (e : Session.state) (matrix : Compare.matrix) ~size ~limit
-    aliases target index =
+let index_alias (e : Session.state) (matrix : Matrix.t) ~size ~limit aliases
+    target index =
   let core = e.core in
   let is_free level = not (List.mem_assoc level aliases) in
   let is_earlier_variable = function

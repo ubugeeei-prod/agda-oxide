@@ -212,6 +212,7 @@ mutual
 
 let () =
   Termination_compare_test.run ();
+  Termination_matrix_test.run ();
   Termination_inline_test.run ();
   Termination_terms_test.run ();
   Termination_guard_test.run ();

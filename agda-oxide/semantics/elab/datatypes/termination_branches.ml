@@ -1,5 +1,5 @@
 module Calls = Termination_calls
-module Compare = Termination_compare
+module Matrix = Termination_matrix
 module Domains = Termination_domains
 module Group = Termination_group
 module Instances = Termination_instances
@@ -11,7 +11,7 @@ type t = {
   state : Session.state;
   captures : (int * Term.value option Iarray.t) list;
   group : Group.t;
-  matrix : Compare.matrix;
+  matrix : Matrix.t;
   shapes : Shape.t;
   reduction : Reduction.t;
   calls : Calls.t;

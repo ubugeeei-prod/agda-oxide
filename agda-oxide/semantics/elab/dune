@@ -221,6 +221,7 @@
   (datatypes/termination_mentions.agda as termination_mentions.agda)
   (datatypes/termination_inline.agda as termination_inline.agda)
   (datatypes/termination_reduction.agda as termination_reduction.agda)
+  (datatypes/termination_matrix.agda as termination_matrix.agda)
   (datatypes/termination_projections.agda as termination_projections.agda)
   (datatypes/termination_paths.agda as termination_paths.agda)
   (datatypes/termination_expansion.agda as termination_expansion.agda)

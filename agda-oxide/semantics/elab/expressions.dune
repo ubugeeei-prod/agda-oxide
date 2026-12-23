@@ -511,6 +511,7 @@
   termination_mentions
   termination_components
   termination_group
+  termination_matrix
   termination_projections
   termination_paths
   termination_expansion
@@ -528,6 +529,7 @@
   termination_mentions
   termination_components
   termination_group
+  termination_matrix
   termination_projections
   termination_paths
   termination_expansion

@@ -1,4 +1,4 @@
-module Compare = Termination_compare
+module Matrix = Termination_matrix
 module Eliminations = Termination_eliminations
 module Expansion = Termination_expansion
 module Group = Termination_group
@@ -34,7 +34,7 @@ type t = {
   state : Session.state;
   captures : (int * Term.value option Iarray.t) list;
   group : Group.t;
-  matrix : Compare.matrix;
+  matrix : Matrix.t;
   shapes : Shape.t;
   eliminations : Eliminations.t;
   reduction : Reduction.t;

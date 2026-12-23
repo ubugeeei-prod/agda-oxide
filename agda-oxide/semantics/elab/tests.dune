@@ -319,6 +319,7 @@
   termination_mentions_test
   termination_components_test
   termination_domains_test
+  termination_matrix_test
   termination_projections_test
   termination_paths_test
   termination_expansion_test
