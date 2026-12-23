@@ -5,7 +5,8 @@
 (library
  (name lossless_dump)
  (public_name agx-syntax.dump)
- (modules lossless_dump)
+ (modules lossless_dump dump_rows token_dump concrete_dump)
+ (private_modules dump_rows token_dump concrete_dump)
  (libraries
   agx-syntax.lex
   agx-syntax.parse
@@ -15,7 +16,12 @@
 
 (test
  (name lossless_dump_test)
- (modules lossless_dump_test)
+ (modules
+  lossless_dump_test
+  dump_support_test
+  dump_rows_test
+  token_dump_test
+  concrete_dump_test)
  (libraries
   agx-syntax.dump
   agx-syntax.lex
@@ -27,4 +33,4 @@
 
 (install
  (section lib)
- (files lossless_dump.agda))
+ (files lossless_dump.agda dump_rows.agda token_dump.agda concrete_dump.agda))
