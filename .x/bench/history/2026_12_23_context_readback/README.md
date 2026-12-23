@@ -21,17 +21,23 @@ The gain is concentrated in modules that split large records. The first
 module takes about half of the time of many agda-unimath roots, because
 every check starts from source.
 
-## Paired corpus
+## Corpus
 
-A second and third stratified sample compared `89b2b0846` with this change
-and the [settled prefix](../2026_12_23_settled_meta_prefix/README.md)
-together, under the same 20-second timeout.
+Callgrind instruction counts for 80 corpus files, drawn at random from those
+that finish within three seconds, with `a0bdf32d2` against `b07cff9aa`.
 
-| Files | Before CPU s | After CPU s | Change | Accepted |
-| ---: | ---: | ---: | ---: | --- |
-| 247 | 1,205.98 | 1,107.99 | −8.1% | 178 → 183 |
-| 203 | 1,102.50 | 1,028.41 | −6.7% | 135 → 145 |
+| | Before M | After M | Change |
+| --- | ---: | ---: | ---: |
+| Total | 337,111 | 336,822 | −0.09% |
 
-The first row used the key before literals were added. Every file that
-finished under both builds had identical output, and the summed peak memory
-of those files did not change (31,152 and 31,170 MB for the first row).
+The best file changed by −1.3% and the worst by +0.5%. In the three slowest
+of them the increase is marking by the major collector, whose last slice falls
+before or after the exit. The gain is therefore limited to the modules that
+split large records.
+
+**Correction.** This record first reported 8.1% and 6.7% less CPU time over
+two samples. The script always ran the old build first, which
+[favors the second build](../2026_12_23_settled_meta_prefix/README.md#corpus),
+so those figures are withdrawn. With the order balanced, two samples of 247
+files showed no difference beyond noise. Every file that finished under both
+builds had identical output, and the summed peak memory did not change.
