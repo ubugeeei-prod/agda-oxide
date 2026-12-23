@@ -250,44 +250,6 @@ let register it =
         ~expected:(iterations * (8 + 7))
         (before - Term.remaining_steps st);
       equal_int ~expected:0 (Term.depth st));
-  it "should match rebuilt natural arguments only for a live retained call"
-    (fun () ->
-      let module Retained = Eval.Limits.Retained in
-      let check eval_mode =
-        let st = Term.create ~eval_mode () in
-        st.call_inference <- Term.Lossy;
-        let nat i = Term.VLit (Term.Nat (Sys.opaque_identity i)) in
-        let args a b = [ nat a; nat b ] in
-        let result = nat 12 in
-        let save () =
-          Retained.save st ~epoch:st.retractions 1 (args 3 4) result
-        in
-        let hit xs =
-          match Retained.find st 1 xs with
-          | This value -> value == result
-          | Null -> false
-        in
-        save ();
-        let before = Term.remaining_steps st in
-        assert_eq ~expected:true (hit (args 3 4));
-        equal_int ~expected:6 (before - Term.remaining_steps st);
-        assert_eq ~expected:false (hit (args 4 3));
-        assert_eq ~expected:false (hit (args 3 5));
-        assert_eq ~expected:false (hit [ nat 3 ]);
-        assert_eq ~expected:false (hit [ nat 3; Term.VLit (Term.Float 4.) ]);
-        st.depth <- st.max_depth - 256;
-        assert_eq ~expected:false (hit (args 3 4));
-        st.depth <- 0;
-        let count = Term.meta_count st in
-        ignore (Term.fresh_meta st);
-        Term.retract st [] ~count;
-        assert_eq ~expected:false (hit (args 3 4));
-        save ();
-        st.fuel <- 5;
-        exhausts_steps (fun () -> ignore (hit (args 3 4)))
-      in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should bound a live retained call by its arguments" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

@@ -190,7 +190,7 @@ module Case_projection = struct
 end
 
 module Calls = Eval_limits.Calls
-module Retained = Eval_limits.Retained
+module Retained = Eval_retained
 
 (* Cubical sessions open the same structure path in separate reductions
    of one declaration. Keep ordinary evaluation for capture, rewriting

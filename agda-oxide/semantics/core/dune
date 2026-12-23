@@ -31,6 +31,7 @@
   eval_interval
   eval_levels
   eval_limits
+  eval_retained
   eval_literals
   eval_naturals
   eval_natural_demand
@@ -151,6 +152,7 @@
   eval_levels_test
   eval_literals_test
   eval_limits_test
+  eval_retained_test
   eval_abstractions_test
   eval_repeats_test
   eval_rewriting_test
@@ -255,6 +257,7 @@
   eval/eval_interval.agda
   eval/eval_levels.agda
   eval/eval_limits.agda
+  eval/eval_retained.agda
   eval/eval_literals.agda
   eval/eval_naturals.agda
   eval/eval_natural_demand.agda

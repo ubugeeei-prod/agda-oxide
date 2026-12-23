@@ -520,7 +520,10 @@ module Calls = struct
       | _ -> false
     in
     let equal = list same left right in
-    Term.charge st (97 - !remaining);
+    (* Comparing a node is far cheaper than a reduction step, and most
+       candidates differ within a few nodes. Every caller has already
+       paid for its call, which bounds what is not charged here. *)
+    Term.charge st ((97 - !remaining) / 8);
     equal
 
   (* Global indices are nonnegative. Reserve the negative keys for
@@ -613,39 +616,4 @@ module Calls = struct
     | exception error ->
         clear ();
         raise error
-end
-
-(* Lossy checking of one declaration evaluates the same expensive call
-   in many separate reductions, between which assignments end each
-   reduction's own table. Agda shares such a call as an unevaluated
-   term. Keep the completed results costing at least [minimum_cost]
-   steps until the declaration ends or a retraction makes them stale.
-   Decision 2331. *)
-module Retained = struct
-  let minimum_cost = 16_384
-  let buckets = 128
-  let ways = 4
-
-  (* Nested calls of a retained one are saved first. Give each callee
-     its own bucket where possible so they rarely evict their caller. *)
-  let[@inline] start id = id lxor (id lsr 7) land (buckets - 1) * ways
-
-  let find st id arguments =
-    let scope = st.Term.scope in
-    if scope.retained_at <> st.retractions then Null
-    else
-      match Calls.search_at st scope.retained (start id) ways id arguments with
-      | This value ->
-          Term.tick st;
-          This value
-      | Null -> Null
-
-  (* [epoch] is the retraction count when the evaluation started. *)
-  let save st ~epoch id arguments value =
-    let scope = st.Term.scope in
-    if epoch = st.retractions then (
-      if scope.retained_at <> epoch || Array.length scope.retained = 0 then (
-        scope.retained <- Array.make (buckets * ways) Null;
-        scope.retained_at <- epoch);
-      Calls.insert_at st scope.retained (start id) ways id arguments value)
 end

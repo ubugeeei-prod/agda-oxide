@@ -269,7 +269,7 @@ let register it =
 
   it "should retain a costly lossy call until a retraction or release"
     (fun () ->
-      let module Retained = Eval.Limits.Retained in
+      let module Retained = Eval.Retained in
       let check eval_mode =
         let st = Term.create ~eval_mode () in
         st.call_inference <- Term.Lossy;

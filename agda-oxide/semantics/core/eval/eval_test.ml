@@ -29,6 +29,7 @@ let () =
   Eval_faces_test.register it;
   Eval_quotation_test.register_growth it;
   Eval_limits_test.register it;
+  Eval_retained_test.register it;
   Eval_glue_test.register it;
   Eval_fibres_test.register it;
   Eval_function_test.register it;

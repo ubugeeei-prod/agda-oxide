@@ -29,6 +29,7 @@ module Identity = Eval_identity
 module Interval = Eval_interval
 module Levels = Eval_levels
 module Limits = Eval_limits
+module Retained = Eval_retained
 module Literals = Eval_literals
 module Naturals = Eval_naturals
 module Operands = Eval_operands
