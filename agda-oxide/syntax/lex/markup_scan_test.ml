@@ -1,6 +1,5 @@
 let describe, require, assert_eq = Test.(describe, require, assert_eq)
 let equal_string, raises = Test.(equal_string, raises)
-let failf = Test.failf
 
 (* Markup under [--html-syntax]. *)
 let () =
@@ -135,41 +134,6 @@ let () =
         (List.filter
            (fun (kind, _) -> kind = Lex.Block_comment || kind = Lex.Markup_text)
            (all tokens)));
-  it "should read text between tags as JSX does" (fun () ->
-      let text source =
-        let tokens = scan (option ^ "html⟦" ^ source ^ "⟧") in
-        let index =
-          List.find
-            (fun index -> Lex.kind tokens index = Lex.Markup_text)
-            (List.init (Lex.count tokens) Fun.id)
-        in
-        match Lex.literal tokens index with
-        | Ok (Lex.Text text) -> text
-        | _ -> failf "no text in %S" source
-      in
-      equal_string ~expected:"Count: " (text "Count: ");
-      equal_string ~expected:" a  b " (text " a  b ");
-      equal_string ~expected:"" (text "\n   \n  ");
-      equal_string ~expected:"one two" (text "\n  one\n\n   two  \n");
-      equal_string ~expected:"  a b" (text "  a  \r\n  b"));
-  it "should decode character references in text before trimming" (fun () ->
-      let text source =
-        let tokens = scan (option ^ "html⟦<p>" ^ source ^ "</p>⟧") in
-        let index =
-          List.find
-            (fun index -> Lex.kind tokens index = Lex.Markup_text)
-            (List.init (Lex.count tokens) Fun.id)
-        in
-        match Lex.literal tokens index with
-        | Ok (Lex.Text text) -> text
-        | _ -> failf "no text in %S" source
-      in
-      equal_string ~expected:"a & b < c > \"d\" 'e'"
-        (text "a &amp; b &lt; c &gt; &quot;d&quot; &apos;e&apos;");
-      equal_string ~expected:"\xc2\xa0x\xc2\xa0" (text "&nbsp;x&nbsp;");
-      equal_string ~expected:"AB\xe2\x9f\xa6" (text "&#65;&#x42;&#x27e6;");
-      equal_string ~expected:"&bogus; & &#xZZ; &#0;"
-        (text "&bogus; & &#xZZ; &#0;"));
   it "should read a fragment at the start of a splice as markup" (fun () ->
       assert_eq
         ~expected:

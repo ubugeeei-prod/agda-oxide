@@ -374,6 +374,15 @@ let starts_with tokens word =
   String.length word <= String.length tokens.bytes - tokens.position
   && equal_range tokens tokens.position (String.length word) word
 
+(* Whether [word] occurs at [start] and ends at or before [stop]. *)
+let spells_at bytes stop start word =
+  let length = String.length word in
+  let rec matches index =
+    index = length
+    || (bytes.[start + index] = word.[index] && matches (index + 1))
+  in
+  stop - start >= length && matches 0
+
 let advance tokens =
   let decoded = Utf8.decode tokens.bytes ~offset:tokens.position in
   if decoded.#scalar < 0 then report tokens Invalid_utf8 tokens.position 1;

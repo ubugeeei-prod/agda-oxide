@@ -1,8 +1,10 @@
 # Lossless lex
 
 [`Lex`](lex.mli) exposes one scanner for ordinary and literate sources.
-The [entry points](lex.ml) own the traversal of code regions and the
-decoding of literals. [Token storage](tokens.ml) owns byte ranges, source
+The [entry points](lex.ml) choose the scanner for a source.
+[Literate scanning](literate.ml) finds the code regions and keeps the prose.
+[Literals](literals.ml) decode on request, and [markup text](markup_text.ml)
+reads as JSX does. [Token storage](tokens.ml) owns byte ranges, source
 positions and resource limits. [Agda scanning](agda_scan.ml) recognizes
 ordinary tokens and runs the main loop after leading pragmas.
 [Markup scanning](markup_scan.ml) handles the optional mode stack and splices.

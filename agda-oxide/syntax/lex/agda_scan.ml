@@ -41,6 +41,8 @@ let[@inline] flag bytes position =
 external load64 : (string[@local_opt]) -> int -> (int64[@local_opt]) @@ portable
   = "%caml_string_get64u"
 
+(* Whether one of the eight bytes of [word] is the byte that [repeated] holds
+   eight times. *)
 let[@inline always] contains_byte (word @ local) (repeated @ local) =
   let difference = Int64.logxor word repeated in
   let low = Int64.sub difference 0x0101_0101_0101_0101L in
@@ -131,13 +133,12 @@ let scan_line_comment (tokens : Tokens.t) =
       | _ -> advance tokens
   done
 
-let literal_space = Unicode.is_space
-
 let scan_quoted (tokens : Tokens.t) quote start =
   advance tokens;
   let space () =
     (not (at_end tokens))
-    && literal_space (Utf8.decode tokens.bytes ~offset:tokens.position).#scalar
+    && Unicode.is_space
+         (Utf8.decode tokens.bytes ~offset:tokens.position).#scalar
   in
   let closed = ref false in
   while (not !closed) && not (at_end tokens) do
