@@ -6,6 +6,7 @@ let () =
   Definition_clauses_test.register it;
   Definition_inline_test.register it;
   Definition_body_test.register it;
+  Definition_groups_test.register it;
   Definition_ranges_test.register it;
   it "should recover a generalized index in a refined local signature"
     (fun () ->

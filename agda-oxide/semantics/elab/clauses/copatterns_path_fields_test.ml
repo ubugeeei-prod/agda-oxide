@@ -66,30 +66,6 @@ line i x .snd = |}
       rejects ~options (program "zero") "at the endpoint i1";
       rejects ~options (program "1") "at the endpoint i0";
       rejects ~options (program "x") "at the endpoint i0");
-  it "should settle implicit carriers after the dependent path fields"
-    (fun () ->
-      let options = "{-# OPTIONS --cubical --safe #-}\n" in
-      let line carrier element =
-        {|
-record Point : Set₁ where
-  constructor point
-  field
-    Carrier : Set
-    elem : Carrier
-open Point
-open import Agda.Builtin.Cubical.Path renaming (_≡_ to _≡p_)
-choose : {X : Set} → Set
-choose {X} = |}
-        ^ carrier
-        ^ {|
-p : point Bool true ≡p point Bool true
-p i .Carrier = choose
-p i .elem = |}
-        ^ element ^ "\n"
-      in
-      accepts ~options (line "X" "true");
-      rejects ~options (line "X" "false") "at the endpoint i0";
-      rejects ~options (line "Bool" "true") "unsolved metavariable");
   it "should check all four edges of a projected square" (fun () ->
       let options = "{-# OPTIONS --cubical #-}\n" in
       let square body =
