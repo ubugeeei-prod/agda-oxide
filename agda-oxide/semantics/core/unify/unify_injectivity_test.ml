@@ -10,6 +10,47 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it
+    "should infer an unused input even when both long calls return the same \
+     variable" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let nat, _, _ = naturals st in
+        let pi t body = Term.Pi (Term.explicit "x", t, body) in
+        let rec bind n tree =
+          if n = 0 then tree else Term.Bind (bind (n - 1) tree)
+        in
+        let rec arrow n body =
+          if n = 0 then body else pi set (arrow (n - 1) body)
+        in
+        (* Only the other branch returns the first argument. *)
+        let cases = Iarray.of_list [ (Term.Nat 0, Term.Body (Term.Var 4)) ] in
+        let split =
+          Term.Split_literal
+            { slot = 5; cases; fallback = Term.Body (Term.Var 5) }
+        in
+        let id =
+          function_of st "pick" (arrow 5 (pi (Term.Def nat) set)) (bind 6 split)
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let x = variable 0 and y = variable 1 in
+        let call first =
+          let args = [ first; y; y; y; y; Term.VLit (Term.Nat 0) ] in
+          let image = Eval.force st (Eval.apply_global st id args) in
+          assert_eq ~expected:y image;
+          Term.VCall (id, Term.spine_of args, image)
+        in
+        let m = Term.fresh_meta st in
+        let hole = Term.VFlex (m, Term.spine_of [ x; y ]) in
+        Unify.equate st 2 (call hole) (call x);
+        assert_eq ~expected:x (Eval.force st hole);
+        Unify_fixture_test.mismatch (fun () -> Unify.equate st 2 hole y);
+        assert_eq ~expected:[] st.postponed
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should recheck all builder inputs after solving a record argument"
     (fun () ->
       let check eval_mode =
