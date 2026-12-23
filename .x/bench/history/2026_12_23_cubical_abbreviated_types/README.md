@@ -1,6 +1,6 @@
 # Settle instances before comparing abbreviated types
 
-The [instance change](../../../decisions/3766_abbreviated_type_instances.md) checks Algebra.GradedRing.DirectSumFun of Cubical
+The [instance change](../../../decisions/3767_abbreviated_type_instances.md) checks Algebra.GradedRing.DirectSumFun of Cubical
 f92da774dd687f717fd0db4e095768e1b73c7a8f and three files that import it.
 
 [Fresh release processes](integration.tsv) checked the [inputs](sources.sha256)
