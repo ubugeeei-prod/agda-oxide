@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Category/Monoidal/Construction/Kleisli/CounitalCopy.agda	400	183.69	116.78	3942154240	924522851329
+cached	.x/fixtures/git/agda_categories/src/Categories/Category/Monoidal/Construction/Kleisli/CounitalCopy.agda	400	226.67	138.44	3352903680	947400964406
+native	.x/fixtures/git/agda_categories/src/Categories/Category/Monoidal/Construction/Kleisli/CounitalCopy.agda	400	227.85	138.10	3471917056	948238112073
+projection	.x/fixtures/git/agda_categories/src/Categories/Category/Monoidal/Construction/Kleisli/CounitalCopy.agda	400	230.06	139.80	3768123392	968733692861
