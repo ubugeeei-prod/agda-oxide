@@ -1,5 +1,126 @@
 module Operands = Eval_operands
 
+(* A table key for a value. Values that [Recent.same] identifies have equal
+   keys, and forcing a suspended call does not change one. Reading the head,
+   the first arguments and the first captures of a closure tells apart most
+   values that a readback visits, so a key costs a few loads and no call into
+   the runtime. *)
+module Key = struct
+  let width = 4
+  let[@inline always] mix key part = (key lxor part * 0x1e37_79b9_7f4a_7c15) + 1
+
+  let[@inline always] settle key =
+    let key = key lxor (key lsr 29) in
+    key lxor (key lsr 47)
+
+  let[@zero_alloc strict] literal key = function
+    | Term.Nat n | Term.Character n | Term.Metavariable n -> mix key n
+    | Term.Word { high; low } -> mix (mix key high) low
+    | Term.Text (text, start) ->
+        let length = String.length text in
+        let key = mix (mix key start) length in
+        if length = 0 then key
+        else mix key ((Char.code text.[0] lsl 8) lor Char.code text.[length - 1])
+    | Term.Float x -> mix key (Int64.to_int (Int64.bits_of_float x))
+    | Term.Wide_nat _ | Term.Name _ -> mix key 1
+
+  let[@zero_alloc strict] rec term depth key = function
+    | Term.Var i -> mix key ((i lsl 4) lor 1)
+    | Term.Def i -> mix key ((i lsl 4) lor 2)
+    | Term.Con i -> mix key ((i lsl 4) lor 3)
+    | Term.Meta i -> mix key ((i lsl 4) lor 4)
+    | Term.Lam (_, body) ->
+        let key = mix key 5 in
+        if depth = 0 then key else term (depth - 1) key body
+    | Term.Pi (_, domain, body) ->
+        let key = mix key 6 in
+        if depth = 0 then key
+        else term (depth - 1) (term (depth - 1) key domain) body
+    | Term.App (fn, argument) ->
+        let key = mix key 7 in
+        if depth = 0 then key
+        else term (depth - 1) (term (depth - 1) key argument) fn
+    | Term.Proj (record, field, _) ->
+        let key = mix key ((field lsl 4) lor 8) in
+        if depth = 0 then key else term (depth - 1) key record
+    | Term.Sort _ -> mix key 9
+    | Term.Lit l -> literal (mix key 10) l
+
+  let[@zero_alloc strict] rec value depth key = function
+    | Term.VRigid (i, args) ->
+        spine depth width (mix key ((i lsl 4) lor 1)) args
+    | Term.VFlex (i, args) -> spine depth width (mix key ((i lsl 4) lor 2)) args
+    | Term.VDef (i, args) -> spine depth width (mix key ((i lsl 4) lor 3)) args
+    | Term.VBlocked (i, args, _) ->
+        spine depth width (mix key ((i lsl 4) lor 4)) args
+    | Term.VCall (i, args, _) ->
+        spine depth width (mix key ((i lsl 4) lor 5)) args
+    | Term.VField_transport (i, args) ->
+        spine depth width (mix key ((i lsl 4) lor 6)) args
+    | Term.VPending { callee; _ } -> mix key ((callee lsl 4) lor 7)
+    | Term.VCon (i, fields) ->
+        cells depth width (mix key ((i lsl 4) lor 8)) fields
+    | Term.VLam (_, closure) ->
+        let key = term 3 (mix key 9) closure.body in
+        cells depth width key closure.env
+    | Term.VPi (_, domain, closure) ->
+        let key = term 3 (mix key 10) closure.body in
+        let key = if depth = 0 then key else value (depth - 1) key domain in
+        cells depth width key closure.env
+    | Term.VSort
+        (Term.VUniverse level | Term.VProposition level | Term.VStrict level)
+      when depth > 0 ->
+        value (depth - 1) (mix key 11) level
+    | Term.VSort _ -> mix key 11
+    | Term.VLit l -> literal (mix key 12) l
+    | Term.VLevel (constant, atoms) -> (
+        let key = mix key ((constant lsl 4) lor 13) in
+        match atoms with
+        | (atom, offset) :: _ when depth > 0 ->
+            value (depth - 1) (mix key offset) atom
+        | _ -> key)
+
+  and[@zero_alloc strict] spine depth width key args =
+    if depth = 0 || width = 0 then key
+    else
+      match args with
+      | [] -> mix key 14
+      | Term.EApp argument :: rest ->
+          spine depth (width - 1)
+            (value (depth - 1) key argument.Term.operand_raw)
+            rest
+      | Term.EProj (field, _) :: rest ->
+          spine depth (width - 1) (mix key ((field lsl 4) lor 15)) rest
+
+  and[@zero_alloc strict] cells depth width key fields =
+    if depth = 0 || width = 0 then key
+    else
+      match fields with
+      | [] -> mix key 14
+      | field :: rest ->
+          cells depth (width - 1)
+            (value (depth - 1) key field.Term.operand_raw)
+            rest
+
+  (* Values built around one another repeat the same shallow shape. Follow
+     their newest arguments a little further, to where they differ. *)
+  let[@zero_alloc strict] rec chain steps key v =
+    if steps = 0 then key
+    else
+      match v with
+      | Term.VRigid (_, Term.EApp inner :: _)
+      | Term.VFlex (_, Term.EApp inner :: _)
+      | Term.VDef (_, Term.EApp inner :: _)
+      | Term.VBlocked (_, Term.EApp inner :: _, _)
+      | Term.VCall (_, Term.EApp inner :: _, _)
+      | Term.VCon (_, inner :: _) ->
+          let inner = inner.Term.operand_raw in
+          chain (steps - 1) (value 0 key inner) inner
+      | _ -> key
+
+  let[@zero_alloc strict] of_value v = settle (chain 8 (value 2 0 v) v)
+end
+
 (* Projected lines can repeatedly unfold the same closure under the same
    binder depth. Keep only completed reads within one quotation. The most
    recent entries replace older ones even when the structural hashes agree. *)
@@ -35,7 +156,7 @@ module Recent = struct
     table.values <- Array.make (buckets * ways) (Term.VLit (Term.Nat 0));
     table.terms <- Array.make (buckets * ways) (Term.Var 0)
 
-  let bucket level value = Hashtbl.hash value lxor level land (buckets - 1)
+  let bucket level value = Key.of_value value lxor level land (buckets - 1)
 
   type captures = Same_environment | Reopened_variables
 

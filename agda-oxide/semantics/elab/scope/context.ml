@@ -518,13 +518,15 @@ let refine core ctx ?(keep_bound = false) ?(fresh = false) ~flexible slot value
   in
   (* A later split can revisit an earlier field's entire proof.
      Keep completed calls and substitute through their arguments. *)
-  let quote =
+  let unique : Eval.Quotation.retention =
     if ordinary && type_limit > index + 1 && core.scope.completed_globals > 0
-    then Eval.quote_let
-    else Eval.quote_for_split
+    then Completed
+    else Records
   in
+  let types = Eval.Quotation.shared () and cells = Eval.Quotation.shared () in
   let renew i value =
-    if i < type_limit then Eval.eval core env (quote core ctx.level value)
+    if i < type_limit then
+      Eval.quote_type types unique core ctx.level value |> Eval.eval core env
     else value
   in
   (* A partial refinement can still refer to projections of the old slot.
@@ -537,7 +539,8 @@ let refine core ctx ?(keep_bound = false) ?(fresh = false) ~flexible slot value
       List.mapi
         (fun i cell ->
           if i < recent && i <> keep then
-            Aliases.renew core ctx.level env bound ctx.binders cell
+            Aliases.renew ~shared:cells core ctx.level env bound ctx.binders
+              cell
           else cell)
         env;
     types = List.mapi renew ctx.types;

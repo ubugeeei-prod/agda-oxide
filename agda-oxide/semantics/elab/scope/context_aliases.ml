@@ -44,7 +44,7 @@ let unchanged core level env bound binders value =
   | _ -> false
 
 (* The constructor for a reflexive equation carries the solved field. *)
-let renew core level env bound binders cell =
+let renew ~shared core level env bound binders cell =
   let value = Eval.force_operand core cell in
   let argument =
     match value with
@@ -52,4 +52,8 @@ let renew core level env bound binders cell =
     | _ -> value
   in
   if unchanged core level env bound binders argument then cell
-  else { Term.operand_raw = Eval.eval core env (Eval.quote core level value) }
+  else
+    {
+      Term.operand_raw =
+        Eval.eval core env (Eval.quote_slot shared core level value);
+    }

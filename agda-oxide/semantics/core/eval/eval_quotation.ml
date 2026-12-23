@@ -62,9 +62,10 @@ module Quoted = struct
       count = 0;
     }
 
-  (* The structural hash reads a bounded prefix of the value. Equal hashes
+  (* The key reads a bounded prefix of the value. Equal keys
      need not mean the same value: lookups compare identities. *)
-  let hash_key value level = Hashtbl.hash value lxor (level * 0x9e37_79b9)
+  let hash_key value level =
+    Readback.Key.of_value value lxor (level * 0x9e37_79b9)
 
   (* Reopening a cubical application can rebuild a short prefix of
      fresh variables. Check the same binder, code, bare levels and
@@ -407,13 +408,27 @@ and quote_elims ?(receiver = false) (engine : Operands.engine) st quotation
           field,
           projection )
 
-let quote (engine : Operands.engine) st level value =
-  let table =
-    if cubical_read st then Below_threshold Faces else Below_threshold Primary
+(* The slots of one context can repeat a large value. A caller that reads
+   them all in one unchanged state keeps their completed reads together. *)
+type shared = { mutable reader : quotation or_null }
+
+let shared () = { reader = Null }
+
+let reader shared calls policy =
+  let fresh () =
+    { calls; remaining = Quoted.threshold; table = Below_threshold policy }
   in
-  quote_shared engine st
-    { calls = Unfold; remaining = Quoted.threshold; table }
-    level value
+  match shared with
+  | None -> fresh ()
+  | Some { reader = This reader } when reader.calls = calls -> reader
+  | Some shared ->
+      let reader = fresh () in
+      shared.reader <- This reader;
+      reader
+
+let quote ?shared (engine : Operands.engine) st level value =
+  let policy = if cubical_read st then Quoted.Faces else Quoted.Primary in
+  quote_shared engine st (reader shared Unfold policy) level value
 
 (* Preserve family calls used by lossy inference. In unique mode,
    split domains can also request record calls so abstraction sees
@@ -421,8 +436,8 @@ let quote (engine : Operands.engine) st level value =
    definitions by name. A discarded argument can mention a
    level outside the telescope. In that case restart ordinary readback
    without sharing entries from the speculative traversal. *)
-let quote_signature ?(unique = Unfold) (engine : Operands.engine) st level value
-    =
+let quote_signature ?shared ?(unique = Unfold) (engine : Operands.engine) st
+    level value =
   let calls =
     if st.Term.call_inference = Term.Lossy then
       if unique = Completed && st.faces.path < 0 && st.solution_trail = None
@@ -442,15 +457,8 @@ let quote_signature ?(unique = Unfold) (engine : Operands.engine) st level value
   in
   if reopen || (calls <> Unfold && st.operand_capture = None) then (
     let depth = st.depth in
-    try
-      quote_shared engine st
-        {
-          calls;
-          remaining = Quoted.threshold;
-          table =
-            (if reopen then Below_threshold Faces else Below_threshold Siblings);
-        }
-        level value
+    let policy = if reopen then Quoted.Faces else Quoted.Siblings in
+    try quote_shared engine st (reader shared calls policy) level value
     with Escaping_argument ->
       st.depth <- depth;
       quote engine st level value)

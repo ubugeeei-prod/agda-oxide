@@ -81,6 +81,29 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should give values that differ below their heads different keys"
+    (fun () ->
+      let cell operand_raw = { Term.operand_raw } in
+      let key = Eval.Readback.Key.of_value in
+      let distinct values =
+        let keys = List.sort_uniq Int.compare (List.map key values) in
+        equal_int ~expected:(List.length values) (List.length keys)
+      in
+      let numbers f = List.init 512 (fun n -> f (Term.VLit (Term.Nat n))) in
+      distinct (numbers Fun.id);
+      distinct (numbers (fun v -> Term.VDef (7, [ Term.EApp (cell v) ])));
+      distinct (numbers (fun v -> Term.VCon (7, [ cell v; cell v ])));
+      let rec wrap n v =
+        if n = 0 then v else wrap (n - 1) (Term.VCon (7, [ cell v ]))
+      in
+      distinct (List.init 8 (fun n -> wrap n (Term.VRigid (0, []))));
+      distinct (numbers (wrap 6));
+      let binder = Term.explicit "x" in
+      let close env = Term.VLam (binder, { env; body = Term.Var 1 }) in
+      distinct (numbers (fun v -> close [ cell v ]));
+      (* Rebuilt prefixes of bare levels are the same value to a table. *)
+      let env () = [ cell (Term.VRigid (3, [])) ] in
+      equal_int ~expected:(key (close (env ()))) (key (close (env ()))));
   it "should share a nested operation in a pair and check the entire image"
     (fun () ->
       let check eval_mode =
