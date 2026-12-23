@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the Simpson delooping in agda-unimath](history/2026_12_23_unimath_simpson_delooping/README.md) brings the additional projects to 6,577 of 9,424.
+
 [Check alternating concrete groups in agda-unimath](history/2026_12_23_unimath_alternating_concrete_groups/README.md) brings the additional projects to 6,576 of 9,424.
 
 [Check the Cartier delooping in agda-unimath](history/2026_12_23_unimath_cartier_delooping/README.md) brings the additional projects to 6,575 of 9,424.

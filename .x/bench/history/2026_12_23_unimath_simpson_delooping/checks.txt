@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/finite-group-theory/simpson-delooping-sign-homomorphism.lagda.md (37 definitions)
