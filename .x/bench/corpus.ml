@@ -1,3 +1,5 @@
+include Corpus_outcome
+include Corpus_checkout
 include Corpus_collect
 
 (* Compare one fixture even when the other fixtures selected in each run

@@ -5,7 +5,7 @@ module corpus where
 open import Agda.Builtin.Nat using (suc) renaming (Nat to ℕ)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import corpus_collect public
+open import corpus_outcome public
   using (Outcome; accepted; rejected; incomplete; classify
         ; acceptance-requires-success-record; rejection-requires-source-status)
 

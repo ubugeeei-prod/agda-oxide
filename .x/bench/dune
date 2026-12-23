@@ -52,7 +52,7 @@
 (library
  (name corpus)
  (public_name agx-dev.corpus)
- (modules corpus corpus_collect)
+ (modules corpus corpus_checkout corpus_collect corpus_outcome)
  (libraries
   agx-dev.manifest
   agx-exec
@@ -75,7 +75,11 @@
 
 (test
  (name corpus_rows_test)
- (modules corpus_rows_test corpus_collect_test)
+ (modules
+  corpus_rows_test
+  corpus_checkout_test
+  corpus_collect_test
+  corpus_outcome_test)
  (libraries agx-dev.corpus agx-dev.manifest agx-exec agx-json agx-test))
 
 (test
