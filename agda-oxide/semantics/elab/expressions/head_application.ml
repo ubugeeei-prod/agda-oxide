@@ -42,13 +42,6 @@ let bare (argument : Operators.argument) =
   positional argument && argument.arg_binders = []
   && argument.arg_checker = None
 
-let accepts (binder : Term.binder) (argument : Operators.argument) =
-  binder.visibility = argument.arg_visibility
-  &&
-  match argument.arg_name with
-  | None -> true
-  | Some name -> String.equal name binder.name
-
 (* The hidden binders of a function type precede its explicit argument. *)
 let hides_binder = function
   | [] | { Operators.arg_visibility = Term.Explicit; _ } :: _ -> true
@@ -362,7 +355,8 @@ and check_written planner plan forced =
   let { Build.state = e; ctx; expected; _ } = application in
   match (forced, plan.arguments) with
   | Term.VPi (binder, domain, closure), argument :: rest
-    when accepts binder argument && Order.operand argument
+    when Operators.accepts binder argument
+         && Order.operand argument
          && not (depends closure) ->
       let result =
         Eval.instantiate e.core closure (Term.VDef (Term.erased, []))
@@ -515,7 +509,8 @@ and check_dependent planner plan forced =
           applied_family = true;
         }
   | Term.VPi (binder, domain, closure), argument :: rest
-    when accepts binder argument && Order.operand argument
+    when Operators.accepts binder argument
+         && Order.operand argument
          && (Order.absurd_later rest
             || Order.equality_indices e expected binder argument rest) ->
       (* A dependent argument is checked in place, so a later proof or

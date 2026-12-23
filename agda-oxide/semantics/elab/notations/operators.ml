@@ -185,6 +185,14 @@ type argument = {
   arg_checker : (Session.ctx -> Term.value -> Term.term) option;
 }
 
+(* Whether [argument] can be written for [binder]. *)
+let accepts (binder : Term.binder) argument =
+  binder.visibility = argument.arg_visibility
+  &&
+  match argument.arg_name with
+  | None -> true
+  | Some name -> String.equal name binder.name
+
 let argument_of e (tree : Parse.expr Mixfix.tree) =
   match tree with
   | Mixfix.Leaf { form = Parse.Braces inner; _ } -> (

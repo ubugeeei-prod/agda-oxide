@@ -1,18 +1,18 @@
 include Elab_modules
 
+let rec after_options tokens = function
+  | declaration :: rest when options_pragma tokens declaration ->
+      after_options tokens rest
+  | rest -> rest
+
 (* The first declaration after the leading OPTIONS pragmas, if the session
    holds only imports when it is reached. An import written before the header
    comes before the module's parameters. One in the body comes after them, so
    the module must have none. *)
 let leading_import file =
   let tokens = Parse.tokens file in
-  let rec after_options = function
-    | declaration :: rest when options_pragma tokens declaration ->
-        after_options rest
-    | rest -> rest
-  in
   let first =
-    match (after_options (Parse.preamble file), Parse.header file) with
+    match (after_options tokens (Parse.preamble file), Parse.header file) with
     | declaration :: _, Some _ -> Some declaration
     | [], Some (_, []) -> List.nth_opt (Parse.declarations file) 0
     | _ -> None
@@ -36,11 +36,6 @@ type import_prefix = { imports : string list; tokens : int }
 
 let import_prefix file =
   let tokens = Parse.tokens file in
-  let rec after_options = function
-    | declaration :: rest when options_pragma tokens declaration ->
-        after_options rest
-    | rest -> rest
-  in
   (* The leading imports and the declaration after them, if any. *)
   let rec imports names = function
     | [] -> (List.rev names, None)
@@ -52,10 +47,10 @@ let import_prefix file =
   in
   let names, next =
     match Parse.header file with
-    | None -> imports [] (after_options (Parse.declarations file))
+    | None -> imports [] (after_options tokens (Parse.declarations file))
     | Some (_, parameters) -> (
         match
-          (imports [] (after_options (Parse.preamble file)), parameters)
+          (imports [] (after_options tokens (Parse.preamble file)), parameters)
         with
         | (before, None), [] ->
             let after, next = imports [] (Parse.declarations file) in

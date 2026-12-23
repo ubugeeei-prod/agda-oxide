@@ -150,13 +150,6 @@ let resolve_pending { state = e; ctx; _ } pending =
            domain))
     (List.rev pending)
 
-let accepts (binder : Term.binder) (argument : Operators.argument) =
-  binder.visibility = argument.arg_visibility
-  &&
-  match argument.arg_name with
-  | None -> true
-  | Some name -> String.equal name binder.name
-
 let not_a_function e ctx token type_ =
   Session.fail e token
     (Printf.sprintf "%s is not a function type, but it is applied"
@@ -407,7 +400,8 @@ and apply_argument application applied argument rest =
   let argument_token = Operators.tree_token e argument.Operators.arg_tree in
   let retry applied = apply_rest application applied (argument :: rest) in
   match Eval.force e.core applied.type_ with
-  | Term.VPi (binder, domain, closure) when not (accepts binder argument) ->
+  | Term.VPi (binder, domain, closure)
+    when not (Operators.accepts binder argument) ->
       retry
         (insert_omitted application applied ~argument_token binder domain
            closure)
