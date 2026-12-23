@@ -47,6 +47,9 @@ let free_variables depth term =
   go 0 term;
   List.sort Int.compare !found
 
+let is_application spine =
+  List.for_all (function Term.EApp _ -> true | Term.EProj _ -> false) spine
+
 let constructor_field_type core ~missing constructor parameters =
   List.fold_left
     (fun type_ parameter ->
@@ -69,10 +72,7 @@ let constructor_parameters core (info : Term.constructor) relation
       (Eval.arguments_of core relation_spine)
   with
   | Some (Term.VDef (data, spine))
-    when data = info.Term.datatype
-         && List.for_all
-              (function Term.EApp _ -> true | Term.EProj _ -> false)
-              spine ->
+    when data = info.Term.datatype && is_application spine ->
       let parameters =
         List.filteri
           (fun index _ -> index < info.parameters)
@@ -88,195 +88,230 @@ let abstract_function e id =
   | Some { owner = Session.Abstract_in _; withheld = Some _; _ } -> true
   | _ -> false
 
+(* Levels from [outer] on are locals of the pattern lambdas. *)
+type compiler = {
+  e : Session.state;
+  token : int;
+  outer : int;
+  projected : bool;  (** whether the rule's head is a record field *)
+  mutable bound : int list;
+}
+
+let refuse { e; token; _ } feature =
+  Session.unsupported e token ("a rewrite rule " ^ feature)
+
+let refuse_pattern compiler = refuse compiler "with this left-hand side pattern"
+
+let refuse_irrelevant compiler =
+  refuse compiler "that matches an irrelevant argument"
+
+let bind compiler level = compiler.bound <- level :: compiler.bound
+let is_bound compiler level = List.mem level compiler.bound
+
+(* Agda's [nonLinMatch] compares repeats with the first binding. *)
+let repeated { e; _ } type_ level =
+  let core = e.core in
+  let is_opaque_set data =
+    Term.rewrite_rules_for core data = []
+    &&
+    match Eval.force core (Term.global core data).type_value with
+    | Term.VSort (Term.VUniverse _ | Term.VOmega _) -> true
+    | _ -> false
+  in
+  match type_ with
+  | Term.VDef (data, spine) -> (
+      match (Term.global core data).definition with
+      | Term.Datatype _ ->
+          Term.Rewrite_repeat (level, not (Term.eta_record core data))
+      | Term.Axiom when spine = [] && is_opaque_set data ->
+          Term.Rewrite_opaque_repeat (level, data)
+      | _ -> Term.Rewrite_repeat (level, false))
+  | _ -> Term.Rewrite_repeat (level, false)
+
+let variable compiler type_ level =
+  if is_bound compiler level then repeated compiler type_ level
+  else (
+    bind compiler level;
+    Term.Rewrite_variable level)
+
+(* A single proof variable binds the whole erased operand. Never
+   discriminate on its witness, even at a repeated occurrence. *)
+let proof_variable compiler (ctx : Session.ctx) domain argument =
+  let { e; outer; _ } = compiler in
+  if
+    ctx.level > outer
+    || not (Options.prop e.options && Session.proposition e ctx domain)
+  then refuse_irrelevant compiler;
+  match Eval.force e.core argument with
+  | Term.VDef (id, [ Term.EApp proof ]) when id = Term.erased -> (
+      match Eval.force e.core (Eval.force_operand e.core proof) with
+      | Term.VRigid (level, [])
+        when level >= 0 && level < ctx.level
+             && (not (is_bound compiler level))
+             && Session.proposition e ctx (Context.slot_type ctx level) ->
+          variable compiler domain level
+      | _ -> refuse_irrelevant compiler)
+  | _ -> refuse_irrelevant compiler
+
+(* Agda builds a Miller pattern from a variable applied to distinct
+   locals. Other applications stand for equations that it checks after
+   the match. *)
+let abstraction compiler (ctx : Session.ctx) level arguments =
+  let local operand =
+    match Eval.force compiler.e.core operand with
+    | Term.VRigid (local, []) when local >= compiler.outer ->
+        ctx.level - 1 - local
+    | _ -> refuse_pattern compiler
+  in
+  let indices = List.map local arguments in
+  if
+    is_bound compiler level
+    || List.compare_lengths (List.sort_uniq Int.compare indices) indices <> 0
+  then refuse_pattern compiler;
+  bind compiler level;
+  Term.Rewrite_abstraction (level, indices)
+
+(* A preceding pattern must already have bound the record. *)
+let bound_projection compiler ctx level field projection =
+  let { e; _ } = compiler in
+  match Eval.force e.core (Context.slot_type ctx level) with
+  | Term.VDef (data, _) when data >= 0 -> (
+      match Session.datatype_of e data with
+      | Some info
+        when info.record && field >= 0
+             && field < Array.length info.projections
+             && info.projections.(field) = projection
+             && not (Term.irrelevant_field info field) ->
+          Term.Rewrite_projection (level, field, projection)
+      | _ -> refuse compiler "that compares an unavailable record field")
+  | _ -> refuse compiler "that compares a field of an unknown record"
+
+let closed_record compiler (ctx : Session.ctx) value =
+  let term = Session.quote compiler.e ctx value in
+  if contains_meta term || free_variables ctx.level term <> [] then
+    refuse compiler "that captures an open record under a projection";
+  Term.Rewrite_closed_record term
+
+(* A constructor's type at the parameters of the type it is matched at. *)
+let constructor_type compiler type_ constructor =
+  let core = compiler.e.core in
+  let info = Term.constructor_info core constructor in
+  let parameters =
+    match type_ with
+    | Term.VDef (data, spine) when data = info.datatype ->
+        List.filteri
+          (fun index _ -> index < info.parameters)
+          (Eval.arguments_of core spine)
+    | _ -> refuse compiler "that matches a constructor at another type"
+  in
+  constructor_field_type core constructor parameters ~missing:(fun () ->
+      refuse compiler "that matches a constructor with missing parameters")
+
+(* Agda's [abortIfBlocked]: a pattern is built from a stuck term. *)
+let require_stuck compiler value =
+  match value with
+  | Term.VFlex _ ->
+      refuse compiler
+        "whose left-hand side waits for a definition or metavariable"
+  | Term.VBlocked (id, _, blocker)
+    when blocker <> Term.rigid
+         && not (blocker = Term.undefined id && abstract_function compiler.e id)
+    ->
+      refuse compiler
+        "whose left-hand side waits for a definition or metavariable"
+  | _ -> ()
+
+let is_eta_record core = function
+  | Term.VDef (data, _) -> data >= 0 && Term.eta_record core data
+  | _ -> false
+
+let is_free_axiom core id =
+  id >= 0
+  && (Term.global core id).Term.definition = Term.Axiom
+  && Term.rewrite_rules_for core id = []
+
 (* Agda's [patternFrom]. The type of each argument decides how it is
    matched: a variable at a function type stands for its eta-expansion,
    another function is matched under a lambda, and a pattern at a record type
    with eta other than a variable or the constructor would match by
-   projections. Levels from [outer] on are locals of the pattern lambdas. *)
-let compile e token telescope ~projected ~bound head_type arguments =
-  let core = e.Session.core in
-  let outer = telescope.Context.level in
-  let refuse feature =
-    Session.unsupported e token ("a rewrite rule " ^ feature)
+   projections. *)
+let rec pattern compiler (ctx : Session.ctx) type_ value =
+  let { e; token; outer; _ } = compiler in
+  let core = e.core in
+  let type_ = Eval.force core type_ in
+  let value = Eval.force core value in
+  let global_type id = (Term.global core id).Term.type_value in
+  let applied_values = applied compiler ctx in
+  let applied type_ spine =
+    applied_values type_ (Eval.arguments_of core spine)
   in
-  (* Agda's [nonLinMatch] compares repeats with the first binding. *)
-  let variable type_ level =
-    if List.mem level !bound then
-      match type_ with
-      | Term.VDef (data, args) -> (
-          match (Term.global core data).Term.definition with
-          | Term.Datatype _ ->
-              Term.Rewrite_repeat (level, not (Term.eta_record core data))
-          | Term.Axiom
-            when args = []
-                 && Term.rewrite_rules_for core data = []
-                 &&
-                 match Eval.force core (Term.global core data).type_value with
-                 | Term.VSort (Term.VUniverse _ | Term.VOmega _) -> true
-                 | _ -> false ->
-              Term.Rewrite_opaque_repeat (level, data)
-          | _ -> Term.Rewrite_repeat (level, false))
-      | _ -> Term.Rewrite_repeat (level, false)
-    else (
-      bound := level :: !bound;
-      Term.Rewrite_variable level)
-  in
-  (* A single proof variable binds the whole erased operand. Never
-     discriminate on its witness, even at a repeated occurrence. *)
-  let proof_variable ctx domain argument =
-    let unsupported () = refuse "that matches an irrelevant argument" in
-    if
-      ctx.Context.level > outer
-      || not (Options.prop e.options && Session.proposition e ctx domain)
-    then unsupported ();
-    match Eval.force core argument with
-    | Term.VDef (id, [ Term.EApp proof ]) when id = Term.erased -> (
-        match Eval.force core (Eval.force_operand core proof) with
-        | Term.VRigid (level, [])
-          when level >= 0 && level < ctx.Context.level
-               && (not (List.mem level !bound))
-               && Session.proposition e ctx (Context.slot_type ctx level) ->
-            variable domain level
-        | _ -> unsupported ())
-    | _ -> unsupported ()
-  in
-  (* Agda builds a Miller pattern from a variable applied to distinct
-     locals. Other applications stand for equations that it checks after
-     the match. *)
-  let abstraction ctx level arguments =
-    let unsupported () = refuse "with this left-hand side pattern" in
-    let local operand =
-      match Eval.force core operand with
-      | Term.VRigid (local, []) when local >= outer ->
-          ctx.Context.level - 1 - local
-      | _ -> unsupported ()
-    in
-    let indices = List.map local arguments in
-    if
-      List.mem level !bound
-      || List.compare_lengths (List.sort_uniq Int.compare indices) indices <> 0
-    then unsupported ();
-    bound := level :: !bound;
-    Term.Rewrite_abstraction (level, indices)
-  in
-  let applications =
-    List.for_all (function Term.EApp _ -> true | Term.EProj _ -> false)
-  in
-  let rec pattern (ctx : Context.t) type_ value =
-    let type_ = Eval.force core type_ in
-    let value = Eval.force core value in
-    let waiting = function
-      | Term.VFlex _ -> true
-      | Term.VBlocked (id, _, blocker) ->
-          blocker <> Term.rigid
-          && not (blocker = Term.undefined id && abstract_function e id)
-      | _ -> false
-    in
-    (* Agda's [abortIfBlocked]: a pattern is built from a stuck term. *)
-    if waiting type_ || waiting value then
-      refuse "whose left-hand side waits for a definition or metavariable";
-    match (type_, value) with
-    | _, Term.VRigid (level, [])
-      when level < outer && (ctx.level = outer || List.mem level !bound) ->
-        variable type_ level
-    | _, Term.VRigid (level, spine) when level < outer && applications spine ->
-        abstraction ctx level (Eval.arguments_of core spine)
-    | Term.VPi _, Term.VDef (id, spine)
-      when id >= 0
-           && (Term.global core id).Term.definition = Term.Axiom
-           && Term.rewrite_rules_for core id = []
-           && List.for_all
-                (function Term.EApp _ -> true | Term.EProj _ -> false)
-                spine ->
-        Term.Rewrite_function
-          ( id,
-            applied ctx (Term.global core id).Term.type_value
-              (Eval.arguments_of core spine) )
-    | Term.VPi (binder, domain, closure), _ ->
-        let local = Term.VRigid (ctx.level, []) in
-        let inside = Session.bind e ctx binder.Term.name binder domain in
-        let codomain = Eval.instantiate core closure local in
-        require_set e token inside codomain;
-        Term.Rewrite_lambda
-          (pattern inside codomain (Eval.apply core value local))
-    | Term.VDef (data, _), Term.VRigid (level, _)
-      when level >= outer && data >= 0 && Term.eta_record core data ->
-        refuse "that matches a record with eta by its projections"
-    | _, Term.VRigid (level, spine) when level >= outer && applications spine ->
-        Term.Rewrite_local
-          ( ctx.level - 1 - level,
-            applied ctx
-              (Context.slot_type ctx level)
-              (Eval.arguments_of core spine) )
-    | _, Term.VRigid (level, [ Term.EProj (field, projection) ])
-      when List.mem level !bound -> (
-        (* A preceding pattern must already have bound the record. *)
-        match Eval.force core (Context.slot_type ctx level) with
-        | Term.VDef (data, _) when data >= 0 -> (
-            match Session.datatype_of e data with
-            | Some info
-              when info.Term.record && field >= 0
-                   && field < Array.length info.projections
-                   && info.projections.(field) = projection
-                   && not (Term.irrelevant_field info field) ->
-                Term.Rewrite_projection (level, field, projection)
-            | _ -> refuse "that compares an unavailable record field")
-        | _ -> refuse "that compares a field of an unknown record")
-    | _, Term.VLit literal -> Term.Rewrite_literal literal
-    | Term.VDef (data, _), Term.VCon _
-      when projected && data >= 0 && Term.eta_record core data ->
-        let term = Session.quote e ctx value in
-        if contains_meta term || free_variables ctx.level term <> [] then
-          refuse "that captures an open record under a projection";
-        Term.Rewrite_closed_record term
-    | _, Term.VCon (constructor, fields) ->
-        let info = Term.constructor_info core constructor in
-        let parameters =
-          match type_ with
-          | Term.VDef (data, spine) when data = info.Term.datatype ->
-              List.filteri
-                (fun index _ -> index < info.parameters)
-                (Eval.arguments_of core spine)
-          | _ -> refuse "that matches a constructor at another type"
-        in
-        let constructor_type =
-          constructor_field_type core constructor parameters ~missing:(fun () ->
-              refuse "that matches a constructor with missing parameters")
-        in
-        Term.Rewrite_application
-          ( constructor,
-            applied ctx constructor_type
-              (Eval.rev_values e.Session.core fields []) )
-    | ( Term.VDef (data, _),
-        (Term.VDef (other, spine) | Term.VBlocked (other, spine, _)) )
-      when Term.eta_record core data && other <> Term.erased ->
-        ignore spine;
-        refuse "that matches a record with eta by its projections"
-    | _, (Term.VDef (other, spine) | Term.VBlocked (other, spine, _))
-      when other <> Term.erased
-           && List.for_all
-                (function Term.EApp _ -> true | Term.EProj _ -> false)
-                spine ->
-        Term.Rewrite_application
-          ( other,
-            applied ctx (Term.global core other).Term.type_value
-              (Eval.arguments_of core spine) )
-    | _ -> refuse "with this left-hand side pattern"
-  and applied ctx type_ arguments =
-    match arguments with
-    | [] ->
-        require_set e token ctx type_;
-        []
-    | argument :: rest -> (
-        match Eval.force core type_ with
-        | Term.VPi (binder, domain, closure) ->
-            let first =
-              if binder.Term.irrelevant then proof_variable ctx domain argument
-              else (
-                require_set e token ctx domain;
-                pattern ctx domain argument)
-            in
-            first :: applied ctx (Eval.instantiate core closure argument) rest
-        | _ -> refuse "whose head has fewer arguments")
-  in
-  applied telescope head_type arguments
+  require_stuck compiler type_;
+  require_stuck compiler value;
+  match (type_, value) with
+  | _, Term.VRigid (level, [])
+    when level < outer && (ctx.level = outer || is_bound compiler level) ->
+      variable compiler type_ level
+  | _, Term.VRigid (level, spine) when level < outer && is_application spine ->
+      abstraction compiler ctx level (Eval.arguments_of core spine)
+  | Term.VPi _, Term.VDef (id, spine)
+    when is_free_axiom core id && is_application spine ->
+      Term.Rewrite_function (id, applied (global_type id) spine)
+  | Term.VPi (binder, domain, closure), _ ->
+      let local = Term.VRigid (ctx.level, []) in
+      let inside = Session.bind e ctx binder.Term.name binder domain in
+      let codomain = Eval.instantiate core closure local in
+      require_set e token inside codomain;
+      Term.Rewrite_lambda
+        (pattern compiler inside codomain (Eval.apply core value local))
+  | _, Term.VRigid (level, _) when level >= outer && is_eta_record core type_ ->
+      refuse compiler "that matches a record with eta by its projections"
+  | _, Term.VRigid (level, spine) when level >= outer && is_application spine ->
+      Term.Rewrite_local
+        (ctx.level - 1 - level, applied (Context.slot_type ctx level) spine)
+  | _, Term.VRigid (level, [ Term.EProj (field, projection) ])
+    when is_bound compiler level ->
+      bound_projection compiler ctx level field projection
+  | _, Term.VLit literal -> Term.Rewrite_literal literal
+  | _, Term.VCon _ when compiler.projected && is_eta_record core type_ ->
+      closed_record compiler ctx value
+  | _, Term.VCon (constructor, fields) ->
+      let type_ = constructor_type compiler type_ constructor in
+      Term.Rewrite_application
+        (constructor, applied_values type_ (Eval.rev_values core fields []))
+  | _, (Term.VDef (id, _) | Term.VBlocked (id, _, _))
+    when id <> Term.erased && is_eta_record core type_ ->
+      refuse compiler "that matches a record with eta by its projections"
+  | _, (Term.VDef (id, spine) | Term.VBlocked (id, spine, _))
+    when id <> Term.erased && is_application spine ->
+      Term.Rewrite_application (id, applied (global_type id) spine)
+  | _ -> refuse_pattern compiler
+
+(* The patterns of the arguments that a head of type [type_] takes. *)
+and applied compiler (ctx : Session.ctx) type_ arguments =
+  let { e; token; _ } = compiler in
+  match arguments with
+  | [] ->
+      require_set e token ctx type_;
+      []
+  | argument :: rest -> (
+      match Eval.force e.core type_ with
+      | Term.VPi (binder, domain, closure) ->
+          let first =
+            if binder.Term.irrelevant then
+              proof_variable compiler ctx domain argument
+            else (
+              require_set e token ctx domain;
+              pattern compiler ctx domain argument)
+          in
+          first
+          :: applied compiler ctx
+               (Eval.instantiate e.core closure argument)
+               rest
+      | _ -> refuse compiler "whose head has fewer arguments")
+
+(* The patterns of a rule's arguments, and the levels of the variables that
+   they bind. *)
+let compile e token (telescope : Session.ctx) ~projected head_type arguments =
+  let compiler = { e; token; outer = telescope.level; projected; bound = [] } in
+  let patterns = applied compiler telescope head_type arguments in
+  (patterns, compiler.bound)

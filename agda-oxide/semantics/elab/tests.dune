@@ -462,7 +462,8 @@
   rewriting_heads_test
   rewriting_patterns_test
   rewriting_reduction_test
-  rewriting_legality_test
+  rewriting_relations_test
+  rewriting_rules_test
   rewriting_sources_test
   rewriting_differential_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
