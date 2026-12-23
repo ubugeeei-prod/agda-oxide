@@ -44,3 +44,33 @@ kept (only second) second exactly = exactly
 
 settled : ∀ c → complete all c ≡ all
 settled c = refl
+
+-- For a fixed parent and a valid store stamp, represent the set of
+-- completed children by its membership function. Only a successful
+-- comparison can add a child. The executable bounds this set to six bits.
+module Siblings where
+  open import Agda.Builtin.Bool using (Bool; false; true)
+  open import Agda.Builtin.Nat using (Nat; zero; suc; _==_)
+
+  Mask : Set
+  Mask = Nat → Bool
+
+  add : Nat → Mask → Mask
+  add i seen j with i == j
+  ... | true = true
+  ... | false = seen j
+
+  same : ∀ i → (i == i) ≡ true
+  same zero = refl
+  same (suc i) = same i
+
+  stored : ∀ i seen → add i seen i ≡ true
+  stored i seen rewrite same i = refl
+
+  distinct : ∀ i j seen → (i == j) ≡ false → add i seen j ≡ seen j
+  distinct i j seen eq rewrite eq = refl
+
+  retained : ∀ i j (seen : Mask) → seen j ≡ true → add i seen j ≡ true
+  retained i j seen ok with i == j
+  ... | true = refl
+  ... | false = ok
