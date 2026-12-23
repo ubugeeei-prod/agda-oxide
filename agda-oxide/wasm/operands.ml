@@ -1,9 +1,8 @@
+let if_else = Control.if_else
 let refuse = Builder.refuse
 let i32_const = Builder.i32_const
 let local_get, local_tee = Builder.(local_get, local_tee)
 let call = Builder.call
-let if_ = Builder.if_
-let else_, end_ = Builder.(else_, end_)
 let local = Builder.local
 let encoded = Limbs.encoded
 
@@ -79,24 +78,24 @@ let inline_suc f b ~slow =
   let x = local f Builder.Any and v = local f Builder.I32 in
   local_tee b x;
   Builder.test b Builder.i31_heap;
-  if_ b (Some Builder.Any);
-  encoded b x;
-  i32_const b 1;
-  Builder.i32_add b;
-  local_tee b v;
-  i32_const b 0x40000000;
-  Builder.i32_lt_u b;
-  if_ b (Some Builder.Any);
-  local_get b v;
-  Builder.ref_i31 b;
-  else_ b;
-  local_get b x;
-  call b slow;
-  end_ b;
-  else_ b;
-  local_get b x;
-  call b slow;
-  end_ b
+  if_else b (Some Builder.Any)
+    (fun () ->
+      encoded b x;
+      i32_const b 1;
+      Builder.i32_add b;
+      local_tee b v;
+      i32_const b 0x40000000;
+      Builder.i32_lt_u b;
+      if_else b (Some Builder.Any)
+        (fun () ->
+          local_get b v;
+          Builder.ref_i31 b)
+        (fun () ->
+          local_get b x;
+          call b slow))
+    (fun () ->
+      local_get b x;
+      call b slow)
 
 (* A binary operation on the two values on the stack: [fast] when both are
    small, which may fall back to [slow] itself. *)
@@ -105,13 +104,12 @@ let inline_binary f b ~result ~slow fast =
   Builder.local_set b y;
   Builder.local_set b x;
   Limbs.both_small b x y;
-  if_ b (Some result);
-  fast x y;
-  else_ b;
-  local_get b x;
-  local_get b y;
-  call b slow;
-  end_ b
+  if_else b (Some result)
+    (fun () -> fast x y)
+    (fun () ->
+      local_get b x;
+      local_get b y;
+      call b slow)
 
 let inline_add f b ~slow =
   inline_binary f b ~result:Builder.Any ~slow (fun x y ->
@@ -124,14 +122,14 @@ let inline_add f b ~slow =
       local_tee b v;
       i32_const b 0x40000000;
       Builder.i32_lt_u b;
-      if_ b (Some Builder.Any);
-      local_get b v;
-      Builder.ref_i31 b;
-      else_ b;
-      local_get b x;
-      local_get b y;
-      call b slow;
-      end_ b)
+      if_else b (Some Builder.Any)
+        (fun () ->
+          local_get b v;
+          Builder.ref_i31 b)
+        (fun () ->
+          local_get b x;
+          local_get b y;
+          call b slow))
 
 let inline_compare f b ~slow compare =
   inline_binary f b ~result:Builder.I32 ~slow (fun x y ->

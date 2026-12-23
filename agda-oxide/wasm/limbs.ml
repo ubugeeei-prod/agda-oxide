@@ -1,3 +1,6 @@
+let if_else, when_, until, increase, decrease =
+  Control.(if_else, when_, until, increase, decrease)
+
 let nat_type, limbs_type, big_type = Builder.(nat_type, limbs_type, big_type)
 let i31_heap = Builder.i31_heap
 let i32_const, i64_const = Builder.(i32_const, i64_const)
@@ -7,9 +10,9 @@ let call, cast, test = Builder.(call, cast, test)
 let struct_new = Builder.struct_new
 let array_new_default, array_get = Builder.(array_new_default, array_get)
 let array_set, array_len = Builder.(array_set, array_len)
-let if_, block, loop = Builder.(if_, block, loop)
-let br, br_if = Builder.(br, br_if)
-let else_, end_, return_ = Builder.(else_, end_, return_)
+let loop = Builder.loop
+let br_if = Builder.br_if
+let return_ = Builder.return_
 let i32_eqz, i32_ge_u = Builder.(i32_eqz, i32_ge_u)
 let i32_add, i32_sub, i32_shl = Builder.(i32_add, i32_sub, i32_shl)
 let i32_shr_u = Builder.i32_shr_u
@@ -50,22 +53,20 @@ let nat_of_u64 m =
       local_get b 0;
       i64_const b (Int64.of_int small_limit);
       Builder.i64_lt_u b;
-      if_ b None;
-      local_get b 0;
-      i32_wrap_i64 b;
-      i32_const b 2;
-      i32_add b;
-      Builder.ref_i31 b;
-      return_ b;
-      end_ b;
+      when_ b (fun () ->
+          local_get b 0;
+          i32_wrap_i64 b;
+          i32_const b 2;
+          i32_add b;
+          Builder.ref_i31 b;
+          return_ b);
       local_get b 0;
       i64_const b 0L;
       Builder.i64_ge_s b;
-      if_ b None;
-      local_get b 0;
-      struct_new b nat_type;
-      return_ b;
-      end_ b;
+      when_ b (fun () ->
+          local_get b 0;
+          struct_new b nat_type;
+          return_ b);
       local_get b 0;
       i32_wrap_i64 b;
       local_get b 0;
@@ -80,22 +81,21 @@ let nat_value m =
   helper m "nat value" [ Builder.Any ] [ Builder.I64 ] (fun _ b ->
       local_get b 0;
       test b i31_heap;
-      if_ b (Some Builder.I64);
-      encoded b 0;
-      i32_const b 2;
-      i32_sub b;
-      i64_extend_i32_u b;
-      else_ b;
-      local_get b 0;
-      test b nat_type;
-      if_ b (Some Builder.I64);
-      local_get b 0;
-      cast b nat_type;
-      Builder.struct_get b nat_type 0;
-      else_ b;
-      i64_const b (-1L);
-      end_ b;
-      end_ b)
+      if_else b (Some Builder.I64)
+        (fun () ->
+          encoded b 0;
+          i32_const b 2;
+          i32_sub b;
+          i64_extend_i32_u b)
+        (fun () ->
+          local_get b 0;
+          test b nat_type;
+          if_else b (Some Builder.I64)
+            (fun () ->
+              local_get b 0;
+              cast b nat_type;
+              Builder.struct_get b nat_type 0)
+            (fun () -> i64_const b (-1L))))
 
 (* The limbs of any natural; a natural below 2⁶³ gets two fresh ones. *)
 let nat_limbs m =
@@ -104,21 +104,21 @@ let nat_limbs m =
       let x = local f Builder.I64 in
       local_get b 0;
       test b big_type;
-      if_ b (Some (Builder.Ref_null limbs_type));
-      local_get b 0;
-      cast b big_type;
-      Builder.struct_get b big_type 0;
-      else_ b;
-      local_get b 0;
-      call b (nat_value m);
-      local_tee b x;
-      i32_wrap_i64 b;
-      local_get b x;
-      i64_const b 32L;
-      i64_shr_u b;
-      i32_wrap_i64 b;
-      Builder.array_new_fixed b limbs_type 2;
-      end_ b)
+      if_else b (Some (Builder.Ref_null limbs_type))
+        (fun () ->
+          local_get b 0;
+          cast b big_type;
+          Builder.struct_get b big_type 0)
+        (fun () ->
+          local_get b 0;
+          call b (nat_value m);
+          local_tee b x;
+          i32_wrap_i64 b;
+          local_get b x;
+          i64_const b 32L;
+          i64_shr_u b;
+          i32_wrap_i64 b;
+          Builder.array_new_fixed b limbs_type 2))
 
 (* The number of limbs without leading zeros. *)
 let limbs_size m =
@@ -128,24 +128,18 @@ let limbs_size m =
       local_get b 0;
       array_len b;
       local_set b n;
-      block b;
-      loop b;
-      local_get b n;
-      i32_eqz b;
-      br_if b 1;
-      local_get b 0;
-      local_get b n;
-      i32_const b 1;
-      i32_sub b;
-      array_get b limbs_type;
-      br_if b 1;
-      local_get b n;
-      i32_const b 1;
-      i32_sub b;
-      local_set b n;
-      br b 0;
-      end_ b;
-      end_ b;
+      until b
+        (fun () ->
+          local_get b n;
+          i32_eqz b)
+        (fun () ->
+          local_get b 0;
+          local_get b n;
+          i32_const b 1;
+          i32_sub b;
+          array_get b limbs_type;
+          br_if b 1;
+          decrease b n ~by:1);
       local_get b n)
 
 (* Limb [i] as an unsigned [i64], or 0 past the end. *)
@@ -156,14 +150,13 @@ let limb m =
       local_get b 0;
       array_len b;
       Builder.i32_lt_u b;
-      if_ b (Some Builder.I64);
-      local_get b 0;
-      local_get b 1;
-      array_get b limbs_type;
-      i64_extend_i32_u b;
-      else_ b;
-      i64_const b 0L;
-      end_ b)
+      if_else b (Some Builder.I64)
+        (fun () ->
+          local_get b 0;
+          local_get b 1;
+          array_get b limbs_type;
+          i64_extend_i32_u b)
+        (fun () -> i64_const b 0L))
 
 let limbs_copy m =
   helper m "limbs copy" [ Builder.Ref_null limbs_type ]
@@ -192,28 +185,26 @@ let nat_of_limbs m =
       local_tee b n;
       i32_const b 2;
       Builder.i32_le_u b;
-      if_ b None;
-      local_get b 0;
-      i32_const b 0;
-      call b (limb m);
-      local_get b 0;
-      i32_const b 1;
-      call b (limb m);
-      i64_const b 32L;
-      Builder.i64_shl b;
-      Builder.i64_or b;
-      call b (nat_of_u64 m);
-      return_ b;
-      end_ b;
+      when_ b (fun () ->
+          local_get b 0;
+          i32_const b 0;
+          call b (limb m);
+          local_get b 0;
+          i32_const b 1;
+          call b (limb m);
+          i64_const b 32L;
+          Builder.i64_shl b;
+          Builder.i64_or b;
+          call b (nat_of_u64 m);
+          return_ b);
       local_get b n;
       local_get b 0;
       array_len b;
       Builder.i32_eq b;
-      if_ b None;
-      local_get b 0;
-      struct_new b big_type;
-      return_ b;
-      end_ b;
+      when_ b (fun () ->
+          local_get b 0;
+          struct_new b big_type;
+          return_ b);
       local_get b n;
       array_new_default b limbs_type;
       local_tee b copy;
@@ -229,21 +220,15 @@ let nat_of_limbs m =
 let each_limb b ~i ~dest body =
   i32_const b 0;
   local_set b i;
-  block b;
-  loop b;
-  local_get b i;
-  local_get b dest;
-  array_len b;
-  i32_ge_u b;
-  br_if b 1;
-  body ();
-  local_get b i;
-  i32_const b 1;
-  i32_add b;
-  local_set b i;
-  br b 0;
-  end_ b;
-  end_ b
+  until b
+    (fun () ->
+      local_get b i;
+      local_get b dest;
+      array_len b;
+      i32_ge_u b)
+    (fun () ->
+      body ();
+      increase b i ~by:1)
 
 (* [dest] := [a] + [b]; [dest] has room for the carry. *)
 let limbs_add m =
@@ -357,35 +342,25 @@ let big_compare m =
       call b (limbs_size m);
       local_tee b other;
       Builder.i32_ne b;
-      if_ b None;
-      answer n other;
-      end_ b;
-      block b;
-      loop b;
-      local_get b n;
-      i32_eqz b;
-      br_if b 1;
-      local_get b n;
-      i32_const b 1;
-      i32_sub b;
-      local_set b n;
-      local_get b 0;
-      local_get b n;
-      array_get b limbs_type;
-      local_set b x;
-      local_get b 1;
-      local_get b n;
-      array_get b limbs_type;
-      local_set b y;
-      local_get b x;
-      local_get b y;
-      Builder.i32_ne b;
-      if_ b None;
-      answer x y;
-      end_ b;
-      br b 0;
-      end_ b;
-      end_ b;
+      when_ b (fun () -> answer n other);
+      until b
+        (fun () ->
+          local_get b n;
+          i32_eqz b)
+        (fun () ->
+          decrease b n ~by:1;
+          local_get b 0;
+          local_get b n;
+          array_get b limbs_type;
+          local_set b x;
+          local_get b 1;
+          local_get b n;
+          array_get b limbs_type;
+          local_set b y;
+          local_get b x;
+          local_get b y;
+          Builder.i32_ne b;
+          when_ b (fun () -> answer x y));
       i32_const b 0)
 
 let big_mul m =
@@ -406,73 +381,61 @@ let big_mul m =
       i32_add b;
       array_new_default b limbs_type;
       local_set b r;
-      block b;
-      loop b;
-      local_get b i;
-      local_get b na;
-      i32_ge_u b;
-      br_if b 1;
-      local_get b 0;
-      local_get b i;
-      call b (limb m);
-      local_set b ai;
-      i64_const b 0L;
-      local_set b t;
-      i32_const b 0;
-      local_set b j;
-      block b;
-      loop b;
-      local_get b j;
-      local_get b nb;
-      i32_ge_u b;
-      br_if b 1;
-      (* t = ai × b[j] + r[i + j] + carry, which stays below 2⁶⁴. *)
-      local_get b ai;
-      local_get b 1;
-      local_get b j;
-      call b (limb m);
-      Builder.i64_mul b;
-      local_get b r;
-      local_get b i;
-      local_get b j;
-      i32_add b;
-      call b (limb m);
-      i64_add b;
-      local_get b t;
-      i64_const b 32L;
-      i64_shr_u b;
-      i64_add b;
-      local_set b t;
-      local_get b r;
-      local_get b i;
-      local_get b j;
-      i32_add b;
-      local_get b t;
-      i32_wrap_i64 b;
-      array_set b limbs_type;
-      local_get b j;
-      i32_const b 1;
-      i32_add b;
-      local_set b j;
-      br b 0;
-      end_ b;
-      end_ b;
-      local_get b r;
-      local_get b i;
-      local_get b nb;
-      i32_add b;
-      local_get b t;
-      i64_const b 32L;
-      i64_shr_u b;
-      i32_wrap_i64 b;
-      array_set b limbs_type;
-      local_get b i;
-      i32_const b 1;
-      i32_add b;
-      local_set b i;
-      br b 0;
-      end_ b;
-      end_ b;
+      until b
+        (fun () ->
+          local_get b i;
+          local_get b na;
+          i32_ge_u b)
+        (fun () ->
+          local_get b 0;
+          local_get b i;
+          call b (limb m);
+          local_set b ai;
+          i64_const b 0L;
+          local_set b t;
+          i32_const b 0;
+          local_set b j;
+          until b
+            (fun () ->
+              local_get b j;
+              local_get b nb;
+              i32_ge_u b)
+            (fun () ->
+              (* t = ai × b[j] + r[i + j] + carry, which stays below 2⁶⁴. *)
+              local_get b ai;
+              local_get b 1;
+              local_get b j;
+              call b (limb m);
+              Builder.i64_mul b;
+              local_get b r;
+              local_get b i;
+              local_get b j;
+              i32_add b;
+              call b (limb m);
+              i64_add b;
+              local_get b t;
+              i64_const b 32L;
+              i64_shr_u b;
+              i64_add b;
+              local_set b t;
+              local_get b r;
+              local_get b i;
+              local_get b j;
+              i32_add b;
+              local_get b t;
+              i32_wrap_i64 b;
+              array_set b limbs_type;
+              increase b j ~by:1);
+          local_get b r;
+          local_get b i;
+          local_get b nb;
+          i32_add b;
+          local_get b t;
+          i64_const b 32L;
+          i64_shr_u b;
+          i32_wrap_i64 b;
+          array_set b limbs_type;
+          increase b i ~by:1);
       local_get b r;
       call b (nat_of_limbs m))
 
@@ -491,37 +454,31 @@ let limbs_div_small m =
       local_get b 0;
       array_len b;
       local_set b i;
-      block b;
-      loop b;
-      local_get b i;
-      i32_eqz b;
-      br_if b 1;
-      local_get b i;
-      i32_const b 1;
-      i32_sub b;
-      local_set b i;
-      local_get b r;
-      i64_const b 32L;
-      Builder.i64_shl b;
-      local_get b 0;
-      local_get b i;
-      call b (limb m);
-      Builder.i64_or b;
-      local_set b t;
-      local_get b 0;
-      local_get b i;
-      local_get b t;
-      local_get b d;
-      Builder.i64_div_u b;
-      i32_wrap_i64 b;
-      array_set b limbs_type;
-      local_get b t;
-      local_get b d;
-      Builder.i64_rem_u b;
-      local_set b r;
-      br b 0;
-      end_ b;
-      end_ b;
+      until b
+        (fun () ->
+          local_get b i;
+          i32_eqz b)
+        (fun () ->
+          decrease b i ~by:1;
+          local_get b r;
+          i64_const b 32L;
+          Builder.i64_shl b;
+          local_get b 0;
+          local_get b i;
+          call b (limb m);
+          Builder.i64_or b;
+          local_set b t;
+          local_get b 0;
+          local_get b i;
+          local_get b t;
+          local_get b d;
+          Builder.i64_div_u b;
+          i32_wrap_i64 b;
+          array_set b limbs_type;
+          local_get b t;
+          local_get b d;
+          Builder.i64_rem_u b;
+          local_set b r);
       local_get b r;
       i32_wrap_i64 b)
 
@@ -548,71 +505,64 @@ let big_divmod m =
       i32_const b 5;
       i32_shl b;
       local_set b i;
-      block b;
-      loop b;
-      local_get b i;
-      i32_eqz b;
-      br_if b 1;
-      local_get b i;
-      i32_const b 1;
-      i32_sub b;
-      local_set b i;
-      (* r := 2r + bit i of n *)
-      local_get b 0;
-      local_get b i;
-      i32_const b 5;
-      i32_shr_u b;
-      array_get b limbs_type;
-      local_get b i;
-      i32_shr_u b;
-      i32_const b 1;
-      Builder.i32_and b;
-      local_set b carry;
-      each_limb b ~i:k ~dest:r (fun () ->
-          local_get b r;
-          local_get b k;
-          array_get b limbs_type;
-          local_set b v;
-          local_get b r;
-          local_get b k;
-          local_get b v;
-          i32_const b 1;
-          i32_shl b;
-          local_get b carry;
-          Builder.i32_or b;
-          array_set b limbs_type;
-          local_get b v;
-          i32_const b 31;
+      until b
+        (fun () ->
+          local_get b i;
+          i32_eqz b)
+        (fun () ->
+          decrease b i ~by:1;
+          (* r := 2r + bit i of n *)
+          local_get b 0;
+          local_get b i;
+          i32_const b 5;
           i32_shr_u b;
-          local_set b carry);
-      local_get b r;
-      local_get b 1;
-      call b (big_compare m);
-      i32_const b 0;
-      Builder.i32_ge_s b;
-      if_ b None;
-      local_get b r;
-      local_get b r;
-      local_get b 1;
-      call b (limbs_sub m);
-      local_get b q;
-      local_get b i;
-      i32_const b 5;
-      i32_shr_u b;
-      local_get b q;
-      local_get b i;
-      i32_const b 5;
-      i32_shr_u b;
-      array_get b limbs_type;
-      i32_const b 1;
-      local_get b i;
-      i32_shl b;
-      Builder.i32_or b;
-      array_set b limbs_type;
-      end_ b;
-      br b 0;
-      end_ b;
-      end_ b;
+          array_get b limbs_type;
+          local_get b i;
+          i32_shr_u b;
+          i32_const b 1;
+          Builder.i32_and b;
+          local_set b carry;
+          each_limb b ~i:k ~dest:r (fun () ->
+              local_get b r;
+              local_get b k;
+              array_get b limbs_type;
+              local_set b v;
+              local_get b r;
+              local_get b k;
+              local_get b v;
+              i32_const b 1;
+              i32_shl b;
+              local_get b carry;
+              Builder.i32_or b;
+              array_set b limbs_type;
+              local_get b v;
+              i32_const b 31;
+              i32_shr_u b;
+              local_set b carry);
+          local_get b r;
+          local_get b 1;
+          call b (big_compare m);
+          i32_const b 0;
+          Builder.i32_ge_s b;
+          when_ b (fun () ->
+              local_get b r;
+              local_get b r;
+              local_get b 1;
+              call b (limbs_sub m);
+              local_get b q;
+              local_get b i;
+              i32_const b 5;
+              i32_shr_u b;
+              local_get b q;
+              local_get b i;
+              i32_const b 5;
+              i32_shr_u b;
+              array_get b limbs_type;
+              i32_const b 1;
+              local_get b i;
+              i32_shl b;
+              Builder.i32_or b;
+              array_set b limbs_type));
       local_get b q;
       call b (nat_of_limbs m);
       local_get b r;

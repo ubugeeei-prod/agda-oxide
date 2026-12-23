@@ -1,11 +1,10 @@
+let when_ = Control.when_
 let table_type = Builder.table_type
 let i32_const = Builder.i32_const
 let local_get, local_set = Builder.(local_get, local_set)
 let call = Builder.call
 let array_get = Builder.array_get
-let if_ = Builder.if_
 let br = Builder.br
-let end_ = Builder.end_
 let i32_lt_u = Builder.i32_lt_u
 let i32_add, i32_sub, i32_shl = Builder.(i32_add, i32_sub, i32_shl)
 let local = Builder.local
@@ -63,134 +62,93 @@ let unicode_tables =
 let unicode_table m key =
   table m key (List.assoc key (Lazy.force unicode_tables))
 
-(* Whether a code point lies in one of the sorted ranges of a table. *)
-let in_ranges m key =
-  helper m ("in ranges " ^ key) [ Builder.I32 ] [ Builder.I32 ] (fun f b ->
-      let t = local f (Builder.Ref_null table_type) in
-      let lo = local f Builder.I32
-      and hi = local f Builder.I32
-      and mid = local f Builder.I32 in
-      Builder.global_get b (unicode_table m key);
-      Builder.local_tee b t;
-      Builder.array_len b;
-      i32_const b 1;
-      Builder.i32_shr_u b;
-      i32_const b 1;
-      i32_sub b;
-      local_set b hi;
-      let entry offset =
-        local_get b t;
-        local_get b mid;
-        i32_const b 1;
-        i32_shl b;
-        if offset > 0 then (
-          i32_const b offset;
-          i32_add b);
-        array_get b table_type
-      in
-      Builder.block b;
-      Builder.loop b;
-      local_get b lo;
-      local_get b hi;
-      Builder.i32_gt_s b;
-      Builder.br_if b 1;
-      local_get b lo;
-      local_get b hi;
-      i32_add b;
-      i32_const b 1;
-      Builder.i32_shr_s b;
-      local_set b mid;
-      local_get b 0;
-      entry 0;
-      i32_lt_u b;
-      if_ b None;
+(* What a search does with an entry: the bounds that it covers and the value
+   to answer inside them. Each pushes one value. *)
+type entry = { low : unit -> unit; high : unit -> unit; found : unit -> unit }
+
+(* Search a sorted table of pairs for local 0 and return the value found.
+   Otherwise continue after the search. [read] gets a function that pushes a
+   word of the middle pair. *)
+let search m f b key read =
+  let t = local f (Builder.Ref_null table_type) in
+  let lo = local f Builder.I32 in
+  let hi = local f Builder.I32 in
+  let mid = local f Builder.I32 in
+  let word offset =
+    local_get b t;
+    local_get b mid;
+    i32_const b 1;
+    i32_shl b;
+    if offset > 0 then (
+      i32_const b offset;
+      i32_add b);
+    array_get b table_type
+  in
+  Builder.global_get b (unicode_table m key);
+  Builder.local_tee b t;
+  Builder.array_len b;
+  i32_const b 1;
+  Builder.i32_shr_u b;
+  i32_const b 1;
+  i32_sub b;
+  local_set b hi;
+  Builder.block b;
+  Builder.loop b;
+  local_get b lo;
+  local_get b hi;
+  Builder.i32_gt_s b;
+  Builder.br_if b 1;
+  local_get b lo;
+  local_get b hi;
+  i32_add b;
+  i32_const b 1;
+  Builder.i32_shr_s b;
+  local_set b mid;
+  let { low; high; found } = read word in
+  local_get b 0;
+  low ();
+  i32_lt_u b;
+  when_ b (fun () ->
       local_get b mid;
       i32_const b 1;
       i32_sub b;
       local_set b hi;
-      br b 1;
-      end_ b;
-      local_get b 0;
-      entry 1;
-      Builder.i32_gt_u b;
-      if_ b None;
+      br b 1);
+  local_get b 0;
+  high ();
+  Builder.i32_gt_u b;
+  when_ b (fun () ->
       local_get b mid;
       i32_const b 1;
       i32_add b;
       local_set b lo;
-      br b 1;
-      end_ b;
-      i32_const b 1;
-      Builder.return_ b;
-      end_ b;
-      end_ b;
+      br b 1);
+  found ();
+  Builder.return_ b;
+  Builder.end_ b;
+  Builder.end_ b
+
+(* Whether a code point lies in one of the sorted ranges of a table. *)
+let in_ranges m key =
+  helper m ("in ranges " ^ key) [ Builder.I32 ] [ Builder.I32 ] (fun f b ->
+      search m f b key (fun word ->
+          {
+            low = (fun () -> word 0);
+            high = (fun () -> word 1);
+            found = (fun () -> i32_const b 1);
+          });
       i32_const b 0)
 
 (* A simple case mapping: the code point's pair in a sorted table, or the
    code point itself. *)
 let mapped m key =
   helper m ("mapped " ^ key) [ Builder.I32 ] [ Builder.I32 ] (fun f b ->
-      let t = local f (Builder.Ref_null table_type) in
-      let lo = local f Builder.I32
-      and hi = local f Builder.I32
-      and mid = local f Builder.I32 in
-      let key_at = local f Builder.I32 in
-      Builder.global_get b (unicode_table m key);
-      Builder.local_tee b t;
-      Builder.array_len b;
-      i32_const b 1;
-      Builder.i32_shr_u b;
-      i32_const b 1;
-      i32_sub b;
-      local_set b hi;
-      Builder.block b;
-      Builder.loop b;
-      local_get b lo;
-      local_get b hi;
-      Builder.i32_gt_s b;
-      Builder.br_if b 1;
-      local_get b lo;
-      local_get b hi;
-      i32_add b;
-      i32_const b 1;
-      Builder.i32_shr_s b;
-      local_set b mid;
-      local_get b t;
-      local_get b mid;
-      i32_const b 1;
-      i32_shl b;
-      array_get b table_type;
-      local_set b key_at;
-      local_get b 0;
-      local_get b key_at;
-      i32_lt_u b;
-      if_ b None;
-      local_get b mid;
-      i32_const b 1;
-      i32_sub b;
-      local_set b hi;
-      br b 1;
-      end_ b;
-      local_get b 0;
-      local_get b key_at;
-      Builder.i32_gt_u b;
-      if_ b None;
-      local_get b mid;
-      i32_const b 1;
-      i32_add b;
-      local_set b lo;
-      br b 1;
-      end_ b;
-      local_get b t;
-      local_get b mid;
-      i32_const b 1;
-      i32_shl b;
-      i32_const b 1;
-      i32_add b;
-      array_get b table_type;
-      Builder.return_ b;
-      end_ b;
-      end_ b;
+      search m f b key (fun word ->
+          let from = local f Builder.I32 in
+          word 0;
+          local_set b from;
+          let from () = local_get b from in
+          { low = from; high = from; found = (fun () -> word 1) });
       local_get b 0)
 
 let char_property m b name =

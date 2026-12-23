@@ -8,6 +8,7 @@ modules private.
 
 - `Builder` owns the binary primitives, instruction encoders, type
   indices, module and function state, and value representation.
+- `Control` closes the conditionals and loops that the runtime helpers open.
 - `Strings` implements the two UTF-16 backends and their shared buffer.
   `Characters` builds the Unicode tables. `Formatting` emits display
   routines and conversions between strings and character lists.

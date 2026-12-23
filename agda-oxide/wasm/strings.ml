@@ -1,3 +1,6 @@
+let if_else, when_, until, repeat_while, increase, decrease =
+  Control.(if_else, when_, until, repeat_while, increase, decrease)
+
 let units_type = Builder.units_type
 let i32_const, i64_const = Builder.(i32_const, i64_const)
 let local_get, local_set = Builder.(local_get, local_set)
@@ -8,9 +11,7 @@ let array_new_default, array_get_u = Builder.(array_new_default, array_get_u)
 let array_set, array_len = Builder.(array_set, array_len)
 let array_copy, any_of_extern = Builder.(array_copy, any_of_extern)
 let extern_of_any = Builder.extern_of_any
-let if_, loop = Builder.(if_, loop)
-let br_if = Builder.br_if
-let end_, return_ = Builder.(end_, return_)
+let return_ = Builder.return_
 let i32_eqz, i32_eq = Builder.(i32_eqz, i32_eq)
 let i32_add, i32_sub, i32_and = Builder.(i32_add, i32_sub, i32_and)
 let local = Builder.local
@@ -112,10 +113,9 @@ let string_slice m =
           call b (string_length m);
           i32_eq b;
           i32_and b;
-          if_ b None;
-          local_get b 0;
-          return_ b;
-          end_ b;
+          when_ b (fun () ->
+              local_get b 0;
+              return_ b);
           copy_units b
             ~source:(fun () ->
               local_get b 0;
@@ -146,10 +146,9 @@ let string_of_units m =
           local_get b 0;
           array_len b;
           i32_eq b;
-          if_ b None;
-          local_get b 0;
-          return_ b;
-          end_ b;
+          when_ b (fun () ->
+              local_get b 0;
+              return_ b);
           copy_units b
             ~source:(fun () -> local_get b 0)
             ~offset:(fun () -> i32_const b 0)
@@ -176,18 +175,16 @@ let string_append m =
           call b length;
           local_tee b left;
           i32_eqz b;
-          if_ b None;
-          local_get b 1;
-          return_ b;
-          end_ b;
+          when_ b (fun () ->
+              local_get b 1;
+              return_ b);
           local_get b 1;
           call b length;
           local_tee b right;
           i32_eqz b;
-          if_ b None;
-          local_get b 0;
-          return_ b;
-          end_ b;
+          when_ b (fun () ->
+              local_get b 0;
+              return_ b);
           local_get b left;
           local_get b right;
           i32_add b;
@@ -232,34 +229,26 @@ let string_equal m =
           local_tee b y;
           array_len b;
           Builder.i32_ne b;
-          if_ b None;
-          i32_const b 0;
-          return_ b;
-          end_ b;
-          Builder.block b;
-          loop b;
-          local_get b i;
-          local_get b n;
-          Builder.i32_ge_u b;
-          br_if b 1;
-          local_get b x;
-          local_get b i;
-          array_get_u b units_type;
-          local_get b y;
-          local_get b i;
-          array_get_u b units_type;
-          Builder.i32_ne b;
-          if_ b None;
-          i32_const b 0;
-          return_ b;
-          end_ b;
-          local_get b i;
-          i32_const b 1;
-          i32_add b;
-          local_set b i;
-          Builder.br b 0;
-          end_ b;
-          end_ b;
+          when_ b (fun () ->
+              i32_const b 0;
+              return_ b);
+          until b
+            (fun () ->
+              local_get b i;
+              local_get b n;
+              Builder.i32_ge_u b)
+            (fun () ->
+              local_get b x;
+              local_get b i;
+              array_get_u b units_type;
+              local_get b y;
+              local_get b i;
+              array_get_u b units_type;
+              Builder.i32_ne b;
+              when_ b (fun () ->
+                  i32_const b 0;
+                  return_ b);
+              increase b i ~by:1);
           i32_const b 1)
 
 (* The code point at [index] of a string and its width in units, which
@@ -283,39 +272,38 @@ let decode m b ~string ~index ~length ~code ~width =
   local_get b length;
   Builder.i32_lt_u b;
   i32_and b;
-  if_ b None;
-  let low = width in
-  local_get b string;
-  local_get b index;
-  i32_const b 1;
-  i32_add b;
-  call b (string_unit m);
-  local_set b low;
-  local_get b low;
-  i32_const b 0xfc00;
-  i32_and b;
-  i32_const b 0xdc00;
-  i32_eq b;
-  if_ b None;
-  local_get b code;
-  i32_const b 0xd800;
-  i32_sub b;
-  i32_const b 10;
-  Builder.i32_shl b;
-  local_get b low;
-  i32_const b 0xdc00;
-  i32_sub b;
-  i32_add b;
-  i32_const b 0x10000;
-  i32_add b;
-  local_set b code;
-  i32_const b 2;
-  local_set b width;
-  Builder.else_ b;
-  i32_const b 1;
-  local_set b width;
-  end_ b;
-  end_ b
+  when_ b (fun () ->
+      let low = width in
+      local_get b string;
+      local_get b index;
+      i32_const b 1;
+      i32_add b;
+      call b (string_unit m);
+      local_set b low;
+      local_get b low;
+      i32_const b 0xfc00;
+      i32_and b;
+      i32_const b 0xdc00;
+      i32_eq b;
+      if_else b None
+        (fun () ->
+          local_get b code;
+          i32_const b 0xd800;
+          i32_sub b;
+          i32_const b 10;
+          Builder.i32_shl b;
+          local_get b low;
+          i32_const b 0xdc00;
+          i32_sub b;
+          i32_add b;
+          i32_const b 0x10000;
+          i32_add b;
+          local_set b code;
+          i32_const b 2;
+          local_set b width)
+        (fun () ->
+          i32_const b 1;
+          local_set b width))
 
 (* {2 A growable buffer of code units}
 
@@ -334,11 +322,10 @@ let buffer_reset m =
       let buffer = buffer_global m and length = buffer_length m in
       global_get b buffer;
       Builder.ref_is_null b;
-      if_ b None;
-      i32_const b 64;
-      array_new_default b units_type;
-      global_set b buffer;
-      end_ b;
+      when_ b (fun () ->
+          i32_const b 64;
+          array_new_default b units_type;
+          global_set b buffer);
       i32_const b 0;
       global_set b length)
 
@@ -350,20 +337,19 @@ let buffer_push m =
       global_get b buffer;
       array_len b;
       Builder.i32_ge_u b;
-      if_ b None;
-      global_get b length;
-      i32_const b 2;
-      Builder.i32_mul b;
-      array_new_default b units_type;
-      local_tee b grown;
-      i32_const b 0;
-      global_get b buffer;
-      i32_const b 0;
-      global_get b length;
-      array_copy b units_type;
-      local_get b grown;
-      global_set b buffer;
-      end_ b;
+      when_ b (fun () ->
+          global_get b length;
+          i32_const b 2;
+          Builder.i32_mul b;
+          array_new_default b units_type;
+          local_tee b grown;
+          i32_const b 0;
+          global_get b buffer;
+          i32_const b 0;
+          global_get b length;
+          array_copy b units_type;
+          local_get b grown;
+          global_set b buffer);
       global_get b buffer;
       global_get b length;
       local_get b 0;
@@ -379,25 +365,25 @@ let buffer_push_code m =
       local_get b 0;
       i32_const b 0xffff;
       Builder.i32_gt_u b;
-      if_ b None;
-      local_get b 0;
-      i32_const b 0x10000;
-      i32_sub b;
-      i32_const b 10;
-      Builder.i32_shr_u b;
-      i32_const b 0xd800;
-      Builder.i32_or b;
-      call b push;
-      local_get b 0;
-      i32_const b 0x3ff;
-      i32_and b;
-      i32_const b 0xdc00;
-      Builder.i32_or b;
-      call b push;
-      Builder.else_ b;
-      local_get b 0;
-      call b push;
-      end_ b)
+      if_else b None
+        (fun () ->
+          local_get b 0;
+          i32_const b 0x10000;
+          i32_sub b;
+          i32_const b 10;
+          Builder.i32_shr_u b;
+          i32_const b 0xd800;
+          Builder.i32_or b;
+          call b push;
+          local_get b 0;
+          i32_const b 0x3ff;
+          i32_and b;
+          i32_const b 0xdc00;
+          Builder.i32_or b;
+          call b push)
+        (fun () ->
+          local_get b 0;
+          call b push))
 
 let buffer_take m =
   helper m "buffer take" [] [ Builder.Any ] (fun f b ->
@@ -431,37 +417,28 @@ let buffer_reverse m =
       i32_const b 1;
       i32_sub b;
       local_set b j;
-      Builder.block b;
-      loop b;
-      local_get b i;
-      local_get b j;
-      Builder.i32_ge_s b;
-      br_if b 1;
-      global_get b buffer;
-      local_get b i;
-      array_get_u b units_type;
-      local_set b t;
-      global_get b buffer;
-      local_get b i;
-      global_get b buffer;
-      local_get b j;
-      array_get_u b units_type;
-      array_set b units_type;
-      global_get b buffer;
-      local_get b j;
-      local_get b t;
-      array_set b units_type;
-      local_get b i;
-      i32_const b 1;
-      i32_add b;
-      local_set b i;
-      local_get b j;
-      i32_const b 1;
-      i32_sub b;
-      local_set b j;
-      Builder.br b 0;
-      end_ b;
-      end_ b)
+      until b
+        (fun () ->
+          local_get b i;
+          local_get b j;
+          Builder.i32_ge_s b)
+        (fun () ->
+          global_get b buffer;
+          local_get b i;
+          array_get_u b units_type;
+          local_set b t;
+          global_get b buffer;
+          local_get b i;
+          global_get b buffer;
+          local_get b j;
+          array_get_u b units_type;
+          array_set b units_type;
+          global_get b buffer;
+          local_get b j;
+          local_get b t;
+          array_set b units_type;
+          increase b i ~by:1;
+          decrease b j ~by:1))
 
 (* The decimal digits of an unsigned [i64]. *)
 let buffer_push_decimal m =
@@ -469,22 +446,20 @@ let buffer_push_decimal m =
       let start = local f Builder.I32 in
       global_get b (buffer_length m);
       local_set b start;
-      loop b;
-      local_get b 0;
-      i64_const b 10L;
-      Builder.i64_rem_u b;
-      Builder.i32_wrap_i64 b;
-      i32_const b 48;
-      i32_add b;
-      call b (buffer_push m);
-      local_get b 0;
-      i64_const b 10L;
-      Builder.i64_div_u b;
-      local_tee b 0;
-      i64_const b 0L;
-      Builder.i64_ne b;
-      br_if b 0;
-      end_ b;
+      repeat_while b (fun () ->
+          local_get b 0;
+          i64_const b 10L;
+          Builder.i64_rem_u b;
+          Builder.i32_wrap_i64 b;
+          i32_const b 48;
+          i32_add b;
+          call b (buffer_push m);
+          local_get b 0;
+          i64_const b 10L;
+          Builder.i64_div_u b;
+          local_tee b 0;
+          i64_const b 0L;
+          Builder.i64_ne b);
       local_get b start;
       call b (buffer_reverse m))
 

@@ -1,3 +1,4 @@
+let if_else = Control.if_else
 let i32_const, f64_const = Builder.(i32_const, f64_const)
 let local_get, local_set = Builder.(local_get, local_set)
 let local_tee = Builder.local_tee
@@ -32,11 +33,9 @@ let char_of_nat (m : Builder.module_) f b =
       i32_and b;
       i32_const b 0xd800;
       i32_eq b;
-      Builder.if_ b (Some Builder.I32);
-      i32_const b 0xfffd;
-      Builder.else_ b;
-      local_get b code;
-      Builder.end_ b;
+      if_else b (Some Builder.I32)
+        (fun () -> i32_const b 0xfffd)
+        (fun () -> local_get b code);
       box_char b)
 
 (* A code point is always a small natural. *)

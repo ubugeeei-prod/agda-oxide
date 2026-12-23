@@ -1,3 +1,4 @@
+let if_else = Control.if_else
 let fields_type = Builder.fields_type
 let ref_null_any = Builder.ref_null_any
 let i32_const = Builder.i32_const
@@ -186,12 +187,11 @@ let invoke m f b ~params ~result ~import ~arg =
           Builder.local_tee b value;
           Builder.data_tag b;
           Builder.i32_eqz b;
-          Builder.if_ b (Some Builder.Any);
-          local_get b value;
-          Builder.data_field b 0;
-          Builder.else_ b;
-          ref_null_any b;
-          Builder.end_ b)
+          if_else b (Some Builder.Any)
+            (fun () ->
+              local_get b value;
+              Builder.data_field b 0)
+            (fun () -> ref_null_any b))
     params;
   call b import;
   match result with
@@ -204,13 +204,13 @@ let invoke m f b ~params ~result ~import ~arg =
       let value = Builder.local f Builder.Any in
       Builder.local_tee b value;
       Builder.ref_is_null b;
-      Builder.if_ b (Some Builder.Any);
-      Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:1
-        ~arity:0 ignore;
-      Builder.else_ b;
-      Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:0
-        ~arity:1 (fun () -> local_get b value);
-      Builder.end_ b
+      if_else b (Some Builder.Any)
+        (fun () ->
+          Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:1
+            ~arity:0 ignore)
+        (fun () ->
+          Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:0
+            ~arity:1 (fun () -> local_get b value))
 
 (* The value of a saturated binding over the arguments [arg] leaves. *)
 let saturated m f b ~key binding ~arg =
