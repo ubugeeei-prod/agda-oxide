@@ -306,45 +306,58 @@ let actions =
     ("type", (Goals.Type, "y"));
   ]
 
+type handle = {
+  document : int;
+  version : int;
+  goal : int;
+  part : Goals.part;
+  steps : Goals.step list;
+}
+
+let invalid_handle () = Wire.invalid "invalid explore handle"
+
+let handle_number text =
+  match int_of_string_opt text with
+  | Some number when number >= 0 -> number
+  | _ -> invalid_handle ()
+
+(* The number after a one-letter prefix. *)
+let numbered text = handle_number (String.sub text 1 (String.length text - 1))
+
+let handle_part = function
+  | "t" -> Goals.Goal_type
+  | text when String.length text > 1 && text.[0] = 'c' ->
+      Goals.Entry_type (numbered text)
+  | text when String.length text > 1 && text.[0] = 'v' ->
+      Goals.Entry_value (numbered text)
+  | _ -> invalid_handle ()
+
+let handle_step text =
+  if String.length text > 1 && text.[0] = 'a' then Goals.Atom (numbered text)
+  else
+    match List.find_opt (fun (_, (_, letter)) -> letter = text) actions with
+    | Some (_, (action, _)) -> Goals.Act action
+    | None -> invalid_handle ()
+
 let parse_handle text =
-  let number text =
-    match int_of_string_opt text with
-    | Some number when number >= 0 -> number
-    | _ -> Wire.invalid "invalid explore handle"
+  let base, steps =
+    match String.split_on_char '/' text with
+    | base :: steps -> (base, steps)
+    | [] -> invalid_handle ()
   in
-  match String.split_on_char '/' text with
-  | base :: steps -> (
-      match String.split_on_char ':' base with
-      | [ document; version; goal; part ] ->
-          let part =
-            match part with
-            | "t" -> Goals.Goal_type
-            | _ when String.length part > 1 && part.[0] = 'c' ->
-                Goals.Entry_type
-                  (number (String.sub part 1 (String.length part - 1)))
-            | _ when String.length part > 1 && part.[0] = 'v' ->
-                Goals.Entry_value
-                  (number (String.sub part 1 (String.length part - 1)))
-            | _ -> Wire.invalid "invalid explore handle"
-          in
-          let step text =
-            if String.length text > 1 && text.[0] = 'a' then
-              Goals.Atom (number (String.sub text 1 (String.length text - 1)))
-            else
-              match
-                List.find_opt (fun (_, (_, letter)) -> letter = text) actions
-              with
-              | Some (_, (action, _)) -> Goals.Act action
-              | None -> Wire.invalid "invalid explore handle"
-          in
-          if List.length steps > 32 then Wire.invalid "invalid explore handle";
-          ( number document,
-            int_of_string_opt version,
-            number goal,
-            part,
-            List.map step steps )
-      | _ -> Wire.invalid "invalid explore handle")
-  | [] -> Wire.invalid "invalid explore handle"
+  match String.split_on_char ':' base with
+  | [ document; version; goal; part ] when List.length steps <= 32 ->
+      {
+        document = handle_number document;
+        version =
+          (match int_of_string_opt version with
+          | Some version -> version
+          | None -> invalid_handle ());
+        goal = handle_number goal;
+        part = handle_part part;
+        steps = List.map handle_step steps;
+      }
+  | _ -> invalid_handle ()
 
 let explore ~(resolve @ local) value =
   let handle = Wire.text (Wire.required value "term") in
@@ -353,12 +366,7 @@ let explore ~(resolve @ local) value =
     | Some found -> found
     | None -> Wire.invalid "unknown explore action"
   in
-  let document, version, goal, part, steps = parse_handle handle in
-  let version =
-    match version with
-    | Some version -> version
-    | None -> Wire.invalid "invalid explore handle"
-  in
+  let { document; version; goal; part; steps } = parse_handle handle in
   let (result : Goals.t), (location : location) = resolve document version in
   match Goals.explore result ~goal part (steps @ [ Goals.Act action ]) with
   | Ok shown ->
