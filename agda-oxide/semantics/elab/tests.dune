@@ -607,6 +607,7 @@
   elab_transport_families_test
   elab_kan_primitives_test
   elab_glue_fibres_test
+  elab_navigation_test
   elab_check_support_test
   elab_interval_differential_test)
  (libraries
@@ -620,3 +621,5 @@
   agx-syntax.lex
   agx-syntax.parse
   agx-test))
+  agx-semantics.navigation
+  agx-semantics.resolutions

@@ -312,12 +312,15 @@ let same_queue checkpoint queued =
        (fun delayed -> List.memq delayed checkpoint.state.delayed_syntax)
        old_late
 
-let admit checkpoint ~path ~library ~navigating ~imports_only (file : Parse.t) =
+(* The declarations of the new file from the boundary on, when the file is
+   the checkpoint's up to there: same bytes, tokens and declarations, checked
+   in the same way. *)
+let remaining_declarations checkpoint ~path ~library ~navigating ~imports_only
+    (file : Parse.t) =
   let tokens = Parse.tokens file in
   let source = Lex.source tokens in
-  let options = checkpoint.prologue.options in
   let declarations = Parse.declarations file in
-  let structural =
+  let same_check () =
     String.equal checkpoint.state.path path
     (* An embedded module may declare what only its exact text may. *)
     && Option.is_none (Library.find checkpoint.state.qualifier)
@@ -325,80 +328,98 @@ let admit checkpoint ~path ~library ~navigating ~imports_only (file : Parse.t) =
     && Option.is_some checkpoint.navigation = navigating
     && checkpoint.imports_only = imports_only
     && checkpoint.state.has_imports_or_pragmas = file.has_imports_or_pragmas
-    && Source.length source >= checkpoint.stop
+  in
+  let same_text () =
+    Source.length source >= checkpoint.stop
     && Source.equal_slice checkpoint.source ~start:0 source ~other_start:0
          ~length:checkpoint.stop
     && Lex.count tokens > checkpoint.token
     && same_tokens checkpoint.tokens tokens checkpoint.token
-    && (match file.first_erasure with
-       | Some _ -> Options.erasure options
-       | None -> true)
-    (* Without a header, the leading OPTIONS pragmas are the first
-       declarations: the boundary must come after them. *)
-    && (Option.is_some checkpoint.header
-       || List.exists
-            (fun (declaration : Parse.declaration) ->
-              match declaration.decl with Parse.Pragma -> false | _ -> true)
-            checkpoint.prefix)
-    && checkpoint.preamble = Parse.preamble file
+  in
+  let erasure_allowed () =
+    Option.is_none file.first_erasure
+    || Options.erasure checkpoint.prologue.options
+  in
+  (* Without a header, the leading OPTIONS pragmas are the first
+     declarations: the boundary must come after them. *)
+  let past_options () =
+    Option.is_some checkpoint.header
+    || List.exists
+         (fun (declaration : Parse.declaration) ->
+           match declaration.decl with Parse.Pragma -> false | _ -> true)
+         checkpoint.prefix
+  in
+  let same_declarations () =
+    checkpoint.preamble = Parse.preamble file
     && checkpoint.header = Parse.header file
     && same_prefix checkpoint.prefix declarations
   in
-  match if structural then drop checkpoint.count declarations else None with
-  | Some ((next : Parse.declaration) :: _ as remaining)
-    when next.token = checkpoint.token -> (
-      let scratch =
-        {
-          checkpoint.state with
-          Session.tokens;
-          Session.warnings = checkpoint.prologue.before_pass;
-          Session.options;
-          Session.scope = checkpoint.prologue.start_scope;
-        }
-      in
-      let early (report : Warnings.report) = report.token < checkpoint.token in
-      match
-        if
-          Option.is_some
-            (Warning_triggers.refusal ~declarations
-               ~relevance_attributes:file.relevance_attributes options tokens)
-        then None
-        else (
-          Declaration_warnings.check scratch file;
-          let after_pass = scratch.warnings in
-          let fixities =
-            Session.declared_fixities scratch checkpoint.frame.outer_fixities
-              declarations
-          in
-          let polarities =
-            Declaration_warnings.polarities scratch declarations
-          in
-          let queued = Declarations.later_syntax scratch declarations in
-          if
-            Session.Names.equal ( = ) fixities checkpoint.state.fixities
-            && Session.Names.equal ( = ) polarities
-                 checkpoint.state.polarity_pragmas
-            && List.filter early after_pass
-               = List.filter early checkpoint.prologue.after_pass
-            && same_queue checkpoint queued
-          then
-            Option.map
-              (fun (delta, scans) ->
-                {
-                  checkpoint;
-                  file;
-                  remaining;
-                  after_pass;
-                  queued;
-                  steps = checkpoint.steps + delta;
-                  scans;
-                })
-              (rescan scratch checkpoint.state.source_scans)
-          else None)
-      with
+  if
+    same_check () && same_text () && erasure_allowed () && past_options ()
+    && same_declarations ()
+  then
+    match drop checkpoint.count declarations with
+    | Some ({ token; _ } :: _) as remaining when token = checkpoint.token ->
+        remaining
+    | Some _ | None -> None
+  else None
+
+(* What the passes over a whole file find in the new one, if they find the
+   same before the boundary. *)
+let replan checkpoint (file : Parse.t) remaining =
+  let { options; before_pass; start_scope; after_pass = passed } =
+    checkpoint.prologue
+  in
+  let tokens = Parse.tokens file in
+  let declarations = Parse.declarations file in
+  let scratch =
+    {
+      checkpoint.state with
+      Session.tokens;
+      warnings = before_pass;
+      options;
+      scope = start_scope;
+    }
+  in
+  if
+    Option.is_some
+      (Warning_triggers.refusal ~declarations
+         ~relevance_attributes:file.relevance_attributes options tokens)
+  then None
+  else (
+    Declaration_warnings.check scratch file;
+    let after_pass = scratch.warnings in
+    let fixities =
+      Session.declared_fixities scratch checkpoint.frame.outer_fixities
+        declarations
+    in
+    let polarities = Declaration_warnings.polarities scratch declarations in
+    let queued = Declarations.later_syntax scratch declarations in
+    let early (report : Warnings.report) = report.token < checkpoint.token in
+    if
+      Session.Names.equal ( = ) fixities checkpoint.state.fixities
+      && Session.Names.equal ( = ) polarities checkpoint.state.polarity_pragmas
+      && List.filter early after_pass = List.filter early passed
+      && same_queue checkpoint queued
+    then
+      Option.map
+        (fun (delta, scans) ->
+          let steps = checkpoint.steps + delta in
+          { checkpoint; file; remaining; after_pass; queued; steps; scans })
+        (rescan scratch checkpoint.state.source_scans)
+    else None)
+
+(* The plan to continue from [checkpoint] in a new file, if it admits it. *)
+let admit checkpoint ~path ~library ~navigating ~imports_only file =
+  match
+    remaining_declarations checkpoint ~path ~library ~navigating ~imports_only
+      file
+  with
+  | None -> None
+  | Some remaining -> (
+      match replan checkpoint file remaining with
       | plan -> plan
       | exception _ -> None)
-  | Some _ | None -> None
 
 (* The state to continue from with a budget of [max_steps], or [None] when
    a check from the start would run out before the boundary. [hooks] makes

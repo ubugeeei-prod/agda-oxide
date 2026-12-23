@@ -253,6 +253,80 @@ let bind_header (e : Session.state) file =
       ctx
   | None -> Context.empty ()
 
+(* Whether the source mentions a name that warns on use. The root records
+   each search of its whole source. *)
+let usage_scan e usage =
+  if not e.Session.root then Pragmas.possible_usage_warning e usage
+  else
+    let before = Term.remaining_steps e.core in
+    let mentioned = Pragmas.possible_usage_warning e usage in
+    let charged = before - Term.remaining_steps e.core in
+    e.source_scans <-
+      { Session.scanned = usage; mentioned; charged } :: e.source_scans;
+    mentioned
+
+let duplicate_builtin e token builtin name =
+  Session.fail e token
+    ("duplicate binding for builtin " ^ builtin ^ " through the import of "
+   ^ name)
+
+(* Bring a checked module into the module that imports it. *)
+let import_interface ~observe ~imports_only (e : Session.state) token
+    ~warning_token name (interface : Session.entity Scope.t Interface.t) =
+  let session = e.session in
+  (* Upstream skips this check for its always-available primitive
+     modules. *)
+  if name <> "Agda.Primitive.Cubical" then
+    Option.iter (Session.fail e token)
+      (Options.incompatible_import ~current:e.options
+         ~imported:interface.options name);
+  Option.iter
+    (fun builtin -> duplicate_builtin e token builtin name)
+    (Interface.conflict session.view interface);
+  Session.happened e (Interface.Imported (name, interface));
+  (* Cache the imported check before charging for this source occurrence. *)
+  Option.iter (fun observe -> observe name session) observe;
+  Option.iter (Session.warn_user e warning_token) interface.import_warning;
+  (* An open import's selection leaves the full qualified scope
+     available. A written mention could also introduce a new alias,
+     so invalidate the spelling for clients even in a pure re-export. *)
+  if usage_scan e interface.usage then (
+    Interface.note_usage_warning session.view None;
+    if not imports_only then Session.undecided e warning_token UserWarning);
+  interface.scope
+
+let parse_import ~path tokens =
+  (if Lex.has_errors tokens then
+     let message =
+       match Lex.diagnostics tokens with
+       | { error = Lex.Invalid_literate; _ } :: _ ->
+           "invalid or missing literate Agda code block"
+       | _ -> "source contains lexical errors"
+     in
+     raise (source_error path tokens 0 message));
+  try Parse.parse tokens
+  with Parse.Error { token; message } ->
+    raise (source_error path tokens token message)
+
+(* An imported file has the name that its import writes, in its header or, in
+   a source file without one, by its file name. *)
+let require_module_name e token ~path ~name tokens file =
+  match written_module_name file with
+  | Some header ->
+      let declared = Parse.name_text tokens header in
+      if not (String.equal declared name) then
+        Session.fail e token
+          (Printf.sprintf "%s declares the module %s instead of %s" path
+             declared name)
+  | None when Option.is_some (Lex.source_suffix path) ->
+      let inferred = inferred_module_name path in
+      check_inferred_module_name path tokens inferred;
+      if not (String.equal inferred name) then
+        Session.fail e token
+          (Printf.sprintf "%s has the inferred module name %s instead of %s"
+             path inferred name)
+  | None -> ()
+
 (* The stages that earlier stages reach indirectly: local blocks,
    pattern-matching lambdas, with and rewrite, and loading of imported
    modules. *)
@@ -517,111 +591,48 @@ and finish_module session ~root (entered : Elab_checkpoints.entered) ~path
   Interface.finish ~loaded:session.loaded entered.view ~id ~path
     ~source:(Lex.source tokens) ~scope ~options ~warnings ~steps
 
-(* Whether the source mentions a name that warns on use. The root records
-   each search of its whole source. *)
-and usage_scan e usage =
-  if not e.Session.root then Pragmas.possible_usage_warning e usage
-  else
-    let before = Term.remaining_steps e.core in
-    let mentioned = Pragmas.possible_usage_warning e usage in
-    let charged = before - Term.remaining_steps e.core in
-    e.source_scans <-
-      { Session.scanned = usage; mentioned; charged } :: e.source_scans;
-    mentioned
-
 and load_module ~load ~solve ~observe ~navigation ~imports_only e token
     ~warning_token name =
   let session = e.Session.session in
-  let import (interface : Session.entity Scope.t Interface.t) =
-    (* Upstream skips this check for its always-available primitive
-       modules. *)
-    if name <> "Agda.Primitive.Cubical" then
-      Option.iter (Session.fail e token)
-        (Options.incompatible_import ~current:e.options
-           ~imported:interface.options name);
-    (match Interface.conflict session.Session.view interface with
-    | Some builtin ->
-        Session.fail e token
-          ("duplicate binding for builtin " ^ builtin
-         ^ " through the import of " ^ name)
-    | None -> ());
-    Session.happened e (Interface.Imported (name, interface));
-    (* Cache the imported check before charging for this source occurrence. *)
-    Option.iter (fun observe -> observe name session) observe;
-    Option.iter (Session.warn_user e warning_token) interface.import_warning;
-    (* An open import's selection leaves the full qualified scope
-       available. A written mention could also introduce a new alias,
-       so invalidate the spelling for clients even in a pure re-export. *)
-    if usage_scan e interface.usage then (
-      Interface.note_usage_warning session.view None;
-      if not imports_only then Session.undecided e warning_token UserWarning);
-    interface.scope
+  let import interface =
+    import_interface ~observe ~imports_only e token ~warning_token name
+      interface
   in
   match Hashtbl.find_opt session.modules name with
   | Some (Session.Checked interface) -> import interface
   | Some Session.Checking ->
       Session.fail e token ("cyclic module dependency through " ^ name)
+  | None when String.equal name "Agda.Primitive" ->
+      Option.iter (fun observe -> observe name session) observe;
+      session.primitives
   | None -> (
-      if String.equal name "Agda.Primitive" then (
-        Option.iter (fun observe -> observe name session) observe;
-        session.primitives)
-      else
-        match load name with
-        | Missing -> Session.fail e token ("module not found: " ^ name)
-        | Conflicting_sources (first, other) ->
-            Session.fail e token
-              (Printf.sprintf
-                 "[AmbiguousTopLevelModuleName] ambiguous module name %s: %s \
-                  and %s"
-                 name first other)
-        | Refused error -> raise (Import_failed error)
-        | Loaded (path, source, library) ->
-            Hashtbl.replace session.modules name Session.Checking;
-            let tokens = Lex.scan_literate ~path source in
-            (if Lex.has_errors tokens then
-               let message =
-                 match Lex.diagnostics tokens with
-                 | { error = Lex.Invalid_literate; _ } :: _ ->
-                     "invalid or missing literate Agda code block"
-                 | _ -> "source contains lexical errors"
-               in
-               raise (source_error path tokens 0 message));
-            let file =
-              try Parse.parse tokens
-              with Parse.Error { token; message } ->
-                raise (source_error path tokens token message)
-            in
-            (match written_module_name file with
-            | Some header ->
-                let declared = Parse.name_text tokens header in
-                if not (String.equal declared name) then
-                  Session.fail e token
-                    (Printf.sprintf "%s declares the module %s instead of %s"
-                       path declared name)
-            | None when Option.is_some (Lex.source_suffix path) ->
-                let inferred = inferred_module_name path in
-                check_inferred_module_name path tokens inferred;
-                if not (String.equal inferred name) then
-                  Session.fail e token
-                    (Printf.sprintf
-                       "%s has the inferred module name %s instead of %s" path
-                       inferred name)
-            | None -> ());
-            let interface =
-              try
-                check_module session ~load ~solve ~interact:None ~observe:None
-                  ~navigation ~root:false ~library ~path ~name tokens file
-              with
-              | Session.Duplicate_builtin builtin
-              when e.root || not (Session.library_module e)
-              ->
-                Session.fail e token
-                  ("duplicate binding for builtin " ^ builtin
-                 ^ " through the import of " ^ name)
-            in
-            Hashtbl.replace session.modules name (Session.Checked interface);
-            (* What the imported module defined belongs to no group of this
-               one. *)
-            if e.positivity_group = [] then
-              e.positivity_start <- Term.global_count session.core;
-            import interface)
+      match load name with
+      | Missing -> Session.fail e token ("module not found: " ^ name)
+      | Conflicting_sources (first, other) ->
+          Session.fail e token
+            (Printf.sprintf
+               "[AmbiguousTopLevelModuleName] ambiguous module name %s: %s and \
+                %s"
+               name first other)
+      | Refused error -> raise (Import_failed error)
+      | Loaded (path, source, library) ->
+          Hashtbl.replace session.modules name Session.Checking;
+          let tokens = Lex.scan_literate ~path source in
+          let file = parse_import ~path tokens in
+          require_module_name e token ~path ~name tokens file;
+          let interface =
+            try
+              check_module session ~load ~solve ~interact:None ~observe:None
+                ~navigation ~root:false ~library ~path ~name tokens file
+            with
+            | Session.Duplicate_builtin builtin
+            when e.root || not (Session.library_module e)
+            ->
+              duplicate_builtin e token builtin name
+          in
+          Hashtbl.replace session.modules name (Session.Checked interface);
+          (* What the imported module defined belongs to no group of this
+             one. *)
+          if e.positivity_group = [] then
+            e.positivity_start <- Term.global_count session.core;
+          import interface)
