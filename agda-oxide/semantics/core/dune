@@ -61,8 +61,12 @@
 (library
  (name rename)
  (public_name agx-semantics.rename)
- (modules rename rename_inverse rename_refined rename_variables)
- (private_modules rename_inverse rename_refined rename_variables)
+ (modules rename rename_calls rename_inverse rename_refined rename_variables)
+ (private_modules
+  rename_calls
+  rename_inverse
+  rename_refined
+  rename_variables)
  (libraries agx-semantics.term agx-semantics.eval)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
@@ -182,6 +186,7 @@
  (modules
   rename_test
   rename_fixture_test
+  rename_calls_test
   rename_inverse_test
   rename_refined_test
   rename_variables_test
@@ -289,6 +294,7 @@
   eval/eval_unglue.agda
   eval/eval_transport.agda
   rename/rename.agda
+  rename/rename_calls.agda
   rename/rename_inverse.agda
   rename/rename_refined.agda
   rename/rename_variables.agda

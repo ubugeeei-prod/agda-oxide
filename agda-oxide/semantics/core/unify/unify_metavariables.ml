@@ -143,7 +143,7 @@ let assign_pending st level meta spine id arguments =
        || Term.meta_solved st meta))
   && spine <> []
   && List.compare_length_with spine 32 <= 0
-  && List.compare_length_with spine level < 0
+  && List.compare_length_with spine level <= 0
   && variables spine
   &&
   match Rename.retained_call st meta level spine id arguments with

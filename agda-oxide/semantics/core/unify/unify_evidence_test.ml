@@ -13,7 +13,8 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
-  it "should keep a scoped call when solving a sparse pattern through an alias"
+  it
+    "should keep a scoped call when solving a variable pattern through an alias"
     (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
@@ -26,9 +27,10 @@ let register it =
         in
         let callee = bind 5 set (Term.Body (Term.Var 0)) in
         st.scope.completed_globals <- Term.global_count st;
-        let x, y = (variable 0, variable 2) in
-        let spine = Term.spine_of [ x; y ] in
-        let solve ?(reverse = false) first =
+        let x = variable 0 in
+        let solve ?(reverse = false) ?(level = 3) first =
+          let y = variable (level - 1) in
+          let spine = Term.spine_of [ x; y ] in
           let m = Term.fresh_meta st in
           let alias = Term.fresh_meta st in
           let body =
@@ -40,13 +42,13 @@ let register it =
           let pending = Term.VPending { callee; arguments; reduct } in
           let call = Term.VCall (callee, arguments, pending) in
           let hole = Term.VFlex (alias, spine) in
-          if reverse then Unify.equate st 3 hole call
-          else Unify.equate st 3 call hole;
+          if reverse then Unify.equate st level hole call
+          else Unify.equate st level call hole;
           let forced = Option.is_some (Atomic.get reduct) in
           require (Term.meta_solved st m) "unsolved pattern";
           let solved = Term.VFlex (m, spine) in
-          assert_eq ~expected:true (Unify.convertible st 3 solved call);
-          assert_eq ~expected:false (Unify.convertible st 3 solved x);
+          assert_eq ~expected:true (Unify.convertible st level solved call);
+          assert_eq ~expected:false (Unify.convertible st level solved x);
           assert_eq ~expected:y (Eval.force st (Term.VFlex (m, spine)));
           assert_eq ~expected:[] st.postponed;
           equal_int ~expected:0 st.depth;
@@ -54,7 +56,10 @@ let register it =
         in
         assert_eq ~expected:false (solve (fun _ -> x));
         assert_eq ~expected:false (solve ~reverse:true (fun _ -> x));
+        assert_eq ~expected:false (solve ~level:2 (fun _ -> x));
+        assert_eq ~expected:false (solve ~level:2 ~reverse:true (fun _ -> x));
         assert_eq ~expected:true (solve (fun _ -> variable 1));
+        let spine = Term.spine_of [ x; variable 2 ] in
         assert_eq ~expected:true (solve (fun m -> Term.VFlex (m, spine)))
       in
       List.iter check
