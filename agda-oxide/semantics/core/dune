@@ -106,6 +106,7 @@
   unify_polarity
   unify_projected_calls
   unify_projected_systems
+  unify_rigid_pairs
   unify_rigid_patterns
   unify_rigid_support
   unify_sorts
@@ -241,6 +242,7 @@
   unify_conversion_test
   unify_singletons_test
   unify_level_order_test
+  unify_rigid_pairs_test
   unify_rigid_patterns_test
   unify_rigid_support_test
   unify_sorts_test
@@ -338,6 +340,7 @@
   unify/unify_projected_calls.agda
   unify/unify_projected_systems.agda
   unify/unify_sizes.agda
+  unify/unify_rigid_pairs.agda
   unify/unify_rigid_patterns.agda
   unify/unify_rigid_support.agda
   unify/unify_sorts.agda

@@ -1,3 +1,7 @@
+let rigid_pair, eta_pair, paired_fields, nested_pair, rigid_constructor =
+  Unify_rigid_pairs.
+    (rigid_pair, eta_pair, paired_fields, nested_pair, rigid_constructor)
+
 (* A projection in the hole's own spine stops neutral pruning. With
    rewriting disabled, a constructor argument cannot become neutral
    either. Test raw operands before reading back the proposed solution. *)
@@ -203,10 +207,6 @@ let after_prune st level meta spine value fresh (install @ local) =
       | _ -> ())
   | _ -> ()
 
-let rigid_constructor st id =
-  let info = Term.datatype_info st (Term.constructor_info st id).datatype in
-  (not info.record) && Term.rewrite_rules_for st id = []
-
 (* A neutral argument can contain an index that occurs in a partially
    applied map but vanishes when we compare its images at a fresh point.
    Inspect only a visible clause with one binder left and no split. *)
@@ -307,24 +307,58 @@ let mapped_pair spine fields =
       at g x left && at g x right
   | _ -> false
 
-(* A projected function can supply both fields to a blocked proof.
-   Retain its completed arguments under the same opaque blocker. *)
+(* Whether calls are kept to infer unique arguments, outside the lines and
+   endpoints of a path. *)
+let infers_unique_calls st =
+  st.Term.call_inference = Term.Unique
+  && st.faces.path < 0
+  && not (st.scope.reading_line || st.scope.reading_endpoint)
+
+let completed st id = id >= 0 && id < st.Term.scope.completed_globals
+
+(* Whether the last argument is a completed call with a rigid result. *)
+let ends_in_rigid_call st = function
+  | Term.EApp { Term.operand_raw = Term.VCall (id, _ :: _, Term.VRigid _) } :: _
+    ->
+      completed st id
+  | _ -> false
+
+(* Whether the last argument applies the variable [i] to one argument. *)
+let ends_in_image i = function
+  | Term.EApp { Term.operand_raw = Term.VRigid (j, [ Term.EApp _ ]) } :: _ ->
+      i = j
+  | _ -> false
+
+(* Whether the last arguments that are not variables are the second and the
+   first field of one receiver, applied to the same variable. *)
+let rec ends_in_both_fields st = function
+  | Term.EApp { Term.operand_raw = Term.VRigid (_, []) } :: rest ->
+      Term.tick st;
+      ends_in_both_fields st rest
+  | Term.EApp
+      { Term.operand_raw = Term.VRigid (i, [ Term.EProj (1, _); Term.EApp x ]) }
+    :: Term.EApp
+         {
+           Term.operand_raw = Term.VRigid (j, [ Term.EProj (0, _); Term.EApp y ]);
+         }
+    :: _
+    when i = j -> (
+      match (x.Term.operand_raw, y.Term.operand_raw) with
+      | Term.VRigid (a, []), Term.VRigid (b, []) -> a = b
+      | _ -> false)
+  | _ -> false
+
+(* How to read back [value] to find the variables that a solution applied to
+   [spine] depends on: with the arguments of completed calls, with those of
+   signatures, or without either. *)
 let rigid_quote st spine value =
   match value with
   (* A retained call can expose the same rigid head as another
      argument. Keep completed names in the support of the rigid
      result before deciding which of those inputs to drop. *)
   | Term.VRigid (_, _ :: _)
-    when st.Term.call_inference = Term.Unique
-         && st.faces.path < 0 && st.retain_calls
-         && (not (st.scope.reading_line || st.scope.reading_endpoint))
-         &&
-         match spine with
-         | Term.EApp
-             { Term.operand_raw = Term.VCall (id, _ :: _, Term.VRigid _) }
-           :: _ ->
-             id >= 0 && id < st.scope.completed_globals
-         | _ -> false ->
+    when infers_unique_calls st && st.Term.retain_calls
+         && ends_in_rigid_call st spine ->
       Eval.quote_let
   | Term.VPi _
     when st.Term.call_inference = Term.Lossy
@@ -333,12 +367,7 @@ let rigid_quote st spine value =
       Eval.quote_signature
   | Term.VCon (id, ([ _; _ ] as fields))
     when Term.eta_record st (Term.constructor_info st id).datatype ->
-      if
-        st.Term.call_inference = Term.Unique
-        && st.faces.path < 0
-        && (not (st.scope.reading_line || st.scope.reading_endpoint))
-        && mapped_pair spine fields
-      then Eval.quote_let
+      if infers_unique_calls st && mapped_pair spine fields then Eval.quote_let
       else Eval.quote_signature
   (* A completed call may itself project a function from an opaque
      record. Read the supplied arguments when the same projection
@@ -354,55 +383,23 @@ let rigid_quote st spine value =
         :: _,
         outer )
     when projection = inner && blocker = outer && Term.is_undefined outer
-         && st.Term.call_inference = Term.Unique
-         && st.faces.path < 0 && st.retain_calls
-         && (not (st.scope.reading_line || st.scope.reading_endpoint))
-         && id >= 0
-         && id < st.scope.completed_globals
-         && projection >= 0
-         && projection < st.scope.completed_globals
+         && infers_unique_calls st && st.Term.retain_calls && completed st id
+         && completed st projection
          && (Term.global st projection).projection_status
             = Term.Projection_candidate
-         &&
-         match spine with
-         | Term.EApp { Term.operand_raw = Term.VRigid (j, [ Term.EApp _ ]) }
-           :: _ ->
-             i = j
-         | _ -> false ->
+         && ends_in_image i spine ->
       Eval.quote_let
+  (* A projected function can supply both fields to a blocked proof.
+     Retain its completed arguments under the same opaque blocker. *)
   | Term.VBlocked
       ( _,
         Term.EApp { Term.operand_raw = Term.VCall (_, _, Term.VRigid _) }
         :: Term.EApp { Term.operand_raw = Term.VBlocked (_, _, inner) }
         :: _,
         outer )
-    when inner = outer && Term.is_undefined outer
-         && st.Term.call_inference = Term.Unique
-         && st.faces.path < 0
-         && not (st.scope.reading_line || st.scope.reading_endpoint) ->
-      let rec fields = function
-        | Term.EApp { Term.operand_raw = Term.VRigid (_, []) } :: rest ->
-            Term.tick st;
-            fields rest
-        | Term.EApp
-            {
-              Term.operand_raw =
-                Term.VRigid (i, [ Term.EProj (1, _); Term.EApp x ]);
-            }
-          :: Term.EApp
-               {
-                 Term.operand_raw =
-                   Term.VRigid (j, [ Term.EProj (0, _); Term.EApp y ]);
-               }
-          :: _
-          when i = j -> (
-            match (x.Term.operand_raw, y.Term.operand_raw) with
-            | Term.VRigid (a, []), Term.VRigid (b, []) when a = b ->
-                Eval.quote_let
-            | _ -> Eval.quote)
-        | _ -> Eval.quote
-      in
-      fields spine
+    when inner = outer && Term.is_undefined outer && infers_unique_calls st
+         && ends_in_both_fields st spine ->
+      Eval.quote_let
   | _ -> Eval.quote
 
 (* Keep the parameters of the calls in a pair while the application is not
@@ -432,178 +429,3 @@ let pruned_support ~contains st level spine value =
       let expanded = support Eval.quote in
       if pattern expanded [] spine then expanded else retained
   | _ -> retained
-
-(* A rigid call that splits an eta pair retains its argument. If the
-   first field is already in scope, the dependency on an extra local
-   can only come from the second field. Follow a nested pair under the
-   same conditions, retaining the ordinary occurs and assignment checks. *)
-let rigid_pair ~projected st value id fields (allowed @ local) =
-  let rec relevant skip ty =
-    Term.tick st;
-    match ty with
-    | Term.Pi (_, _, body) when skip > 0 -> relevant (skip - 1) body
-    | Term.Pi (a, _, Term.Pi (b, _, _)) ->
-        not (a.irrelevant || a.erased || b.irrelevant || b.erased)
-    | _ -> false
-  in
-  let visible head =
-    match Term.global st head with
-    | {
-     Term.sealed = false;
-     definition = Term.Function { tree = Some _; builtin = None; _ };
-     type_ = Term.Pi (b, _, Term.Def result);
-     _;
-    }
-      when result >= 0 -> (
-        (not (b.irrelevant || b.erased))
-        &&
-        match Term.global st result with
-        | { Term.sealed = false; definition = Term.Datatype data; _ } ->
-            data.defined && not data.record
-        | _ -> false)
-    | _ -> false
-  in
-  let force arg = Eval.force st (Eval.force_operand st arg) in
-  (* The projection lookup in [restrict_datatype_arguments] identifies
-     the field. Require both its remaining arguments to be relevant and
-     its result to be a universe, even when the record has eta. *)
-  let family id =
-    let rec telescope fuel = function
-      | Term.Pi (a, _, Term.Pi (b, _, Term.Sort (Term.Universe _))) ->
-          not (a.irrelevant || a.erased || b.irrelevant || b.erased)
-      | Term.Pi (_, _, body) when fuel > 0 ->
-          Term.tick st;
-          telescope (fuel - 1) body
-      | _ -> false
-    in
-    let field = Term.global st id in
-    (not field.sealed) && telescope 32 field.type_
-  in
-  let retained = function
-    | Term.VBlocked (head, [ Term.EApp operand ], blocker)
-      when blocker = Term.rigid && head >= 0 && visible head ->
-        Some operand
-    | Term.VRigid (head, [ Term.EApp operand; Term.EApp _; Term.EProj (_, p) ])
-      when projected && allowed head && st.Term.faces.path < 0 && family p ->
-        Some operand
-    | _ -> None
-  in
-  match (retained value, fields) with
-  | Some operand, [ second; first ]
-    when st.Term.operand_capture = None && not (Eval.rewriting_active st) -> (
-      let constructor = Term.constructor_info st id in
-      let info = Term.datatype_info st constructor.datatype in
-      info.defined && info.record && info.eta && info.indices = 0
-      && info.parameters = constructor.parameters
-      && constructor.fields = 2
-      && Array.length info.projections = 2
-      && Array.length info.constructors = 1
-      && info.constructors.(0) = id
-      && (not (Term.irrelevant_field info 0 || Term.irrelevant_field info 1))
-      && (not
-            ((Term.global st id).sealed
-           || (Term.global st constructor.datatype).sealed))
-      && Term.rewrite_rules_for st id = []
-      && relevant constructor.parameters (Term.global st id).type_
-      && (match force operand with
-         | Term.VCon (root, [ _; _ ]) -> root = id
-         | _ -> false)
-      && (match force first with
-         | Term.VRigid (slot, []) -> allowed slot
-         | Term.VLit (Term.Nat _) | Term.VCon (_, []) -> true
-         | _ -> false)
-      &&
-      match force second with
-      | Term.VFlex _ -> true
-      | Term.VCon (nested, [ _; _ ]) -> nested = id
-      | _ -> false)
-  | _ -> false
-
-let eta_pair projection st first =
-  match projection first with
-  | Some (data, 0) when Term.eta_record st data ->
-      let info = Term.datatype_info st data in
-      if
-        info.Term.defined
-        && Array.length info.projections = 2
-        && info.projections.(0) = first
-        && not (Term.irrelevant_field info 0 || Term.irrelevant_field info 1)
-      then Some info
-      else None
-  | _ -> None
-
-(* If one side of an eta pair is copied, the other can be extended
-   by a constructor over the original sibling. Require an ordinary
-   indexed extension with rigid indices and a fully applied payload.
-   Assignment still inverts the complete spine and both equations retry. *)
-let paired_fields st level first second x y =
-  let force op = Eval.force st (Eval.force_operand st op) in
-  let plain op =
-    match force op with
-    | Term.VRigid (i, []) -> i >= 0 && i < level
-    | _ -> false
-  in
-  let visible id fields =
-    let ctor = Term.constructor_info st id in
-    let rec check skip fields ty =
-      Term.tick st;
-      match (ty, fields) with
-      | _, [] -> true
-      | Term.Pi (_, _, body), _ when skip > 0 -> check (skip - 1) fields body
-      | Term.Pi (b, _, body), _ :: rest ->
-          (not (b.erased || b.irrelevant)) && check 0 rest body
-      | _ -> false
-    in
-    ctor.parameters <= 32 && ctor.fields <= 8
-    && List.compare_length_with fields ctor.fields = 0
-    && (not (Term.global st id).Term.sealed)
-    && (not (Term.global st ctor.datatype).Term.sealed)
-    && (Term.datatype_info st ctor.datatype).defined && rigid_constructor st id
-    && check ctor.parameters fields (Term.global st id).type_
-  in
-  match (x, y) with
-  | Term.VRigid (_, []), Term.VRigid (_, []) -> true
-  | ( Term.VRigid (source, [ Term.EProj (0, p) ]),
-      Term.VCon (id, ([ payload; receiver; index ] as fields)) )
-    when source >= 0 && source < level && p = first
-         && st.Term.operand_capture = None
-         && (not (Eval.rewriting_active st))
-         && visible id fields -> (
-      match (force receiver, force payload) with
-      | Term.VRigid (slot, [ Term.EProj (1, q) ]), Term.VCon (nested, args)
-        when source = slot && q = second && args <> [] ->
-          plain index && visible nested args && List.for_all plain args
-      | _ -> false)
-  | _ -> false
-
-(* [?m p.fst p.snd.fst p.snd.snd = wrap p]. Rebuild just the
-   receiver of this unary constructor. The ordinary pattern inverse
-   must account for the entire spine, including any earlier arguments. *)
-let nested_pair projection st level spine wrapper arg =
-  match (spine, arg.Term.operand_raw) with
-  | ( Term.EApp last :: Term.EApp middle :: Term.EApp first :: _,
-      Term.VRigid (x, []) )
-    when x >= 0 && x < level
-         && st.Term.operand_capture = None
-         && not (Eval.rewriting_active st) -> (
-      match (first.operand_raw, middle.operand_raw, last.operand_raw) with
-      | ( Term.VRigid (a, [ Term.EProj (0, fst) ]),
-          Term.VRigid (b, [ Term.EProj (0, inner); Term.EProj (1, snd) ]),
-          Term.VRigid (c, [ Term.EProj (1, other); Term.EProj (1, tail) ]) )
-        when a = x && b = x && c = x && snd = tail
-             && (Term.constructor_info st wrapper).fields = 1 -> (
-          match (eta_pair projection st fst, eta_pair projection st inner) with
-          | Some outer, Some nested
-            when outer.projections.(1) = snd && nested.projections.(1) = other
-            ->
-              let make info a b =
-                {
-                  Term.operand_raw =
-                    Term.VCon (info.Term.constructors.(0), [ b; a ]);
-                }
-              in
-              let expanded = make outer first (make nested middle last) in
-              Some (Term.VCon (wrapper, [ expanded ]))
-          | _ -> None)
-      | _ -> None)
-  | _ -> None
