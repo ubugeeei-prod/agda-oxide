@@ -1,10 +1,10 @@
+let if_else, when_ = Control.(if_else, when_)
 let refuse = Builder.refuse
 let i31_heap = Builder.i31_heap
 let i32_const = Builder.i32_const
 let local_get, local_set = Builder.(local_get, local_set)
 let call, test = Builder.(call, test)
-let if_ = Builder.if_
-let else_, end_, unreachable = Builder.(else_, end_, unreachable)
+let unreachable = Builder.unreachable
 let i32_eq = Builder.i32_eq
 let local, ir_local = Builder.(local, ir_local)
 let i32_of_bool = Builder.i32_of_bool
@@ -28,13 +28,12 @@ let inside_block place = { place with depth = place.depth + 1 }
 let equals_small b s n =
   local_get b s;
   test b i31_heap;
-  if_ b (Some Builder.I32);
-  encoded b s;
-  i32_const b (n + 2);
-  i32_eq b;
-  else_ b;
-  i32_const b 0;
-  end_ b
+  if_else b (Some Builder.I32)
+    (fun () ->
+      encoded b s;
+      i32_const b (n + 2);
+      i32_eq b)
+    (fun () -> i32_const b 0)
 
 let equals_literal (ctx : Operands.context) b s (value : Erase.literal) =
   match value with
@@ -69,15 +68,15 @@ let equals_literal (ctx : Operands.context) b s (value : Erase.literal) =
 let predecessor (ctx : Operands.context) b s =
   local_get b s;
   test b i31_heap;
-  if_ b (Some Builder.Any);
-  encoded b s;
-  i32_const b 1;
-  Builder.i32_sub b;
-  Builder.ref_i31 b;
-  else_ b;
-  local_get b s;
-  call b (Naturals.nat_pred ctx.m);
-  end_ b
+  if_else b (Some Builder.Any)
+    (fun () ->
+      encoded b s;
+      i32_const b 1;
+      Builder.i32_sub b;
+      Builder.ref_i31 b)
+    (fun () ->
+      local_get b s;
+      call b (Naturals.nat_pred ctx.m))
 
 (* A constructor's fields are named f0, f1, …. *)
 let field_position field =
@@ -108,12 +107,11 @@ let bind_fields_or_erased (f : Builder.fn) s (arm : Erase.arm) =
     (fun (index, field) ->
       local_get b s;
       test b Builder.data_type;
-      if_ b (Some Builder.Any);
-      local_get b s;
-      data_field b (field_position field);
-      else_ b;
-      Builder.ref_null_any b;
-      end_ b;
+      if_else b (Some Builder.Any)
+        (fun () ->
+          local_get b s;
+          data_field b (field_position field))
+        (fun () -> Builder.ref_null_any b);
       local_set b (ir_local f index))
     arm.binds
 
@@ -127,69 +125,25 @@ let rec expr (ctx : Operands.context) (f : Builder.fn) (e : Erase.expr) =
   | Erase.Local index -> local_get b (ir_local f index)
   | Erase.Erased -> Builder.ref_null_any b
   | Erase.Literal value -> Operands.literal ctx b value
-  | Erase.Constant id | Erase.Call (id, []) -> call b (function_index ctx id)
-  | Erase.Call
-      ( id,
-        (Erase.Primitive (Erase.String_to_list { nil; cons }, [ text ]) :: rest
-         as args) ) -> (
-      match fold ctx ~nil ~cons id with
-      | Some index ->
-          List.iter (expr ctx f) (text :: rest);
-          call b index
-      | None ->
-          List.iter (expr ctx f) args;
-          call b (function_index ctx id))
-  | Erase.Call (id, args) ->
-      List.iter (expr ctx f) args;
-      call b (function_index ctx id)
-  | Erase.Construct (Erase.Natural_zero, _) -> Naturals.nat_zero b
-  | Erase.Construct (Erase.Natural_suc, [ x ]) ->
-      expr ctx f x;
-      Operands.inline_suc f b ~slow:(Naturals.nat_suc ctx.m)
-  | Erase.Construct (Erase.Boolean_constructor value, _) ->
-      Builder.bool_const b value
-  | Erase.Construct (Erase.Tagged { datatype; tag; _ }, args) ->
-      Builder.construct_fields b ~datatype ~tag ~arity:(List.length args)
-        (fun () -> List.iter (expr ctx f) args)
-  | Erase.Construct (Erase.Record { datatype; names }, args) ->
-      Hashtbl.replace ctx.records datatype names;
-      Builder.construct_fields b ~datatype ~tag:0 ~arity:(List.length args)
-        (fun () -> List.iter (expr ctx f) args)
-  | Erase.Construct (Erase.Natural_suc, _) -> refuse "a successor arity"
+  | Erase.Constant id -> call b (function_index ctx id)
+  | Erase.Call (id, args) -> call_definition ctx f id args
+  | Erase.Construct (shape, args) -> construct ctx f shape args
   | Erase.Field (record, index, _) ->
       expr ctx f record;
       data_field b index
   | Erase.If (condition, yes, no, _) ->
       expr ctx f condition;
       i32_of_bool b;
-      if_ b (Some Builder.Any);
-      expr ctx f yes;
-      else_ b;
-      expr ctx f no;
-      end_ b
-  | Erase.Primitive (Erase.Force, [ x; fn ]) ->
-      let value = local f Builder.Any in
-      expr ctx f x;
-      local_set b value;
-      expr ctx f fn;
-      local_get b value;
-      call b ctx.m.apply
-  | Erase.Primitive (op, args) ->
-      let operation = Primitives.operation ctx f op in
-      if operation.unary && List.length args <> 1 then
-        refuse "a primitive arity";
-      List.iter
-        (fun argument ->
-          expr ctx f argument;
-          operation.unbox b)
-        args;
-      operation.compute ()
+      if_else b (Some Builder.Any)
+        (fun () -> expr ctx f yes)
+        (fun () -> expr ctx f no)
+  | Erase.Primitive (op, args) -> primitive ctx f op args
   | Erase.Closure (id, captured) ->
       (* A closure is its table slot and the values it captured. *)
       (match Hashtbl.find_opt ctx.slots id with
       | Some slot -> i32_const b slot
       | None -> refuse "a closure outside the program");
-      List.iter (expr ctx f) captured;
+      exprs ctx f captured;
       Builder.array_new_fixed b Builder.fields_type (List.length captured);
       Builder.struct_new b Builder.closure_type
   | Erase.Apply (fn, args) ->
@@ -205,6 +159,65 @@ let rec expr (ctx : Operands.context) (f : Builder.fn) (e : Erase.expr) =
       | Some (key, binding) -> Foreign.foreign_value ctx.m f b ~key binding
       | None -> refuse "a foreign binding outside the program")
   | Erase.Lazy_record _ -> refuse "a coinductive record"
+
+and exprs ctx f args = List.iter (expr ctx f) args
+
+(* A fold over the characters of a string calls its loop on the string. *)
+and call_definition ctx (f : Builder.fn) id args =
+  let b = f.code in
+  let fused =
+    match args with
+    | Erase.Primitive (Erase.String_to_list { nil; cons }, [ text ]) :: rest ->
+        fold ctx ~nil ~cons id
+        |> Option.map (fun index -> (index, text :: rest))
+    | _ -> None
+  in
+  match fused with
+  | Some (index, args) ->
+      exprs ctx f args;
+      call b index
+  | None ->
+      exprs ctx f args;
+      call b (function_index ctx id)
+
+and construct ctx (f : Builder.fn) (shape : Erase.shape) args =
+  let b = f.code in
+  let fields ~datatype ~tag =
+    Builder.construct_fields b ~datatype ~tag ~arity:(List.length args)
+      (fun () -> exprs ctx f args)
+  in
+  match (shape, args) with
+  | Erase.Natural_zero, _ -> Naturals.nat_zero b
+  | Erase.Natural_suc, [ x ] ->
+      expr ctx f x;
+      Operands.inline_suc f b ~slow:(Naturals.nat_suc ctx.m)
+  | Erase.Natural_suc, _ -> refuse "a successor arity"
+  | Erase.Boolean_constructor value, _ -> Builder.bool_const b value
+  | Erase.Tagged { datatype; tag; _ }, _ -> fields ~datatype ~tag
+  | Erase.Record { datatype; names }, _ ->
+      Hashtbl.replace ctx.records datatype names;
+      fields ~datatype ~tag:0
+
+and primitive ctx (f : Builder.fn) (op : Erase.primitive) args =
+  let b = f.code in
+  match (op, args) with
+  | Erase.Force, [ x; fn ] ->
+      let value = local f Builder.Any in
+      expr ctx f x;
+      local_set b value;
+      expr ctx f fn;
+      local_get b value;
+      call b ctx.m.apply
+  | _ ->
+      let operation = Primitives.operation ctx f op in
+      if operation.unary && List.length args <> 1 then
+        refuse "a primitive arity";
+      List.iter
+        (fun argument ->
+          expr ctx f argument;
+          operation.unbox b)
+        args;
+      operation.compute ()
 
 (* Statements leave a function by [return], so every arm ends there and a
    fall-through is unreachable. *)
@@ -225,17 +238,27 @@ and stmt (ctx : Operands.context) (f : Builder.fn) place (s : Erase.stmt) =
       List.iter
         (fun (value, body) ->
           equals_literal ctx b s value;
-          if_ b None;
-          stmt ctx f (inside_block place) body;
-          end_ b)
+          when_ b (fun () -> stmt ctx f (inside_block place) body))
         arms;
       stmt ctx f place default
-  | Erase.Switch { scrutinee; kind; arms; default; _ } ->
-      switch ctx f place (ir_local f scrutinee) kind arms default
+  | Erase.Switch { scrutinee; kind; arms; default; _ } -> (
+      let s = ir_local f scrutinee in
+      let fallback = Option.value default ~default:Erase.Unreachable in
+      match (kind, arms) with
+      | Erase.Natural_switch, _ -> natural_switch ctx f place s arms ~fallback
+      | Erase.Boolean_switch, _ -> boolean_switch ctx f place s arms ~fallback
+      | Erase.Record_split, [ arm ] ->
+          bind_record_fields f s arm;
+          stmt ctx f place arm.body
+      | Erase.Record_split, _ -> stmt ctx f place fallback
+      | Erase.Tagged_switch, [ arm ] when Option.is_none default ->
+          bind_fields_or_erased f s arm;
+          stmt ctx f place arm.body
+      | Erase.Tagged_switch, _ -> tagged_switch ctx f place s arms ~fallback)
 
 (* A self tail call evaluates every argument before it assigns any
    parameter. *)
-and again ctx f place args =
+and again ctx (f : Builder.fn) place args =
   let b = f.code in
   let assign args parameters =
     let temporaries = List.map (fun _ -> local f Builder.Any) args in
@@ -261,65 +284,50 @@ and again ctx f place args =
   | _ -> assign args place.parameters);
   Builder.br b place.depth
 
-and switch ctx f place s kind arms default =
+(* Two arms on the Boolean that the stack holds: the constructors [yes] and
+   [no]. [bind] stores the fields of the arm taken. *)
+and two_way ctx (f : Builder.fn) place arms ~fallback ~yes ~no bind =
   let b = f.code in
-  let fallback = Option.value default ~default:Erase.Unreachable in
-  let find tag = List.find_opt (fun (arm : Erase.arm) -> arm.tag = tag) arms in
-  let body = function
-    | Some (arm : Erase.arm) -> stmt ctx f (inside_block place) arm.body
+  let branch tag () =
+    match List.find_opt (fun (arm : Erase.arm) -> arm.tag = tag) arms with
+    | Some arm ->
+        bind arm;
+        stmt ctx f (inside_block place) arm.body
     | None -> stmt ctx f (inside_block place) fallback
   in
-  match kind with
-  | Erase.Natural_switch ->
-      equals_small b s 0;
-      if_ b None;
-      body (find 0);
-      else_ b;
-      let successor = find 1 in
-      Option.iter
-        (fun (arm : Erase.arm) ->
-          List.iter
-            (fun (index, _) ->
-              predecessor ctx b s;
-              local_set b (ir_local f index))
-            arm.binds)
-        successor;
-      body successor;
-      end_ b;
-      unreachable b
-  | Erase.Boolean_switch ->
+  if_else b None (branch yes) (branch no);
+  unreachable b
+
+and natural_switch ctx (f : Builder.fn) place s arms ~fallback =
+  let b = f.code in
+  equals_small b s 0;
+  (* Only the successor binds a field, its predecessor. *)
+  two_way ctx f place arms ~fallback ~yes:0 ~no:1 (fun arm ->
+      if arm.tag = 1 then
+        List.iter
+          (fun (index, _) ->
+            predecessor ctx b s;
+            local_set b (ir_local f index))
+          arm.binds)
+
+and boolean_switch ctx (f : Builder.fn) place s arms ~fallback =
+  local_get f.code s;
+  i32_of_bool f.code;
+  two_way ctx f place arms ~fallback ~yes:1 ~no:0 ignore
+
+and tagged_switch ctx (f : Builder.fn) place s arms ~fallback =
+  let b = f.code in
+  List.iter
+    (fun (arm : Erase.arm) ->
       local_get b s;
-      i32_of_bool b;
-      if_ b None;
-      body (find 1);
-      else_ b;
-      body (find 0);
-      end_ b;
-      unreachable b
-  | Erase.Record_split -> (
-      match arms with
-      | [ arm ] ->
-          bind_record_fields f s arm;
-          stmt ctx f place arm.body
-      | _ -> stmt ctx f place fallback)
-  | Erase.Tagged_switch -> (
-      match (arms, default) with
-      | [ arm ], None ->
-          bind_fields_or_erased f s arm;
-          stmt ctx f place arm.body
-      | _ ->
-          List.iter
-            (fun (arm : Erase.arm) ->
-              local_get b s;
-              Builder.data_tag b;
-              i32_const b arm.tag;
-              i32_eq b;
-              if_ b None;
-              bind_fields f s arm;
-              stmt ctx f (inside_block place) arm.body;
-              end_ b)
-            arms;
-          stmt ctx f place fallback)
+      Builder.data_tag b;
+      i32_const b arm.tag;
+      i32_eq b;
+      when_ b (fun () ->
+          bind_fields f s arm;
+          stmt ctx f (inside_block place) arm.body))
+    arms;
+  stmt ctx f place fallback
 
 (* Decision 1362's string-fold fusion: a fold over [primStringToList s]
    becomes a loop over the code points of [s], with no list built. The loop
@@ -360,9 +368,7 @@ and fold_loop ctx f (d : Erase.definition) (shape : Erase.string_fold) =
   local_get b index;
   local_get b length;
   Builder.i32_ge_u b;
-  if_ b None;
-  stmt ctx f { parameters; depth = 1 } shape.on_nil;
-  end_ b;
+  when_ b (fun () -> stmt ctx f { parameters; depth = 1 } shape.on_nil);
   Strings.decode ctx.m b ~string:0 ~index ~length ~code ~width;
   Option.iter
     (fun head ->
@@ -373,5 +379,5 @@ and fold_loop ctx f (d : Erase.definition) (shape : Erase.string_fold) =
   f.fused <- Some { tail = shape.tail; index; width };
   stmt ctx f { parameters; depth = 0 } shape.on_cons;
   f.fused <- None;
-  end_ b;
+  Builder.end_ b;
   unreachable b
