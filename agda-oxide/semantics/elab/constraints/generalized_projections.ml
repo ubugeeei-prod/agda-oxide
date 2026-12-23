@@ -1,5 +1,13 @@
 module Terms = Generalized_terms
 
+(* Types that the elaborator made for a dotted name inherit what is known
+   of the variable before the dot. *)
+let is_inherited_name name = String.contains name '.'
+
+(* Settling here must not disturb a trial or a rewriting run. *)
+let may_settle core =
+  core.Term.operand_capture = None && not (Eval.rewriting_active core)
+
 (* An equality parameter may inherit its type from a relation projected
    through a second record. The receiver stays rigid. Only its two
    endpoints can lose local binders, never arguments of the receiver. *)
@@ -42,161 +50,108 @@ let projected_endpoints (e : Session.state) (ctx : Session.ctx)
       | _ -> false)
   | _ -> false
 
+(* The inferred type of a dotted name, applied to the whole context. *)
+let is_inherited_type (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) meta spine =
+  let core = e.core in
+  meta >= g.mark
+  && (not (Term.meta_frozen core meta))
+  && Terms.applies_context core ctx.level spine
+  && List.exists
+       (fun (id, name, _) ->
+         Term.tick core;
+         meta = id && is_inherited_name name)
+       g.created
+
+(* Restrict the argument of a projected family to the outer context. *)
+let restrict_argument (e : Session.state) (g : Session.generalization) level
+    meta spine family argument =
+  let core = e.core in
+  match Eval.force core (Eval.force_operand core argument) with
+  | Term.VFlex (id, arguments)
+    when Term.meta_birth core id >= g.mark
+         && (not core.metas.(id).kept)
+         && Terms.applies_context core level arguments ->
+      Unify.restrict_datatype_arguments
+        ~projection:(Session.Ids.find_opt e.session.fields)
+        core level meta spine family
+  | _ -> false
+
+let retry_carrier (e : Session.state) (ctx : Session.ctx) g
+    (equation : Term.postponed) =
+  let core = e.core and level = equation.level in
+  let is_inherited = is_inherited_type e ctx g in
+  Term.tick core;
+  level > ctx.level && (not equation.guarded)
+  &&
+  match (Eval.force core equation.left, Eval.force core equation.right) with
+  | ( Term.VFlex (meta, spine),
+      (Term.VRigid (_, [ Term.EApp argument; Term.EProj _ ]) as family) )
+  | ( (Term.VRigid (_, [ Term.EApp argument; Term.EProj _ ]) as family),
+      Term.VFlex (meta, spine) )
+    when level = ctx.level + 1 && is_inherited meta spine ->
+      restrict_argument e g level meta spine family argument
+  | ( Term.VFlex (meta, spine),
+      Term.VRigid
+        ( head,
+          Term.EApp y
+          :: Term.EApp x
+          :: Term.EApp _
+          :: Term.EProj (_, id)
+          :: Term.EProj _ :: _ ) )
+  | ( Term.VRigid
+        ( head,
+          Term.EApp y
+          :: Term.EApp x
+          :: Term.EApp _
+          :: Term.EProj (_, id)
+          :: Term.EProj _ :: _ ),
+      Term.VFlex (meta, spine) )
+    when head < ctx.level && is_inherited meta spine ->
+      projected_endpoints e ctx g level id x y
+  | _ -> false
+
 (* In [op x y] with [x] generalized outside [y], the inferred carrier
    of [x] can be [M.F (?A M y)]. Restrict the fresh argument of the
    projected family before collecting the carrier's dependencies. *)
 let projected_carrier (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) =
-  let st = e.core in
-  let inherited m args =
-    m >= g.mark
-    && (not (Term.meta_frozen st m))
-    && Terms.applies_context st ctx.level args
-    && List.exists
-         (fun (id, name, _) ->
-           Term.tick st;
-           m = id && String.contains name '.')
-         g.created
-  in
-  let retry (q : Term.postponed) =
-    Term.tick st;
-    q.level > ctx.level && (not q.guarded)
-    &&
-    match (Eval.force st q.left, Eval.force st q.right) with
-    | ( Term.VFlex (m, args),
-        (Term.VRigid (_, [ Term.EApp a; Term.EProj _ ]) as rhs) )
-    | ( (Term.VRigid (_, [ Term.EApp a; Term.EProj _ ]) as rhs),
-        Term.VFlex (m, args) )
-      when q.level = ctx.level + 1 && inherited m args -> (
-        match Eval.force st (Eval.force_operand st a) with
-        | Term.VFlex (h, spine)
-          when Term.meta_birth st h >= g.mark
-               && (not st.metas.(h).kept)
-               && Terms.applies_context st q.level spine ->
-            Unify.restrict_datatype_arguments
-              ~projection:(Session.Ids.find_opt e.session.fields)
-              st q.level m args rhs
-        | _ -> false)
-    | ( Term.VFlex (m, args),
-        Term.VRigid
-          ( head,
-            Term.EApp y
-            :: Term.EApp x
-            :: Term.EApp _
-            :: Term.EProj (_, id)
-            :: Term.EProj _ :: _ ) )
-    | ( Term.VRigid
-          ( head,
-            Term.EApp y
-            :: Term.EApp x
-            :: Term.EApp _
-            :: Term.EProj (_, id)
-            :: Term.EProj _ :: _ ),
-        Term.VFlex (m, args) )
-      when head < ctx.level && inherited m args ->
-        projected_endpoints e ctx g q.level id x y
-    | _ -> false
-  in
+  let core = e.core in
   if
-    ctx.level > 0 && g.created <> [] && st.postponed <> []
-    && st.operand_capture = None
-    && (not (Eval.rewriting_active st))
-    && List.exists retry st.postponed
+    ctx.level > 0 && g.created <> [] && core.postponed <> [] && may_settle core
+    && List.exists (retry_carrier e ctx g) core.postponed
   then (
     Metas.retry_equations e;
     Metas.settle e)
 
-(* Comparing two families can expose just the projections of their
-   hidden record parameters. If every field agrees on fresh variables,
-   eta gives an equation between the parameters themselves. Recover it
-   before generalizing their levels independently. *)
-let projected_records (e : Session.state) (g : Session.generalization) =
-  let st = e.core in
-  let ctx = g.outer in
-  let full args = Terms.applies_context st ctx.level args in
-  let rec field level left right =
-    Term.tick st;
-    match (left, right) with
-    | Term.EProj (i, p) :: xs, Term.EProj (j, q) :: ys
-      when i = j && p = q && full xs && full ys ->
-        Some (i, p)
-    | Term.EApp a :: xs, Term.EApp b :: ys when level > ctx.level -> (
-        match
-          ( Eval.force st (Eval.force_operand st a),
-            Eval.force st (Eval.force_operand st b) )
-        with
-        | Term.VRigid (x, []), Term.VRigid (y, [])
-          when x >= ctx.level && x < level && x = y ->
-            field x xs ys
-        | _ -> None)
-    | _ -> None
-  in
-  let equation (q : Term.postponed) =
-    Term.tick st;
-    if q.guarded then None
-    else
-      match (Eval.force st q.left, Eval.force st q.right) with
-      | Term.VFlex (m, xs), Term.VFlex (n, ys)
-        when m <> n && m >= g.mark && n >= g.mark -> (
-          match field q.level xs ys with
-          | Some (i, p) -> Some (min m n, max m n, i, p)
-          | None -> None)
-      | _ -> None
-  in
-  let dependency m =
-    List.find_map
-      (fun (h, name, ty) ->
-        Term.tick st;
-        if h = m && String.contains name '.' then
-          match Eval.force st ty with
-          | Term.VDef (id, _) as t when id >= 0 -> Some (id, t)
-          | _ -> None
-        else None)
-      g.created
-  in
-  let try_pair m n fields =
-    let rec complete projections i =
-      if i = Array.length projections then true
-      else (
-        Term.tick st;
-        List.exists
-          (fun (a, b, j, q) ->
-            Term.tick st;
-            a = m && b = n && i = j && projections.(i) = q)
-          fields
-        && complete projections (i + 1))
-    in
-    match (dependency m, dependency n) with
-    | Some (id, t), Some (other, u) when id = other -> (
-        let id = Option.value ~default:id (Session.record_origin e id) in
-        match Session.datatype_of e id with
-        | Some
-            {
-              Term.record = true;
-              eta = true;
-              defined = true;
-              projections;
-              irrelevant;
-              _;
-            }
-          when Array.length projections > 0
-               && (not (Array.exists Fun.id irrelevant))
-               && complete projections 0 ->
-            Unify.trial ~commit:true st (fun () ->
-                Unify.equate st ctx.level t u;
-                let value m = Session.eval e ctx (Context.meta_term ctx m) in
-                Unify.equate st ctx.level (value m) (value n))
-            = Unify.Fits
-        | _ -> false)
-    | _ -> false
-  in
-  if
-    st.postponed <> [] && st.operand_capture = None
-    && not (Options.cumulativity e.options || Eval.rewriting_active st)
-  then
-    let fields = List.filter_map equation st.postponed in
-    if List.exists (fun (m, n, i, _) -> i = 0 && try_pair m n fields) fields
-    then Metas.retry_equations e
+(* A family of types and the level of its universe, when that is open and
+   applied to the whole context. *)
+let open_family (e : Session.state) (ctx : Session.ctx)
+    (g : Session.generalization) type_ =
+  let core = e.core in
+  match Eval.force core type_ with
+  | Term.VPi (binder, domain, range)
+    when binder.visibility = Term.Explicit
+         && not (binder.erased || binder.irrelevant) -> (
+      let variable = Term.VRigid (ctx.level, []) in
+      match Eval.force core (Eval.instantiate core range variable) with
+      | Term.VSort (Term.VUniverse (Term.VFlex (id, spine) as level))
+        when id >= g.mark && Terms.applies_context core ctx.level spine ->
+          Some (domain, level)
+      | _ -> None)
+  | _ -> None
+
+(* Whether the obligation gives the type of [meta] in this context. *)
+let is_type_of (e : Session.state) (ctx : Session.ctx) meta
+    (obligation : Session.obligation) =
+  let inner = obligation.obligation_ctx in
+  inner.level = ctx.level && inner.bound == ctx.bound
+  && (not obligation.obligation_irrelevant)
+  &&
+  match obligation.obligation_meta with
+  | Term.VFlex (id, spine) ->
+      id = meta && Terms.applies_context e.core ctx.level spine
+  | _ -> false
 
 (* A family inherited through an eta expansion can also occur as a
    direct implicit argument. Both occurrences have the same result
@@ -204,51 +159,46 @@ let projected_records (e : Session.state) (g : Session.generalization) =
    containing either one is abstracted into the telescope. *)
 let inherited_families (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) =
-  let st = e.core in
-  let n = ctx.level in
-  let family ty =
-    match Eval.force st ty with
-    | Term.VPi (binder, domain, range)
-      when binder.visibility = Term.Explicit
-           && not (binder.erased || binder.irrelevant) -> (
-        match
-          Eval.force st (Eval.instantiate st range (Term.VRigid (n, [])))
-        with
-        | Term.VSort (Term.VUniverse (Term.VFlex (h, args) as level))
-          when h >= g.mark && Terms.applies_context st n args ->
-            Some (domain, level)
-        | _ -> None)
-    | _ -> None
+  let core = e.core in
+  let link meta (domain, level) obligation =
+    Term.tick core;
+    if is_type_of e ctx meta obligation then
+      match open_family e ctx g obligation.obligation_type with
+      | Some (other, other_level)
+        when Unify.convertible core ctx.level domain other ->
+          Session.unify e ctx g.token level other_level
+      | _ -> ()
   in
-  let check (m, name, ty) =
-    Term.tick st;
-    if String.contains name '.' && not (Term.meta_solved st m) then
-      match family ty with
+  let link_created (meta, name, type_) =
+    Term.tick core;
+    if is_inherited_name name && not (Term.meta_solved core meta) then
+      match open_family e ctx g type_ with
       | None -> ()
-      | Some (domain, level) ->
-          List.iter
-            (fun (o : Session.obligation) ->
-              Term.tick st;
-              if
-                o.obligation_ctx.level = n
-                && o.obligation_ctx.bound == ctx.bound
-                && not o.obligation_irrelevant
-              then
-                match o.obligation_meta with
-                | Term.VFlex (h, args)
-                  when h = m && Terms.applies_context st n args -> (
-                    match family o.obligation_type with
-                    | Some (other, level')
-                      when Unify.convertible st n domain other ->
-                        Session.unify e ctx g.token level level'
-                    | _ -> ())
-                | _ -> ())
-            e.obligations
+      | Some family -> List.iter (link meta family) e.obligations
   in
   if
-    st.operand_capture = None
-    && not (Options.cumulativity e.options || Eval.rewriting_active st)
-  then List.iter check g.created
+    core.operand_capture = None
+    && not (Options.cumulativity e.options || Eval.rewriting_active core)
+  then List.iter link_created g.created
+
+(* Whether the metavariable stands for a variable the signature writes. *)
+let is_written (e : Session.state) (g : Session.generalization) meta =
+  List.exists
+    (fun (_, value, _) ->
+      Term.tick e.core;
+      match Eval.force e.core value with
+      | Term.VFlex (id, _) -> id = meta
+      | _ -> false)
+    g.instances
+
+(* The type of the projections [fields] of a pending instance, read from
+   its declared type. *)
+let instance_field_type (e : Session.state) id fields =
+  match Instances.find_instance e id with
+  | Some instance
+    when instance.instance_ctx.level = 0 && instance.instance_relevant ->
+      Session.spine_type e instance.instance_goal instance.instance_meta fields
+  | _ -> None
 
 (* In [Σ (carrier A) B] the inferred domain of [B] may already be
    assigned to [carrier A]. Its own implicit level must agree with the
@@ -257,37 +207,25 @@ let inherited_families (e : Session.state) (ctx : Session.ctx)
    still supply the receiver and check the original assignment. *)
 let projected_levels (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) =
-  let st = e.core in
-  let written h =
-    List.exists
-      (fun (_, value, _) ->
-        Term.tick st;
-        match Eval.force st value with
-        | Term.VFlex (id, _) -> id = h
-        | _ -> false)
-      g.instances
-  in
-  let constrain (meta, name, ty) =
-    Term.tick st;
-    match Eval.force st ty with
+  let core = e.core in
+  let constrain (meta, name, type_) =
+    Term.tick core;
+    match Eval.force core type_ with
     | Term.VSort (Term.VUniverse level)
-      when Term.meta_solved st meta && String.contains name '.' -> (
-        match (Eval.force st level, Eval.force st (Term.VFlex (meta, []))) with
-        | Term.VFlex (h, []), Term.VFlex (id, spine)
-          when h >= g.mark && id >= g.mark
-               && not (Term.meta_frozen st h || written h) -> (
+      when Term.meta_solved core meta && is_inherited_name name -> (
+        match
+          (Eval.force core level, Eval.force core (Term.VFlex (meta, [])))
+        with
+        | Term.VFlex (open_level, []), Term.VFlex (id, spine)
+          when open_level >= g.mark && id >= g.mark
+               && not
+                    (Term.meta_frozen core open_level
+                    || is_written e g open_level) -> (
             match List.rev spine with
             | Term.EProj _ :: _ as fields -> (
-                match Instances.find_instance e id with
-                | Some o when o.instance_ctx.level = 0 && o.instance_relevant
-                  -> (
-                    match
-                      Session.spine_type e o.instance_goal o.instance_meta
-                        fields
-                    with
-                    | Some (Term.VSort (Term.VUniverse _) as inferred) ->
-                        Session.unify e ctx g.token inferred ty
-                    | _ -> ())
+                match instance_field_type e id fields with
+                | Some (Term.VSort (Term.VUniverse _) as inferred) ->
+                    Session.unify e ctx g.token inferred type_
                 | _ -> ())
             | _ -> ())
         | _ -> ())
@@ -297,6 +235,5 @@ let projected_levels (e : Session.state) (ctx : Session.ctx)
     ctx.level = 0
     && e.instance_obligations <> []
     && (not (Options.cumulativity e.options))
-    && st.operand_capture = None
-    && not (Eval.rewriting_active st)
+    && may_settle core
   then List.iter constrain g.created

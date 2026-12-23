@@ -111,7 +111,7 @@
 (library
  (name sizes)
  (public_name agx-semantics.sizes)
- (modules sizes sizes_clusters sizes_comparison sizes_polarities sizes_views)
+ (modules sizes sizes_clusters sizes_comparison sizes_domains sizes_polarities sizes_solutions sizes_subtyping sizes_views)
  (libraries
   agx-mixfix
   agx-syntax.lex
@@ -194,7 +194,7 @@
 (library
  (name instances)
  (public_name agx-semantics.instances)
- (modules instances instances_arguments instances_blockers instances_bound_slots instances_candidates instances_conflicts instances_constructors instances_frozen_parameters instances_levels instances_specificity instances_ranking instances_records instances_resolution instances_search instances_sources instances_trials instances_witness)
+ (modules instances instances_arguments instances_blockers instances_bound_slots instances_candidates instances_conflicts instances_constructors instances_frozen_parameters instances_levels instances_specificity instances_ranking instances_records instances_resolution instances_rigid_indices instances_search instances_sources instances_trials instances_witness)
  (libraries
   agx-semantics.interface
   agx-semantics.term
@@ -559,8 +559,8 @@
 (library
  (name generalization)
  (public_name agx-semantics.generalization)
- (modules generalization generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_constraints)
- (private_modules generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_constraints)
+ (modules generalization generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_records generalized_constraints)
+ (private_modules generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_records generalized_constraints)
  (libraries
   agx-mixfix
   agx-syntax.lex

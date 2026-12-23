@@ -143,48 +143,6 @@ f {x = x} (step p) = chain x (done x) (step λ { .force → f (force p) })
       in
       accepts ~options:sized (chain "i");
       rejects ~options:sized (chain "∞") "Cannot solve size constraints");
-  it "should default a complete size cluster beside a pending signature"
-    (fun () ->
-      let source =
-        {|
-open import Agda.Builtin.Size
-postulate get : {i : Size} {j : Size< i} → ℕ
-mutual
-  f : ℕ
-  g : ∀ {i} → Size< i → ℕ
-  f = get
-  g _ = zero
-|}
-      in
-      accepts ~options:sized source;
-      rejects ~options:sized
-        {|
-open import Agda.Builtin.Size
-postulate get : {i : Size} {j : Size< i} → ℕ
-mutual
-  f : (i : Size) → ℕ
-  g : ∀ {i} → Size< i → ℕ
-  f i = get {i}
-  g _ = zero
-|}
-        "Cannot solve size constraints");
-  it "should default sizes from comparisons in sibling field contexts"
-    (fun () ->
-      accepts ~options:sized
-        (streams
-       ^ {|record Ops (F : Set → Set) : Set₁ where
-  field
-    extract : {A : Set} → F A → A
-    extend : {A B : Set} → (F A → B) → F A → F B
-
-postulate
-  extendStream : {A B : Set} {i j k : Size} →
-    (Stream i A → B) → Stream j A → Stream k B
-
-ops : Ops (λ A → Stream _ A)
-ops = record { extract = hd ; extend = extendStream }
-|}
-        ));
   it "should reject postulated sizes in a context with module parameters"
     (fun () ->
       let preamble =
@@ -207,90 +165,6 @@ module M (A : Set) where
   i = ∞
 |}
         ));
-  it "should ensure that size subtyping only goes up" (fun () ->
-      accepts ~options:sized
-        (naturals
-       ^ "grow : {i : Size} → SNat i → SNat (↑ i)\n\
-          grow n = n\n\
-          forget : {i : Size} → SNat i → SNat ∞\n\
-          forget n = n\n");
-      rejects ~options:sized
-        (naturals ^ "shrink : {i : Size} → SNat (↑ i) → SNat i\nshrink n = n\n")
-        "!=<";
-      (* A bounded size is below its bound, and a size coerces to a
-         bounded size type by its value. *)
-      accepts ~options:sized
-        (naturals
-       ^ "f : (i : Size) (j : Size< i) → SNat j → SNat i\n\
-          f i j n = n\n\
-          h : (i : Size) → Size< (↑ i)\n\
-          h i = i\n");
-      rejects ~options:sized
-        (naturals ^ "below : (i : Size) → Size< i\nbelow i = i\n")
-        "!=<");
-  it "should require a bounded size lambda domain to be inhabited" (fun () ->
-      let preamble =
-        "open import Agda.Builtin.Size\npostulate f : Size → Size\n"
-      in
-      List.iter
-        (fun bound ->
-          rejects ~options:sized
-            (preamble ^ "bad : (i : Size) → Size< (" ^ bound ^ ") → Size\n"
-           ^ "bad i = λ j → j\n")
-            "Possibly empty type of sizes")
-        [ "i"; "f i"; "i ⊔ˢ ∞" ];
-      accepts ~options:sized
-        (preamble
-       ^ {|successor : (i : Size) → Size< (↑ (f i)) → Size
-successor i = λ j → j
-infinite : Size< ∞ → Size
-infinite = λ j → j
-clause : (i : Size) → Size< i → Size
-clause i j = j
-extended : (i : Size) → Size< i → Size
-extended i = λ where j → j
-omitted : (i : Size) → {j : Size< i} → Size
-omitted i = ∞
-|}
-        ));
-  it "should account for transitive size bounds and successor offsets"
-    (fun () ->
-      let body tail =
-        "open import Agda.Builtin.Size\n"
-        ^ "test : (i : Size) (j : Size< (↑ ↑ i)) (k : Size< j) " ^ tail ^ "\n"
-      in
-      rejects ~options:sized
-        (body "→ Size< i → Size\ntest i j k = λ m → m")
-        "Possibly empty type of sizes: Size< i";
-      accepts ~options:sized
-        (body "(l : Size< k) → Size< i → Size\ntest i j k l = λ m → m"));
-  it "should recheck a lambda domain after later operands solve its bound"
-    (fun () ->
-      let preamble =
-        {|open import Agda.Builtin.Size
-postulate
-  W : Size → Set
-  choose : {i : Size} → (Size< i → Size) → W i → Set
-|}
-      in
-      accepts ~options:sized
-        (preamble ^ "good : W ∞ → Set\ngood w = choose (λ j → j) w\n");
-      rejects ~options:sized
-        (preamble
-       ^ "bad : (i : Size) → W i → Set\nbad i w = choose (λ j → j) w\n")
-        "Possibly empty type of sizes: Size< i");
-  it "should wait for a definition that determines a lambda domain" (fun () ->
-      accepts ~options:sized
-        {|open import Agda.Builtin.Size
-open import Agda.Builtin.Bool
-open import Agda.Builtin.Unit
-
-F : Bool → Set
-g : F true → F true
-g = λ x → x
-F true = ⊤
-F false = ⊤
-|});
   it "should ensure that a coinductive size index is contravariant" (fun () ->
       accepts ~options:sized
         (streams
@@ -315,59 +189,6 @@ swap l r = node r l
           f zero = zero\n\
           f (suc {i} m) = f {i} zero\n")
         "Cannot solve size constraints");
-  it "should solve the inferred size of a generalized thunk" (fun () ->
-      let options =
-        "{-# OPTIONS --sized-types --erasure --no-projection-like #-}\n"
-      in
-      let delay =
-        {|open import Agda.Builtin.Size
-record Thunk (F : @0 Size → Set) (@0 i : Size) : Set where
-  coinductive
-  field force : {@0 j : Size< i} → F j
-open Thunk
-private variable
-  a : Set
-  y : a
-  @0 i : Size
-data Delay (a : Set) (@0 i : Size) : Set where
-  now : a → Delay a i
-  later : Thunk (Delay a) i → Delay a i
-data HasResult (x : a) : Delay a i → Set where
-  now : HasResult x (now x)
-|}
-      in
-      accepts ~options
-        (delay
-       ^ {|  later : HasResult x (y .force) → HasResult x (later y)
-runDelay : {@0 x : a} (y : Delay a ∞) → @0 HasResult x y → a
-runDelay (now x) now = x
-runDelay (later y) (later p) = runDelay (y .force) p
-|}
-        );
-      (* With a written size the thunk must work for every i. *)
-      rejects ~options
-        (delay
-       ^ {|  later : {y : Thunk (Delay a) i} → HasResult x (y .force) → HasResult x (later y)
-|}
-        )
-        "unsolved constraint");
-  it "should default signature sizes before checking top-level clauses"
-    (fun () ->
-      accepts ~options:sized (invariant ^ "f : P _ → P ∞\nf x = x\n");
-      rejects ~options:sized
-        (invariant ^ "f : (i : Size) → P _ → P i\nf i x = x\n")
-        "P ∞ !=< P i";
-      rejects ~options:sized
-        (invariant ^ "f : (i : Size) → P i → P _\nf i x = x\n")
-        "P i !=< P ∞";
-      accepts ~options:sized
-        (invariant
-       ^ {|w : (i : Size) → P i → P i
-w i x = aux x where
-  aux : P _ → P i
-  aux y = y
-|}
-        ));
   it "should distinguish bounded sizes from unrelated signature holes"
     (fun () ->
       rejects ~options:sized
@@ -441,14 +262,6 @@ f i j q x = x
           h : (i : Size) (j : Size< i) → SNat ∞\n\
           g i = h i i\n\
           h i j = g j\n")
-        "!=<");
-  it "should ensure that function domains are contravariant" (fun () ->
-      accepts ~options:sized
-        (naturals
-       ^ "g : (i : Size) → (SNat ∞ → SNat ∞) → SNat i → SNat ∞\ng i h = h\n");
-      rejects ~options:sized
-        (naturals
-       ^ "g : (i : Size) → (SNat i → SNat ∞) → SNat ∞ → SNat ∞\ng i h = h\n")
         "!=<");
   it "should solve signature sizes before matching indexed constructors"
     (fun () ->

@@ -33,43 +33,6 @@ project b c x = x
 |}
         )
         "Cannot solve size constraints");
-  it "should compare sized types under a strictly positive parameter" (fun () ->
-      let source =
-        {|
-open import Agda.Builtin.Size
-data D (i : Size) : Set where
-  z : D i
-  step : {j : Size< i} → D j → D i
-data S (A B : Set) : Set where
-  l : A → S A B
-  r : B → S A B
-|}
-      in
-      accepts ~options:sized
-        (source
-       ^ {|
-lift : ∀ {i} {j : Size< i} → S (D i) (D j) → S (D i) (D i)
-lift x = x
-|}
-        );
-      rejects ~options:sized
-        (source
-       ^ {|
-back : ∀ {i} {j : Size< i} → S (D i) (D i) → S (D i) (D j)
-back x = x
-|}
-        )
-        "!=<";
-      rejects ~options:sized
-        (source
-       ^ {|
-data C (A : Set) : Set where
-  sink : (A → D ∞) → C A
-bad : ∀ {i} {j : Size< i} → C (D j) → C (D i)
-bad x = x
-|}
-        )
-        "!=<");
   it "should determine a sum eliminator's motive before comparing branch sizes"
     (fun () ->
       accepts ~options:sized
@@ -210,39 +173,4 @@ f (step p) = use (f p) (combine (comp r step) r)
         (postulated ^ naturals
        ^ "h : (i : Size) (j : Size< (f i)) → SNat j → SNat (f i)\n\
           h i j n = suc n\n")
-        "Cannot solve size constraints");
-  it "should find a domain below ∞ or a successor inhabited" (fun () ->
-      accepts ~options:sized
-        (naturals
-       ^ "apply∞ : (Size< ∞ → SNat ∞) → SNat ∞\n\
-          apply∞ f = f ∞\n\
-          c1 : SNat ∞\n\
-          c1 = apply∞ (λ j → zero)\n\
-          applyS : (i : Size) → (Size< (↑ i) → SNat ∞) → SNat ∞\n\
-          applyS i f = f i\n\
-          c2 : Size → SNat ∞\n\
-          c2 i = applyS i (λ j → zero)\n"));
-  it "should report a size metavariable without an upper bound" (fun () ->
-      rejects ~options:sized
-        (naturals
-       ^ "pred : ∀ {i} → SNat (↑ i) → SNat i\n\
-          pred zero = zero\n\
-          pred (suc n) = n\n")
-        "inconsistent upper bound");
-  it "should reject a size constraint that a later solution contradicts"
-    (fun () ->
-      (* [j] is solved to [i] after [↑ j ≤ i] waits, as Agda also rejects. *)
-      rejects ~options:sized
-        (naturals
-       ^ "postulate P : Size → Set\n\
-          g : {j : Size} → SNat (↑ j) → P j → SNat (↑ j)\n\
-          g n p = n\n\
-          bad : (i : Size) → P i → SNat i → SNat i\n\
-          bad i p n = g (suc n) p\n")
-        "↑ i";
-      accepts ~options:sized
-        (naturals
-       ^ "f : (i : Size) → SNat i → SNat ∞\n\
-          f i n = suc {_} n\n\
-          k : (i : Size) → (j : Size) → SNat j → SNat ∞\n\
-          k i j n = f _ n\n"))
+        "Cannot solve size constraints")

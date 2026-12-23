@@ -125,7 +125,7 @@ let resolve_waiting_instances (e : Session.state) (g : Session.generalization)
    after the variables its type mentions. *)
 let generalize_variables (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) term =
-  Projections.projected_records e g;
+  Generalized_records.projected_records e g;
   Projections.projected_levels e ctx g;
   Projections.inherited_families e ctx g;
   match List.map (Written.written_name e ctx g) (open_variables e g) with

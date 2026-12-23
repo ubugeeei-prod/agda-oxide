@@ -87,6 +87,7 @@ chosen : get ≡ |}
   Instances_ranking_test.register it;
   Instances_records_test.register it;
   Instances_resolution_test.register it;
+  Instances_rigid_indices_test.register it;
   Instances_search_test.register it;
   it "should infer witnesses through a projected datatype notation" (fun () ->
       let source second =

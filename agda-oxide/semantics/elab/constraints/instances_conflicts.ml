@@ -151,14 +151,14 @@ let reject_escaping_side e ctx first before depth left right =
       ((Term.VDef _ | Term.VPi _ | Term.VRigid _) as data) )
     when meta >= first && observable && List.for_all outer args
          && Options.cubical e.options <> `None
-         && Instances_constructors.rigid_index e ctx ~depth data ->
+         && Instances_rigid_indices.rigid_index e ctx ~depth data ->
       raise Term.Mismatch
   | Term.VFlex (meta, args), Term.VDef (id, Term.EApp last :: rest)
     when meta >= first && List.for_all outer args -> (
       match Eval.force st (Eval.force_operand st last) with
       | Term.VRigid (variable, [])
         when variable >= level && is_defined_datatype e id
-             && Instances_constructors.relevant st (List.length rest)
+             && Instances_rigid_indices.is_indexed_family st (List.length rest)
                   (Term.global st id).type_ ->
           raise Term.Mismatch
       | _ -> ())

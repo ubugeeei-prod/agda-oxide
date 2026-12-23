@@ -165,3 +165,29 @@ let remove_successors left right =
     | view -> view
   in
   (pred left, pred right)
+
+(* [sizeExpr]: a size the solver understands, and for a metavariable the
+   variables it is applied to. *)
+let rec solver_expression (e : Session.state) value =
+  let module Solver = Size_solver in
+  match Eval.force e.core value with
+  | Term.VDef (id, []) when is_builtin e "SIZEINF" id ->
+      Some (Solver.Infinity, None)
+  | Term.VDef (id, [ Term.EApp inner ]) when is_builtin e "SIZESUC" id -> (
+      let inner = Eval.force_operand e.core inner in
+      match solver_expression e inner with
+      | Some (Solver.Infinity, _) -> Some (Solver.Infinity, None)
+      | Some (Solver.Rigid (r, n), meta) -> Some (Rigid (r, n + 1), meta)
+      | Some (Solver.Flex (x, n), meta) -> Some (Flex (x, n + 1), meta)
+      | Some (Solver.Const n, meta) -> Some (Const (n + 1), meta)
+      | None -> None)
+  | Term.VRigid (level, []) -> Some (Solver.Rigid (level, 0), None)
+  | Term.VFlex (meta, spine)
+    when List.for_all
+           (function Term.EApp _ -> true | Term.EProj _ -> false)
+           spine ->
+      (* Upstream's metavariables are applied to variables only. agx's can
+         also be applied to the values of definitions in scope; the
+         solution is assigned by unification all the same. *)
+      Some (Solver.Flex (meta, 0), Some (meta, spine))
+  | _ -> None

@@ -14,6 +14,7 @@ let () =
   Generalized_results_test.register it;
   Generalized_independence_test.register it;
   Generalized_projections_test.register it;
+  Generalized_records_test.register it;
   it "should inherit a pruned index across a split and a later binder"
     (fun () ->
       let use =
