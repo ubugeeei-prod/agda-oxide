@@ -40,6 +40,12 @@ let token_stop tokens index =
   let token = Lex.token tokens index in
   token.#start + token.#length
 
+(* The text with [width] bytes at [offset] replaced. *)
+let splice text ~offset ~width inserted =
+  let rest = offset + width in
+  String.sub text 0 offset ^ inserted
+  ^ String.sub text rest (String.length text - rest)
+
 let text source ~start ~stop =
   String.sub (Source.bytes source) start (stop - start)
 
@@ -68,10 +74,8 @@ let rhs_text tokens source (rhs : Parse.expr) =
   in
   List.fold_left
     (fun written index ->
-      let first = token_start tokens index - start
-      and last = token_stop tokens index - start in
-      String.sub written 0 first ^ "?"
-      ^ String.sub written last (String.length written - last))
+      let first = token_start tokens index and last = token_stop tokens index in
+      splice written ~offset:(first - start) ~width:(last - first) "?")
     (text source ~start ~stop:(token_stop tokens rhs.last))
     (holes rhs.first [])
 
@@ -100,68 +104,69 @@ let expansion tokens source clauses (clause : Parse.clause) =
       ^ text source ~start:(token_stop tokens clause.lhs.last) ~stop)
     parent
 
+(* The innermost clause whose right-hand side holds a token, with that side. *)
+let holding clauses token =
+  let size (rhs : Parse.expr) = rhs.last - rhs.first in
+  let inside (rhs : Parse.expr) = rhs.first <= token && token <= rhs.last in
+  List.fold_left
+    (fun found (clause : Parse.clause) ->
+      match (clause.rhs, found) with
+      | Some rhs, None when inside rhs -> Some (clause, rhs)
+      | Some rhs, Some (_, inner) when inside rhs && size inner > size rhs ->
+          Some (clause, rhs)
+      | _ -> found)
+    None clauses
+
+(* What precedes a clause on its first line, as blanks. *)
+let indentation source start =
+  let width = column source start in
+  let before = text source ~start:(start - width) ~stop:start in
+  if String.for_all (fun c -> c = ' ' || c = '\t') before then before
+  else String.make width ' '
+
+(* The byte ranges of a clause's arguments, from the clause's start. *)
+let argument_ranges tokens (clause : Parse.clause) ~start =
+  match clause.lhs.form with
+  | Parse.Raw_app (_ :: arguments) ->
+      List.map
+        (fun (argument : Parse.expr) ->
+          ( token_start tokens argument.first - start,
+            token_stop tokens argument.last - start ))
+        arguments
+  | _ -> []
+
 (* The clause whose right-hand side holds the goal, innermost first. *)
 let find syntax (goal : Goals.goal) =
   let tokens = Parse.tokens syntax in
   let source = Lex.source tokens in
-  let rec hole index =
+  let rec goal_token index =
     if index >= Lex.count tokens then None
     else if token_start tokens index = goal.start then Some index
-    else hole (index + 1)
+    else goal_token (index + 1)
   in
   let clauses = List.rev (clauses_of (Parse.declarations syntax) []) in
-  let holding =
-    match hole 0 with
-    | None -> None
-    | Some hole ->
-        List.fold_left
-          (fun found (clause : Parse.clause) ->
-            match (clause.rhs, found) with
-            | Some rhs, _ when not (rhs.first <= hole && hole <= rhs.last) ->
-                found
-            | Some rhs, Some (_, (inner : Parse.expr))
-              when inner.last - inner.first <= rhs.last - rhs.first ->
-                found
-            | Some rhs, _ -> Some (clause, rhs)
-            | None, _ -> found)
-          None clauses
-  in
-  match holding with
+  match Option.bind (goal_token 0) (holding clauses) with
   | None ->
       Error "Case splitting needs a goal in the right-hand side of a clause"
   | Some (clause, rhs) ->
       let start = token_start tokens clause.lhs.first in
       let lhs_stop = token_stop tokens (lhs_last clause) in
-      let rhs_start = token_start tokens rhs.first in
-      let line = start - column source start in
-      let indent =
-        let before = text source ~start:line ~stop:start in
-        if String.for_all (fun c -> c = ' ' || c = '\t') before then before
-        else String.make (column source start) ' '
-      in
-      let arguments =
+      let expanded =
         match clause.lhs.form with
-        | Parse.Raw_app (_ :: arguments) ->
-            List.map
-              (fun (argument : Parse.expr) ->
-                ( token_start tokens argument.first - start,
-                  token_stop tokens argument.last - start ))
-              arguments
-        | _ -> []
+        | Parse.Ellipsis -> expansion tokens source clauses clause
+        | _ -> None
       in
       Ok
         {
           start;
           stop = token_stop tokens rhs.last;
-          indent;
+          indent = indentation source start;
           written = text source ~start ~stop:lhs_stop;
-          expanded =
-            (match clause.lhs.form with
-            | Parse.Ellipsis -> expansion tokens source clauses clause
-            | _ -> None);
-          middle = text source ~start:lhs_stop ~stop:rhs_start;
+          expanded;
+          middle =
+            text source ~start:lhs_stop ~stop:(token_start tokens rhs.first);
           rhs = rhs_text tokens source rhs;
-          arguments;
+          arguments = argument_ranges tokens clause ~start;
         }
 
 (* The byte offset of a variable in a left-hand side: a whole word between
@@ -226,6 +231,25 @@ let fresh taken base =
    fields. *)
 type pattern = { split : Goals.split; names : string list }
 
+(* A constructor applied to its fields, in the operator's own syntax when it
+   has one hole per field, and whether it is an operator pattern. *)
+let applied constructor names =
+  let parts = String.split_on_char '_' constructor in
+  let holes = List.length parts - 1 in
+  let operator = holes > 0 && holes = List.length names && constructor <> "_" in
+  let words =
+    if operator then
+      List.mapi
+        (fun index part ->
+          (if part = "" then [] else [ part ])
+          @ if index < holes then [ List.nth names index ] else [])
+        parts
+      |> List.concat
+    else constructor :: names
+  in
+  (String.concat " " words, operator)
+
+(* With [absurd], the field of that index is written [()]. *)
 let render_pattern ~position ?absurd { split; names } =
   let names =
     List.mapi
@@ -234,35 +258,14 @@ let render_pattern ~position ?absurd { split; names } =
   in
   match split.form with
   | Goals.Record_syntax ->
+      let assignment (field : Goals.field) name =
+        field.field_name ^ " = " ^ name
+      in
       "record { "
-      ^ String.concat " ; "
-          (List.map2
-             (fun (field : Goals.field) name -> field.field_name ^ " = " ^ name)
-             split.fields names)
+      ^ String.concat " ; " (List.map2 assignment split.fields names)
       ^ " }"
   | Goals.Applied ->
-      let parts = String.split_on_char '_' split.constructor in
-      let holes = List.length parts - 1 in
-      let operator =
-        holes > 0 && holes = List.length names && split.constructor <> "_"
-      in
-      let text =
-        if operator then
-          let names = ref names in
-          String.concat " "
-            (List.concat
-               (List.mapi
-                  (fun index part ->
-                    (if part = "" then [] else [ part ])
-                    @
-                    if index < holes then (
-                      let name = List.hd !names in
-                      names := List.tl !names;
-                      [ name ])
-                    else [])
-                  parts))
-        else String.concat " " (split.constructor :: names)
-      in
+      let text, operator = applied split.constructor names in
       let parenthesized =
         match position with
         | Whole -> false
@@ -271,9 +274,20 @@ let render_pattern ~position ?absurd { split; names } =
       in
       if parenthesized then "(" ^ text ^ ")" else text
 
-(* The patterns of one split variable. Agda names a field of the variable's
-   own datatype after the variable, and avoids the other variables' names
-   and the names in scope. *)
+(* A constructor's pattern for the variable [name]. Agda names a field of the
+   variable's own datatype after the variable, and avoids the names of the
+   [others] in scope. *)
+let pattern_of ~others name (split : Goals.split) =
+  let choose chosen (field : Goals.field) =
+    let base = if field.recursive then name else field.field_name in
+    let shadowed =
+      if field.shadows && not field.recursive then [ base ] else []
+    in
+    chosen @ [ fresh (others @ chosen @ shadowed) base ]
+  in
+  { split; names = List.fold_left choose [] split.fields }
+
+(* The patterns of one split variable. *)
 let patterns (goal : Goals.goal) name =
   match
     List.find_opt
@@ -290,284 +304,250 @@ let patterns (goal : Goals.goal) name =
             if entry.name = name then None else Some entry.name)
           goal.context
       in
-      Ok
-        (List.map
-           (fun (split : Goals.split) ->
-             let names =
-               List.fold_left
-                 (fun chosen (field : Goals.field) ->
-                   let base =
-                     if field.recursive then name else field.field_name
-                   in
-                   let taken =
-                     others @ chosen
-                     @
-                     if field.shadows && not field.recursive then [ base ]
-                     else []
-                   in
-                   chosen @ [ fresh taken base ])
-                 [] split.fields
-             in
-             { split; names })
-           splits)
+      Ok (List.map (pattern_of ~others name) splits)
 
-type choice = {
-  offset : int;
-  width : int;
-  position : position;
-  pattern : pattern;
-}
+(* A split variable where a left-hand side writes it. *)
+type target = { offset : int; width : int; position : position }
+type choice = { target : target; pattern : pattern }
 
 (* A left-hand side with each variable replaced by its chosen pattern, and
-   the probed field, if any, by the absurd pattern. *)
+   the field of the [absurd] choice and index, if any, by the absurd
+   pattern. *)
 let substitute lhs ?absurd choices =
   List.mapi (fun index choice -> (index, choice)) choices
-  |> List.sort (fun (_, left) (_, right) -> compare right.offset left.offset)
+  |> List.sort (fun (_, left) (_, right) ->
+         compare right.target.offset left.target.offset)
   |> List.fold_left
-       (fun lhs (index, { offset; width; position; pattern }) ->
+       (fun lhs (index, { target = { offset; width; position }; pattern }) ->
          let absurd =
            match absurd with
-           | Some (`Field (chosen, field)) when chosen = index -> Some field
+           | Some (chosen, field) when chosen = index -> Some field
            | _ -> None
          in
-         String.sub lhs 0 offset
-         ^ render_pattern ~position ?absurd pattern
-         ^ String.sub lhs (offset + width) (String.length lhs - offset - width))
+         splice lhs ~offset ~width (render_pattern ~position ?absurd pattern))
        lhs
-
-let with_absurd_variable lhs = function
-  | Some (`Variable (offset, width)) ->
-      String.sub lhs 0 offset ^ "()"
-      ^ String.sub lhs (offset + width) (String.length lhs - offset - width)
-  | _ -> lhs
 
 (* Every combination of the variables' patterns. *)
 let rec combinations = function
   | [] -> [ [] ]
-  | (offset, width, position, patterns) :: rest ->
+  | (target, patterns) :: rest ->
       let tails = combinations rest in
       List.concat_map
         (fun pattern ->
-          List.map
-            (fun tail -> { offset; width; position; pattern } :: tail)
-            tails)
+          List.map (fun tail -> { target; pattern } :: tail) tails)
         patterns
 
 (* What can make a clause trivially empty: a new field, or another variable
    of the left-hand side, whose type may have no value. *)
+type probe =
+  | Field of { choice : int; field : int }
+  | Variable of { offset : int; width : int }
+
 let probes (goal : Goals.goal) lhs variables choices =
-  let fields =
-    List.concat
-      (List.mapi
-         (fun index { pattern; _ } ->
-           List.concat
-             (List.mapi
-                (fun field (info : Goals.field) ->
-                  if info.may_be_empty then [ `Field (index, field) ] else [])
-                pattern.split.fields))
-         choices)
+  let fields_of choice { pattern; _ } =
+    List.mapi
+      (fun field (info : Goals.field) ->
+        if info.may_be_empty then [ Field { choice; field } ] else [])
+      pattern.split.fields
+    |> List.concat
   in
-  let others =
-    List.filter_map
-      (fun (entry : Goals.entry) ->
-        if
-          entry.may_be_empty && (not entry.hidden)
-          && not (List.mem entry.name variables)
-        then
-          Option.map
-            (fun offset -> `Variable (offset, String.length entry.name))
-            (occurrence lhs entry.name)
-        else None)
-      goal.context
+  let variable (entry : Goals.entry) =
+    if
+      entry.may_be_empty && (not entry.hidden)
+      && not (List.mem entry.name variables)
+    then
+      Option.map
+        (fun offset -> Variable { offset; width = String.length entry.name })
+        (occurrence lhs entry.name)
+    else None
   in
-  fields @ others
+  List.concat (List.mapi fields_of choices)
+  @ List.filter_map variable goal.context
+
+(* One clause of a split: the pattern chosen for each variable, and the
+   left-hand side they give. *)
+type candidate = { choices : choice list; lhs : string }
+
+(* The left-hand side of a candidate with the absurd pattern at a probe. *)
+let absurd_lhs ~original { choices; lhs } = function
+  | Field { choice; field } ->
+      substitute original choices ~absurd:(choice, field)
+  | Variable { offset; width } -> splice lhs ~offset ~width "()"
+
+(* {1 Rewriting the clause} *)
+
+let with_rhs clause lhs = lhs ^ clause.middle ^ clause.rhs
+let join clause texts = String.concat ("\n" ^ clause.indent) texts
+
+let check_clause ~(check @ local) clause text =
+  check ~start:clause.start ~removed:(clause.stop - clause.start) text
+
+let edit clause text = (clause.start, clause.stop - clause.start, text)
+
+let checked_edit ~(check @ local) clause text =
+  match check_clause ~check clause text with
+  | Ok () -> Ok (edit clause text)
+  | Error (message, _) -> Error message
+
+(* The left-hand side that binds the variables: the ellipsis is expanded when
+   only what it stands for binds one. *)
+let binding_lhs clause variables =
+  List.fold_left
+    (fun lhs name ->
+      if occurrence lhs name <> None then lhs
+      else
+        match (occurrence clause.written name, clause.expanded) with
+        | None, Some expanded -> expanded
+        | _ -> clause.written)
+    clause.written variables
+
+let is_hidden (goal : Goals.goal) name =
+  List.exists
+    (fun (entry : Goals.entry) -> entry.name = name && entry.hidden)
+    goal.context
+
+(* As Agda, a hidden variable the clause does not bind is brought into scope
+   rather than split: [{name}] follows the arguments for the visible
+   variables before it. *)
+let bring_into_scope ~(check @ local) clause (goal : Goals.goal) name =
+  let rec visible_before count = function
+    | [] -> count
+    | (entry : Goals.entry) :: rest ->
+        if entry.name = name then count
+        else visible_before (if entry.hidden then count else count + 1) rest
+  in
+  let insertion =
+    match (visible_before 0 goal.context, clause.arguments) with
+    | 0, (first, _) :: _ -> Some (first - 1)
+    | 0, [] -> Some (String.length clause.written)
+    | count, arguments -> Option.map snd (List.nth_opt arguments (count - 1))
+  in
+  match (insertion, clause.expanded) with
+  | Some offset, None ->
+      splice clause.written ~offset ~width:0 (" {" ^ name ^ "}")
+      |> with_rhs clause |> checked_edit ~check clause
+  | _ -> Error ("Cannot split on " ^ name ^ ", which this clause does not bind")
+
+(* Each split variable with its patterns, in the order given. *)
+let rec targets goal lhs = function
+  | [] -> Ok []
+  | name :: rest -> (
+      match (patterns goal name, occurrence lhs name) with
+      | Error message, _ -> Error message
+      | Ok _, None ->
+          (* As Agda, a variable of the goal that no pattern of the clause
+             binds belongs to an enclosing clause or module. *)
+          Error ("Cannot split on module parameter " ^ name)
+      | Ok patterns, Some offset ->
+          let target =
+            {
+              offset;
+              width = String.length name;
+              position = position lhs offset;
+            }
+          in
+          Result.map
+            (fun targets -> (target, patterns) :: targets)
+            (targets goal lhs rest))
+
+(* The index of the clause that holds a byte offset of the joined texts. *)
+let owner clause texts offset =
+  let separator = 1 + String.length clause.indent in
+  let rec find index position = function
+    | [] -> None
+    | text :: rest ->
+        let stop = position + String.length text + separator in
+        if offset < stop then Some index else find (index + 1) stop rest
+  in
+  find 0 0 texts
+
+let clause_texts clause candidates =
+  List.map (fun candidate -> with_rhs clause candidate.lhs) candidates
+
+(* Drop each clause the checker rejects, as Agda omits impossible cases. *)
+let rec drop_rejected ~(check @ local) ~remaining clause = function
+  | [] -> Ok []
+  | candidates -> (
+      let texts = clause_texts clause candidates in
+      match check_clause ~check clause (join clause texts) with
+      | Ok () -> Ok candidates
+      | Error (message, offset) -> (
+          match Option.bind offset (owner clause texts) with
+          | Some rejected when remaining > 0 ->
+              List.filteri (fun index _ -> index <> rejected) candidates
+              |> drop_rejected ~check ~remaining:(remaining - 1) clause
+          | _ -> Error message))
+
+(* Whether one of the probes shows a clause empty, and the budget left. *)
+let rec shown_empty ~budget (accepts @ local) = function
+  | [] -> (false, budget)
+  | _ when budget = 0 -> (false, budget)
+  | probe :: rest ->
+      if accepts probe then (true, budget - 1)
+      else shown_empty ~budget:(budget - 1) accepts rest
+
+(* Omit a clause that a probe shows empty, as Agda omits a case whose
+   telescope is empty, unless every case is. *)
+let drop_empty ~(check @ local) clause goal ~original variables candidates =
+  let texts = clause_texts clause candidates in
+  let rec keep ~budget index = function
+    | [] -> []
+    | candidate :: rest ->
+        let accepts probe =
+          let absurd = absurd_lhs ~original candidate probe in
+          let texts =
+            List.mapi
+              (fun other text -> if other = index then absurd else text)
+              texts
+          in
+          check_clause ~check clause (join clause texts) = Ok ()
+        in
+        let empty, budget =
+          shown_empty ~budget accepts
+            (probes goal candidate.lhs variables candidate.choices)
+        in
+        let rest = keep ~budget (index + 1) rest in
+        if empty then rest else candidate :: rest
+  in
+  match keep ~budget:max_probes 0 candidates with
+  | [] -> candidates
+  | kept -> kept
+
+(* One clause per combination of the variables' patterns. When the checker
+   rejects them all, the first variable is absurd. *)
+let split_variables ~(check @ local) clause goal lhs variables =
+  match targets goal lhs variables with
+  | Error message -> Error message
+  | Ok [] -> Error "Nothing to split"
+  | Ok (({ offset; width; _ }, _) :: _ as targets) -> (
+      let combinations = combinations targets in
+      if List.length combinations > max_clauses then
+        Error "Case splitting would write more than 64 clauses"
+      else
+        let candidates =
+          List.map
+            (fun choices -> { choices; lhs = substitute lhs choices })
+            combinations
+        in
+        match drop_rejected ~check ~remaining:max_clauses clause candidates with
+        | Error message -> Error message
+        | Ok [] -> checked_edit ~check clause (splice lhs ~offset ~width "()")
+        | Ok accepted ->
+            let kept =
+              drop_empty ~check clause goal ~original:lhs variables accepted
+            in
+            Ok (edit clause (join clause (clause_texts clause kept))))
 
 let split ~(check @ local) syntax (goal : Goals.goal) variables =
   match find syntax goal with
   | Error message -> Error message
   | Ok clause -> (
-      let removed = clause.stop - clause.start in
-      let attempt text =
-        match check ~start:clause.start ~removed text with
-        | Ok () -> Ok (clause.start, removed, text)
-        | Error (message, _) -> Error message
-      in
-      let lhs_for name =
-        match (occurrence clause.written name, clause.expanded) with
-        | Some _, _ | None, None -> clause.written
-        | None, Some expanded -> expanded
-      in
-      let lhs =
-        List.fold_left
-          (fun lhs name ->
-            if occurrence lhs name = None then lhs_for name else lhs)
-          clause.written variables
-      in
-      let render ?absurd lhss =
-        String.concat ("\n" ^ clause.indent)
-          (List.mapi
-             (fun index lhs ->
-               match absurd with
-               | Some (chosen, text) when chosen = index -> text
-               | _ -> lhs ^ clause.middle ^ clause.rhs)
-             lhss)
-      in
-      (* The index of the rendered clause that holds a byte offset. *)
-      let owner lhss offset =
-        let rec find index position = function
-          | [] -> None
-          | lhs :: rest ->
-              let stop =
-                position + String.length lhs
-                + String.length clause.middle
-                + String.length clause.rhs + 1
-                + String.length clause.indent
-              in
-              if offset < stop then Some index else find (index + 1) stop rest
-        in
-        find 0 0 lhss
-      in
-      let hidden name =
-        List.exists
-          (fun (entry : Goals.entry) -> entry.name = name && entry.hidden)
-          goal.context
-      in
+      let lhs = binding_lhs clause variables in
       match (variables, goal.arguments) with
       | [], [] -> Error "Nothing to split: the goal is not a function type"
       | [], arguments ->
-          attempt
-            (String.concat " " (clause.written :: arguments)
-            ^ clause.middle ^ clause.rhs) [@nontail]
-      | [ name ], _ when occurrence lhs name = None && hidden name -> (
-          (* As Agda, a hidden variable the clause does not bind is brought
-             into scope rather than split. *)
-          let rec before count = function
-            | [] -> count
-            | (entry : Goals.entry) :: rest ->
-                if entry.name = name then count
-                else before (if entry.hidden then count else count + 1) rest
-          in
-          let before = before 0 goal.context in
-          let insert =
-            if before = 0 then
-              match clause.arguments with
-              | (first, _) :: _ -> Some (first - 1)
-              | [] -> Some (String.length clause.written)
-            else Option.map snd (List.nth_opt clause.arguments (before - 1))
-          in
-          match (insert, clause.expanded) with
-          | Some offset, None ->
-              let written = clause.written in
-              attempt
-                (String.sub written 0 offset
-                ^ " {" ^ name ^ "}"
-                ^ String.sub written offset (String.length written - offset)
-                ^ clause.middle ^ clause.rhs) [@nontail]
-          | _ ->
-              Error
-                ("Cannot split on " ^ name ^ ", which this clause does not bind")
-          )
-      | variables, _ -> (
-          let splits =
-            List.fold_left
-              (fun splits name ->
-                match splits with
-                | Error _ as failure -> failure
-                | Ok splits -> (
-                    match (patterns goal name, occurrence lhs name) with
-                    | Error message, _ -> Error message
-                    | Ok patterns, Some offset ->
-                        Ok
-                          (splits
-                          @ [
-                              ( offset,
-                                String.length name,
-                                position lhs offset,
-                                patterns );
-                            ])
-                    | Ok _, None ->
-                        (* As Agda, a variable of the goal that no pattern
-                           of the clause binds belongs to an enclosing
-                           clause or module. *)
-                        Error ("Cannot split on module parameter " ^ name)))
-              (Ok []) variables
-          in
-          match splits with
-          | Error message -> Error message
-          | Ok splits -> (
-              let candidates = combinations splits in
-              if List.length candidates > max_clauses then
-                Error "Case splitting would write more than 64 clauses"
-              else
-                let lhss =
-                  List.map (fun choices -> substitute lhs choices) candidates
-                in
-                (* Drop each clause the checker rejects, as Agda omits
-                   impossible cases; with none left, the first variable is
-                   absurd. *)
-                let rec settle remaining kept =
-                  match kept with
-                  | [] -> Error None
-                  | _ -> (
-                      match
-                        check ~start:clause.start ~removed
-                          (render (List.map snd kept))
-                      with
-                      | Ok () -> Ok kept
-                      | Error (message, Some offset) when remaining > 0 -> (
-                          match owner (List.map snd kept) offset with
-                          | Some index ->
-                              settle (remaining - 1)
-                                (List.filteri
-                                   (fun other _ -> other <> index)
-                                   kept)
-                          | None -> Error (Some message))
-                      | Error (message, _) -> Error (Some message))
-                in
-                match settle max_clauses (List.combine candidates lhss) with
-                | Error (Some message) -> Error message
-                | Error None -> (
-                    match splits with
-                    | (offset, width, _, _) :: _ ->
-                        attempt
-                          (with_absurd_variable lhs
-                             (Some (`Variable (offset, width)))) [@nontail]
-                    | [] -> Error "Nothing to split")
-                | Ok kept ->
-                    (* Omit a clause that a probe shows empty, as Agda omits
-                       a case whose telescope is empty, unless every case
-                       is. *)
-                    let lhss = List.map snd kept in
-                    let probed index choices probe =
-                      let absurd =
-                        match probe with
-                        | `Field _ -> substitute lhs choices ~absurd:probe
-                        | `Variable _ ->
-                            with_absurd_variable (substitute lhs choices)
-                              (Some probe)
-                      in
-                      check ~start:clause.start ~removed
-                        (render ~absurd:(index, absurd) lhss)
-                      = Ok ()
-                    in
-                    let rec empty budget index choices = function
-                      | [] -> (false, budget)
-                      | _ when budget = 0 -> (false, budget)
-                      | probe :: rest ->
-                          if probed index choices probe then (true, budget - 1)
-                          else empty (budget - 1) index choices rest
-                    in
-                    let rec filter budget index = function
-                      | [] -> []
-                      | ((choices, _) as candidate) :: rest ->
-                          let dropped, budget =
-                            empty budget index choices
-                              (probes goal (substitute lhs choices) variables
-                                 choices)
-                          in
-                          let rest = filter budget (index + 1) rest in
-                          if dropped then rest else candidate :: rest
-                    in
-                    let filled = filter max_probes 0 kept in
-                    let kept = if filled = [] then kept else filled in
-                    Ok (clause.start, removed, render (List.map snd kept)))))
+          String.concat " " (clause.written :: arguments)
+          |> with_rhs clause |> checked_edit ~check clause
+      | [ name ], _ when occurrence lhs name = None && is_hidden goal name ->
+          bring_into_scope ~check clause goal name
+      | variables, _ -> split_variables ~check clause goal lhs variables)
