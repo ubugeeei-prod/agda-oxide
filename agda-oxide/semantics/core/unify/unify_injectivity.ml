@@ -389,6 +389,20 @@ let compare_calls (engine : Spines.engine) st level left right =
                     && Paths.forwarded_path st ys b)
               && Variance.nonvariant_arguments st id = 0
             then ()
+              (* A solution can make the complete inputs equal even when
+               the trial skipped nonvariant positions. Read them again
+               before comparing the fields of both images. *)
+            else if
+              st.solved > solved && st.meta_count = metas
+              &&
+              match (a, b) with
+              | Term.VCon (p, _ :: _ :: _ :: _), Term.VCon (q, _ :: _ :: _ :: _)
+                ->
+                  p = q
+                  && Unify_projected_calls.same_builder engine st level id xs id
+                       ys
+              | _ -> false
+            then ()
             else
               (* This check cannot solve. Keep completed lambda reads local
                  to the trial, including any mode-dependent comparison. *)

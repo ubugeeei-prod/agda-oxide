@@ -281,7 +281,7 @@ let call_body st id args =
     | _ -> Null
 
 (* A solved argument can name a wrapper around the record builder
-   on the other side. Open one complete, unsplit clause. Congruence
+   on the other side. Open one complete, unsplit clause for distinct heads. Congruence
    requires all the builder arguments, including unused ones. *)
 let same_builder (engine : Spines.engine) (st : Term.t) level f xs g ys =
   let rec head room target = function
@@ -291,24 +291,24 @@ let same_builder (engine : Spines.engine) (st : Term.t) level f xs g ys =
     | Term.Def id -> id = target
     | _ -> false
   in
+  let same_inputs limit a b =
+    let read = Spines.inspect_with ~limit ~stop_on_replay:true st in
+    let depth = st.depth in
+    try
+      engine.compare_partial_spine st read level a b
+      && match read with Inspect { replay = false; _ } -> true | _ -> false
+    with Spines.Replay_required ->
+      st.depth <- depth;
+      false
+  in
   let inspect left wrapper args target other =
     match call_body st wrapper args with
     | This (env, body) when head 32 target body -> (
         match Eval.eval st env body with
-        | Term.VCall (id, actual, _) when id = target -> (
+        | Term.VCall (id, actual, _) when id = target ->
             let a, b = if left then (actual, other) else (other, actual) in
             let limit = min 2_097_152 (st.fuel lsr 3) in
-            let read = Spines.inspect_with ~limit ~stop_on_replay:true st in
-            let depth = st.depth in
-            try
-              engine.compare_partial_spine st read level a b
-              &&
-              match read with
-              | Inspect { replay = false; _ } -> true
-              | _ -> false
-            with Spines.Replay_required ->
-              st.depth <- depth;
-              false)
+            same_inputs limit a b
         | _ -> false)
     | _ -> false
   in
@@ -327,7 +327,9 @@ let same_builder (engine : Spines.engine) (st : Term.t) level f xs g ys =
   && List.compare_length_with ys 4 >= 0
   && List.compare_length_with xs 32 <= 0
   && List.compare_length_with ys 32 <= 0
-  && (inspect true f xs g ys || inspect false g ys f xs)
+  &&
+  if f = g then same_inputs 131_072 xs ys
+  else inspect true f xs g ys || inspect false g ys f xs
 
 (* A notation can take an index and a function separately and pass
    them as a pair to its captured operation. Match both wrappers before

@@ -10,6 +10,58 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
+  it "should recheck all builder inputs after solving a record argument"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let arrow result = Term.Pi (Term.explicit "x", set, result) in
+        let field name = (name, false, fun _ -> set) in
+        let data, make =
+          Unify_fixture_test.record_fixture st ~name:"Triple" ~parameters:0 set
+            (fun id -> arrow (arrow (arrow (Term.Def id))))
+            [ field "fst"; field "snd"; field "third" ]
+        in
+        let body =
+          List.fold_left
+            (fun t i -> Term.App (t, Term.Var i))
+            (Term.Con make) [ 3; 2; 1 ]
+        in
+        let builder =
+          function_of st "build"
+            (arrow (arrow (arrow (arrow (Term.Def data)))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body)))))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let x = variable 0 and y = variable 1 in
+        let call head last =
+          let args = [ head; x; y; last ] in
+          let image = Eval.force st (Eval.apply_global st builder args) in
+          Term.VCall (builder, Term.spine_of args, image)
+        in
+        (* Reject the image fallback to isolate the argument check. *)
+        let engine =
+          { Unify.engine with unify = (fun _ _ _ _ _ -> raise Term.Mismatch) }
+        in
+        let attempt ~expected last =
+          let m = Term.fresh_meta st in
+          let unknown = Term.VFlex (m, Term.spine_of [ x; y ]) in
+          let #(ok, _, _) =
+            Unify.Injectivity.compare_calls engine st 2 (call unknown last)
+              (call x x)
+          in
+          assert_eq ~expected ok;
+          assert_eq ~expected (Term.meta_solved st m);
+          assert_eq ~expected:[] st.postponed;
+          equal_int ~expected:0 st.depth;
+          equal_int ~expected:0 st.argument_depth
+        in
+        attempt ~expected:false y;
+        attempt ~expected:true x
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should compare a call exposed by a solution before computing polarity"
     (fun () ->
       let check eval_mode =
