@@ -235,6 +235,18 @@ let interval_blocked st value =
   | Term.VBlocked (_, _, blocker) -> blocker <> Term.rigid
   | _ -> false
 
+(* The assignments of endpoints to variables that make an interval value
+   [i1]: one for each conjunction of its normal form whose variables are
+   consistent. As in upstream's [forallFaceMaps], an atom that is no
+   variable stays an assumption of its conjunction and assigns nothing.
+   [None] when an atom waits for a metavariable. *)
+let face_maps st value =
+  let form = interval_form st value in
+  if List.exists (List.exists (fun (atom, _) -> interval_blocked st atom)) form
+  then None
+  else
+    Some (List.filter_map (fun clause -> face_assignment st Fun.id clause) form)
+
 let interval_expression st value =
   match Eval.interval_view st value with
   | Eval.Interval_atom -> false
