@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the Kleisli restriction category](history/2026_12_24_categories_kleisli_restriction/README.md) brings agda-categories to 501 of 502.
+
 [Check counital copying in the Kleisli category](history/2026_12_24_categories_kleisli_counital_copy/README.md) brings agda-categories to 500 of 502.
 
 [Check the category of symmetric monoidal functors](history/2026_12_24_categories_symmetric_monoidal_functors/README.md) brings agda-categories to 499 of 502.

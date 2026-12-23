@@ -24,7 +24,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 | [Agda standard library v2.4](.x/bench/history/2026_12_15_package_replay/README.md#standard-library-v24) | 1,187 / 1,187 | 100.00% |
 | [Cubical upstream `f92da774`](.x/bench/history/2026_12_23_cubical_abbreviated_types/README.md) | ≥1,070 / 1,257 | 85.12% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
-| [agda-categories](.x/bench/history/2026_12_24_categories_kleisli_counital_copy/README.md) | ≥500 / 502 | 99.60% |
+| [agda-categories](.x/bench/history/2026_12_24_categories_kleisli_restriction/README.md) | ≥501 / 502 | 99.80% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
 | [47 additional projects](.x/bench/history/2026_12_23_type_topology_various_index/README.md) | ≥6,580 / 6,760 | 97.34% |
 | &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_23_type_topology_various_index/README.md#coverage-by-project) | 94 / 94 | 100.00% |
@@ -41,7 +41,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 - ≥ marks a lower bound.
 - The 47 additional projects have 9,424 files. We leave out
   [2,664 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.82%.
-- [All 52 pinned projects](.x/bench/history/2026_12_24_categories_kleisli_counital_copy/README.md#pinned-inventory) together reach 8,552 / 12,343 (69.29%).
+- [All 52 pinned projects](.x/bench/history/2026_12_24_categories_kleisli_restriction/README.md#pinned-inventory) together reach 8,553 / 12,343 (69.29%).
   This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
   our own libraries.
 - [16 of the 47 additional projects](.x/bench/history/2026_12_23_type_topology_various_index/README.md#coverage-by-project) reach 100%.

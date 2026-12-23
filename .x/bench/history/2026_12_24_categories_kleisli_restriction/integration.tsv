@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Category/Restriction/Construction/Kleisli.agda	25	172.74	126.82	4028694528	1070553266629
+cached	.x/fixtures/git/agda_categories/src/Categories/Category/Restriction/Construction/Kleisli.agda	25	118.16	113.00	4031741952	1070022608753
+native	.x/fixtures/git/agda_categories/src/Categories/Category/Restriction/Construction/Kleisli.agda	25	117.88	112.55	4034297856	1069967866542
+projection	.x/fixtures/git/agda_categories/src/Categories/Category/Restriction/Construction/Kleisli.agda	25	119.02	113.98	3916398592	1099164130426
