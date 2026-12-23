@@ -250,7 +250,7 @@ let read t st ~fresh ~left ~right ~relation ~compare =
   read_on Right t st ~fresh ~left ~right ~relation ~compare
 
 module Trial = struct
-  module R = Admission.Residual
+  module R = Residual
 
   type profile = t
 
@@ -302,8 +302,8 @@ let[@inline] probing profile due =
   if ready profile then due else profile.remaining > 0
 
 module Sampled = struct
-  module R = Admission.Residual
-  module S = R.Sample
+  module R = Residual
+  module S = Residual_sample
 
   type profile = t
 
@@ -356,7 +356,7 @@ module Sampled = struct
 end
 
 module Indexed = struct
-  module Shared = Admission.Residual.Sample.Shared
+  module Shared = Residual_sample.Shared
 
   let slots = receiver_slots
   let[@inline] slot c = receiver_slot c

@@ -1,8 +1,8 @@
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
 module Admission = Eval_jit.Admission
-module R = Admission.Residual
-module S = R.Sample
+module R = Eval_jit.Residual
+module S = Eval_jit.Residual_sample
 module Shared = S.Shared
 
 let estimate, select, select_bodies = Admission.(estimate, select, select_bodies)

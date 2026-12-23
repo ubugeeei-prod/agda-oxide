@@ -85,11 +85,11 @@ val window : int
 module Trial : sig
   type t
 
-  val create : Admission.Residual.policy -> t
+  val create : Residual.policy -> t
   (** Own a fresh trial for the current inspection. Replace it when an earlier
       rule becomes active. Never transfer observations to the replacement. *)
 
-  val decision : t -> Admission.Residual.decision [@@zero_alloc]
+  val decision : t -> Residual.decision [@@zero_alloc]
 
   val skip : t -> unit
   [@@zero_alloc]
@@ -117,19 +117,18 @@ module Sampled : sig
   type t
 
   type ticket = private #{
-    probe : Admission.Residual.Sample.ticket;
-    trial : Admission.Residual.ticket or_null;
+    probe : Residual_sample.ticket;
+    trial : Residual.ticket or_null;
     attempt : bool;
   }
 
-  val create :
-    Admission.Residual.Sample.t -> trial:Admission.Residual.policy option -> t
+  val create : Residual_sample.t -> trial:Residual.policy option -> t
   (** One fresh profile per inspection and restart. Reuse the stream. [None]
       collects history with the rule withheld. [Some policy] also runs a normal
       local trial. After a drop, keep the bounded profile until this inspection
       ends so probes still see the suffix. *)
 
-  val decision : t -> Admission.Residual.decision
+  val decision : t -> Residual.decision
   [@@zero_alloc]
   (** The local decision. A withheld rule starts in [Drop]. *)
 
@@ -191,15 +190,10 @@ module Indexed : sig
       continuation of [Projected_family.read]. An inactive alternative still
       trains its bounded profile and executes scheduled probes. *)
 
-  val review_group :
-    Admission.Residual.policy -> history -> Admission.Residual.Sample.report
+  val review_group : Residual.policy -> history -> Residual_sample.report
   (** Review all slots as a single dispatch under the supplied group price. *)
 
-  val review :
-    Admission.Residual.policy ->
-    history ->
-    slot:int ->
-    Admission.Residual.Sample.report
+  val review : Residual.policy -> history -> slot:int -> Residual_sample.report
   (** Review a completed recording for one slot. Follow the lifecycle and
-      comparability rules of [Admission.Residual.Sample.review]. *)
+      comparability rules of [Residual_sample.review]. *)
 end

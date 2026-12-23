@@ -5,6 +5,8 @@
   eval_jit
   rules
   admission
+  residual
+  residual_sample
   demand
   projection_inputs
   glue
@@ -172,6 +174,8 @@
   eval_jit.agda
   rules.agda
   admission.agda
+  residual.agda
+  residual_sample.agda
   demand.agda
   projection_inputs.agda
   glue.agda

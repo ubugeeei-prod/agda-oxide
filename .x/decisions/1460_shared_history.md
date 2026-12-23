@@ -4,7 +4,7 @@
 entry. Repeating that work for each possible specialization defeats
 an index that already knows the only plausible candidate.
 
-Use [Residual.Sample.Shared](../../agda-oxide/jit/eval/admission.mli)
+Use [Residual_sample.Shared](../../agda-oxide/jit/eval/residual_sample.mli)
 when every dispatch reaches a prefix of a fixed order and at most
 one candidate can win. Begin with a full miss. Only a direct result
 on the current ticket can shorten the prefix. Ignore duplicate or

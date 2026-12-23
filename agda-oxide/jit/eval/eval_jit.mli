@@ -2,6 +2,8 @@
 
 module Rules = Rules
 module Admission = Admission
+module Residual = Residual
+module Residual_sample = Residual_sample
 module Demand = Demand
 module Projection_inputs = Projection_inputs
 module Glue = Glue

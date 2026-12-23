@@ -5,7 +5,7 @@ early. Its counters then hide the suffix where the candidate might
 have recovered. A separate unrestricted pass to measure that suffix
 can cost more than the rule could save.
 
-Use [Residual.Sample](../../agda-oxide/jit/eval/admission.mli) for
+Use [Residual_sample](../../agda-oxide/jit/eval/residual_sample.mli) for
 optional recording on one worker. Count starts and reached dispatches
 exactly, even on cheap misses. Rotate one probe per power-of-two block
 across inspection boundaries. Require two offset schedules to agree on

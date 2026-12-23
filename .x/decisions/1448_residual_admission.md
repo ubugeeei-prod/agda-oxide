@@ -6,7 +6,7 @@ still succeed on most attempted guards but reach far fewer useful
 openings. A forecast based only on guard success can allocate the
 same saving twice.
 
-Use [Admission.Residual](../../agda-oxide/jit/eval/admission.mli) to
+Use [Residual](../../agda-oxide/jit/eval/residual.mli) to
 observe actual dispatches with the earlier rules installed. A reached
 dispatch rejected by a cheap filter costs one miss. A subtree skipped
 by an earlier hit pays nothing here. Credit only normally completed

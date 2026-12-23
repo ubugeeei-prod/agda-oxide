@@ -49,7 +49,7 @@ boundary. They do not implement CertificateEval.
 | Reuse a transport comparison prefix | [`Transport_prefix`](#specialize-repeated-transport-comparisons) | One counter per inspection, up to 20 versions after admission |
 | Fuse a datatype opening with conversion | [`Projected_family`](#fuse-a-projected-family-opening-with-conversion) | One five-integer version per inspection |
 | Reuse a successful partial comparison | [`Partial_spines`](#reuse-a-successful-partial-application-comparison) | Up to 64 weak argument pairs in one read-only inspection |
-| Price residual dispatches | [`Admission.Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
+| Price residual dispatches | [`Residual`](#price-the-work-left-by-earlier-versions) | Up to two windows per rule, inspection and set of earlier versions |
 | Select sites, shared schedules and whole bodies | [`Admission`](admission.mli), [`Demand`](demand.mli) | Per-worker costs and budgets, separate from the evidence for a reduction |
 | Emit straight-line OxCaml | [`Batch`](eval_jit.mli) | A batch of functions paired with their plans by the driver |
 | Specialize rigid levels | [`Rigid_level`](rigid_level.mli), [`Rigid_maximum`](rigid_maximum.mli) | Observed input patterns, with bindings local to one activation |
@@ -848,7 +848,7 @@ the existing admission rules.
 
 ## Price the work left by earlier versions
 
-Use [`Admission.Residual`](admission.mli) when an interpreted rule can
+Use [`Residual`](residual.mli) when an interpreted rule can
 already run behind its ordinary guards. Its trial measures the additional
 work the rule actually removes with the preceding versions in place.
 [Demand](demand.mli) still owns the decision to generate new code.
@@ -914,18 +914,18 @@ fuel nor creates evidence for equality.
 
 ### Collect a prior in the current pass
 
-Use `Residual.Sample` to observe the same population while the checker
+Use [`Residual_sample`](residual_sample.mli) to observe the same population while the checker
 already has work to do. Keep one stream per worker, rule and configuration
 of earlier hooks. Do not mix histories from different inputs or settings.
 
-1. Call `Sample.enter` on every residual dispatch, before any cheap filter.
+1. Call `Residual_sample.enter` on every residual dispatch, before any cheap filter.
    Set `first` at each nonempty start, including when a preceding version
    becomes active. Starting a new profile does not rewind the stream.
 2. Use a single guarded execution for the current trial and any due probe.
    Credit only a completed direct saving on the current ticket. Continue
    probing after a drop. A prefix truncated at rejection cannot represent
    the suffix.
-3. On normal completion call `Sample.review`. Use `Try offer` to enter
+3. On normal completion call `Residual_sample.review`. Use `Try offer` to enter
    selection for a later comparable run and `Withhold` to leave the rule
    detached. For `Undecided` use the usual policy without a prior. Discard
    the stream on failure, cancellation or rollback. The report contains
@@ -959,7 +959,7 @@ survive in the stream.
 
 ### Share history across indexed alternatives
 
-Use `Admission.Residual.Sample.Shared` at a dispatch with a bounded
+Use `Residual_sample.Shared` at a dispatch with a bounded
 index that can select at most one matching candidate. Keep the order
 of up to `Admission.max_sites` slots fixed. One dispatch reaches a
 prefix of that order. Earlier hooks that eliminate the whole dispatch
@@ -996,7 +996,7 @@ common arrivals take O(1) work. A short exit, a phase ending early or
 a selected slot affected by previous exits takes at most O(log k).
 No hot operation scans the slot array or allocates on the heap.
 Reviewing one slot takes O(log k) at most. The group review takes
-O(1). For one candidate use the simpler `Sample` stream.
+O(1). For one candidate use the simpler `Residual_sample` stream.
 
 `Projected_family.Indexed` tries this protocol on 31 receiver offsets.
 A receiver at de Bruijn index `k` selects environment slot `k − 1`.

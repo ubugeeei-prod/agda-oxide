@@ -2,8 +2,8 @@ let describe, assert_eq, fail = Test.(describe, assert_eq, fail)
 
 module Family = Eval_jit.Projected_family
 module Trial = Family.Trial
-module R = Eval_jit.Admission.Residual
-module S = R.Sample
+module R = Eval_jit.Residual
+module S = Eval_jit.Residual_sample
 module Sampled = Family.Sampled
 module Indexed = Family.Indexed
 
