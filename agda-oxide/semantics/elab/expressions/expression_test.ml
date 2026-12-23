@@ -4,6 +4,7 @@ let () =
   Lambda_waits_test.register it;
   Expression_subject_test.register it;
   Expression_waiting_test.register it;
+  Clause_waits_test.register it;
   Expression_boundaries_test.register it;
   Expression_systems_test.register it;
   Expression_equivalences_test.register it;

@@ -109,6 +109,7 @@
   (expressions/expression_subject.agda as expression_subject.agda)
   (expressions/inferred_types.agda as inferred_types.agda)
   (expressions/pointwise_domains.agda as pointwise_domains.agda)
+  (expressions/clause_waits.agda as clause_waits.agda)
   (expressions/expression_boundaries.agda as expression_boundaries.agda)
   (expressions/expression_systems.agda as expression_systems.agda)
   (expressions/expression_trees.agda as expression_trees.agda)

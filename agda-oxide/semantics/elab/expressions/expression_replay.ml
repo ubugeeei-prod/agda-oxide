@@ -4,8 +4,10 @@
 let waits_for_empty_domain, waits_for_lambda_domain =
   Lambda_waits.(waits_for_empty_domain, waits_for_lambda_domain)
 
-let waits_for_instance, waits_for_telescope, waits_for_domain =
-  Expression_waiting.(waits_for_instance, waits_for_telescope, waits_for_domain)
+let waits_for_instance = Expression_waiting.waits_for_instance
+
+let waits_for_telescope, waits_for_domain =
+  Clause_waits.(waits_for_telescope, waits_for_domain)
 
 let leading_variable = Expression_systems.leading_variable
 let is_flexible = Lambda_waits.is_flexible

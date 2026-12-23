@@ -14,16 +14,19 @@ let open_lambda_type e ctx token (binder : Term.binder) =
   in
   Session.eval e ctx (Term.Pi (binder, domain, type_in inner))
 
-let postpone_lambda, waits_for_telescope, predicate_section =
-  Expression_waiting.(postpone_lambda, waits_for_telescope, predicate_section)
+let postpone_lambda, predicate_section =
+  Expression_waiting.(postpone_lambda, predicate_section)
+
+let waits_for_telescope, waits_for_domain =
+  Clause_waits.(waits_for_telescope, waits_for_domain)
 
 let do_statements, generated = Expression_context.(do_statements, generated)
 
 let waits_for_empty_domain, waits_for_lambda_domain =
   Lambda_waits.(waits_for_empty_domain, waits_for_lambda_domain)
 
-let waits_for_instance, html_hint, waits_for_domain =
-  Expression_waiting.(waits_for_instance, html_hint, waits_for_domain)
+let waits_for_instance, html_hint =
+  Expression_waiting.(waits_for_instance, html_hint)
 
 let face_clause, leading_variable =
   Expression_systems.(face_clause, leading_variable)

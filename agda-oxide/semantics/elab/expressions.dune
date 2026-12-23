@@ -300,6 +300,7 @@
   lambda_waits
   expression_subject
   expression_waiting
+  clause_waits
   expression_boundaries
   expression_systems
   expression_binders
