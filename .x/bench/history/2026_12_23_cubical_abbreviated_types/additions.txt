@@ -1,0 +1,4 @@
+Cubical/Algebra/CommRing/Polynomials/UnivariatePolyFun.agda
+Cubical/Algebra/GradedRing/DirectSumFun.agda
+Cubical/Algebra/GradedRing/Instances/PolynomialsFun.agda
+Cubical/Algebra/Polynomials/UnivariateFun/Base.agda
