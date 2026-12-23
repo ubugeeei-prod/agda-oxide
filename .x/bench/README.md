@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the functor category re-exports](history/2026_12_23_categories_functor_properties/README.md) brings agda-categories to 494 of 502.
+
 [Values that repeat a neighbor](history/2026_12_23_equal_neighbors/README.md) are compared and copied once: a pair nested 40 times takes 24 MB instead of exhausting its budget at 4,091 MB.
 
 [Check properties of cocomplete categories](history/2026_12_23_categories_cocomplete_properties/README.md) brings agda-categories to 493 of 502.

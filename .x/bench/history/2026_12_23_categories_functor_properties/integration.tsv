@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Functors.agda	0	101.09	71.90	2026717184	508552427252
+cached	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Functors.agda	0	209.10	79.44	2043412480	511486368660
+native	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Functors.agda	0	207.50	81.97	1910980608	514227013509
+projection	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Functors.agda	0	82.60	66.46	2099052544	519382009092

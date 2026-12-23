@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Functors.agda (0 definitions)
