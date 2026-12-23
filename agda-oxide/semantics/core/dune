@@ -98,6 +98,8 @@
   unify_faces
   unify_flexible
   unify_glue
+  unify_unused_fields
+  unify_pair_solutions
   unify_inference
   unify_intersection
   unify_injectivity
@@ -234,6 +236,8 @@
   unify_metavariables_test
   unify_solutions_test
   unify_retry_test
+  unify_unused_fields_test
+  unify_pair_solutions_test
   unify_inference_test
   unify_intersection_test
   unify_clause_inversion_test
@@ -340,6 +344,8 @@
   unify/unify_face_restriction.agda
   unify/unify_flexible.agda
   unify/unify_glue.agda
+  unify/unify_unused_fields.agda
+  unify/unify_pair_solutions.agda
   unify/unify_inference.agda
   unify/unify_intersection.agda
   unify/unify_clause_inversion.agda
