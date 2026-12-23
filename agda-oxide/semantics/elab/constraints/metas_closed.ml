@@ -198,6 +198,22 @@ let stable_prefix (core : Term.t) pending limit =
 let max_metas = 1 lsl 20
 let max_local = 16384
 
+(* A completed prefix can include frozen, kept parameters. Recheck
+   their status and scan every newer slot on each inquiry, since an
+   application can still introduce or retract local solutions. *)
+let settled_store (core : Term.t) pending =
+  let first = core.scope.completed_metas and count = Term.meta_count core in
+  let rec local_slots i =
+    if i < first then true
+    else (
+      Term.tick core;
+      Term.meta_solved core i && local_slots (i - 1))
+  in
+  first >= 0 && first <= max_metas && first <= count
+  && count - first <= max_local
+  && local_slots (count - 1)
+  && stable_prefix core pending first
+
 (* For instance search, [pending] selects dependencies not yet
    observed. A call can be bounded by its arguments and checked
    definition. *)

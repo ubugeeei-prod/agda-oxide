@@ -172,8 +172,23 @@ let closed_record (core : Term.t) ~block pending solution =
     in
     closed ~wide_record core pending solution
   else
-    distinct_blocked core ~block solution
-    && closed ~observed:true core pending solution
+    match solution with
+    (* A nested record and its builder can repeat the same proof in
+       several methods. Rule out pending metas before opening them. *)
+    | Term.VCon
+        ( _,
+          [
+            { Term.operand_raw = Term.VCon (_, _ :: _) };
+            { Term.operand_raw = Term.VCall (id, _ :: _, _) };
+          ] ) ->
+        core.call_inference = Term.Unique
+        && core.retain_calls && id >= 0
+        && id < core.scope.completed_globals
+        && plain_file core ~block
+        && Metas_closed.settled_store core pending
+    | _ ->
+        distinct_blocked core ~block solution
+        && closed ~observed:true core pending solution
 
 (* A nested pair can still look open at the readback cutoff. Inspect
    the original solved application, including its captures and arguments,

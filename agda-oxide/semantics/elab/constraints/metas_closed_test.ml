@@ -1,5 +1,55 @@
 let register it =
   let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should recheck local solutions before skipping a nested record scan"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let kept = Term.fresh_meta st in
+        Term.freeze_meta st kept;
+        st.scope.completed_metas <- Term.meta_count st;
+        let id =
+          Term.add_global st ~name:"builder"
+            ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
+            Term.Axiom
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let cell operand_raw = { Term.operand_raw } in
+        let arg = Term.VFlex (kept, []) in
+        let record =
+          Term.VCon
+            ( 0,
+              [
+                cell (Term.VCon (0, [ cell arg ]));
+                cell (Term.VCall (id, Term.spine_of [ arg ], arg));
+              ] )
+        in
+        let closed ?(block = -1) ?(keep = true) () =
+          Metas.Dependencies.closed_record st ~block
+            (fun m -> (not keep) || m <> kept)
+            record
+        in
+        Test.assert_eq ~expected:true (closed ());
+        Test.assert_eq ~expected:false (closed ~keep:false ());
+        Test.assert_eq ~expected:false (closed ~block:0 ());
+        let first = Term.fresh_meta st in
+        let last = Term.fresh_meta st in
+        Unify.set_solution st last Term.set_zero;
+        Test.assert_eq ~expected:false (closed ());
+        Unify.set_solution st first Term.set_zero;
+        Test.assert_eq ~expected:true (closed ());
+        st.solution_trail <- Some [];
+        Test.assert_eq ~expected:false (closed ());
+        st.solution_trail <- None;
+        Term.retract st [ (first, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:false (closed ());
+        Unify.set_solution st first Term.set_zero;
+        Test.assert_eq ~expected:true (closed ());
+        ignore (Term.fresh_meta st);
+        Test.assert_eq ~expected:false (closed ())
+      in
+      List.iter check modes);
   it "should finish a large record scan only with enough fuel for every field"
     (fun () ->
       let check eval_mode =
