@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/EffectfulForcing/index.lagda (0 definitions)

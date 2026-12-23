@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/EffectfulForcing/index.lagda	0	9.75	2.15	128778240	17048353708
+cached	.x/fixtures/git/type_topology/source/EffectfulForcing/index.lagda	0	8.21	2.14	128794624	17045377144
+native	.x/fixtures/git/type_topology/source/EffectfulForcing/index.lagda	0	6.88	2.14	128368640	17047916239
+projection	.x/fixtures/git/type_topology/source/EffectfulForcing/index.lagda	0	4.03	2.21	128729088	17356979160
