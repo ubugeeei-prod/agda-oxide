@@ -374,6 +374,7 @@
   copatterns_dependent_fields_test
   copatterns_mixed_heads_test
   copatterns_path_fields_test
+  copatterns_face_fields_test
   copatterns_field_arguments_test
   copatterns_guarded_fields_test
   copatterns_with_differential_test

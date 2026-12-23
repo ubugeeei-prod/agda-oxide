@@ -3,6 +3,7 @@ let () =
   Copatterns_dependent_fields_test.register it;
   Copatterns_mixed_heads_test.register it;
   Copatterns_path_fields_test.register it;
+  Copatterns_face_fields_test.register it;
   Copatterns_field_arguments_test.register it;
   Copatterns_guarded_fields_test.register it
 

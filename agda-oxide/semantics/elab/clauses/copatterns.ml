@@ -12,6 +12,8 @@
 
 include Copatterns_path_fields
 
+let check_boundary = Copatterns_face_fields.check_boundary
+
 (* A missing field can take an indexed input such as Fin zero. Only
    exclude the input if every constructor contradicts its indices.
    An undecided split still needs a clause. *)

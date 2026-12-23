@@ -39,6 +39,7 @@
   (clauses/copatterns.agda as copatterns.agda)
   (clauses/copatterns_mixed_heads.agda as copatterns_mixed_heads.agda)
   (clauses/copatterns_path_fields.agda as copatterns_path_fields.agda)
+  (clauses/copatterns_face_fields.agda as copatterns_face_fields.agda)
   (datatypes/datatypes.agda as datatypes.agda)
   (declarations/sealed_blocks.agda as sealed_blocks.agda)
   (declarations/declared_sorts.agda as declared_sorts.agda)
