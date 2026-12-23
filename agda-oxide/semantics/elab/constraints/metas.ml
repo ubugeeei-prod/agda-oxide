@@ -4,6 +4,7 @@ include Metas_checks
 include Metas_solutions
 include Metas_refinement
 module Dependencies = Metas_dependencies
+module ErasureVisits = Metas_erasure_visits
 
 (* In an editor check, an equation about an open goal, such as the
    boundary [g i0 = y] of a goal [g] under a path lambda, can never be
