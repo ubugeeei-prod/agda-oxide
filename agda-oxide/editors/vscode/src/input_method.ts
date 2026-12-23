@@ -146,13 +146,17 @@ export class InputMethod implements vscode.Disposable {
     }
     const change = event.contentChanges[0];
     const pending = this.pending;
-    const leader = this.table.leader;
     if (pending === undefined || pending.document !== event.document) {
-      if (change.text === leader && change.rangeLength === 0) {
+      if (change.text === this.table.leader && change.rangeLength === 0) {
         this.setPending({ document: event.document, start: change.rangeOffset, abbreviation: "" });
       }
       return;
     }
+    this.track(pending, change);
+  }
+
+  /** Follows an edit of the document whose abbreviation is pending. */
+  private track(pending: Pending, change: vscode.TextDocumentContentChangeEvent): void {
     const end = this.end(pending);
     if (change.rangeOffset + change.rangeLength <= pending.start) {
       // An edit before the abbreviation shifts it.
@@ -173,7 +177,7 @@ export class InputMethod implements vscode.Disposable {
       // suggestion list, so ask for the completions of what is left.
       pending.abbreviation = pending.abbreviation.slice(
         0,
-        change.rangeOffset - pending.start - leader.length,
+        change.rangeOffset - pending.start - this.table.leader.length,
       );
       this.decorate();
       this.suggest();
@@ -272,28 +276,33 @@ export class InputMethod implements vscode.Disposable {
         if (offset !== this.end(pending)) return undefined;
         const range = new vscode.Range(document.positionAt(pending.start), position);
         const entries = completionEntries(this.table, pending.abbreviation, completionLimit);
-        const items = entries.map(({ key, symbol }, index) => {
-          // The symbol leads, as the reader looks for it; the abbreviation
-          // that types it and its code point follow, muted.
-          const point = symbol.codePointAt(0) ?? 0;
-          const item = new vscode.CompletionItem(
-            {
-              label: symbol,
-              detail: `  ${this.table.leader}${key}`,
-              description: `U+${point.toString(16).toUpperCase().padStart(4, "0")}`,
-            },
-            vscode.CompletionItemKind.Operator,
-          );
-          item.insertText = symbol;
-          item.filterText = `${this.table.leader}${key}`;
-          item.sortText = String(index).padStart(4, "0");
-          item.range = range;
-          item.command = { command: "ag2o.input.cancel", title: "" };
-          return item;
-        });
+        const items = entries.map((entry, index) => this.completionItem(entry, index, range));
         return new vscode.CompletionList(items, entries.length >= completionLimit);
       },
     };
+  }
+
+  private completionItem(
+    { key, symbol }: { key: string; symbol: string },
+    index: number,
+    range: vscode.Range,
+  ): vscode.CompletionItem {
+    // The symbol leads, as the reader looks for it; the abbreviation
+    // that types it and its code point follow, muted.
+    const item = new vscode.CompletionItem(
+      {
+        label: symbol,
+        detail: `  ${this.table.leader}${key}`,
+        description: codePointLabel(symbol.codePointAt(0) ?? 0),
+      },
+      vscode.CompletionItemKind.Operator,
+    );
+    item.insertText = symbol;
+    item.filterText = `${this.table.leader}${key}`;
+    item.sortText = String(index).padStart(4, "0");
+    item.range = range;
+    item.command = { command: "ag2o.input.cancel", title: "" };
+    return item;
   }
 
   /** Called after a completion replaced the abbreviation. */
@@ -311,15 +320,9 @@ export class InputMethod implements vscode.Disposable {
     const symbol = String.fromCodePoint(codePoint);
     const ways = howToType(this.table, symbol);
     if (ways.length === 0) return undefined;
+    const typed = ways.slice(0, 4).map(code).join(", ");
     const markdown = new vscode.MarkdownString();
-    markdown.appendMarkdown("Type ");
-    markdown.appendMarkdown(code(symbol));
-    markdown.appendMarkdown(" with ");
-    ways.slice(0, 4).forEach((way, index) => {
-      if (index > 0) markdown.appendMarkdown(", ");
-      markdown.appendMarkdown(code(way));
-    });
-    markdown.appendMarkdown(` (U+${codePoint.toString(16).toUpperCase().padStart(4, "0")})`);
+    markdown.appendMarkdown(`Type ${code(symbol)} with ${typed} (${codePointLabel(codePoint)})`);
     const range = new vscode.Range(position, position.translate(0, symbol.length));
     return new vscode.Hover(markdown, range);
   }
@@ -349,4 +352,8 @@ export class InputMethod implements vscode.Disposable {
 /** Markdown inline code; the doubled backticks allow a backtick inside. */
 function code(text: string): string {
   return `\`\` ${text} \`\``;
+}
+
+function codePointLabel(codePoint: number): string {
+  return `U+${codePoint.toString(16).toUpperCase().padStart(4, "0")}`;
 }

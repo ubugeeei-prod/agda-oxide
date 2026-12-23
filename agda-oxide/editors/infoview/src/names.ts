@@ -30,14 +30,39 @@ const kindLabel: Record<Span["kind"], string> = {
   literal: "literal",
 };
 
-const actionFor = (event: MouseEvent): ExploreAction | undefined =>
-  event.altKey
-    ? "normalise"
-    : event.shiftKey
-      ? "implicit"
-      : event.metaKey || event.ctrlKey
-        ? "unfold"
-        : undefined;
+const actionFor = (event: MouseEvent): ExploreAction | undefined => {
+  if (event.altKey) return "normalise";
+  if (event.shiftKey) return "implicit";
+  if (event.metaKey || event.ctrlKey) return "unfold";
+  return undefined;
+};
+
+/** A muted line under the signature: the kind and where it is defined. */
+const captionOf = ({ kind, definition }: Span) =>
+  h(
+    "div",
+    { class: "tip-kind" },
+    h("strong", {}, kindLabel[kind] ?? kind),
+    definition &&
+      h(
+        "span",
+        { class: "tip-where" },
+        ` · ${fileName(definition.uri)}:${definition.range.start.line + 1}`,
+      ),
+  );
+
+/** The clicks a name answers to, or `undefined` when there are none. */
+const hintsOf = (span: Span, explorable: boolean) => {
+  const hints: [key: string, what: string][] = [];
+  if (span.definition) hints.push(["click", "definition"]);
+  if (explorable) hints.push(["⌥", "normalise"], ["⇧", "implicit"], ["⌘", "unfold"]);
+  if (hints.length === 0) return undefined;
+  return h(
+    "div",
+    { class: "tip-hint" },
+    ...hints.map(([key, what]) => h("span", {}, h("kbd", {}, key), ` ${what}`)),
+  );
+};
 
 /** Install click handling on `root` and the tooltip on `layer`, a
     positioned ancestor that outlives re-rendering. */
@@ -61,37 +86,14 @@ export const installNames = (root: HTMLElement, layer: HTMLElement, actions: () 
       `[data-span="${(element as HTMLElement).dataset.span}"]`,
     ) ?? [])
       part.classList.add("hover");
-    const explore = actions().explore && span.term;
+    const { explore, signature } = actions();
     // A hover card as the editor draws one: the signature first, then a
     // muted caption, the members and the documentation, and the actions.
     const slot = h("pre", { class: "tip-type" }, element.textContent ?? "");
-    const caption = h(
-      "div",
-      { class: "tip-kind" },
-      h("strong", {}, kindLabel[span.kind] ?? span.kind),
-      span.definition &&
-        h(
-          "span",
-          { class: "tip-where" },
-          ` · ${fileName(span.definition.uri)}:${span.definition.range.start.line + 1}`,
-        ),
-    );
-    const hints = [
-      span.definition && ["click", "definition"],
-      explore && ["⌥", "normalise"],
-      explore && ["⇧", "implicit"],
-      explore && ["⌘", "unfold"],
-    ].filter((hint): hint is string[] => Array.isArray(hint));
+    const caption = captionOf(span);
     tooltip.replaceChildren(slot, caption);
-    if (hints.length > 0)
-      tooltip.append(
-        h(
-          "div",
-          { class: "tip-hint" },
-          ...hints.map(([key, what]) => h("span", {}, h("kbd", {}, key), ` ${what}`)),
-        ),
-      );
-    const { signature } = actions();
+    const hints = hintsOf(span, Boolean(explore && span.term));
+    if (hints) tooltip.append(hints);
     if (span.definition && signature) {
       void signature(span.definition).then((parts) => {
         if (shownFor !== element || !parts) return;
@@ -169,14 +171,13 @@ export const firstDefinition = (element: Element): Location | undefined => {
     are dropped; each part is bounded for a card. */
 export type HoverParts = { signature: string; caption?: string; members?: string; doc?: string };
 
-const piece = (value: unknown): string =>
-  typeof value === "string"
-    ? value
-    : typeof value === "object" && value !== null && "value" in value
-      ? "language" in value
-        ? `\`\`\`\n${String((value as { value: unknown }).value)}\n\`\`\``
-        : String((value as { value: unknown }).value)
-      : "";
+/** The Markdown of one part of a hover's contents. */
+const piece = (value: unknown): string => {
+  if (typeof value === "string") return value;
+  if (typeof value !== "object" || value === null || !("value" in value)) return "";
+  const text = String(value.value);
+  return "language" in value ? `\`\`\`\n${text}\n\`\`\`` : text;
+};
 
 const plain = (text: string) =>
   text

@@ -6,7 +6,7 @@ import type { Mark } from "./diff";
 import type { Display, Span } from "./protocol";
 
 const pairs: Record<string, string> = { "(": ")", "{": "}", "⦃": "⦄", "[": "]" };
-const closers = new Set(Object.values(pairs));
+const closingBrackets = new Set(Object.values(pairs));
 
 /** Matched bracket pairs of a text, by the open bracket's offset. Unmatched
     brackets stay plain text. */
@@ -17,7 +17,7 @@ export const groups = (text: string): Map<number, number> => {
     const char = text[k];
     const close = pairs[char];
     if (close) stack.push({ at: k, close });
-    else if (closers.has(char)) {
+    else if (closingBrackets.has(char)) {
       const top = stack.length - 1;
       // Pop to the matching opener; inner unmatched openers stay plain.
       let match = top;
@@ -41,9 +41,45 @@ export const spanOf = (element: Element): Span | undefined => {
   return owner ? spanFor.get(owner) : undefined;
 };
 
+/** The spans of a display that are sorted, disjoint and within its text, as
+    the protocol promises them; the others are ignored. */
+const validSpans = ({ text, spans }: Display): Span[] => {
+  const valid: Span[] = [];
+  let last = 0;
+  for (const span of spans ?? []) {
+    if (span.start < last || span.end <= span.start || span.end > text.length) continue;
+    valid.push(span);
+    last = span.end;
+  }
+  return valid;
+};
+
+const bracket = (side: "open" | "close", text: string) => {
+  const element = document.createElement("span");
+  element.className = `bracket ${side}`;
+  element.textContent = text;
+  return element;
+};
+
+/** What a piece of text between two cuts is. */
+type Role = { span?: Span; index: number; changed: boolean; matched: boolean };
+
+const pieceElement = (text: string, { span, index, changed, matched }: Role) => {
+  const element = document.createElement(span ? "span" : changed ? "ins" : "mark");
+  if (span) {
+    element.className = `tok k-${span.kind}`;
+    element.dataset.span = String(index);
+    if (span.definition || span.term) element.classList.add("link");
+    spanFor.set(element, span);
+  }
+  if (changed) element.classList.add("changed");
+  if (matched) element.classList.add("matched");
+  element.textContent = text;
+  return element;
+};
+
 /** Render a display. `inserted` marks the changed ranges; `highlight` the
-    offsets a filter matched. Valid spans must be sorted and disjoint, as
-    the protocol promises; others are ignored. */
+    offsets a filter matched. */
 export const renderDisplay = (
   display: Display,
   options: { inserted?: readonly Mark[]; highlight?: readonly number[]; className?: string } = {},
@@ -51,30 +87,18 @@ export const renderDisplay = (
   const text = display.text;
   const root = document.createElement("span");
   root.className = options.className ? `display ${options.className}` : "display";
-  const spans: Span[] = [];
-  let last = 0;
-  for (const span of display.spans ?? []) {
-    if (span.start >= last && span.end > span.start && span.end <= text.length) {
-      spans.push(span);
-      last = span.end;
-    }
-  }
+  const spans = validSpans(display);
   const inserted = options.inserted ?? [];
   const highlight = new Set(options.highlight ?? []);
-  const matched = groups(text);
-  const closing = new Map<number, number>();
-  for (const [open, close] of matched) closing.set(close, open);
+  const closerOf = groups(text);
+  const closers = new Set(closerOf.values());
+  // Each piece between two cuts has one role; a bracket is a piece alone.
   const cuts = new Set<number>([0, text.length]);
-  for (const span of spans) cuts.add(span.start).add(span.end);
-  for (const mark of inserted)
-    cuts.add(Math.min(mark.start, text.length)).add(Math.min(mark.end, text.length));
-  for (const [open, close] of matched)
-    cuts
-      .add(open)
-      .add(open + 1)
-      .add(close)
-      .add(close + 1);
-  for (const offset of highlight) cuts.add(offset).add(offset + 1);
+  for (const { start, end } of spans) cuts.add(start).add(end);
+  for (const { start, end } of inserted)
+    cuts.add(Math.min(start, text.length)).add(Math.min(end, text.length));
+  for (const offset of [...closerOf.keys(), ...closers, ...highlight])
+    cuts.add(offset).add(offset + 1);
   const offsets = [...cuts].sort((a, b) => a - b);
   const stack: HTMLElement[] = [root];
   let spanIndex = 0;
@@ -83,23 +107,17 @@ export const renderDisplay = (
     const start = offsets[k];
     const end = offsets[k + 1];
     const parent = stack[stack.length - 1];
-    const close = matched.get(start);
+    const close = closerOf.get(start);
     if (close !== undefined) {
       const group = document.createElement("span");
       group.className = close - start >= foldable ? "group foldable" : "group";
-      const bracket = document.createElement("span");
-      bracket.className = "bracket open";
-      bracket.textContent = text[start];
-      group.append(bracket);
+      group.append(bracket("open", text[start]));
       parent.append(group);
       stack.push(group);
       continue;
     }
-    if (closing.has(start) && stack.length > 1) {
-      const bracket = document.createElement("span");
-      bracket.className = "bracket close";
-      bracket.textContent = text[start];
-      parent.append(bracket);
+    if (closers.has(start) && stack.length > 1) {
+      parent.append(bracket("close", text[start]));
       stack.pop();
       continue;
     }
@@ -107,26 +125,13 @@ export const renderDisplay = (
     while (markIndex < inserted.length && inserted[markIndex].end <= start) markIndex++;
     const span = spans[spanIndex] && spans[spanIndex].start <= start ? spans[spanIndex] : undefined;
     const changed = inserted[markIndex] !== undefined && inserted[markIndex].start <= start;
-    const lit = highlight.has(start) && end === start + 1;
+    const matched = highlight.has(start) && end === start + 1;
     const piece = text.slice(start, end);
-    if (!span && !changed && !lit) {
-      parent.append(piece);
-      continue;
-    }
-    const element = document.createElement(span ? "span" : changed ? "ins" : "mark");
-    if (span) {
-      element.className = `tok k-${span.kind}`;
-      element.dataset.span = String(spanIndex);
-      if (span.definition || span.term) element.classList.add("link");
-      spanFor.set(element, span);
-      if (changed) element.classList.add("changed");
-      if (lit) element.classList.add("matched");
-    } else if (changed) {
-      element.className = "changed";
-      if (lit) element.classList.add("matched");
-    } else element.className = "matched";
-    element.textContent = piece;
-    parent.append(element);
+    parent.append(
+      span || changed || matched
+        ? pieceElement(piece, { span, index: spanIndex, changed, matched })
+        : piece,
+    );
   }
   return root;
 };

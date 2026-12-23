@@ -172,6 +172,40 @@ const inside = (goal: Goal, position: Cursor["position"]) =>
 /** Messages the page sent, for the browser tests. */
 export const sent: Message[] = [];
 
+/** What a hover says at the definitions on some lines of the demo file. */
+const signatures: Record<number, string> = {
+  1: "```agda\ndata Nat : Set\n```",
+  2: "```agda\ndata _≡_ {A : Set} (x : A) : A → Set\n```",
+};
+
+/** The state an edit of the goal `name` leads to, if the demo knows it. */
+const edited = (command: string, name: string, expression: unknown): string | undefined => {
+  if (command === "ag2o.give" && name === "zero" && expression === "refl") return "zeroGiven";
+  if (command === "ag2o.refine" && name === "suc" && state !== "refined") return "refined";
+  return undefined;
+};
+
+const execute = (command: string, argument: Record<string, unknown>): unknown => {
+  if (argument.version !== version) throw { code: -32602, message: "stale document version" };
+  const goal = goals().find((g) => g.id === argument.goal);
+  if (!goal) throw { code: -32602, message: "unknown goal" };
+  if (command === "ag2o.inferType") return { result: display("Nat") };
+  if (command === "ag2o.normalize") return { result: display("suc n ≡ suc n") };
+  const name = states[state][Number(goal.id)].name;
+  const next = edited(command, name, argument.expression);
+  if (next === undefined) {
+    const expression = typeof argument.expression === "string" ? argument.expression : "";
+    throw { code: -32803, message: `cannot ${command.slice(5)} ${expression} here` };
+  }
+  state = next;
+  version++;
+  const first = goals().find((g) => states[state][Number(g.id)].name === name) ?? goals()[0];
+  cursor = { uri, position: first.range.start, version };
+  notify("ag2o/didCheck", { uri, version, goalCount: goals().length });
+  notify("infoview/cursor", cursor);
+  return { applied: true };
+};
+
 const answer = (method: string, params: Record<string, unknown>): unknown => {
   switch (method) {
     case "infoview/connect":
@@ -189,10 +223,6 @@ const answer = (method: string, params: Record<string, unknown>): unknown => {
     }
     case "textDocument/hover": {
       const line = (params.position as Cursor["position"]).line;
-      const signatures: Record<number, string> = {
-        1: "```agda\ndata Nat : Set\n```",
-        2: "```agda\ndata _≡_ {A : Set} (x : A) : A → Set\n```",
-      };
       return signatures[line] ? { contents: { kind: "markdown", value: signatures[line] } } : null;
     }
     case "ag2o/fills": {
@@ -220,31 +250,11 @@ const answer = (method: string, params: Record<string, unknown>): unknown => {
       notify("infoview/cursor", cursor);
       return null;
     case "workspace/executeCommand": {
-      const {
-        command,
-        arguments: [argument],
-      } = params as { command: string; arguments: Record<string, unknown>[] };
-      if (argument.version !== version) throw { code: -32602, message: "stale document version" };
-      const goal = goals().find((g) => g.id === argument.goal);
-      if (!goal) throw { code: -32602, message: "unknown goal" };
-      const name = states[state][Number(goal.id)].name;
-      if (command === "ag2o.inferType" || command === "ag2o.normalize")
-        return { result: display(command === "ag2o.normalize" ? `suc n ≡ suc n` : "Nat") };
-      if (command === "ag2o.give" && name === "zero" && argument.expression === "refl")
-        state = "zeroGiven";
-      else if (command === "ag2o.refine" && name === "suc" && state !== "refined")
-        state = "refined";
-      else
-        throw {
-          code: -32803,
-          message: `cannot ${command.slice(5)} ${typeof argument.expression === "string" ? argument.expression : ""} here`,
-        };
-      version++;
-      const first = goals().find((g) => states[state][Number(g.id)].name === name) ?? goals()[0];
-      cursor = { uri, position: first.range.start, version };
-      notify("ag2o/didCheck", { uri, version, goalCount: goals().length });
-      notify("infoview/cursor", cursor);
-      return { applied: true };
+      const { command, arguments: args } = params as {
+        command: string;
+        arguments: Record<string, unknown>[];
+      };
+      return execute(command, args[0]);
     }
     default:
       throw { code: -32601, message: `unknown method ${method}` };

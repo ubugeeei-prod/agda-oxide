@@ -70,19 +70,11 @@ export class GoalActions {
       return;
     }
     const goals = await this.currentGoals(document);
-    const goal =
+    const goal = goals.find((candidate) =>
       request.goal === undefined
-        ? goals.find((candidate) => {
-            const range = candidate.range;
-            const active = editor.selection.active;
-            return new vscode.Range(
-              range.start.line,
-              range.start.character,
-              range.end.line,
-              range.end.character,
-            ).contains(active);
-          })
-        : goals.find((candidate) => candidate.id === request.goal);
+        ? rangeOf(candidate).contains(editor.selection.active)
+        : candidate.id === request.goal,
+    );
     if (goal === undefined) {
       void vscode.window.showWarningMessage(
         `${command.title}: place the cursor in a goal (? or {! !}).`,
@@ -91,12 +83,7 @@ export class GoalActions {
     }
     let expression = request.expression ?? (goal.contents === "" ? undefined : goal.contents);
     if (expression === undefined && command.expression === "required") {
-      expression = await vscode.window.showInputBox({
-        title: `${command.title} in ?${goal.id}`,
-        prompt: command.prompt,
-        placeHolder: goal.type.text,
-        ignoreFocusOut: true,
-      });
+      expression = await askExpression(command, goal);
       if (expression === undefined) return;
       // An empty answer sends no expression: case split then binds the
       // goal type's arguments, as Agda does.
@@ -110,17 +97,8 @@ export class GoalActions {
     if (expression !== undefined && command.expression !== "none") args.expression = expression;
     if (command.mode !== undefined) args.mode = command.mode;
     try {
-      if (command.kind === "edit") {
-        const flash = this.flashEdits(document);
-        const result = await this.session
-          .execute<EditResult | null>(protocol, args)
-          .finally(() => setTimeout(() => flash.dispose(), 1500));
-        if (result !== null && result.applied === false) {
-          void vscode.window.showWarningMessage(
-            `${command.title}: the editor did not apply the server's edit.`,
-          );
-        }
-      } else {
+      if (command.kind === "edit") await this.edit(command, protocol, document, args);
+      else {
         const result = await this.session.execute<QueryResult | null>(protocol, args);
         if (result?.result !== undefined)
           this.show(editor, goal.range, `${command.title} · ?${goal.id}`, result.result);
@@ -129,6 +107,24 @@ export class GoalActions {
       const message = error instanceof Error ? error.message : String(error);
       this.show(editor, goal.range, `${command.title} failed`, { text: message }, true);
       void vscode.window.showErrorMessage(`${command.title}: ${message}`);
+    }
+  }
+
+  /** Runs a command whose result the server applies to `document`. */
+  private async edit(
+    command: GoalCommand,
+    protocol: string,
+    document: vscode.TextDocument,
+    args: CommandArguments,
+  ): Promise<void> {
+    const flash = this.flashEdits(document);
+    const result = await this.session
+      .execute<EditResult | null>(protocol, args)
+      .finally(() => setTimeout(() => flash.dispose(), 1500));
+    if (result !== null && result.applied === false) {
+      void vscode.window.showWarningMessage(
+        `${command.title}: the editor did not apply the server's edit.`,
+      );
     }
   }
 
@@ -172,6 +168,20 @@ export class GoalActions {
       ),
     ];
   }
+}
+
+function rangeOf({ range: { start, end } }: Goal): vscode.Range {
+  return new vscode.Range(start.line, start.character, end.line, end.character);
+}
+
+/** Asks for the expression a command needs; `undefined` when dismissed. */
+function askExpression(command: GoalCommand, goal: Goal): Thenable<string | undefined> {
+  return vscode.window.showInputBox({
+    title: `${command.title} in ?${goal.id}`,
+    prompt: command.prompt,
+    placeHolder: goal.type.text,
+    ignoreFocusOut: true,
+  });
 }
 
 export function commandById(id: string): GoalCommand {
