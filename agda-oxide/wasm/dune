@@ -48,6 +48,7 @@
   formatting_test
   foreign_test
   operands_test
+  primitives_test
   lower_test
   readers_test
   assembly_test)

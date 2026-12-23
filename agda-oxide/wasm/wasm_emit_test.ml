@@ -255,6 +255,7 @@ let () =
   Characters_test.check compare;
   Formatting_test.check compare;
   Operands_test.check compare;
+  Primitives_test.check compare;
   Lower_test.check compare;
   Readers_test.check compare;
   describe "Wasm emitter" @@ fun it ->
