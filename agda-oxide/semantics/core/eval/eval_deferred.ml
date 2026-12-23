@@ -234,6 +234,45 @@ let discarded_call st env fn operand =
   && (not (Operands.rewriting_active st))
   && local 0 fn && call operand
 
+(* In [step n (rec u A step base n)], a step can discard the recursive
+   result through another function. Keep the complete call available for
+   a later demand, even if the step returns a closure over the result. *)
+let recursive_step (engine : Operands.engine) st env id body =
+  match body with
+  | Term.App
+      ( Term.App (Term.Var step, Term.Var 0),
+        Term.App
+          ( Term.App
+              ( Term.App (Term.App (Term.App (Term.Def self, u), a), Term.Var fn),
+                Term.Var base ),
+            Term.Var 0 ) )
+    when self = id && step = fn && id >= 0
+         && id < st.Term.scope.completed_globals
+         && st.retain_calls && st.faces.path < 0 && demand_enabled st
+         && (not (st.scope.reading_line || st.scope.reading_endpoint))
+         &&
+         match Term.global st id with
+         | {
+          sealed = false;
+          call_plan = Term.Demand_call { arity = 5; source; _ };
+          definition = Term.Function { tree = Some tree; builtin = None; _ };
+          _;
+         } ->
+             tree == source && not (Levels.returns_level st id)
+         | _ -> false -> (
+      match (Operands.read_cell st env 0, Operands.read_cell st env fn) with
+      | (Term.VLit (Term.Nat _) as n), (Term.VLam _ as step) ->
+          Term.tick st;
+          let base = Operands.read_cell st env base in
+          let carrier = engine.eval st env a in
+          let level = engine.eval st env u in
+          let call =
+            Operands.deferred_call id [ level; carrier; step; base; n ]
+          in
+          engine.apply_all st step [ n; call ]
+      | _ -> engine.eval st env body)
+  | _ -> engine.eval st env body
+
 exception Demand_site
 
 (* Whether some application in [tree] has a demand head. A walk past

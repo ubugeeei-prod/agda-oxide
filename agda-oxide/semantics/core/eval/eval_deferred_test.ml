@@ -184,6 +184,66 @@ let register it =
       in
       require (run (Term.Var 1) < steps) "computed an unread operand";
       require (run (Term.Var 0) >= steps) "skipped an operand that is read");
+  it
+    "should delay an indirectly discarded recursive result and force a used one"
+    (fun () ->
+      let check mode =
+        let st = Term.create ~eval_mode:mode () in
+        let nat, zero, suc, _ = naturals st in
+        Term.bind_naturals st ~zero ~suc;
+        let recursor = add st "rec" set (function_ ()) in
+        let call u a step base n =
+          List.fold_left
+            (fun f x -> Term.App (f, x))
+            (Term.Def recursor) [ u; a; step; base; n ]
+        in
+        let recursive =
+          call (Term.Var 6) (Term.Var 5) (Term.Var 4) (Term.Var 3) (Term.Var 0)
+        in
+        let body = Term.App (Term.App (Term.Var 4, Term.Var 0), recursive) in
+        let next = Term.Bound (Term.Var 0, Term.Body body) in
+        let split =
+          Term.Split
+            {
+              slot = 4;
+              data = nat;
+              index_refinements = None;
+              branches = [: Some (0, Term.Body (Term.Var 1)); Some (1, next) :];
+            }
+        in
+        let tree =
+          Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Bind split))))
+        in
+        install st recursor tree;
+        let global = Term.global st recursor in
+        global.call_plan <- Term.compile_call tree;
+        st.retain_calls <- true;
+        st.scope.completed_globals <- Term.global_count st;
+        let lit n = Term.Lit (Term.Nat n) in
+        let run step n expected =
+          let step =
+            Term.Lam (Term.explicit "n", Term.Lam (Term.explicit "r", step))
+          in
+          let input = call (lit 0) (Term.Def nat) step (lit 7) (lit n) in
+          let before = st.fuel in
+          let result = Eval.force st (Eval.eval st [] input) in
+          assert_eq ~expected:(Term.VLit (Term.Nat expected)) result;
+          equal_int ~expected:0 st.demand_depth;
+          equal_int ~expected:0 st.depth;
+          before - st.fuel
+        in
+        let discard =
+          Term.App (Term.Lam (Term.explicit "_", Term.Var 2), Term.Var 0)
+        in
+        require (run discard 200 199 < 200) "computed the entire recursion";
+        ignore (run discard 0 7);
+        ignore (run (Term.Var 0) 8 7);
+        ignore (run (Term.App (Term.Con suc, Term.Var 0)) 8 15);
+        st.scope.completed_globals <- recursor;
+        require (run discard 200 199 >= 200) "deferred an unchecked call"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should plan deferred operands only for a discarding clause" (fun () ->
       let st = Term.create () in
       let plus, _, _, select, _ = selection st true in

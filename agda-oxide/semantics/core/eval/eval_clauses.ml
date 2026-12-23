@@ -502,14 +502,14 @@ and[@inline] leaf_body (engine : Operands.engine) st id body env arguments =
 and leaf_eval (engine : Operands.engine) st id env body =
   if Deferred.demand_leaf st id then (
     st.Term.demand_depth <- st.demand_depth + 1;
-    match engine.eval st env body with
+    match Deferred.recursive_step engine st env id body with
     | value ->
         st.demand_depth <- st.demand_depth - 1;
         value
     | exception error ->
         st.demand_depth <- st.demand_depth - 1;
         raise error)
-  else engine.eval st env body
+  else Deferred.recursive_step engine st env id body
 
 and[@inline never] run_literal (engine : Operands.engine) st id slot cases
     fallback env size arguments all =
