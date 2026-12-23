@@ -19,6 +19,43 @@ let session eval_mode =
 let modes = [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]
 
 let register it =
+  it "should distinguish switched selector arguments under two lambdas"
+    (fun () ->
+      let eval = Unify_fixture_test.eval in
+      let check eval_mode =
+        let st, meta = session eval_mode in
+        let p = Term.explicit "x" in
+        let pair body = Term.Lam (p, Term.Lam (p, body)) in
+        let select i j =
+          Term.App (Term.App (Term.Meta meta, Term.Var i), Term.Var j)
+        in
+        let call body =
+          let fn = eval st [] (pair body) in
+          Term.VCall (0, Term.spine_of [ fn ], x)
+        in
+        let first = call (select 1 0) and switched = call (select 0 1) in
+        Eval.with_record_lines st (fun () ->
+            let run i =
+              let trial =
+                Unify.trial ~commit:false st (fun () ->
+                    Unify.set_solution st meta (eval st [] (pair (Term.Var i)));
+                    let direct = call (Term.Var i) in
+                    let other = call (Term.Var (1 - i)) in
+                    assert_eq ~expected:false (Unify.same_call st first other);
+                    assert_eq ~expected:false
+                      (Unify.same_call st direct switched);
+                    assert_eq ~expected:false
+                      (Unify.same_call st first switched))
+              in
+              assert_eq ~expected:Unify.Fits trial;
+              assert_eq ~expected:None st.metas.(meta).solution;
+              assert_eq ~expected:false
+                (Unify.same_call st first (call (Term.Var i)))
+            in
+            run 1;
+            run 0)
+      in
+      List.iter check modes);
   it "should inspect deferred calls behind a solution without solving inputs"
     (fun () ->
       let set, eval, function_of =
