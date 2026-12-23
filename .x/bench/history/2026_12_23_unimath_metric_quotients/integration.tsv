@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-quotients-of-metric-spaces.lagda.md	11	50.59	33.59	823164928	363903147208
+cached	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-quotients-of-metric-spaces.lagda.md	11	35.91	34.55	819396608	363717838260
+native	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-quotients-of-metric-spaces.lagda.md	11	33.39	31.87	818331648	363755534857
+projection	.x/fixtures/git/agda_unimath/src/metric-spaces/metric-quotients-of-metric-spaces.lagda.md	11	64.71	39.55	827654144	373558571628

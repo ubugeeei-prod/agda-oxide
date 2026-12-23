@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check metric quotients in agda-unimath](history/2026_12_23_unimath_metric_quotients/README.md) brings the additional projects to 6,570 of 9,424.
+
 [Check the Wikipedia list of theorems in agda-unimath](history/2026_12_23_unimath_wikipedia_theorems/README.md) brings the additional projects to 6,569 of 9,424.
 
 [Read shared types once](history/2026_12_23_shared_types/README.md) checks a chain of 256 polymorphic identities in under 0.01 s, where 31 took more than 20 s.
