@@ -70,12 +70,16 @@ let key_of st type_ =
       | Term.VDef (id, _) -> Some (Head id)
       | Term.VRigid (level, _) when level < bound -> Some (Var level)
       | Term.VSort _ -> None
-      (* A variable the search bound at a domain still unknown. *)
-      | Term.VFlex _ -> Some Any
+      (* Among others, a variable the search bound at a domain still
+         unknown. *)
       | _ -> Some Any
   in
   walk bound type_ 0
 
+let keyed table key = Option.value ~default:[] (Hashtbl.find_opt table key)
+
+(* The functions, axioms and primitives in scope by the key of their type,
+   those of one key by name. *)
 let globals st =
   match st.globals with
   | Some table -> table
@@ -87,22 +91,15 @@ let globals st =
           match entry.Term.definition with
           | Term.Function _ | Term.Axiom | Term.Primitive _ -> (
               match key_of st entry.Term.type_value with
-              | Some key ->
-                  let known =
-                    Option.value ~default:[] (Hashtbl.find_opt table key)
-                  in
-                  Hashtbl.replace table key (global :: known)
+              | Some key -> Hashtbl.replace table key (global :: keyed table key)
               | None -> ())
           | Term.Datatype _ | Term.Constructor _ -> ())
         st.names;
-      (* A stable order: by name. *)
+      let by_name (left : global) (right : global) =
+        String.compare left.name right.name
+      in
       Hashtbl.filter_map_inplace
-        (fun _ entries ->
-          Some
-            (List.sort
-               (fun (left : global) right ->
-                 String.compare left.name right.name)
-               entries))
+        (fun _ entries -> Some (List.sort by_name entries))
         table;
       st.globals <- Some table;
       table
@@ -112,10 +109,6 @@ let rec arguments st values = function
   | Term.EApp operand :: spine ->
       arguments st (Eval.force_operand st.core operand :: values) spine
   | Term.EProj _ :: _ -> raise (Term.Internal "projection")
-
-let rec drop count list =
-  if count = 0 then list
-  else match list with [] -> [] | _ :: rest -> drop (count - 1) rest
 
 (* Read a solved value back as source: variables, names in scope with their
    visible arguments, natural literals, and lambdas. *)
@@ -159,11 +152,11 @@ let rec of_term st names term =
               let binders = visibilities entry.Term.type_ in
               match entry.Term.definition with
               | Term.Constructor { parameters; _ } ->
-                  named global.name (drop parameters binders) args
+                  named global.name (List.drop parameters binders) args
               | _ ->
                   named global.name
-                    (drop global.prefix binders)
-                    (drop global.prefix args))
+                    (List.drop global.prefix binders)
+                    (List.drop global.prefix args))
           | _ -> None)
       | _ -> None)
 
@@ -191,6 +184,12 @@ type head = {
       (** Projections applied in turn to the component, once it is applied to
           all its arguments. *)
 }
+
+(* A component used as it is, neither projected nor a recursive call. *)
+let component term type_ ~render ~cost =
+  { term; type_; render; cost; recursive = false; path = [] }
+
+let by_cost (left : head) (right : head) = Int.compare left.cost right.cost
 
 let applied name = function
   | [] -> Some (Expr.Name name)
@@ -222,14 +221,7 @@ let global_head st (ctx : Context.t) (global : global) cost =
   in
   Option.map
     (fun (term, type_) ->
-      {
-        term;
-        type_;
-        render = applied global.name;
-        cost;
-        recursive = false;
-        path = [];
-      })
+      component term type_ ~render:(applied global.name) ~cost)
     (apply 0 (Term.Def global.id) (Term.global st.core global.id).type_value)
 
 (* A function whose clauses are still being checked: the definition around
@@ -257,14 +249,7 @@ let constructor_head st ctx (info : Term.datatype) parameters id =
       ~error:"constructor parameters"
   in
   let head render =
-    {
-      term = Term.Con id;
-      type_;
-      render;
-      cost = cost_constructor;
-      recursive = false;
-      path = [];
-    }
+    component (Term.Con id) type_ ~render ~cost:cost_constructor
   in
   match Hashtbl.find_opt st.names id with
   | Some global when global_usable ctx.Context.names global ->
@@ -274,18 +259,24 @@ let constructor_head st ctx (info : Term.datatype) parameters id =
       Some (head (record_render fields))
   | _ -> None
 
+(* A defined datatype or record type with its spine, of a forced type. *)
+let datatype_of st = function
+  | Term.VDef (id, spine) -> (
+      match (Term.global st.core id).Term.definition with
+      | Term.Datatype info when info.Term.defined -> Some (info, spine)
+      | _ -> None)
+  | _ -> None
+
+let parameters_of st (info : Term.datatype) spine =
+  Context.take info.parameters (arguments st [] spine)
+
 let constructor_heads st ctx goal =
-  match goal with
-  | Term.VDef (data, spine) -> (
-      match (Term.global st.core data).Term.definition with
-      | Term.Datatype info when info.Term.defined ->
-          let parameters =
-            Context.take info.parameters (arguments st [] spine)
-          in
-          Array.to_list info.constructors
-          |> List.filter_map (constructor_head st ctx info parameters)
-      | _ -> [])
-  | _ -> []
+  match datatype_of st goal with
+  | Some (info, spine) ->
+      let parameters = parameters_of st info spine in
+      Array.to_list info.constructors
+      |> List.filter_map (constructor_head st ctx info parameters)
+  | None -> []
 
 let goal_key goal =
   match goal with
@@ -308,15 +299,10 @@ let result_of st type_ =
 
 (* A record type whose fields have projections. *)
 let record_of st value =
-  match force st value with
-  | Term.VDef (id, spine) -> (
-      match (Term.global st.core id).Term.definition with
-      | Term.Datatype info
-        when info.Term.defined && info.record
-             && Array.length info.projections > 0 ->
-          Some (info, Context.take info.parameters (arguments st [] spine))
-      | _ -> None)
-  | _ -> None
+  match datatype_of st (force st value) with
+  | Some (info, spine) when info.record && Array.length info.projections > 0 ->
+      Some (info, parameters_of st info spine)
+  | Some _ | None -> None
 
 (* A projection's type at a record's parameters and value. *)
 let field_type st projection parameters record =
@@ -333,19 +319,17 @@ let rec projections st names depth type_ =
     match record_of st (result_of st type_) with
     | None -> []
     | Some (info, parameters) ->
-        Array.to_list info.Term.projections
-        |> List.concat_map (fun id ->
-               match Hashtbl.find_opt st.names id with
-               | Some global when global_usable names global ->
-                   let field =
-                     field_type st id parameters
-                       (Term.VRigid ((2 * bound) - depth, []))
-                   in
-                   ([ global ], field)
-                   :: List.map
-                        (fun (path, last) -> (global :: path, last))
-                        (projections st names (depth - 1) field)
-               | _ -> [])
+        let record = Term.VRigid ((2 * bound) - depth, []) in
+        let through id =
+          match Hashtbl.find_opt st.names id with
+          | Some global when global_usable names global ->
+              let field = field_type st id parameters record in
+              let deeper = projections st names (depth - 1) field in
+              ([ global ], field)
+              :: List.map (fun (path, last) -> (global :: path, last)) deeper
+          | _ -> []
+        in
+        List.concat_map through (Array.to_list info.Term.projections)
 
 let fits st key type_ =
   match key_of st type_ with
@@ -353,71 +337,37 @@ let fits st key type_ =
   | Some known -> Some known = key
   | None -> false
 
+(* The locals that a name reaches, as components, innermost first. *)
+let locals (ctx : Context.t) =
+  let local index type_ =
+    match List.nth_opt ctx.names index with
+    | Some name when resolves ctx.names index name ->
+        Some
+          (component (Term.Var index) type_ ~render:(applied name)
+             ~cost:cost_local)
+    | _ -> None
+  in
+  List.filter_map Fun.id (List.mapi local ctx.types)
+
 (* Locals whose type can have the goal's head, then the projections of
    locals that can, cheapest first. *)
 let local_heads st (ctx : Context.t) key =
-  let locals =
-    ctx.types
-    |> List.mapi (fun index type_ -> (index, type_))
-    |> List.filter_map (fun (index, type_) ->
-           match List.nth_opt ctx.names index with
-           | Some name when resolves ctx.names index name ->
-               Some (index, name, type_)
-           | _ -> None)
+  let locals = locals ctx in
+  let direct = List.filter (fun local -> fits st key local.type_) locals in
+  let projected (local : head) =
+    projections st ctx.names 3 local.type_
+    |> List.filter_map (fun (path, last) ->
+           if fits st key last then
+             let cost = local.cost + (cost_projection * List.length path) in
+             Some { local with path; cost }
+           else None)
   in
-  let local (index, name, type_) path cost =
-    {
-      term = Term.Var index;
-      type_;
-      render = applied name;
-      cost;
-      recursive = false;
-      path;
-    }
-  in
-  let direct =
-    List.filter_map
-      (fun ((_, _, type_) as entry) ->
-        if fits st key type_ then Some (local entry [] cost_local) else None)
-      locals
-  in
-  let projected =
-    List.concat_map
-      (fun ((_, _, type_) as entry) ->
-        List.filter_map
-          (fun (path, last) ->
-            if fits st key last then
-              Some
-                (local entry path
-                   (cost_local + (cost_projection * List.length path)))
-            else None)
-          (projections st ctx.Context.names 3 type_))
-      locals
-  in
-  direct
-  @ List.stable_sort
-      (fun (left : head) right -> Int.compare left.cost right.cost)
-      projected
+  direct @ List.stable_sort by_cost (List.concat_map projected locals)
 
 (* Locals whose type has the given shape, as components without
    arguments. *)
-let locals_where st (ctx : Context.t) shape =
-  ctx.types
-  |> List.mapi (fun index type_ -> (index, type_))
-  |> List.filter_map (fun (index, type_) ->
-         match List.nth_opt ctx.names index with
-         | Some name
-           when resolves ctx.names index name && shape (force st type_) ->
-             Some
-               {
-                 term = Term.Var index;
-                 type_;
-                 render = applied name;
-                 cost = cost_local;
-                 recursive = false;
-                 path = [];
-               }
-         | _ -> None)
+let locals_where st ctx shape =
+  List.filter (fun local -> shape (force st local.type_)) (locals ctx)
 
 (* Locals whose type is a sort, for a type argument nothing determined. *)
 let type_locals st ctx =
@@ -459,18 +409,14 @@ let heads st ctx goal =
   let constructors = constructor_heads st ctx goal in
   let table = globals st in
   let definitions cost key =
-    Option.value ~default:[] (Hashtbl.find_opt table key)
-    |> List.filter_map (definition_head st ctx cost)
+    List.filter_map (definition_head st ctx cost) (keyed table key)
   in
-  let keyed =
+  let specific =
     match key with Some key -> definitions cost_global key | None -> []
   in
   let polymorphic = definitions cost_polymorphic Any in
   locals @ constructors
-  @ (List.stable_sort
-       (fun (left : head) right -> Int.compare left.cost right.cost)
-       (keyed @ polymorphic)
-    |> List.filteri (fun index _ -> index < st.max_heads))
+  @ List.take st.max_heads (List.stable_sort by_cost (specific @ polymorphic))
 
 (* A type that is a function's application its clauses do not reduce yet,
    such as [∥ a ∥] at an unsolved [a]. *)
@@ -484,14 +430,9 @@ let stuck st type_ =
   | _ -> false
 
 let empty_datatype st domain =
-  match force st domain with
-  | Term.VDef (id, _) -> (
-      match (Term.global st.core id).Term.definition with
-      | Term.Datatype info ->
-          info.Term.defined && (not info.record)
-          && Array.length info.constructors = 0
-      | _ -> false)
-  | _ -> false
+  match datatype_of st (force st domain) with
+  | Some (info, _) -> (not info.record) && Array.length info.constructors = 0
+  | None -> false
 
 (* Apply a projection to a term whose type is a record: the term and the
    field's type. *)
@@ -511,12 +452,7 @@ let project st (ctx : Context.t) term type_ (projection : global) =
 (* Render a component's visible arguments, the first [visible] of them its
    own, then each projection of its path with its own arguments. *)
 let render_path render visible groups arguments =
-  let rec split count = function
-    | argument :: rest when count > 0 ->
-        let mine, others = split (count - 1) rest in
-        (argument :: mine, others)
-    | rest -> ([], rest)
-  in
+  let split count list = (List.take count list, List.drop count list) in
   let own, rest = split visible arguments in
   let rec project expr rest = function
     | [] -> Some expr
@@ -529,17 +465,11 @@ let render_path render visible groups arguments =
 (* The variables the innermost bindings of [names] in the goal's context
    stand for. A pattern variable can be bound to another slot's value. *)
 let levels st (ctx : Context.t) names =
-  List.filter_map
-    (fun name ->
-      let rec find index = function
-        | [] -> None
-        | here :: rest ->
-            if String.equal here name then Some index else find (index + 1) rest
-      in
-      match find 0 ctx.names with
-      | Some index -> (
-          match force st (Context.eval st.core ctx (Term.Var index)) with
-          | Term.VRigid (level, []) -> Some level
-          | _ -> None)
-      | None -> None)
-    names
+  let level name =
+    let ( let* ) = Option.bind in
+    let* index = List.find_index (String.equal name) ctx.names in
+    match force st (Context.eval st.core ctx (Term.Var index)) with
+    | Term.VRigid (level, []) -> Some level
+    | _ -> None
+  in
+  List.filter_map level names

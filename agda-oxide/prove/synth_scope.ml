@@ -1,12 +1,11 @@
-module Expr = Synth_expr
-
 (* Names in scope as a proof search reads and writes them. *)
+
+module Expr = Synth_expr
 
 (* A definition in scope: its name, and how many outer slots of the context
    it takes as module parameters. *)
 type global = { name : string; id : int; prefix : int }
 
-(* A name Agda prints and reads back as itself. *)
 (* Words that the lexer reads as keywords, which a scope can still bind,
    as the unnamed constructor of a record. *)
 let keywords =
@@ -60,6 +59,7 @@ let keywords =
     "with";
   ]
 
+(* A name Agda prints and reads back as itself. *)
 let renderable name =
   name <> "" && name <> "_"
   && (not (String.contains name ' '))
@@ -111,13 +111,7 @@ let visibility = function
 
 (* Whether the innermost binding of [name] is at [index]. *)
 let resolves names index name =
-  let rec go position = function
-    | [] -> false
-    | here :: rest ->
-        if String.equal here name then position = index
-        else go (position + 1) rest
-  in
-  renderable name && go 0 names
+  renderable name && List.find_index (String.equal name) names = Some index
 
 let global_usable names (global : global) =
   not (List.exists (String.equal global.name) names)

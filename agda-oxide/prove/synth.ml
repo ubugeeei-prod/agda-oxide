@@ -33,7 +33,12 @@ let spend st =
 
 let force st value = Eval.force st.env.core value
 let instantiate st closure value = Eval.instantiate st.env.core closure value
-let trial st run = ignore (Unify.trial ~commit:false st.env.core run)
+
+(* Try [run] and roll the solutions back. An attempt whose terms turn out
+   ill-formed finds nothing. *)
+let trial st run =
+  try ignore (Unify.trial ~commit:false st.env.core run)
+  with Term.Internal _ | Term.Invalid_function_sort -> ()
 
 let cost_lambda, cost_absurd, cost_hidden_meta, cost_new_meta =
   Components.(cost_lambda, cost_absurd, cost_hidden_meta, cost_new_meta)
@@ -127,6 +132,14 @@ let rec decreasing st ctx term =
       || decreasing st ctx head
   | _ -> false
 
+(* An argument that unification already determined, read back as source. *)
+let known_argument st (ctx : Context.t) value =
+  match force st value with
+  | Term.VFlex _ -> None
+  | known ->
+      Components.of_term st.env ctx.names
+        (Eval.quote st.env.core ctx.level known)
+
 (* The solved arguments in source order: the first [count], which the
    component itself takes, and those its solved result type took. *)
 let in_source_order solved ~count =
@@ -143,20 +156,7 @@ let rec solve st (ctx : Context.t) goal budget k =
   spend st;
   match force st goal with
   | Term.VPi (binder, domain, closure) as goal when budget >= cost_lambda ->
-      (* A local of the very function type, which the lambda below would
-         only expand. *)
-      List.iter
-        (fun (head : Components.head) ->
-          if head.cost <= budget then
-            try
-              trial st (fun () ->
-                  spend st;
-                  equate_types st ctx head.type_ goal;
-                  match head.render [] with
-                  | Some expr -> k expr head.term (budget - head.cost)
-                  | None -> ())
-            with Term.Internal _ | Term.Invalid_function_sort -> ())
-        (Components.function_locals st.env ctx);
+      whole_locals st ctx goal budget k;
       let vis = Synth_scope.visibility binder.visibility in
       if Components.empty_datatype st.env domain && budget >= cost_absurd then
         k (Expr.Absurd_lambda vis)
@@ -176,13 +176,26 @@ let rec solve st (ctx : Context.t) goal budget k =
       attempt_each st ctx goal budget k (Components.type_locals st.env ctx)
   | goal -> attempt_each st ctx goal budget k (Components.heads st.env ctx goal)
 
+(* Locals of the very function type [goal], which a lambda would only
+   expand. *)
+and whole_locals st ctx goal budget k =
+  List.iter
+    (fun (head : Components.head) ->
+      if head.cost <= budget then
+        trial st (fun () ->
+            spend st;
+            equate_types st ctx head.type_ goal;
+            match head.render [] with
+            | Some expr -> k expr head.term (budget - head.cost)
+            | None -> ()))
+    (Components.function_locals st.env ctx)
+
 and attempt_each st ctx goal budget k heads =
   List.iter
     (fun (head : Components.head) ->
       if head.cost <= budget then (
         spend st;
-        try trial st (fun () -> attempt st ctx goal budget k head)
-        with Term.Internal _ | Term.Invalid_function_sort -> ()))
+        trial st (fun () -> attempt st ctx goal budget k head)))
     heads
 
 (* Apply a component to fresh metavariables, then each projection of its
@@ -234,28 +247,20 @@ and arguments_of st ctx subgoals solved budget finish =
   match subgoals with
   | [] -> finish solved budget
   | { index; value; domain } :: rest -> (
-      let known =
-        match force st value with
-        | Term.VFlex _ -> None
-        | known ->
-            Components.of_term st.env ctx.Context.names
-              (Eval.quote st.env.core ctx.level known)
+      let continue argument remaining =
+        let solved = (index, argument) :: solved in
+        arguments_of st ctx rest solved remaining finish
       in
-      match known with
-      | Some argument ->
-          arguments_of st ctx rest ((index, argument) :: solved) budget finish
+      match known_argument st ctx value with
+      | Some argument -> continue argument budget
       | None ->
           if budget >= cost_new_meta then
             solve st ctx domain (budget - cost_new_meta)
-              (fun argument argument_term remaining ->
-                try
-                  trial st (fun () ->
-                      Unify.equate st.env.core ctx.level value
-                        (Context.eval st.env.core ctx argument_term);
-                      arguments_of st ctx rest
-                        ((index, argument) :: solved)
-                        remaining finish)
-                with Term.Internal _ | Term.Invalid_function_sort -> ()))
+              (fun argument term remaining ->
+                trial st (fun () ->
+                    Unify.equate st.env.core ctx.level value
+                      (Context.eval st.env.core ctx term);
+                    continue argument remaining)))
 
 let record st limit expr remaining ~settled =
   let expr = Expr.eta expr in
@@ -269,17 +274,35 @@ let record st limit expr remaining ~settled =
         if List.length st.candidates >= st.limits.max_candidates then
           raise Enough)
 
-let compare_candidates (left : candidate) (right : candidate) =
-  match (left.settled, right.settled) with
-  | true, false -> -1
-  | false, true -> 1
-  | _ -> (
-      match Int.compare left.cost right.cost with
-      | 0 -> (
-          match Int.compare (Expr.size left.expr) (Expr.size right.expr) with
-          | 0 -> String.compare left.text right.text
-          | order -> order)
-      | order -> order)
+(* Settled candidates first, then by cost, size and text. *)
+let compare_candidates left right =
+  let rank { settled; cost; expr; text } =
+    (not settled, cost, Expr.size expr, text)
+  in
+  compare (rank left) (rank right)
+
+(* Deepen the cost bound by ten until the largest is searched. *)
+let deepen st (goal : Elab.goal) =
+  let core = goal.Session.goal_core in
+  let postponed = core.Term.postponed in
+  (* Retry the equations the candidate postponed: one that is now false
+     refutes it, and one that still waits ranks it after every candidate
+     whose equations were all solved. *)
+  let propose limit expr _ remaining =
+    match Unify.wake core with
+    | () ->
+        record st limit expr remaining
+          ~settled:(core.Term.postponed == postponed)
+    | exception (Term.Mismatch | Term.Internal _ | Term.Invalid_function_sort)
+      ->
+        ()
+  in
+  let rec search limit =
+    solve st goal.goal_ctx goal.goal_type limit (propose limit);
+    if limit < st.limits.max_cost then
+      search (min st.limits.max_cost (limit + 10))
+  in
+  search (min st.limits.max_cost 10)
 
 let search ?(limits = default_limits) ?(interrupt = fun () -> false)
     ?(recursive = []) ?(smaller = []) ?(hints = []) (goal : Elab.goal) =
@@ -287,13 +310,12 @@ let search ?(limits = default_limits) ?(interrupt = fun () -> false)
     limits.max_cost < 0 || limits.max_candidates < 0 || limits.max_steps < 0
     || limits.max_heads < 0
   then invalid_arg "Synth.search: negative limit";
-  let core = goal.Session.goal_core in
   let names, taken = Synth_scope.index_scope goal.goal_scope in
   let rec st =
     {
       env =
         {
-          Components.core;
+          Components.core = goal.Session.goal_core;
           names;
           taken;
           recursive;
@@ -311,32 +333,12 @@ let search ?(limits = default_limits) ?(interrupt = fun () -> false)
     }
   in
   st.env.smaller <- Components.levels st.env goal.goal_ctx smaller;
-  let postponed = core.Term.postponed in
   let exhausted =
-    if limits.max_candidates = 0 then false
-    else
-      try
-        let rec deepen limit =
-          solve st goal.goal_ctx goal.goal_type limit (fun expr _ remaining ->
-              (* Retry the equations the candidate postponed: one that is
-                 now false refutes it, and one that still waits ranks it
-                 after every candidate whose equations were all solved. *)
-              match Unify.wake core with
-              | () ->
-                  record st limit expr remaining
-                    ~settled:(core.Term.postponed == postponed)
-              | exception
-                  (Term.Mismatch | Term.Internal _ | Term.Invalid_function_sort)
-                ->
-                  ());
-          if limit < limits.max_cost then
-            deepen (min limits.max_cost (limit + 10))
-        in
-        deepen (min limits.max_cost 10);
-        false
-      with
-      | Enough -> false
-      | Out_of_steps | Term.Resource_exhausted _ -> true
+    limits.max_candidates > 0
+    &&
+    match deepen st goal with
+    | () | (exception Enough) -> false
+    | exception (Out_of_steps | Term.Resource_exhausted _) -> true
   in
   {
     candidates = List.sort compare_candidates st.candidates;

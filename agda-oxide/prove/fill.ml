@@ -62,18 +62,13 @@ let opaque_goal (goal : Elab.goal) =
   in
   apply (Term.Def id) 0
 
-let trivia = function
-  | Lex.Whitespace | Lex.Newline | Lex.Bom | Lex.Line_comment
-  | Lex.Block_comment ->
-      true
-  | _ -> false
-
 (* A goal that is a whole right-hand side, or the whole of a parenthesized
    expression, takes any expression without parentheses. *)
 let standalone tokens goal =
   let rec significant index step =
     if index < 0 || index >= Lex.count tokens then None
-    else if trivia (Lex.kind tokens index) then significant (index + step) step
+    else if Lex.is_trivia (Lex.kind tokens index) then
+      significant (index + step) step
     else Some index
   in
   let line index = Lex.line tokens index in

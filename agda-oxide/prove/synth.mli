@@ -18,7 +18,7 @@ type limits = {
 }
 
 val default_limits : limits
-(** Cost 100, 8 candidates, 20000 steps, and 256 definitions per subgoal. *)
+(** Cost 100, 8 candidates, 100,000 steps, and 256 definitions per subgoal. *)
 
 type candidate = {
   expr : Synth_expr.t;
