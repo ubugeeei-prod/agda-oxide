@@ -43,21 +43,29 @@ let field_id e entity =
       Some id
   | _ -> None
 
+let candidates = function
+  | Session.Ambiguous entities -> entities
+  | entity -> [ entity ]
+
 let overloads_field e before after =
   match field_id e after with
   | None -> false
   | Some id ->
-      let candidates =
-        match before with
-        | Session.Ambiguous list -> list
-        | entity -> [ entity ]
-      in
       List.for_all
         (fun candidate ->
           match field_id e candidate with
           | Some other -> other <> id
           | None -> false)
-        candidates
+        (candidates before)
+
+(* An entry for both of two entries of one name. *)
+let combine (left : Session.entity Scope.entry)
+    (right : Session.entity Scope.entry) entity =
+  {
+    Scope.entity;
+    fixity = Scope.merge_fixity left.fixity right.fixity;
+    quoted = [];
+  }
 
 (* An explicit fixity changes what quote reports, but cannot turn another
    opening of the same name into an ambiguous one. Module copies still
@@ -80,16 +88,7 @@ let same_binding e (left : Session.entity Scope.entry)
   match (left.entity, right.entity) with
   | before, after when overloads_field e before after ->
       Some
-        {
-          Scope.entity =
-            Session.Ambiguous
-              ((match before with
-               | Session.Ambiguous list -> list
-               | entity -> [ entity ])
-              @ [ after ]);
-          fixity = Scope.merge_fixity left.fixity right.fixity;
-          quoted = [];
-        }
+        (combine left right (Session.Ambiguous (candidates before @ [ after ])))
   | Session.Global { id = left_id; _ }, Session.Global { id = right_id; _ }
     when left_id = right_id && same_quotation left right ->
       Some left
@@ -97,11 +96,8 @@ let same_binding e (left : Session.entity Scope.entry)
       Some (Session.merge_constructor_entries left right existing added)
   | Session.Synonym existing, Session.Synonym added ->
       Some
-        {
-          Scope.entity = Session.Synonym (Session.merge_synonyms existing added);
-          fixity = Scope.merge_fixity left.fixity right.fixity;
-          quoted = [];
-        }
+        (combine left right
+           (Session.Synonym (Session.merge_synonyms existing added)))
   | left_entity, right_entity
     when left_entity = right_entity && same_quotation left right ->
       Some left
@@ -190,10 +186,10 @@ let compatible e (left : Session.entity) (right : Session.entity) =
    Keep this separate from [compatible]: overlay must retain every candidate
    instead of replacing the group with the latest field. *)
 let compatible_export e left right =
-  let field entity = Option.is_some (field_id e entity) in
-  let fields = function
-    | Session.Ambiguous entries -> List.for_all field entries
-    | entity -> field entity
+  let fields entity =
+    List.for_all
+      (fun candidate -> Option.is_some (field_id e candidate))
+      (candidates entity)
   in
   compatible e left right || (fields left && fields right)
 
@@ -227,25 +223,14 @@ let join_candidate (added : Session.entity Scope.entry) candidates =
    it overloads a projection. *)
 let overlay e (existing : Session.entity Scope.entry)
     (added : Session.entity Scope.entry) =
-  let candidates = function
-    | Session.Ambiguous list -> list
-    | entity -> [ entity ]
-  in
+  let combine = combine added existing in
   match (existing.entity, added.entity) with
   | before, after when overloads_field e before after ->
-      {
-        Scope.entity = Session.Ambiguous (candidates before @ [ after ]);
-        fixity = Scope.merge_fixity added.fixity existing.fixity;
-        quoted = [];
-      }
+      combine (Session.Ambiguous (candidates before @ [ after ]))
   | Session.Constructors before, Session.Constructors after ->
       Session.merge_constructor_entries added existing after before
   | Session.Synonym before, Session.Synonym after ->
-      {
-        Scope.entity = Session.Synonym (Session.merge_synonyms after before);
-        fixity = Scope.merge_fixity added.fixity existing.fixity;
-        quoted = [];
-      }
+      combine (Session.Synonym (Session.merge_synonyms after before))
   | before, after
     when compatible e before after && same_quotation existing added ->
       if existing.quoted == added.quoted then added
@@ -254,11 +239,7 @@ let overlay e (existing : Session.entity Scope.entry)
       { existing with entity = Session.Ambiguous (join_candidate added list) }
   | before, after ->
       let combined =
-        {
-          Scope.entity = Session.Ambiguous (candidates before @ candidates after);
-          fixity = Scope.merge_fixity added.fixity existing.fixity;
-          quoted = [];
-        }
+        combine (Session.Ambiguous (candidates before @ candidates after))
       in
       (match (before, after) with
       | Session.Global _, Session.Global _
@@ -274,6 +255,34 @@ let overlay e (existing : Session.entity Scope.entry)
       | _ -> ());
       combined
 
+(* The file's qualified view after one more import of it. *)
+let qualified_view e previous ~opened ~renamed ~exported selected =
+  match previous with
+  | _ when opened -> exported
+  | None -> selected
+  | Some { Session.qualified_view; _ }
+    when qualified_view == exported && not renamed ->
+      exported
+  | Some { Session.qualified_view; _ } ->
+      Scope.union
+        ~merge:(fun before after ->
+          Term.tick e.Session.core;
+          Some (overlay e before after))
+        qualified_view selected
+
+(* The paths that stood for the file's previous view and now stand for
+   [view]. *)
+let moved_paths e (previous : Session.file_aliases) view =
+  if previous.qualified_view == view then previous.alias_paths
+  else
+    List.filter
+      (fun path ->
+        points_to e path previous.qualified_view
+        &&
+        (install_file e path view;
+         true))
+      previous.alias_paths
+
 (* A plain import adds its selection to the file's qualified scope.
    Opening an import resets this scope to the original exports. Its
    directive affects only the names that become unqualified. *)
@@ -287,44 +296,21 @@ let bind_file e file path ~opened ~renamed ~exported selected =
     bind (if opened then exported else selected)
   else
     let previous = Session.Names.find_opt file e.file_aliases in
-    let view =
-      match previous with
-      | _ when opened -> exported
-      | None -> selected
-      | Some { Session.qualified_view; _ }
-        when qualified_view == exported && not renamed ->
-          exported
-      | Some { Session.qualified_view; _ } ->
-          Scope.union
-            ~merge:(fun before after ->
-              Term.tick e.core;
-              Some (overlay e before after))
-            qualified_view selected
-    in
-    let paths =
+    let view = qualified_view e previous ~opened ~renamed ~exported selected in
+    let moved =
       match previous with
       | None -> []
-      | Some previous when previous.Session.qualified_view == view ->
-          previous.alias_paths
-      | Some previous ->
-          List.filter
-            (fun old ->
-              if not (points_to e old previous.Session.qualified_view) then
-                false
-              else (
-                install_file e old view;
-                true))
-            previous.alias_paths
+      | Some previous -> moved_paths e previous view
     in
-    let paths =
-      if points_to e path view then paths
+    let alias_paths =
+      if points_to e path view then moved
       else (
         bind view;
-        if points_to e path view then path :: paths else paths)
+        if points_to e path view then path :: moved else moved)
     in
     e.file_aliases <-
       Session.Names.add file
-        { Session.qualified_view = view; Session.alias_paths = paths }
+        { Session.qualified_view = view; alias_paths }
         e.file_aliases
 
 (* Bring the names of an opened module into scope. What is opened [public]
