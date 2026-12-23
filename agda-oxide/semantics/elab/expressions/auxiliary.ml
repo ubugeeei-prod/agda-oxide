@@ -27,6 +27,151 @@ let enclosing_arguments e (ctx : Context.t) prefix expr found =
   in
   visit 0 expr found
 
+(* A clause that has not matched any argument yet. *)
+let unmatched_row rhs : Session.row =
+  {
+    rhs;
+    active = [];
+    bindings = [];
+    dots = [];
+    inexact = false;
+    erased_pattern = false;
+    rest = [];
+    trailing = Session.As_written;
+  }
+
+(* A body that only returns an accessible variable of the enclosing scope. *)
+let rec returned_capture e (p : Session.problem) (ctx : Context.t)
+    (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Paren inner ->
+      Term.tick e.Session.core;
+      returned_capture e p ctx inner
+  | Parse.Ident when expr.first = expr.last ->
+      let name = Session.text e expr.first in
+      let index = Context.lookup ctx name in
+      let slot = ctx.level - 1 - index in
+      if index >= 0 && slot < p.flexible && Context.slot_bound ctx slot then
+        Some (slot, name)
+      else None
+  | _ -> None
+
+(* A field lambda can pass enclosing evidence to a global
+   function after the rewrite. Keep its binders local. *)
+let field_captures e (p : Session.problem) ctx (field : Parse.expr) =
+  match field.form with
+  | Parse.Lambda (bindings, body)
+    when List.for_all
+           (fun (binding : Parse.binding) ->
+             binding.pattern = None && binding.local = None)
+           bindings ->
+      let bind names token =
+        Term.tick e.Session.core;
+        Scope.Names.add (Session.text e token) () names
+      in
+      let bound =
+        List.fold_left
+          (fun names (binding : Parse.binding) ->
+            List.fold_left bind names binding.names)
+          (Scope.no_names ()) bindings
+      in
+      List.filter
+        (fun (_, name) -> not (Scope.Names.mem name bound))
+        (enclosing_arguments e ctx p.flexible body [])
+  | _ -> []
+
+(* A global callee cannot consume the old enclosing context
+   through hidden section arguments. A sibling definition can,
+   so keep its captures in their original positions. *)
+let argument_captures e p ctx (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Record_expr fields ->
+      List.fold_left
+        (fun found (_, field) ->
+          Term.tick e.Session.core;
+          List.rev_append (field_captures e p ctx field) found)
+        [] fields
+  | Parse.Raw_app ({ form = Ident; first; last } :: arguments) when first = last
+    -> (
+      let name = Session.text e first in
+      match Scope.find e.scope name with
+      | Some { entity = Session.Global { prefix = 0; _ }; _ }
+        when Context.lookup ctx name < 0 ->
+          List.filter_map (returned_capture e p ctx) arguments
+      | _ -> [])
+  | _ -> []
+
+(* The enclosing variable that the clause returns, if it can be captured
+   alone, and the enclosing arguments to transport along the equation. *)
+let rewrite_captures e (p : Session.problem) ctx (rhs : Session.rhs) =
+  let node = rhs.node in
+  let capture, arguments =
+    match (rhs.rewrites, node.withs, node.using_, node.where_, node.body) with
+    | _, (_ :: _ as items), [], None, None when p.flexible > 0 ->
+        let arguments =
+          List.fold_left
+            (fun found (item : Parse.with_expr) ->
+              match item.expression.form with
+              | Parse.Raw_app _ when item.inversion = None ->
+                  enclosing_arguments e ctx p.flexible item.expression found
+              | _ -> found)
+            [] items
+        in
+        (None, arguments)
+    | _, [], [], None, Some ({ form = Parse.Raw_app _; _ } as expr)
+      when p.flexible > 0 ->
+        (None, enclosing_arguments e ctx p.flexible expr [])
+    | _ :: _, [], [], None, Some expr ->
+        (* A returned variable can depend on every endpoint in a
+           chain. Transport it alongside later equation arguments. *)
+        (None, Option.to_list (returned_capture e p ctx expr))
+    | [], [], [], None, Some expr -> (
+        match returned_capture e p ctx expr with
+        | Some _ as found -> (found, [])
+        | None -> (None, argument_captures e p ctx expr))
+    | [], [], [], Some (Parse.Local_where declarations), Some expr
+      when List.for_all
+             (function
+               | { Parse.decl = Open { arguments = []; _ }; _ } -> true
+               | _ -> false)
+             declarations ->
+        (None, argument_captures e p ctx expr)
+    | _ -> (None, [])
+  in
+  (* A later equation can consume a proof indexed by more than
+     one earlier endpoint. Start transporting it at the first
+     rewrite that changes its type. *)
+  let arguments =
+    if p.flexible = 0 then arguments
+    else
+      List.fold_left
+        (fun found next -> enclosing_arguments e ctx p.flexible next found)
+        arguments rhs.rewrites
+  in
+  (capture, arguments)
+
+(* The clause of the auxiliary function, which matches the proof on [refl]. *)
+let rewrite_row e (p : Session.problem) (ctx : Context.t) token rhs ~proof_slot
+    of_parent =
+  let refl =
+    match Session.builtin e "REFL" with
+    | Some refl -> refl
+    | None -> raise (Term.Internal "REFL builtin")
+  in
+  let bindings = ref [] in
+  List.iteri
+    (fun index name ->
+      let level = ctx.level - 1 - index in
+      if level >= p.flexible && name <> "" then
+        bindings :=
+          { Session.name; slot = of_parent.(level); token } :: !bindings)
+    ctx.names;
+  {
+    (unmatched_row rhs) with
+    active = [ (Session.P_con ([ refl ], [], token), proof_slot) ];
+    bindings = !bindings;
+  }
+
 let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
     (rhs : Session.rhs) =
   let token = equation.first in
@@ -39,197 +184,59 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
      retry before abstraction and leave final checks to the declaration. *)
   if Term.postponed e.Session.core <> [] || e.constructor_obligations <> [] then
     Metas.settle_pending ~defer:true e;
-  match Eval.force e.core type_ with
-  | Term.VDef (id, spine) when id = equality -> (
-      let spine = Session.arguments_of_spine e spine in
-      let spine =
-        if (Term.datatype_info e.core equality).parameters = 2 then
-          Term.zero_level :: spine
-        else spine
+  let level, carrier, left, right =
+    match Eval.force e.core type_ with
+    | Term.VDef (id, spine) when id = equality -> (
+        let spine = Session.arguments_of_spine e spine in
+        match spine with
+        | [ carrier; left; right ]
+          when (Term.datatype_info e.core equality).parameters = 2 ->
+            (Term.zero_level, carrier, left, right)
+        | [ level; carrier; left; right ] -> (level, carrier, left, right)
+        | _ -> raise (Term.Internal "equality arguments"))
+    | other ->
+        Session.fail e token
+          ("rewrite needs a proof of an equation, but this has type "
+         ^ Session.show e ctx other)
+  in
+  let size = ctx.Context.level in
+  let reflexive = Unify.convertible e.core size left right in
+  let item =
+    if reflexive then
+      (* A reflexive rewrite matches the proof directly, so it still
+         requires K if the equality cannot be eliminated without it. *)
+      {
+        Abstraction.item_binder = Term.explicit "w";
+        item_term = term;
+        item_value = Session.eval e ctx term;
+        item_type = type_;
+        item_equation = Abstraction.Plain;
+      }
+    else
+      {
+        Abstraction.item_binder = Term.explicit "w";
+        item_term = Eval.quote e.core size left;
+        item_value = left;
+        item_type = carrier;
+        item_equation =
+          Abstraction.Rewrite_equation
+            (term, Eval.quote e.core size level, Eval.quote e.core size right);
+      }
+  in
+  let capture, arguments =
+    if reflexive then (None, []) else rewrite_captures e p ctx rhs
+  in
+  let retain_records, captures =
+    Abstraction.rewrite_records e p ctx rhs token ~reflexive
+  in
+  Abstraction.abstract ~retain_records ~captures
+    ~inline_count:(if reflexive then 1 else 0)
+    ?capture ~arguments e p ctx token [ item ]
+    (fun of_parent _ equation_slots value_slots _ ->
+      let proof_slot =
+        if reflexive then value_slots.(0) else equation_slots.(0)
       in
-      match spine with
-      | [ level; carrier; left; right ] ->
-          let size = ctx.Context.level in
-          let reflexive = Unify.convertible e.core size left right in
-          let item =
-            if reflexive then
-              (* A reflexive rewrite matches the proof directly, so it still
-                 requires K if the equality cannot be eliminated without it. *)
-              {
-                Abstraction.item_binder = Term.explicit "w";
-                item_term = term;
-                item_value = Session.eval e ctx term;
-                item_type = type_;
-                item_equation = Abstraction.Plain;
-              }
-            else
-              {
-                Abstraction.item_binder = Term.explicit "w";
-                item_term = Eval.quote e.core size left;
-                item_value = left;
-                item_type = carrier;
-                item_equation =
-                  Abstraction.Rewrite_equation
-                    ( term,
-                      Eval.quote e.core size level,
-                      Eval.quote e.core size right );
-              }
-          in
-          let inline_count = if reflexive then 1 else 0 in
-          let rec returned_capture (expr : Parse.expr) =
-            match expr.form with
-            | Parse.Paren inner ->
-                Term.tick e.core;
-                returned_capture inner
-            | Parse.Ident when expr.first = expr.last ->
-                let name = Session.text e expr.first in
-                let index = Context.lookup ctx name in
-                let slot = size - 1 - index in
-                if
-                  index >= 0 && slot < p.flexible && Context.slot_bound ctx slot
-                then Some (slot, name)
-                else None
-            | _ -> None
-          in
-          (* A global callee cannot consume the old enclosing context
-             through hidden section arguments. A sibling definition can,
-             so keep its captures in their original positions. *)
-          let argument_capture (expr : Parse.expr) =
-            match expr.form with
-            | Parse.Record_expr fields ->
-                (* A field lambda can pass enclosing evidence to a global
-                   function after the rewrite. Keep its binders local. *)
-                List.fold_left
-                  (fun found (_, (field : Parse.expr)) ->
-                    Term.tick e.core;
-                    match field.form with
-                    | Parse.Lambda (bindings, body)
-                      when List.for_all
-                             (fun (b : Parse.binding) ->
-                               b.pattern = None && b.local = None)
-                             bindings ->
-                        let bind names token =
-                          Term.tick e.core;
-                          Scope.Names.add (Session.text e token) () names
-                        in
-                        let bound =
-                          List.fold_left
-                            (fun names (b : Parse.binding) ->
-                              List.fold_left bind names b.names)
-                            (Scope.no_names ()) bindings
-                        in
-                        List.fold_left
-                          (fun found ((_, name) as arg) ->
-                            if Scope.Names.mem name bound then found
-                            else arg :: found)
-                          found
-                          (enclosing_arguments e ctx p.flexible body [])
-                    | _ -> found)
-                  [] fields
-            | Parse.Raw_app ({ form = Ident; first; last } :: arguments)
-              when first = last -> (
-                let name = Session.text e first in
-                match Scope.find e.scope name with
-                | Some { entity = Session.Global { prefix = 0; _ }; _ }
-                  when Context.lookup ctx name < 0 ->
-                    List.filter_map returned_capture arguments
-                | _ -> [])
-            | _ -> []
-          in
-          let capture, arguments =
-            match
-              ( rhs.rewrites,
-                rhs.node.withs,
-                rhs.node.using_,
-                rhs.node.where_,
-                rhs.node.body )
-            with
-            | _, (_ :: _ as items), [], None, None
-              when p.flexible > 0 && not reflexive ->
-                let arguments =
-                  List.fold_left
-                    (fun found (item : Parse.with_expr) ->
-                      match item.expression.form with
-                      | Parse.Raw_app _ when item.inversion = None ->
-                          enclosing_arguments e ctx p.flexible item.expression
-                            found
-                      | _ -> found)
-                    [] items
-                in
-                (None, arguments)
-            | _, [], [], None, Some ({ form = Parse.Raw_app _; _ } as expr)
-              when p.flexible > 0 && not reflexive ->
-                (None, enclosing_arguments e ctx p.flexible expr [])
-            | _ :: _, [], [], None, Some expr when not reflexive ->
-                (* A returned variable can depend on every endpoint in a
-                   chain. Transport it alongside later equation arguments. *)
-                (None, Option.to_list (returned_capture expr))
-            | [], [], [], None, Some expr when not reflexive -> (
-                match returned_capture expr with
-                | Some _ as found -> (found, [])
-                | None -> (None, argument_capture expr))
-            | [], [], [], Some (Parse.Local_where declarations), Some expr
-              when (not reflexive)
-                   && List.for_all
-                        (function
-                          | { Parse.decl = Open { arguments = []; _ }; _ } ->
-                              true
-                          | _ -> false)
-                        declarations ->
-                (None, argument_capture expr)
-            | _ -> (None, [])
-          in
-          (* A later equation can consume a proof indexed by more than
-             one earlier endpoint. Start transporting it at the first
-             rewrite that changes its type. *)
-          let arguments =
-            if reflexive || p.flexible = 0 then arguments
-            else
-              List.fold_left
-                (fun found next ->
-                  enclosing_arguments e ctx p.flexible next found)
-                arguments rhs.rewrites
-          in
-          let retain_records, captures =
-            Abstraction.rewrite_records e p ctx rhs token ~reflexive
-          in
-          Abstraction.abstract ~retain_records ~captures ~inline_count ?capture
-            ~arguments e p ctx token [ item ]
-            (fun of_parent _ equation_slots value_slots _ ->
-              let refl =
-                match Session.builtin e "REFL" with
-                | Some refl -> refl
-                | None -> raise (Term.Internal "REFL builtin")
-              in
-              let proof_slot =
-                if reflexive then value_slots.(0) else equation_slots.(0)
-              in
-              let bindings = ref [] in
-              List.iteri
-                (fun index name ->
-                  let level = size - 1 - index in
-                  if level >= p.flexible && name <> "" then
-                    bindings :=
-                      { Session.name; slot = of_parent.(level); token }
-                      :: !bindings)
-                ctx.names;
-              [
-                {
-                  Session.rhs;
-                  active = [ (Session.P_con ([ refl ], [], token), proof_slot) ];
-                  bindings = !bindings;
-                  dots = [];
-                  inexact = false;
-                  erased_pattern = false;
-                  rest = [];
-                  trailing = Session.As_written;
-                };
-              ])
-      | _ -> raise (Term.Internal "equality arguments"))
-  | other ->
-      Session.fail e token
-        ("rewrite needs a proof of an equation, but this has type "
-       ^ Session.show e ctx other)
+      [ rewrite_row e p ctx token rhs ~proof_slot of_parent ])
 
 let infer_with_expression e ctx expr =
   let term, type_ = Expression.infer ~defer_constructor:true e ctx expr in
@@ -460,196 +467,181 @@ let with_arguments e ctx prefix children =
         | _ -> found)
       [] children
 
-let with_ e p ctx (rhs : Session.rhs) =
-  let node = rhs.Session.node in
-  node.Session.used <- true;
+(* The leading inversions that share one group, with their patterns. *)
+let inversion_group e ctx (first : Parse.with_expr) written rest =
+  let rec group items patterns = function
+    | ({ Parse.inversion = Some (written, _); starts_group = false; _ } as item)
+      :: rest ->
+        group (item :: items)
+          (Patterns.pattern_of e ctx written :: patterns)
+          rest
+    | rest ->
+        let rewrites = (List.hd items).Parse.rewrites_after in
+        (List.rev items, List.rev patterns, rest, rewrites)
+  in
+  group [ first ] [ Patterns.pattern_of e ctx written ] rest
+
+(* [with p ← e]: match each value in place and continue the same clause. *)
+let with_inversions e (p : Session.problem) (ctx : Context.t) ~captures
+    (node : Session.node) (first : Parse.with_expr) written rest =
+  let items, patterns, rest, rewrites =
+    inversion_group e ctx first written rest
+  in
+  let items = List.map (with_item e ctx ~prefix:p.flexible) items in
+  let patterns = scope_inversions e patterns in
+  let inline_count = List.length patterns in
+  let inline_names =
+    if rest = [] && rewrites = [] then []
+    else List.fold_left (inline_names e) [] patterns
+  in
+  let continuation =
+    {
+      node with
+      Session.token = written.Parse.first;
+      rewrites;
+      using_ = [];
+      withs = rest;
+    }
+  in
+  (* A following rewrite acts on the inverted value. Carry enclosing
+     arguments at the refined type, excluding names bound here. *)
+  let arguments =
+    if rest <> [] || rewrites = [] || p.flexible = 0 then []
+    else
+      let bound = Session.Spellings.of_list (List.map fst inline_names) in
+      List.filter
+        (fun (_, name) -> not (Session.Spellings.mem name bound))
+        (with_arguments e ctx p.flexible [ continuation ])
+  in
+  Abstraction.abstract ~inline_count ~captures ~arguments e p ctx node.token
+    items (fun of_parent inherited _ slots _ ->
+      let is_inherited name =
+        List.exists
+          (fun (binding : Session.binding) ->
+            Term.tick e.Session.core;
+            String.equal binding.name name)
+          inherited
+      in
+      let bindings = ref inherited in
+      List.iteri
+        (fun index name ->
+          let level = ctx.level - 1 - index in
+          Term.tick e.core;
+          if level >= p.flexible && name <> "" && not (is_inherited name) then
+            bindings :=
+              { Session.name; slot = of_parent.(level); token = node.token }
+              :: !bindings)
+        ctx.names;
+      let row =
+        {
+          (unmatched_row
+             { Session.node = continuation; rewrites; inline_names })
+          with
+          bindings = !bindings;
+        }
+      in
+      let rec add index row = function
+        | [] -> row
+        | pattern :: rest ->
+            add (index + 1) (Patterns.absorb row (pattern, slots.(index))) rest
+      in
+      [ add 0 row patterns ])
+
+(* Match a with-clause's patterns with the parent's exposed arguments. *)
+let rec align_patterns e (child : Session.node) row
+    (exposed : Session.exposed list) (patterns : Session.arg_pattern list) =
+  match (exposed, patterns) with
+  | [], [] -> row
+  | [], extra :: _ ->
+      Session.fail e extra.origin
+        "this with-clause has more patterns than its parent"
+  | argument :: exposed, pattern :: rest
+    when argument.exposed_visibility = pattern.visibility
+         &&
+         match pattern.argument with
+         | None -> true
+         | Some name -> String.equal name argument.exposed_name ->
+      let row =
+        match (argument.retained_at, pattern.pattern) with
+        | Some at, Session.P_con (_, _, origin) when origin < at -> row
+        | Some _, _ ->
+            Session.unsupported e pattern.origin
+              "a new pattern for a record retained across a rewrite"
+        | None, _ -> Patterns.absorb row (pattern.pattern, argument.exposed_slot)
+      in
+      align_patterns e child row exposed rest
+  | argument :: exposed, _ when argument.exposed_visibility <> Term.Explicit ->
+      align_patterns e child row exposed patterns
+  | _ :: _, [] ->
+      Session.fail e child.token
+        "this with-clause has fewer patterns than its parent"
+  | _ :: _, pattern :: _ ->
+      Session.fail e pattern.origin "unexpected hidden pattern"
+
+(* The row of a with-clause, whose last patterns match the scrutinees. *)
+let with_clause_row e (child : Session.node) with_patterns ~inherited exposed =
+  let scrutinee pattern : Session.arg_pattern =
+    {
+      visibility = Term.Explicit;
+      argument = None;
+      pattern;
+      origin = child.token;
+    }
+  in
+  let patterns = child.patterns @ List.map scrutinee with_patterns in
+  let row =
+    unmatched_row
+      { Session.node = child; rewrites = child.rewrites; inline_names = [] }
+  in
+  let row = align_patterns e child row exposed patterns in
+  (* The with-function takes the abstracted values before the
+     parent's variables whose types mention them, and Agda's
+     coverage checker splits on the leftmost blocking variable of
+     that telescope. Splitting an equation such as [eq : w ≡ just u]
+     before [w] would solve [w] and leave a later [w = nothing]
+     clause unreachable. *)
+  let active =
+    List.stable_sort
+      (fun (_, left) (_, right) -> Int.compare left right)
+      row.Session.active
+  in
+  { row with active; bindings = inherited @ row.bindings }
+
+(* [with e₁ | e₂] followed by the with-clauses in [node]'s children. *)
+let with_clauses e (p : Session.problem) ctx ~captures (node : Session.node) =
+  (* Pinned Agda scopes a where block on a with clause over its
+     with-expressions, not over the with-clauses below it. The block's
+     module binds the clause's variables, so a with-expression may not
+     reduce to one of them. *)
+  let infer ~prefix ctx = List.map (with_item e ctx ~prefix) node.withs in
+  let items =
+    match node.where_ with
+    | Some (Parse.Local_where declarations) ->
+        e.Session.hooks.local_block e ctx declarations (fun inner ->
+            infer ~prefix:inner.Context.level inner)
+    | Some (Parse.Named_where _) | None -> infer ~prefix:p.flexible ctx
+  in
+  let items, patterns_for = project_tag e p ctx node.children items in
+  let arguments = with_arguments e ctx p.flexible node.children in
+  Abstraction.abstract ~captures ~arguments e p ctx node.token items
+    (fun _ inherited _ _ exposed ->
+      List.map
+        (fun child ->
+          with_clause_row e child (patterns_for child) ~inherited exposed)
+        node.children)
+
+let with_ e p (ctx : Context.t) (rhs : Session.rhs) =
+  let node = rhs.node in
+  node.used <- true;
   let captures =
     List.filter_map
       (fun (name, token) ->
         let index = Context.lookup ctx name in
         if index < 0 then None
-        else Some { Session.name; token; slot = ctx.Context.level - 1 - index })
+        else Some { Session.name; token; slot = ctx.level - 1 - index })
       rhs.inline_names
   in
   match node.withs with
   | ({ inversion = Some (written, _); _ } as first) :: rest ->
-      let rec group items patterns = function
-        | ({ Parse.inversion = Some (written, _); starts_group = false; _ } as
-           item)
-          :: rest ->
-            group (item :: items)
-              (Patterns.pattern_of e ctx written :: patterns)
-              rest
-        | rest ->
-            let rewrites = (List.hd items).Parse.rewrites_after in
-            (List.rev items, List.rev patterns, rest, rewrites)
-      in
-      let items, patterns, rest, rewrites =
-        group [ first ] [ Patterns.pattern_of e ctx written ] rest
-      in
-      let items = List.map (with_item e ctx ~prefix:p.Session.flexible) items in
-      let patterns = scope_inversions e patterns in
-      let inline_count = List.length patterns in
-      let inline_names =
-        if rest = [] && rewrites = [] then []
-        else List.fold_left (inline_names e) [] patterns
-      in
-      let continuation =
-        {
-          node with
-          Session.token = written.first;
-          rewrites;
-          using_ = [];
-          withs = rest;
-        }
-      in
-      (* A following rewrite acts on the inverted value. Carry enclosing
-         arguments at the refined type, excluding names bound here. *)
-      let arguments =
-        if rest <> [] || rewrites = [] || p.flexible = 0 then []
-        else
-          let bound = Session.Spellings.of_list (List.map fst inline_names) in
-          List.filter
-            (fun (_, name) -> not (Session.Spellings.mem name bound))
-            (with_arguments e ctx p.flexible [ continuation ])
-      in
-      Abstraction.abstract ~inline_count ~captures ~arguments e p ctx node.token
-        items (fun of_parent inherited _ slots _ ->
-          let bindings = ref inherited in
-          List.iteri
-            (fun index name ->
-              let level = ctx.level - 1 - index in
-              Term.tick e.Session.core;
-              if
-                level >= p.flexible && name <> ""
-                && not
-                     (List.exists
-                        (fun (binding : Session.binding) ->
-                          Term.tick e.core;
-                          String.equal binding.Session.name name)
-                        inherited)
-              then
-                bindings :=
-                  { Session.name; slot = of_parent.(level); token = node.token }
-                  :: !bindings)
-            ctx.names;
-          let row : Session.row =
-            {
-              rhs = { Session.node = continuation; rewrites; inline_names };
-              active = [];
-              bindings = !bindings;
-              dots = [];
-              inexact = false;
-              erased_pattern = false;
-              rest = [];
-              trailing = Session.As_written;
-            }
-          in
-          let rec add index row = function
-            | [] -> row
-            | pattern :: rest ->
-                add (index + 1)
-                  (Patterns.absorb row (pattern, slots.(index)))
-                  rest
-          in
-          [ add 0 row patterns ])
-  | ordinary ->
-      (* Pinned Agda scopes a where block on a with clause over its
-         with-expressions, not over the with-clauses below it. The block's
-         module binds the clause's variables, so a with-expression may not
-         reduce to one of them. *)
-      let infer ~prefix ctx = List.map (with_item e ctx ~prefix) ordinary in
-      let items =
-        match node.where_ with
-        | Some (Parse.Local_where declarations) ->
-            e.hooks.local_block e ctx declarations (fun inner ->
-                infer ~prefix:inner.Context.level inner)
-        | Some (Parse.Named_where _) | None -> infer ~prefix:p.flexible ctx
-      in
-      let items, patterns_for = project_tag e p ctx node.children items in
-      let arguments = with_arguments e ctx p.flexible node.children in
-      Abstraction.abstract ~captures ~arguments e p ctx node.token items
-        (fun _ inherited _ _ exposed ->
-          List.map
-            (fun (child : Session.node) ->
-              let patterns =
-                child.Session.patterns
-                @ List.map
-                    (fun pattern ->
-                      {
-                        Session.visibility = Term.Explicit;
-                        argument = None;
-                        pattern;
-                        origin = child.token;
-                      })
-                    (patterns_for child)
-              in
-              let row : Session.row =
-                {
-                  rhs =
-                    {
-                      Session.node = child;
-                      rewrites = child.rewrites;
-                      inline_names = [];
-                    };
-                  active = [];
-                  bindings = [];
-                  dots = [];
-                  inexact = false;
-                  erased_pattern = false;
-                  rest = [];
-                  trailing = Session.As_written;
-                }
-              in
-              let rec align row (exposed : Session.exposed list)
-                  (patterns : Session.arg_pattern list) =
-                match (exposed, patterns) with
-                | [], [] -> row
-                | [], extra :: _ ->
-                    Session.fail e extra.Session.origin
-                      "this with-clause has more patterns than its parent"
-                | argument :: exposed, pattern :: rest
-                  when argument.Session.exposed_visibility
-                       = pattern.Session.visibility
-                       &&
-                       match pattern.argument with
-                       | None -> true
-                       | Some name -> String.equal name argument.exposed_name ->
-                    let row =
-                      match (argument.retained_at, pattern.pattern) with
-                      | Some at, Session.P_con (_, _, origin) when origin < at
-                        ->
-                          row
-                      | Some _, _ ->
-                          Session.unsupported e pattern.origin
-                            "a new pattern for a record retained across a \
-                             rewrite"
-                      | None, _ ->
-                          Patterns.absorb row
-                            (pattern.pattern, argument.exposed_slot)
-                    in
-                    align row exposed rest
-                | argument :: exposed, _
-                  when argument.Session.exposed_visibility <> Term.Explicit ->
-                    align row exposed patterns
-                | _ :: _, [] ->
-                    Session.fail e child.token
-                      "this with-clause has fewer patterns than its parent"
-                | _ :: _, pattern :: _ ->
-                    Session.fail e pattern.Session.origin
-                      "unexpected hidden pattern"
-              in
-              let row = align row exposed patterns in
-              (* The with-function takes the abstracted values before the
-                 parent's variables whose types mention them, and Agda's
-                 coverage checker splits on the leftmost blocking variable of
-                 that telescope. Splitting an equation such as [eq : w ≡ just u]
-                 before [w] would solve [w] and leave a later [w = nothing]
-                 clause unreachable. *)
-              let active =
-                List.stable_sort
-                  (fun (_, left) (_, right) -> Int.compare left right)
-                  row.Session.active
-              in
-              { row with Session.active; bindings = inherited @ row.bindings })
-            node.children)
+      with_inversions e p ctx ~captures node first written rest
+  | _ -> with_clauses e p ctx ~captures node
