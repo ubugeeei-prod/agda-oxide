@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/index.lagda	0	48.66	40.63	1311506432	383653727294
+cached	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/index.lagda	0	42.47	40.10	1312194560	383623167758
+native	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/index.lagda	0	49.33	41.73	1312555008	383834402467
+projection	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/index.lagda	0	56.86	42.43	1286029312	385715504383
