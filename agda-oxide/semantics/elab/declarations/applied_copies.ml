@@ -169,6 +169,11 @@ let enclosing_parameters e (contents : Session.entity Scope.t) data ~prefix
           innermost declared
       | _ -> None)
 
+(* Forget one definition that was counted while it was copied. A copy made
+   only for something else is no definition of the module. *)
+let uncount_definition (e : Session.state) =
+  if e.root then e.session.definitions <- e.session.definitions - 1
+
 (* A reexported constructor refers to a specialised datatype. Opening
    its enclosing module with {{...}} changes the last module binder
    there too. Keep the number of arguments the constructor must insert. *)
@@ -189,7 +194,7 @@ let instance_constructors (e : Session.state) contents prefix count copy uses =
       when owner = prefix && parameters >= count -> (
         match copy fixed with
         | Session.Global target ->
-            if e.root then e.session.definitions <- e.session.definitions - 1;
+            uncount_definition e;
             {
               use with
               Session.fixed = Some (Session.Global { target with parameters });
@@ -199,10 +204,19 @@ let instance_constructors (e : Session.state) contents prefix count copy uses =
   in
   Session.Constructors (List.map adapt uses)
 
+(* The parameters that an application of a module supplies: the arguments
+   are checked as those of [head]. *)
+type section = {
+  head : Term.term;
+  head_type : Term.value;
+  prefix : int;  (** the enclosing variables that every member takes first *)
+  count : int;  (** the module's own parameters *)
+}
+
 let application_section e ctx contents filtered =
   let signature (witness, prefix, count) =
     let head, head_type = Session.section_reference e ctx witness prefix in
-    (head, head_type, prefix, count)
+    { head; head_type; prefix; count }
   in
   match parameters contents with
   | Some section -> (Some (signature section), filtered)
@@ -288,7 +302,7 @@ let field_variable e (ctx : Session.ctx) (contents : Session.entity Scope.t)
              && Session.Ids.mem session.field_names id ->
           let entity = copy name (Session.global_entity id 0 supplied) in
           (* The helper belongs only to the declaration's captured scope. *)
-          if e.root then session.definitions <- session.definitions - 1;
+          uncount_definition e;
           let scope =
             Scope.add v.variable_scope name { entry with entity; quoted = [] }
           in
@@ -495,3 +509,45 @@ let alias e token ~namespace contents =
     result
   in
   copy (Session.qualified e namespace) contents
+
+let rec under_binders count tree =
+  if count = 0 then tree else under_binders (count - 1) (Term.Bind tree)
+
+(* A copy inherits the marks of its member. *)
+let register_copy (e : Session.state) ~member ~copy ~prefix ~consumed
+    ~(last_variable @ local) =
+  let session = e.session in
+  let mark table = Session.Ids.replace table copy () in
+  let inherit_mark table = if Session.Ids.mem table member then mark table in
+  Session.record_copy session copy member;
+  Option.iter
+    (fun record -> Session.Ids.replace session.applied_records copy record)
+    (Session.record_origin e member);
+  Option.iter
+    (fun generalizing -> Session.capture_reference generalizing copy)
+    e.generalizing;
+  inherit_mark session.macros;
+  inherit_mark session.irrelevant;
+  inherit_mark session.field_names;
+  if e.compile_time > 0 then mark session.erased
+  else inherit_mark session.erased;
+  if Options.projection_like e.options then
+    inherit_mark session.not_projection_like
+  else mark session.not_projection_like;
+  if
+    not
+      (Session.Ids.mem session.irrelevant copy
+      || Session.Ids.mem session.seals copy)
+  then
+    (* [copyDef] keeps a projection until its principal argument is
+       consumed, including when that argument is the very last variable
+       we abstract again. Otherwise consider the copy's new telescope. *)
+    (Term.global e.core copy).Term.projection_status <-
+      (match Unify.projection_position e.core member with
+      | Some position
+        when consumed <= position
+             || (consumed = position + 1 && prefix > 0 && last_variable ()) ->
+          Term.Projection_at (prefix + position - consumed)
+      | _ when Session.Ids.mem session.not_projection_like copy ->
+          Term.No_projection
+      | _ -> Term.Projection_candidate)

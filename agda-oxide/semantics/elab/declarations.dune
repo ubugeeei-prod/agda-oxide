@@ -321,8 +321,19 @@
 (library
  (name applied_modules)
  (public_name agx-semantics.applied_modules)
- (modules applied_modules applied_copies applied_arguments)
- (private_modules applied_copies applied_arguments)
+ (modules
+  applied_modules
+  applied_sections
+  applied_copies
+  applied_arguments
+  applied_instances
+  applied_members)
+ (private_modules
+  applied_sections
+  applied_copies
+  applied_arguments
+  applied_instances
+  applied_members)
  (libraries
   agx-semantics.quotation
   agx-mixfix
