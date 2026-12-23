@@ -8,3 +8,11 @@ let of_rows rows =
 
 let compose = Size_change.compose ~cutoff:0
 let compose_order = Size_change.compose_order ~cutoff:0
+
+let graph calls =
+  let graph = Size_change.create () in
+  List.iter
+    (fun (caller, callee, rows) ->
+      Size_change.add graph ~caller ~callee (of_rows rows))
+    calls;
+  graph

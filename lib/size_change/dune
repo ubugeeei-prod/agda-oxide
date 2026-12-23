@@ -7,8 +7,13 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (tests
- (names size_change_test matrix_test)
- (modules size_change_fixture_test size_change_test matrix_test)
+ (names size_change_test order_test matrix_test strict_cycles_test)
+ (modules
+  size_change_fixture_test
+  size_change_test
+  order_test
+  matrix_test
+  strict_cycles_test)
  (libraries agx-size-change agx-test qcheck-core))
 
 (install
