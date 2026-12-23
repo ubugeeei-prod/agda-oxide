@@ -1,6 +1,44 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should settle a numeral before unfolding equal abbreviations" (fun () ->
+      let check target =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --cubical --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.FromNat using (Number; fromNat)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+instance
+  numbers : Number Nat
+  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
+data Tree : Set where
+  leaf : Nat → Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero n = leaf n
+grow (suc k) n = fork (grow k n) (grow k n)
+data Box (t : Tree) : Set where
+  box : Box t
+Grown : Nat → Set
+Grown n = Box (grow 12 n)
+use : (n : Nat) → Grown n → Nat
+use n b = zero
+grown : (n : Nat) → Grown n
+grown n = box
+g2 : Grown %d
+g2 = box
+test : Nat
+test = use 2 g2
+|}
+            target
+        in
+        Check.run ~max_steps:12_000 ~path:"Demo.agda" (Source.of_string source)
+      in
+      Test.require (Result.is_ok (check 2)) "expected a shared tree";
+      Test.assert_eq ~expected:Check.Typing (Result.get_error (check 3)).kind);
   it
     "should let the components of a dependent pair fix a contextual class level"
     (fun () ->

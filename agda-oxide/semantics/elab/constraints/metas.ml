@@ -217,31 +217,56 @@ let settle_instances e =
   then retry_equations e;
   progressed
 
-(* Before expanding two calls to the same endpoint function, give pending
-   instances a chance to make their arguments agree. Otherwise comparing
-   a numeral with its computed value can unfold the entire result tree.
-   Inspect the two outer spines only. Subtyping still checks both ends. *)
-let settle_path_instances (e : Session.state) inferred expected =
+(* A function with one clause and no match unfolds the same way whatever
+   its arguments are. *)
+let abbreviation st id =
+  let rec body = function
+    | Term.Bind rest -> body rest
+    | Term.Body _ -> true
+    | _ -> false
+  in
+  match (Term.global st id).Term.definition with
+  | Term.Function { tree = Some tree; builtin = None; _ } -> body tree
+  | _ -> false
+
+(* Before expanding two calls to the same function, in both types or at
+   matching path endpoints, give pending instances a chance to make their
+   arguments agree. Otherwise comparing a numeral with its computed value
+   can unfold the entire result. A type that matches on its arguments can
+   reduce further once they are known, which changes how later arguments
+   are inferred, so leave those to the usual order. Inspect the outer
+   spines only. Subtyping still checks both sides. *)
+let settle_call_instances (e : Session.state) ~original inferred expected =
   let st = e.core in
   let same_call a b =
     match (a.Term.operand_raw, b.Term.operand_raw) with
     | Term.VCall (i, _, _), Term.VCall (j, _, _) -> i = j
     | _ -> false
   in
-  match inferred with
-  | Term.VDef (id, [ Term.EApp y; Term.EApp x; Term.EApp _; Term.EApp _ ])
-    when id >= 0 && id = st.faces.path
-         && e.instance_obligations <> []
-         && st.call_inference = Term.Lossy
-         && st.solution_trail = None && st.operand_capture = None
-         && not (Eval.rewriting_active st) -> (
-      match Eval.force st expected with
-      | Term.VDef
-          (other, [ Term.EApp y'; Term.EApp x'; Term.EApp _; Term.EApp _ ])
-        when id = other && (same_call x x' || same_call y y') ->
-          ignore (settle_instances e)
-      | _ -> ())
-  | _ -> ()
+  if
+    e.instance_obligations <> []
+    && st.call_inference = Term.Lossy
+    && st.faces.path >= 0 && st.solution_trail = None
+    && st.operand_capture = None
+    && not (Eval.rewriting_active st)
+  then
+    let due =
+      match inferred with
+      | Term.VDef (id, [ Term.EApp y; Term.EApp x; Term.EApp _; Term.EApp _ ])
+        when id = st.faces.path -> (
+          match Eval.force st expected with
+          | Term.VDef
+              (other, [ Term.EApp y'; Term.EApp x'; Term.EApp _; Term.EApp _ ])
+            ->
+              id = other && (same_call x x' || same_call y y')
+          | _ -> false)
+      | _ -> (
+          match (original, expected) with
+          | Term.VCall (i, _, _), Term.VCall (j, _, _) ->
+              i = j && i >= 0 && abbreviation st i
+          | _ -> false)
+    in
+    if due then ignore (settle_instances e)
 
 let settle_section_levels = Metas_section_levels.settle
 
