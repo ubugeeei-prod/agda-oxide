@@ -26,6 +26,8 @@
   (expressions/binders.agda as binders.agda)
   (clauses/clauses.agda as clauses.agda)
   (clauses/clauses_branches.agda as clauses_branches.agda)
+  (clauses/clauses_coverage.agda as clauses_coverage.agda)
+  (clauses/clauses_normalization.agda as clauses_normalization.agda)
   (clauses/clauses_split.agda as clauses_split.agda)
   (clauses/clauses_refinement.agda as clauses_refinement.agda)
   (clauses/clauses_literals.agda as clauses_literals.agda)

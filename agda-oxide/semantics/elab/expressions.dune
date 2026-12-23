@@ -431,7 +431,9 @@
  (modules
   clauses
   clauses_refinement
+  clauses_normalization
   clauses_proof_elimination
+  clauses_coverage
   clauses_branches
   clauses_split
   point_endpoints

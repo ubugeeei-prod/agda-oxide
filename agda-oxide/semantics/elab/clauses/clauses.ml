@@ -1,15 +1,14 @@
-let normalize, select_literal, absurd_shadowing =
-  Clauses_refinement.(normalize, select_literal, absurd_shadowing)
+let normalize = Clauses_normalization.normalize
+
+let select_literal, absurd_shadowing, absurd_index =
+  Clauses_refinement.(select_literal, absurd_shadowing, absurd_index)
 
 exception Undecided_split = Clauses_proof_elimination.Undecided_split
 exception Stuck_split = Clauses_proof_elimination.Stuck_split
 
-let apply_endpoint, public_owner, empty_argument, declared_path_argument =
+let apply_endpoint, public_owner, erased_field, lazy_index =
   Clauses_proof_elimination.
-    (apply_endpoint, public_owner, empty_argument, declared_path_argument)
-
-let erased_field, lazy_index, aliases, refresh_target =
-  Clauses_proof_elimination.(erased_field, lazy_index, aliases, refresh_target)
+    (apply_endpoint, public_owner, erased_field, lazy_index)
 
 let finish, finish_in_scope = Clauses_reachable_rows.(finish, finish_in_scope)
 
@@ -18,8 +17,58 @@ let introduce, absurd_field, split_literal, projection_source =
 
 let split = Clauses_split.split
 
+let cover_missing, leaves_for_later, precomputed_cover =
+  Clauses_coverage.(cover_missing, leaves_for_later, precomputed_cover)
+
+(* Like upstream's [insertImplicitPatterns ExpandLast], a clause binds the
+   hidden arguments that follow its last pattern, so its body cannot bind
+   them again with a hidden lambda. *)
+let binds_hidden_arguments (e : Session.state) (p : Session.problem)
+    (row : Session.row) =
+  row.trailing = Session.As_written
+  &&
+  match Eval.force e.core p.target with
+  | Term.VPi (binder, _, _) -> binder.Term.visibility <> Term.Explicit
+  | _ -> false
+
+let has_pending_argument (e : Session.state) (p : Session.problem)
+    (row : Session.row) =
+  row.rest <> []
+  && match Eval.force e.core p.target with Term.VPi _ -> true | _ -> false
+
+let has_blocking_argument (row : Session.row) =
+  List.exists
+    (fun (argument : Session.arg_pattern) ->
+      match argument.pattern with
+      | Session.P_con _ | Session.P_literal _ | Session.P_as _ -> true
+      | _ -> false)
+    row.rest
+
+let is_absurd = function Session.P_absurd _ -> true | _ -> false
+
+let pattern_token (row : Session.row) = function
+  | Session.P_con (_, _, token)
+  | Session.P_forced (_, _, token)
+  | Session.P_literal (_, token)
+  | Session.P_absurd token ->
+      token
+  | _ -> row.rhs.node.token
+
+(* An index that every clause determines through its patterns, when the last
+   argument of the first clause is absurd: its slot, and the constructor that
+   each clause has there. *)
+let heads_of_absurd_index e (p : Session.problem) (row : Session.row) slot
+    variable =
+  match (row.rest, p.rows) with
+  | [ { Session.pattern = Session.P_absurd _; _ } ], _ :: _ :: _
+    when variable = slot
+         && Indices.direct_argument p slot
+         && not (precomputed_cover e p slot) ->
+      absurd_index e p slot
+  | _ -> None
+
 let rec compile ?(before_index = false) e (p : Session.problem) =
-  let normalized, bounds = normalize e p [] in
+  let normalized, bounds = normalize e p in
   let tree =
     match normalized.Session.rows with
     | [] -> (
@@ -39,372 +88,128 @@ let rec compile ?(before_index = false) e (p : Session.problem) =
   in
   List.fold_right (fun term tree -> Term.Bound (term, tree)) bounds tree
 
-(* Upstream reports a missing case unless a type in its telescope, the
-   trailing arguments included, has no constructor (decision 0615). *)
-and cover_missing (e : Session.state) p (patterns : Session.arg_pattern list) =
-  (* Coverage.coverageCheck gates only the final checkEmptyTel pass.
-     The split heuristic in precomputed_cover still checks emptiness. *)
-  match
-    if Options.infer_absurd_clauses e.options then empty_argument e p else None
-  with
-  | Some tree -> tree
-  | None -> (
-      let bind_missing binder domain target patterns =
-        let slot = p.Session.ctx.level in
-        let ctx = Session.bind e p.ctx "" binder domain in
-        let exposed =
-          {
-            Session.exposed_slot = slot;
-            Session.exposed_visibility = binder.Term.visibility;
-            Session.exposed_name = binder.name;
-            retained_at = None;
-          }
-        in
-        Term.Bind
-          (cover_missing e
-             {
-               p with
-               Session.ctx;
-               Session.target;
-               Session.exposed = exposed :: p.exposed;
-             }
-             patterns)
-      in
-      let missing () =
-        let arguments =
-          List.rev_map
-            (fun exposed ->
-              Session.show e p.ctx
-                (Context.slot_value e.core p.ctx exposed.Session.exposed_slot))
-            p.exposed
-        in
-        let message =
-          "incomplete pattern matching: no clause covers "
-          ^ String.concat " "
-              (List.map (fun text -> "(" ^ text ^ ")") arguments)
-        in
-        (* A where helper's use can still determine an index that makes
-           this telescope empty. Retry the entire split in that case. *)
-        if
-          e.defer_local_types
-          && Option.is_some e.postponed_definitions
-          && List.exists
-               (fun exposed ->
-                 let slot = exposed.Session.exposed_slot in
-                 Context.slot_bound p.ctx slot
-                 && Session.term_has_meta e
-                      (Session.quote e p.ctx (Context.slot_type p.ctx slot)))
-               p.exposed
-        then raise (Stuck_split (p.owner_token, message))
-        else Session.fail e p.owner_token message
-      in
-      match Eval.force e.core p.target with
-      | Term.VPi (binder, domain, closure) ->
-          let rest =
-            match patterns with
-            | arg :: rest
-              when Patterns.matches_argument binder arg.Session.visibility
-                     arg.argument ->
-                rest
-            | _ when binder.Term.visibility <> Term.Explicit -> patterns
-            | _ -> []
-          in
-          let target =
-            Eval.instantiate e.core closure (Term.VRigid (p.ctx.level, []))
-          in
-          bind_missing binder domain target rest
-      | other -> (
-          (* Only a written interval pattern exposes the following
-             telescope. A lambda on the right does not add a pattern. *)
-          match patterns with
-          | {
-              Session.visibility = Term.Explicit;
-              Session.argument = None;
-              Session.pattern = Session.P_var _ | Session.P_wild;
-              Session.origin;
-            }
-            :: rest
-            when Options.infer_absurd_clauses e.options -> (
-              match Session.path_type e other with
-              | Some (_, family, _, _) when declared_path_argument e p ->
-                  let target =
-                    Eval.apply e.core family (Term.VRigid (p.ctx.level, []))
-                  in
-                  bind_missing (Term.explicit "")
-                    (Session.interval_type e origin)
-                    target rest
-              | _ -> missing ())
-          | _ -> missing ()))
-
 and compile_normal ~before_index (e : Session.state) p row =
   match row.Session.active with
-  | [] ->
-      if row.rest <> [] then introduce ~compile e p row
-      else
-        let needs_hidden =
-          (* Like upstream's [insertImplicitPatterns ExpandLast], a clause
-             binds the hidden arguments that follow its last pattern, so
-             its body cannot bind them again with a hidden lambda. *)
-          row.trailing = Session.As_written
-          &&
-          match Eval.force e.core p.Session.target with
-          | Term.VPi (binder, _, _) -> binder.Term.visibility <> Term.Explicit
-          | _ -> false
-        in
-        if needs_hidden then introduce ~compile e p row else finish e p row
+  | [] when row.rest <> [] || binds_hidden_arguments e p row ->
+      introduce ~compile e p row
+  | [] -> finish e p row
   | [ (Session.P_con _, slot) ] when row.rest <> [] && lazy_index e p slot ->
       introduce ~compile ~before_index:true e p row
   | active ->
-      (* Reorder only the two split candidates. Keep the source order
-         of fields when [normalize] specializes the rows in each branch. *)
+      (* Reorder only the two split candidates. Keep the source order of
+         fields when [normalize] specializes the rows in each branch. *)
       let active = if before_index then List.rev active else active in
-      (* Try another split when its refinements can settle an earlier
-         one. A later constructor pattern can supply a constraint even
-         when its argument has yet to be introduced. *)
-      let pending () =
-        row.rest <> []
-        &&
-        match Eval.force e.core p.target with Term.VPi _ -> true | _ -> false
-      in
-      let rec attempt ~checked ~skipped first = function
-        | [] when skipped ->
-            (* Upstream tries the variables of the arguments that have yet
-               to be introduced, then every variable again with partial
-               covering allowed. *)
-            if
-              pending ()
-              && List.exists
-                   (fun (argument : Session.arg_pattern) ->
-                     match argument.pattern with
-                     | Session.P_con _ | Session.P_literal _ | Session.P_as _ ->
-                         true
-                     | _ -> false)
-                   row.rest
-            then introduce ~compile e p row
-            else attempt ~checked:false ~skipped:false None active
-        | [] -> (
-            match first with
-            | Some (token, message) ->
-                if pending () then introduce ~compile e p row
-                else raise (Stuck_split (token, message))
-            | None -> raise (Term.Internal "no split to attempt"))
-        | (pattern, slot) :: rest -> (
-            let token, absurd =
-              match pattern with
-              | Session.P_con (_, _, token) | Session.P_forced (_, _, token) ->
-                  (token, false)
-              | Session.P_literal (_, token) -> (token, false)
-              | Session.P_absurd token -> (token, true)
-              | _ -> (row.rhs.node.token, false)
-            in
-            if absurd then absurd_shadowing e p.ctx row token;
-            match Eval.force e.core (Context.slot_value e.core p.ctx slot) with
-            | Term.VRigid (variable, [])
-              when checked
-                   && (match pattern with
-                      | Session.P_con _ -> true
-                      | _ -> false)
-                   && blocks_later e row rest
-                   && (not (own_context e p))
-                   && not (precomputed_cover e p variable) ->
-                (* As upstream's [split'] without partial covering, leave
-                   this variable for a later one. *)
-                attempt ~checked ~skipped:true first rest
-            | Term.VRigid (variable, []) -> (
-                match
-                  match pattern with
-                  | Session.P_literal _ ->
-                      split_literal ~compile e p variable token
-                  | Session.P_forced _ -> (
-                      match
-                        Eval.force e.core (Context.slot_type p.ctx variable)
-                      with
-                      | Term.VDef (data, _) when Term.eta_record e.core data ->
-                          split ~compile e p row variable false token
-                      | _ ->
-                          raise
-                            (Undecided_split
-                               (token, "the dotted constructor is not forced")))
-                  | Session.P_con _ -> (
-                      let inferred =
-                        match (row.rest, p.rows) with
-                        | ( [ { Session.pattern = Session.P_absurd _; _ } ],
-                            _ :: _ :: _ )
-                          when variable = slot
-                               && Indices.direct_argument p slot
-                               && not (precomputed_cover e p slot) ->
-                            Clauses_refinement.absurd_index e p slot
-                        | _ -> None
-                      in
-                      match inferred with
-                      | None -> (
-                          let source = projection_source e p variable in
-                          match
-                            if variable = slot && source = slot then
-                              Indices.forced_split e p slot
-                            else None
-                          with
-                          | None ->
-                              split ~compile ~source:slot e p row source false
-                                token
-                          | Some (index, expected) ->
-                              let branch ?before_index e (p : Session.problem) =
-                                (* Only the first row forces this constructor. *)
-                                let rows =
-                                  match
-                                    (Patterns.canonical e p.ctx index, p.rows)
-                                  with
-                                  | Some (head, _), _ :: rest
-                                    when head <> expected ->
-                                      rest
-                                  | _ -> p.rows
-                                in
-                                compile ?before_index e { p with rows }
-                              in
-                              split ~compile:branch e p row index false token)
-                      | Some (index, heads) ->
-                          (* Splitting preserves row order. Discard exactly
-                             the clauses whose inferred head conflicts. *)
-                          let branch ?before_index e (p : Session.problem) =
-                            let rows =
-                              match Patterns.canonical e p.ctx index with
-                              | None -> p.rows
-                              | Some (head, _) ->
-                                  List.fold_left2
-                                    (fun acc row expected ->
-                                      Term.tick e.Session.core;
-                                      if head = expected then row :: acc
-                                      else acc)
-                                    [] p.rows heads
-                                  |> List.rev
-                            in
-                            compile ?before_index e { p with rows }
-                          in
-                          split ~compile:branch e p row index false token)
-                  | _ -> split ~compile e p row variable absurd token
-                with
-                | tree -> tree
-                | exception Undecided_split (token, message) ->
-                    attempt ~checked ~skipped
-                      (if first = None then Some (token, message) else first)
-                      rest)
-            | Term.VLit literal
-              when match pattern with Session.P_literal _ -> true | _ -> false
-              ->
-                compile e
-                  { p with Session.rows = select_literal e p slot literal }
-            | Term.VDef _ when absurd && erased_field e p slot -> (
-                (* An irrelevant constructor field has no variable to split,
-                   but an absurd pattern only needs its type to be empty.
-                   Another split may still refine that type. *)
-                match absurd_field ~compile e p row slot token with
-                | tree -> tree
-                | exception Undecided_split (token, message) ->
-                    attempt ~checked ~skipped
-                      (if first = None then Some (token, message) else first)
-                      rest)
-            | other ->
-                Session.fail e token
-                  ("cannot match on " ^ Session.show e p.ctx other
-                 ^ ": it is not a variable or a constructor"))
-      in
-      attempt ~checked:true ~skipped:false None active
+      attempt_splits e p row active
 
-(* A clause compiled alone for its own context has no missing cases to
-   report, so the choice of split cannot change coverage. *)
-and own_context e (p : Session.problem) =
-  match e.Session.clause_mode with
-  | Session.Own_context (owner, _) -> owner = p.owner
-  | _ -> false
-
-(* Whether the first clause has another blocking position after these
-   patterns: a constructor or literal pattern on a variable, or one in an
-   argument that has yet to be introduced. Upstream never skips its last
-   blocking variable. *)
-and blocks_later e (row : Session.row) rest =
-  let rec constrains = function
-    | Session.P_con _ | Session.P_forced _ | Session.P_literal _ -> true
-    | Session.P_as (_, _, pattern) -> constrains pattern
-    | Session.P_var _ | Session.P_wild | Session.P_dot _ | Session.P_absurd _ ->
-        false
-  in
-  (* A pattern at a position that is no longer a variable counts as well:
-     when it is the only one left, every pattern is tried again. *)
-  List.exists
-    (fun (pattern, _) ->
-      Term.tick e.Session.core;
-      constrains pattern)
-    rest
-  || List.exists
-       (fun (argument : Session.arg_pattern) -> constrains argument.pattern)
-       row.rest
-
-(* Upstream's [cover] tries the blocking variables of the first clause in
-   order. Unless partial covering is allowed, [split'] refuses a variable
-   when every remaining clause has a constructor pattern there and the
-   split would add a case for another constructor whose telescope has no
-   empty type. Its missing cases are reported rather than shown empty by
-   deeper splits, so the choice of variable decides coverage. *)
-and precomputed_cover e p variable =
-  let owns = aliases e p variable in
-  let rec constructors = function
-    | Session.P_con (ids, _, _) | Session.P_forced (ids, _, _) -> Some ids
-    | Session.P_as (_, _, pattern) -> constructors pattern
-    | Session.P_var _ | Session.P_wild | Session.P_dot _ | Session.P_absurd _
-    | Session.P_literal _ ->
-        None
-  in
-  let rec gather used = function
-    | [] -> Some used
-    | (row : Session.row) :: rows -> (
+(* Split at the first pattern of the row that decides its split, and try the
+   next when its refinements can settle an earlier one. A later constructor
+   pattern can supply a constraint even when its argument has yet to be
+   introduced. *)
+and attempt_splits (e : Session.state) (p : Session.problem) row active =
+  (* Upstream tries the variables of the arguments that have yet to be
+     introduced, then every variable again with partial covering allowed. *)
+  let rec attempt ~partial ~skipped undecided = function
+    | [] when skipped ->
+        if has_pending_argument e p row && has_blocking_argument row then
+          introduce ~compile e p row
+        else attempt ~partial:true ~skipped:false None active
+    | [] -> (
+        match undecided with
+        | Some _ when has_pending_argument e p row -> introduce ~compile e p row
+        | Some (token, message) -> raise (Stuck_split (token, message))
+        | None -> raise (Term.Internal "no split to attempt"))
+    | (pattern, slot) :: rest -> (
+        (match pattern with
+        | Session.P_absurd token -> absurd_shadowing e p.ctx row token
+        | _ -> ());
         match
-          List.find_map
-            (fun (pattern, slot) ->
-              Term.tick e.Session.core;
-              if owns slot then constructors pattern else None)
-            row.active
+          (Eval.force e.core (Context.slot_value e.core p.ctx slot), pattern)
         with
-        | Some ids -> gather (ids @ used) rows
-        | None -> None)
+        | Term.VLit literal, Session.P_literal _ ->
+            compile e { p with Session.rows = select_literal e p slot literal }
+        | value, _
+          when (not partial) && leaves_for_later e p row pattern value rest ->
+            (* As upstream's [split'] without partial covering, leave this
+               variable for a later one. *)
+            attempt ~partial ~skipped:true undecided rest
+        | value, _ -> (
+            match split_pattern e p row pattern slot value with
+            | tree -> tree
+            | exception Undecided_split (token, message) ->
+                let undecided =
+                  if Option.is_some undecided then undecided
+                  else Some (token, message)
+                in
+                attempt ~partial ~skipped undecided rest))
   in
-  match gather [] p.Session.rows with
-  | None -> true
-  | Some used -> (
-      match Indices.constructor_cases e p variable with
-      | None -> true
-      | Some (_, cases) ->
-          Array.for_all
-            (fun (constructor, _, outcome) ->
-              Term.tick e.core;
-              List.mem constructor used
-              ||
-              match outcome with
-              | Indices.Excluded | Indices.Undecided _ -> true
-              | Indices.Refined (ctx, value) ->
-                  let ctx =
-                    Session.refine e ctx ~flexible:p.flexible variable value
-                  in
-                  empty_telescope e
-                    {
-                      p with
-                      Session.ctx;
-                      Session.target = refresh_target e ctx p.target;
-                    })
-            cases)
+  attempt ~partial:false ~skipped:false None active
 
-(* Whether an argument of the case has an empty type, including the
-   arguments that the clauses have yet to introduce, as upstream inserts
-   the trailing arguments before it checks the telescope. *)
-and empty_telescope e (p : Session.problem) =
-  Option.is_some (empty_argument e p)
-  ||
-  match Eval.force e.Session.core p.target with
-  | Term.VPi (binder, domain, closure) ->
-      let slot = p.ctx.level in
-      let ctx = Session.bind e p.ctx "" binder domain in
-      let target = Eval.instantiate e.core closure (Term.VRigid (slot, [])) in
-      empty_telescope e { p with Session.ctx; Session.target }
-  | _ -> false
+(* Split at one pattern of the row, whose slot has the given value. *)
+and split_pattern (e : Session.state) (p : Session.problem) row pattern slot
+    value =
+  let token = pattern_token row pattern in
+  match (value, pattern) with
+  | Term.VRigid (variable, []), Session.P_literal _ ->
+      split_literal ~compile e p variable token
+  | Term.VRigid (variable, []), Session.P_forced _ -> (
+      match Eval.force e.core (Context.slot_type p.ctx variable) with
+      | Term.VDef (data, _) when Term.eta_record e.core data ->
+          split ~compile e p row variable false token
+      | _ ->
+          raise
+            (Undecided_split (token, "the dotted constructor is not forced")))
+  | Term.VRigid (variable, []), Session.P_con _ ->
+      split_constructor e p row slot variable token
+  | Term.VRigid (variable, []), _ ->
+      split ~compile e p row variable (is_absurd pattern) token
+  | Term.VDef _, Session.P_absurd _ when erased_field e p slot ->
+      (* An irrelevant constructor field has no variable to split, but an
+         absurd pattern only needs its type to be empty. Another split may
+         still refine that type. *)
+      absurd_field ~compile e p row slot token
+  | other, _ ->
+      Session.fail e token
+        ("cannot match on " ^ Session.show e p.ctx other
+       ^ ": it is not a variable or a constructor")
+
+(* Split at a constructor pattern on a variable, or first at an index that
+   the clauses' patterns determine. *)
+and split_constructor e p row slot variable token =
+  let split_index index select_rows =
+    let compile ?before_index e (p : Session.problem) =
+      let head = Option.map fst (Patterns.canonical e p.ctx index) in
+      let rows =
+        match head with None -> p.rows | Some head -> select_rows head p.rows
+      in
+      compile ?before_index e { p with rows }
+    in
+    split ~compile e p row index false token
+  in
+  match heads_of_absurd_index e p row slot variable with
+  | Some (index, heads) ->
+      (* Splitting preserves row order. Discard exactly the clauses whose
+         inferred head conflicts. *)
+      split_index index (fun head rows ->
+          List.rev
+            (List.fold_left2
+               (fun kept row expected ->
+                 Term.tick e.Session.core;
+                 if head = expected then row :: kept else kept)
+               [] rows heads))
+  | None -> (
+      let source = projection_source e p variable in
+      let forced =
+        if variable = slot && source = slot then Indices.forced_split e p slot
+        else None
+      in
+      match forced with
+      | None -> split ~compile ~source:slot e p row source false token
+      | Some (index, expected) ->
+          (* Only the first row forces this constructor. *)
+          split_index index (fun head rows ->
+              match rows with
+              | _ :: rest when head <> expected -> rest
+              | rows -> rows))
 
 (* If an earlier row splits [pack : Box (suc n)], even a wildcard in
    the next row inherits the successor. Check dotted heads against that
