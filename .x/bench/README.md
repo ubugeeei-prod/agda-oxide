@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Locales.LawsonLocale.SharpElementsCoincideWithSpectralPoints in TypeTopology](history/2026_12_23_type_topology_sharp_elements/README.md) brings the additional projects to 6,564 of 9,424.
+
 [Read refined contexts through one table](history/2026_12_23_context_readback/README.md) removes 20% of the instructions of a module that most agda-unimath roots import.
 
 [Extend the settled meta prefix and index call graphs](history/2026_12_23_settled_meta_prefix/README.md) removes 7.2% of CPU time from a 303-file corpus sample.

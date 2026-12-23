@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/SharpElementsCoincideWithSpectralPoints.lagda	964	17.35	12.13	368738304	93104610951
+cached	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/SharpElementsCoincideWithSpectralPoints.lagda	964	18.86	12.72	368279552	93251228991
+native	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/SharpElementsCoincideWithSpectralPoints.lagda	964	19.44	12.54	370130944	93223107780
+projection	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/SharpElementsCoincideWithSpectralPoints.lagda	964	19.02	12.74	365903872	93955818359
