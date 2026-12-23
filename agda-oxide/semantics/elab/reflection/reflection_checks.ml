@@ -274,12 +274,29 @@ let reduced_equality (r : Tc_run.t) (ctx : Session.ctx) source term value =
       | _ -> None)
   | _ -> None
 
+(* Agda's [checkType] of an unknown term: a new hole. *)
+let checked_hole (r : Tc_run.t) (ctx : Session.ctx) type_ =
+  let e = r.e in
+  let domain, source =
+    match Values.view r type_ with
+    | Term.VCon (ty, []) when ty = r.kit.unknown ->
+        (* The descriptor can live in Setω. Infer it from use. *)
+        (Session.eval e ctx (Session.fresh_meta e ctx), None)
+    | _ ->
+        let domain = fst (Reflected_terms.type_of r ctx type_) in
+        let source = Reflection_holes.checked_source r ctx domain in
+        (Session.eval e ctx domain, source)
+  in
+  Reflection_holes.local_hole r ctx
+    (Metas.typed_meta e ctx r.token domain)
+    domain source
+
 (* A checked global without arguments keeps its name in the result of
    checkType. Evaluating it first can turn a record builder into a large
    constructor with no trace of the source definition. *)
 let check_type (r : Tc_run.t) (ctx : Session.ctx) term expected =
   let e = r.e in
-  if Tc_run.restricts_functions r then Reflection_declarations.restricted r;
+  if Tc_run.restricts_functions r then Excluded_definitions.refuse r;
   let normalising = !(r.normalising) && Queries.can_reflect r term in
   let first = Term.meta_count e.core in
   let type_ =

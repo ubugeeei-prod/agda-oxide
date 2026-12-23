@@ -133,7 +133,7 @@ and evaluate publish (r : Tc_run.t) ctx computation continuations =
   match reduced with
   | Term.VDef (id, spine) -> (
       let operation = List.assoc_opt id r.operations in
-      Declarations.check_operation r operation;
+      Excluded_definitions.check_operation r operation;
       check_strict r operation;
       let arguments = Values.arguments r spine in
       match operation with
@@ -158,12 +158,12 @@ and perform (r : Tc_run.t) ctx ~computation ~id operation arguments
   | "AGDATCMRETURN", [ _; _; value ] ->
       let result =
         match Eval.captured_operand r.e.core computation with
-        | Some operand -> Declarations.With_operand (value, operand)
-        | None -> Declarations.Evaluated value
+        | Some operand -> Tc_run.With_operand (value, operand)
+        | None -> Tc_run.Evaluated value
       in
       proceed_result r ctx result continuations
   | "AGDATCMBIND", [ _; _; _; _; first; next ] ->
-      run r ctx first (Declarations.Then (next, continuations))
+      run r ctx first (Tc_run.Then (next, continuations))
   | "AGDATCMCATCHERROR", [ _; _; first; handler ] ->
       proceed_result r ctx (catch r ctx first handler) continuations
   | "AGDATCMRUNSPECULATIVE", [ _; _; task ] ->
@@ -174,7 +174,7 @@ and perform (r : Tc_run.t) ctx ~computation ~id operation arguments
       proceed r ctx (extended r ctx text argument task) continuations
   | "AGDATCMINCONTEXT", [ _; _; telescope; task ] ->
       let inner = telescope_context r telescope in
-      proceed_result r ctx (run r inner task Declarations.Done) continuations
+      proceed_result r ctx (run r inner task Tc_run.Done) continuations
   | "AGDATCMWITHNORMALISATION", [ _; _; flag; task ] ->
       proceed_result r ctx (normalising r ctx flag task) continuations
   | "AGDATCMWITHREDUCEDEFS", [ _; _; options; task ] -> (
@@ -206,9 +206,7 @@ and extended (r : Tc_run.t) ctx text argument task =
   in
   let inner = Session.bind e ctx binder.name binder domain in
   (* Agda normalises the result before checking for an escape. *)
-  let value =
-    Declarations.returned_value (run r inner task Declarations.Done)
-  in
+  let value = Tc_run.returned_value (run r inner task Tc_run.Done) in
   if Queries.mentions_level e value ctx.level then
     raise
       (Tc_run.Failed
@@ -221,7 +219,7 @@ and normalising (r : Tc_run.t) ctx flag task =
   r.normalising := Queries.boolean r flag;
   Fun.protect
     ~finally:(fun () -> r.normalising := previous)
-    (fun () -> run r ctx task Declarations.Done)
+    (fun () -> run r ctx task Tc_run.Done)
 
 and excluding (r : Tc_run.t) ctx excluded task =
   let core = r.e.core in
@@ -229,7 +227,7 @@ and excluding (r : Tc_run.t) ctx excluded task =
   Term.enter core;
   Fun.protect
     ~finally:(fun () -> Term.restore_depth core depth)
-    (fun () -> run { r with excluded } ctx task Declarations.Done)
+    (fun () -> run { r with excluded } ctx task Tc_run.Done)
 
 (* The second component selects the state for the continuation.
    Unwinding the nested trail also undoes committed inner actions. *)
@@ -242,13 +240,13 @@ and speculative (r : Tc_run.t) ctx computation =
     Unify.undo_on_error core (fun () ->
         within @@ fun () ->
         let result =
-          Declarations.returned_value
+          Tc_run.returned_value
             (settled "runSpeculative"
                { r with speculating = true }
                ctx computation)
         in
         match Values.view r result with
-        | Term.VCon (id, [ item; flag ]) when id = Declarations.sigma_pair r ->
+        | Term.VCon (id, [ item; flag ]) when id = Values.sigma_pair r ->
             if Queries.boolean r (Eval.force_operand core flag) then
               Eval.force_operand core item
             else
@@ -295,7 +293,7 @@ and settled operation (r : Tc_run.t) ctx computation =
   Fun.protect
     ~finally:(fun () -> core.postponed <- outer)
     (fun () ->
-      let result = run r ctx computation Declarations.Done in
+      let result = run r ctx computation Tc_run.Done in
       let discard =
         Trials.discarded_holes r first operation result obligations
       in
@@ -316,20 +314,15 @@ and settled operation (r : Tc_run.t) ctx computation =
       result)
 
 and proceed (r : Tc_run.t) ctx value = function
-  | Declarations.Done | Declarations.Final_local _ ->
-      Declarations.Evaluated value
-  | Declarations.Then (next, rest) ->
-      run r ctx (Eval.apply r.e.core next value) rest
+  | Tc_run.Done | Tc_run.Final_local _ -> Tc_run.Evaluated value
+  | Tc_run.Then (next, rest) -> run r ctx (Eval.apply r.e.core next value) rest
 
 and proceed_result (r : Tc_run.t) ctx result continuations =
   match (result, continuations) with
-  | Declarations.Evaluated value, _ -> proceed r ctx value continuations
-  | Declarations.With_operand (value, operand), Declarations.Then (next, rest)
-    ->
+  | Tc_run.Evaluated value, _ -> proceed r ctx value continuations
+  | Tc_run.With_operand (value, operand), Tc_run.Then (next, rest) ->
       run r ctx (Eval.apply_with_operand r.e.core next value operand) rest
-  | Declarations.With_operand _, (Declarations.Done | Declarations.Final_local _)
-    ->
-      result
+  | Tc_run.With_operand _, (Tc_run.Done | Tc_run.Final_local _) -> result
 
 (* [catchTC first handler]: the effects of a failed [first] are undone, as
    Agda restores its state. Unguarded level equations can follow the
@@ -366,8 +359,7 @@ and catch (r : Tc_run.t) ctx first handler =
         within @@ fun () ->
         try
           result :=
-            Some
-              (evaluate publish (Tc_run.caught r) ctx first Declarations.Done);
+            Some (evaluate publish (Tc_run.caught r) ctx first Tc_run.Done);
           settle_new r obligations constructor_obligations;
           e.core.postponed <- added_equations r ~before:saved;
           match Unify.retry e.core with
@@ -394,7 +386,7 @@ and catch (r : Tc_run.t) ctx first handler =
       Option.get !result
   | Unify.Different ->
       restore ();
-      run r ctx handler Declarations.Done
+      run r ctx handler Tc_run.Done
   | Unify.Waits ->
       restore ();
       Session.unsupported r.e r.token

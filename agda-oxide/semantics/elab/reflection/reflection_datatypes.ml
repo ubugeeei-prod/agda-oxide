@@ -117,7 +117,7 @@ let declare (r : Tc_run.t) name_value parameters type_ =
 
 (* One item of [defineData]: a name, a quantity and a type. *)
 let constructor_item (r : Tc_run.t) item =
-  let pair = Declarations.sigma_pair r in
+  let pair = Values.sigma_pair r in
   let force = Eval.force_operand r.e.Session.core in
   match Values.view r item with
   | Term.VCon (first, [ name; rest ]) when first = pair -> (

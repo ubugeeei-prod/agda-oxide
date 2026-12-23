@@ -42,7 +42,7 @@ let variable_type (r : Tc_run.t) (ctx : Session.ctx) index checked type_ sort =
 let infer_type (r : Tc_run.t) ctx term =
   let e = r.e in
   let checked, type_ = Queries.inferred r ctx term in
-  Declarations.check_hole r checked;
+  Excluded_definitions.check_hole r checked;
   (* Rechecking an opaque argument can yield an independent type.
      Only its normal form is requested here. *)
   let normalising = !(r.normalising) && Queries.can_reflect r type_ in
@@ -76,7 +76,7 @@ let evaluate_term evaluation (r : Tc_run.t) ctx source =
   (* Both operations infer the reflected expression. Leave
      trailing hidden binders available to the reducer. *)
   let term = Terms.unreflect ~infer:true r ctx source type_ in
-  match Declarations.restricted_head r ctx source term type_ with
+  match Excluded_definitions.head r ctx source term type_ with
   | Some head -> head
   | None -> (
       let value = Session.eval e ctx term in
@@ -171,7 +171,7 @@ let unify (r : Tc_run.t) ctx left right =
         let left = Terms.unreflect r ctx left type_ in
         (left, Terms.unreflect r ctx right type_)
   in
-  Declarations.check_hole ~unifying:(ctx.level, right) r left;
+  Excluded_definitions.check_hole ~unifying:(ctx.level, right) r left;
   (try
      Unify.equate e.core ctx.Context.level (Session.eval e ctx left)
        (Session.eval e ctx right)
@@ -192,8 +192,8 @@ let unquote_term (r : Tc_run.t) (ctx : Session.ctx) type_ term =
   Reflected_clauses.check_operand r type_ body;
   let value = Session.eval r.e ctx body in
   if has_syntax then
-    Declarations.With_operand (value, { Term.env = ctx.env; Term.body })
-  else Declarations.Evaluated value
+    Tc_run.With_operand (value, { Term.env = ctx.env; Term.body })
+  else Tc_run.Evaluated value
 
 (* Agda's checkpoint is read when resuming a blocked computation.
    Blocking is still refused here. On a completed run the current
@@ -203,9 +203,9 @@ let commit (r : Tc_run.t) =
     raise Tc_run.Commit_after_definition
 
 let excluded_definitions r ctx =
-  let names = Declarations.excluded_names r ctx in
+  let names = Excluded_definitions.names r ctx in
   Term.VCon
-    ( Declarations.sigma_pair r,
+    ( Values.sigma_pair r,
       [
         { Term.operand_raw = names };
         { Term.operand_raw = Queries.bool_value r false };
@@ -224,14 +224,14 @@ let perform (r : Tc_run.t) ctx ~computation operation arguments =
   match (operation, arguments) with
   | "AGDATCMUNIFY", [ left; right ] ->
       unify r ctx left right;
-      if !(r.catching) > 0 then Declarations.wake_branch e;
+      if !(r.catching) > 0 then Failing_branches.settle e.core;
       unit ()
   | "AGDATCMTYPEERROR", [ _; _; parts ] ->
-      raise (Tc_run.Failed (Declarations.message r ctx parts))
+      raise (Tc_run.Failed (Tc_messages.error r ctx parts))
   | "AGDATCMFORMATERRORPARTS", [ parts ] ->
-      Some (Declarations.format_parts r ctx parts)
+      Some (Tc_messages.formatted r ctx parts)
   | "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
-      Declarations.debug_print r ctx key level parts;
+      Tc_messages.debug_print r ctx key level parts;
       unit ()
   (* Queries *)
   | "AGDATCMGETCONTEXT", [] ->
@@ -241,11 +241,11 @@ let perform (r : Tc_run.t) ctx ~computation operation arguments =
       Some (Trials.inferred_unknown r ctx term)
   | "AGDATCMINFERTYPE", [ term ] -> Some (infer_type r ctx term)
   | "AGDATCMCHECKTYPE", [ term; type_ ] when is_unknown r term ->
-      Some (Declarations.checked_hole r ctx type_)
+      Some (Reflection_checks.checked_hole r ctx type_)
   | "AGDATCMCHECKTYPE", [ term; type_ ] ->
       Some (Reflection_checks.check_type r ctx term type_)
   | "AGDATCMGETINSTANCES", [ meta ] ->
-      Some (Declarations.get_instances r ctx meta)
+      Some (Goal_instances.instances r ctx meta)
   | "AGDATCMNORMALISE", [ term ] -> Some (evaluate_term Normalise r ctx term)
   | "AGDATCMREDUCE", [ term ] -> Some (evaluate_term Reduce r ctx term)
   | "AGDATCMQUOTEOMEGATERM", [ type_; value ]

@@ -70,8 +70,89 @@ let projected_atom (r : Tc_run.t) (ctx : Session.ctx) value type_ =
   in
   if ready then reflected r ctx (Eval.quote core ctx.level head) type_ else None
 
+let applied (r : Tc_run.t) ctx id arguments =
+  let e = r.e in
+  let shown =
+    Reflected_clauses.opaque_arguments r ctx (Term.global e.core id).type_value
+      arguments
+  in
+  Session.eval e ctx
+    (Quotation.construct r.kit.def
+       [
+         Term.Lit (Term.Name (Term.Defined_name id)); Quotation.list r.kit shown;
+       ])
+
+let path (r : Tc_run.t) ctx value =
+  Option.map
+    (fun (level, family, left, right) ->
+      let pathp = Reflection_values.need r.e r.token "PATHP" in
+      applied r ctx pathp [ level; family; left; right ])
+    (Session.path_type r.e value)
+
+(* A path keeps the endpoints that its checked term wrote. *)
+let written_path (r : Tc_run.t) (ctx : Session.ctx) checked value type_ =
+  match checked with
+  | Some term
+    when Tc_run.unrestricted r && Option.is_some (Session.path_type r.e value)
+    -> (
+      let term = Unify.instantiate_solved r.e.core ctx.level term in
+      match Reflected_terms.restricted_path r ctx term type_ with
+      | Some _ as head -> head
+      | None -> path r ctx value)
+  | _ -> path r ctx value
+
+(* A fully applied datatype is already in weak head form.
+   Preserve its checked arguments when the input is explicit. *)
+let datatype (r : Tc_run.t) (ctx : Session.ctx) checked id spine type_ =
+  let e = r.e in
+  let saturated (info : Term.datatype) =
+    info.defined
+    && List.compare_length_with spine (info.parameters + info.indices) = 0
+    && List.for_all (function Term.EApp _ -> true | _ -> false) spine
+    && Term.rewrite_rules_for e.core id = []
+  in
+  let written term =
+    match Term.spine_view [] term with
+    | Term.Def head, arguments
+      when head = id
+           && List.compare_lengths arguments spine = 0
+           && Option.is_some
+                (Quotation.member_arguments e ctx r.kit id arguments) ->
+        Quotation.reflect_tc_term ~operand:true e ctx r.kit term type_
+    | _ -> None
+  in
+  match Session.datatype_of e id with
+  | Some info when saturated info -> (
+      match Option.bind checked written with
+      | Some term -> Some (Session.eval e ctx term)
+      | None ->
+          let kit = { r.kit with outer = ctx.level } in
+          if Quotation.free_parameters e kit id = 0 then
+            Some (applied r ctx id (Session.arguments_of_spine e spine))
+          else None)
+  | _ -> None
+
+(* The head of [value] that the reflection of its term can show. *)
+let visible_head (r : Tc_run.t) (ctx : Session.ctx) checked value type_ =
+  let core = r.e.core in
+  match written_path r ctx checked value type_ with
+  | Some _ as head -> head
+  | None when not (Tc_run.unrestricted r) -> None
+  | None -> (
+      match Eval.force core value with
+      | Term.VPi _ ->
+          Option.bind checked (fun term ->
+              Reflected_terms.restricted_syntax r ctx term (Lazy.force type_) [])
+      | Term.VRigid (slot, spine)
+        when slot >= 0 && slot < ctx.level
+             && Quotation.variable_slot core ctx.level ctx.env
+                  (ctx.level - 1 - slot) ->
+          Reflected_clauses.reduced_projection r ctx slot spine value type_
+      | Term.VDef (id, spine) -> datatype r ctx checked id spine type_
+      | _ -> None)
+
 let reduced_head (r : Tc_run.t) ctx checked value type_ =
-  match Reflection_declarations.reduced_head r ctx checked value type_ with
+  match visible_head r ctx checked value type_ with
   | Some _ as head -> head
   | None when Tc_run.unrestricted r && not (Eval.rewriting_active r.e.core) -> (
       match checked with

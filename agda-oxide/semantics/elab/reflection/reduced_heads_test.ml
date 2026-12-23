@@ -106,4 +106,67 @@ test = P.solve
       let reduce = "bindTC (reduce t) λ d → inspect d h" in
       accepts ~bare:true (source "1" reduce);
       rejects ~bare:true (source "2" reduce) "missing mark";
-      rejects ~bare:true (source "1" "inspect t h") "missing mark")
+      rejects ~bare:true (source "1" "inspect t h") "missing mark");
+  it "should keep a written datatype index intact during weak head reduction"
+    (fun () ->
+      let source index =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType; reduce; arg)
+
+id : Nat → Nat
+id n = n
+data Tag : Nat → Set where
+  tagged : ∀ n → Tag n
+inspect : Term → Term → TC ⊤
+inspect (def (quote Tag) (arg ai (def (quote id) _) ∷ [])) h =
+  unify h (con (quote tagged) (arg ai (con (quote zero) []) ∷ []))
+inspect _ h = typeError (strErr "wrong argument" ∷ [])
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → bindTC (reduce ty) (λ v → inspect v h))
+test : Tag %s
+test = probe
+|}
+          index
+      in
+      accepts ~bare:true (source "(id zero)");
+      rejects ~bare:true (source "zero") "wrong argument");
+  it "should expose the datatype head and normalise its index on request"
+    (fun () ->
+      let source head =
+        Printf.sprintf
+          {|
+module test where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Unit using (⊤)
+open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection using
+  (Term; TC; def; con; arg; unify; inferType; bindTC; reduce; normalise)
+
+data Tag : Nat → Set where
+  mk : (n : Nat) → Tag n
+
+Alias : Nat → Set
+Alias n = Tag n
+
+inspect : Term → Term → TC ⊤
+inspect (def (quote %s) (arg ai n ∷ [])) h =
+  bindTC (normalise n) (λ m → unify h (con (quote mk) (arg ai m ∷ [])))
+inspect _ h = unify h (quoteTerm (mk zero))
+
+macro
+  probe : Term → TC ⊤
+  probe h = bindTC (inferType h) (λ ty → bindTC (reduce ty) (λ v → inspect v h))
+
+p : Alias (suc zero)
+p = probe
+|}
+          head
+      in
+      accepts ~bare:true (source "Tag");
+      rejects ~bare:true (source "Alias") "!=<")

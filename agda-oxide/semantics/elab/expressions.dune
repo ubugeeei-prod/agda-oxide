@@ -230,6 +230,10 @@
   reflected_terms
   reflected_clauses
   reflection_declarations
+  tc_messages
+  excluded_definitions
+  goal_instances
+  failing_branches
   reflection_datatypes
   reflection_queries
   clause_goals
@@ -259,6 +263,10 @@
   reflected_terms
   reflected_clauses
   reflection_declarations
+  tc_messages
+  excluded_definitions
+  goal_instances
+  failing_branches
   reflection_datatypes
   reflection_queries
   clause_goals

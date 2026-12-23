@@ -92,7 +92,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
   let r =
     { (Runs.start e ctx token) with generation = Lazy.from_val generation }
   in
-  let continuation : Declarations.continuation =
+  let continuation : Tc_run.continuation =
     match before_final_clauses with None -> Done | Some use -> Final_local use
   in
   Fun.protect

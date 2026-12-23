@@ -216,8 +216,7 @@ let projection (r : Tc_run.t) (ctx : Session.ctx) id =
       | Some ty, Some term ->
           let build name = Quotation.construct (Values.need e r.token name) in
           let telescope =
-            Quotation.construct
-              (Reflection_declarations.sigma_pair r)
+            Quotation.construct (Values.sigma_pair r)
               [ Term.Lit (Term.text binder.name); Quotation.arg kit binder ty ]
           in
           let pattern =
@@ -288,7 +287,7 @@ type reduction = Projected of Term.value | Exclude of Tc_run.exclusions
    Leave a different bare definition at the head of the result. *)
 let reduce (r : Tc_run.t) ctx options computation =
   let e = r.e in
-  let refuse () = Reflection_declarations.restricted r in
+  let refuse () = Excluded_definitions.refuse r in
   let source () =
     match Eval.force e.core computation with
     | Term.VDef (op, spine)
@@ -343,7 +342,7 @@ let reduce (r : Tc_run.t) ctx options computation =
   in
   match Values.view r options with
   | Term.VCon (pair, [ flag; names ])
-    when pair = Reflection_declarations.sigma_pair r
+    when pair = Values.sigma_pair r
          && Reflection_queries.boolean r (Eval.force_operand e.core flag) -> (
       if (not (Tc_run.unrestricted r)) || !(r.normalising) then refuse ();
       match Values.view r (Eval.force_operand e.core names) with
@@ -354,4 +353,4 @@ let reduce (r : Tc_run.t) ctx options computation =
                 (select (Values.name r (Eval.force_operand e.core item)))
           | _ -> refuse ())
       | _ -> refuse ())
-  | _ -> Exclude (Reflection_declarations.exclusions r options)
+  | _ -> Exclude (Excluded_definitions.read r options)

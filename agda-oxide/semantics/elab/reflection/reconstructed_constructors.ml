@@ -3,7 +3,6 @@
 
 module Values = Reflection_values
 module Queries = Reflection_queries
-module Declarations = Reflection_declarations
 
 let refuse (r : Tc_run.t) =
   Session.unsupported r.e r.token "reconstructing this constructor"
@@ -209,7 +208,7 @@ let reconstruct (r : Tc_run.t) ctx flag computation =
             when not (Queries.boolean r flag) ->
               inspect (fuel - 1) next
           | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; next ]
-            when Declarations.exclusions r options = Tc_run.No_exclusions ->
+            when Excluded_definitions.read r options = Tc_run.No_exclusions ->
               inspect (fuel - 1) next
           | Some "AGDATCMCHECKTYPE", [ term; type_ ] ->
               reconstructed r ctx term type_

@@ -1,6 +1,5 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
-module Declarations = Reflection_declarations
 
 (* Ask only whether a tactic blocks on this applied relation or on a
    fresh endpoint of a path it unifies with it. Keep the argument spine
@@ -14,7 +13,7 @@ let blocks_on_relation (r : Tc_run.t) ctx tactic hole ty target =
   let stop () = raise (Stop false) in
   let within, restore = Tc_run.checkpoint r in
   let probe () =
-    let h = Declarations.reflect_hole r ctx hole ty in
+    let h = Reflection_holes.reflect_hole r ctx hole ty in
     let goal =
       Session.eval e ctx
         (Quotation.construct r.kit.meta
@@ -48,7 +47,7 @@ let blocks_on_relation (r : Tc_run.t) ctx tactic hole ty target =
           run (fuel - 1) (Queries.boolean r flag) endpoints [] body
       | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; body ]
         when stack = [] && not normalising -> (
-          match Declarations.exclusions r options with
+          match Excluded_definitions.read r options with
           | Tc_run.Functions ids when Reflected_clauses.arithmetic e ids ->
               step endpoints [] body
           | _ -> stop ())
@@ -63,9 +62,9 @@ let blocks_on_relation (r : Tc_run.t) ctx tactic hole ty target =
              match Values.view r value with
              | Term.VCon (id, []) -> id = r.kit.unknown
              | _ -> false ->
-          next endpoints (Declarations.checked_hole r ctx domain)
+          next endpoints (Reflection_checks.checked_hole r ctx domain)
       | Some "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
-          Declarations.debug_print r ctx key level parts;
+          Tc_messages.debug_print r ctx key level parts;
           next endpoints unit
       | Some "AGDATCMUNIFY", [ arg; path ] when arg == goal && endpoints = []
         -> (
@@ -410,9 +409,9 @@ let discarded_holes (r : Tc_run.t) first operation result earlier =
        && Option.is_none argument
   then none
   else
-    match Values.view r (Declarations.returned_value result) with
+    match Values.view r (Tc_run.returned_value result) with
     | Term.VCon (pair, [ item; flag ])
-      when pair = Declarations.sigma_pair r
+      when pair = Values.sigma_pair r
            && not (Queries.boolean r (Eval.force_operand e.core flag)) -> (
         match marker with
         | Some (Tc_run.Pattern (other, split)) ->

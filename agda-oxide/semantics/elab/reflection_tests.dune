@@ -2,6 +2,10 @@
  (names
   metaprograms_test
   tc_run_test
+  goal_instances_test
+  tc_messages_test
+  excluded_definitions_test
+  failing_branches_test
   resolved_arguments_test
   reconstructed_constructors_test
   reflected_context_test
@@ -13,6 +17,10 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  goal_instances_test
+  tc_messages_test
+  excluded_definitions_test
+  failing_branches_test
   resolved_arguments_test
   reconstructed_constructors_test
   reflected_context_test

@@ -225,3 +225,18 @@ let plain_numbering r = r.kit.order = None && r.clause = None && r.inserted = []
 
 let restricts_functions r =
   match r.excluded with Functions _ -> true | _ -> false
+
+(* What follows a computation: the functions that take its result, and the
+   use of a local declaration after its last operation. *)
+type continuation =
+  | Done
+  | Then of Term.value * continuation
+  | Final_local of (Session.ctx -> unit)
+
+(* The result of a computation, with its checked syntax where that is known. *)
+type returned =
+  | Evaluated of Term.value
+  | With_operand of Term.value * Term.closure
+
+let returned_value = function
+  | Evaluated value | With_operand (value, _) -> value

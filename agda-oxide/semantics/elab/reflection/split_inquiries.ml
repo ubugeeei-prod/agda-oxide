@@ -51,7 +51,7 @@ let read_clause (r : Tc_run.t) value =
   | [ telescope; patterns; body ] -> (
       require_unknown r body;
       let name entry =
-        match fields r (Reflection_declarations.sigma_pair r) entry with
+        match fields r (Values.sigma_pair r) entry with
         | [ name; type_ ] ->
             require_unknown r (argument r type_);
             Values.text_of r name
@@ -184,8 +184,7 @@ let rec open_fields (r : Tc_run.t) (ctx : Session.ctx) ~domain branch type_
           let source = outer_variable r ctx scope field in
           let reflected = Quotation.reflect e kit scope source None in
           let entry =
-            Quotation.construct
-              (Reflection_declarations.sigma_pair r)
+            Quotation.construct (Values.sigma_pair r)
               [ Term.Lit (Term.text text); Quotation.arg kit binder reflected ]
           in
           open_fields r ctx ~domain

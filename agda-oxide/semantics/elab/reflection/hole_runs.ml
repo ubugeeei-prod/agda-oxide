@@ -174,8 +174,7 @@ let waiting_instance (r : Tc_run.t) ctx result hole computation =
         is_blocker r (Eval.force core blocker) m
     | _ -> false
   in
-  let rec prefix fuel (continuations : Reflection_declarations.continuation)
-      value =
+  let rec prefix fuel (continuations : Tc_run.continuation) value =
     match (operation r value, continuations) with
     | (Some "AGDATCMBIND", [ _; _; _; _; first; next ]), _ when fuel > 0 ->
         prefix (fuel - 1) (Then (next, continuations)) first

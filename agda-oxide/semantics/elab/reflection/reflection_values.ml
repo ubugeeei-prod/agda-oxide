@@ -8,6 +8,10 @@ let need e token name =
       Session.fail e token
         ("unquote needs the " ^ name ^ " builtin (Agda.Builtin.Reflection)")
 
+(* The constructor of the pairs that some operations take or return. *)
+let sigma_pair (r : Tc_run.t) =
+  (Term.datatype_info r.e.core (need r.e r.token "SIGMA")).constructors.(0)
+
 (* A value with the fields of a constructor in order: the core keeps them
    last first. *)
 let view (r : Tc_run.t) value =

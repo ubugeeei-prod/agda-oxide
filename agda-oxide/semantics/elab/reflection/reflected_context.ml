@@ -49,7 +49,7 @@ let domain (r : Tc_run.t) (ctx : Session.ctx) slot inner type_ ~normalising
    telescope is unavailable. *)
 let context (r : Tc_run.t) (ctx : Session.ctx) =
   let e = r.e in
-  let pair = Reflection_declarations.sigma_pair r in
+  let pair = Reflection_values.sigma_pair r in
   let entry slot (binder : Term.binder) type_ =
     Term.tick e.core;
     let name = if binder.name = "" then "_" else binder.name in
