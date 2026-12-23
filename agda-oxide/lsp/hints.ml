@@ -22,34 +22,25 @@ let default_options =
 (* [initializationOptions.ag2o.inlayHints]; a missing or malformed member
    keeps its default. *)
 let parse_options options =
-  let member fields name = Json.object_member fields name in
-  match options with
-  | Some (Json.Object fields) -> (
-      match member fields "ag2o" with
-      | Some (Json.Object ag2o) -> (
-          match member ag2o "inlayHints" with
-          | Some (Json.Object hints) ->
-              let flag name default =
-                match member hints name with
-                | Some (Json.Bool value) -> value
-                | _ -> default
-              in
-              {
-                pattern_variables =
-                  flag "patternVariables" default_options.pattern_variables;
-                let_bindings = flag "letBindings" default_options.let_bindings;
-                implicit_arguments =
-                  flag "implicitArguments" default_options.implicit_arguments;
-                max_length =
-                  (match
-                     Option.bind (member hints "maxLength") Json.integer
-                   with
-                  | Some length when length >= 4 && length <= 1000 -> length
-                  | _ -> default_options.max_length);
-              }
-          | _ -> default_options)
-      | _ -> default_options)
-  | _ -> default_options
+  let hints =
+    Option.bind options (fun options ->
+        Wire.member_at options [ "ag2o"; "inlayHints" ])
+  in
+  let member name = Option.bind hints (fun hints -> Json.member hints name) in
+  let flag name default =
+    match member name with Some (Json.Bool value) -> value | _ -> default
+  in
+  {
+    pattern_variables =
+      flag "patternVariables" default_options.pattern_variables;
+    let_bindings = flag "letBindings" default_options.let_bindings;
+    implicit_arguments =
+      flag "implicitArguments" default_options.implicit_arguments;
+    max_length =
+      (match Option.bind (member "maxLength") Json.integer with
+      | Some length when length >= 4 && length <= 1000 -> length
+      | _ -> default_options.max_length);
+  }
 
 type category = Pattern | Binding
 
@@ -187,6 +178,31 @@ let label ~length text =
       | Some cut -> (String.sub text 0 cut ^ "…", Some text)
       | None -> (text, None))
 
+(* Whether the source gives a type to the binder that ends at [offset]. *)
+let rec annotated bytes offset =
+  offset < String.length bytes
+  &&
+  match bytes.[offset] with
+  | ' ' | '\t' -> annotated bytes (offset + 1)
+  | ':' -> true
+  | _ -> false
+
+let inlay_hint options (position : Index.position) type_ =
+  let text, tooltip = label ~length:options.max_length (": " ^ type_) in
+  let tooltip =
+    match tooltip with
+    | Some full -> [ ("tooltip", Json.string full) ]
+    | None -> []
+  in
+  Wire.object_
+    ([
+       ("position", Wire.point position.#line position.#character);
+       ("label", Json.string text);
+       ("kind", Json.int 1);
+       ("paddingLeft", Json.bool true);
+     ]
+    @ tooltip)
+
 (* The types of binders a reader cannot see, at their binding sites, within
    the requested range: see [sites]. A group of binders gets one hint, a line
    at most [max_per_line], and a variable whose name and type were already
@@ -198,17 +214,6 @@ let inlay_hints ?(options = default_options) index document params =
       ~error:"invalid UTF-16 inlay hint position"
   in
   let bytes = Source.bytes (Workspace.source document) in
-  let written stop =
-    let rec skip offset =
-      if offset >= String.length bytes then false
-      else
-        match bytes.[offset] with
-        | ' ' | '\t' -> skip (offset + 1)
-        | ':' -> true
-        | _ -> false
-    in
-    skip stop
-  in
   let sites =
     match Workspace.syntax document with
     | Ok syntax -> sites syntax
@@ -223,56 +228,45 @@ let inlay_hints ?(options = default_options) index document params =
   let grouped = Hashtbl.create 64 in
   let lines = Hashtbl.create 64 in
   let hints = ref [] and count = ref 0 in
+  let add ~group ~shows ~stop type_ =
+    let position = Index.position (Workspace.positions document) ~offset:stop in
+    let line = position.#line in
+    let on_line = Option.value ~default:0 (Hashtbl.find_opt lines line) in
+    if on_line < max_per_line && !count < max_hints then (
+      incr count;
+      Hashtbl.replace lines line (on_line + 1);
+      Hashtbl.replace shown shows ();
+      Hashtbl.replace grouped group ();
+      hints := (stop, inlay_hint options position type_) :: !hints)
+  in
+  let consider (symbol : Navigation.symbol) ~start ~stop type_ =
+    match Hashtbl.find_opt sites start with
+    | Some { category; declaration; group } ->
+        let shows = (declaration, symbol.name, type_) in
+        if
+          enabled category
+          && (category = Binding || symbol.kind = Navigation.Variable)
+          && (not (annotated bytes stop))
+          && (not (Hashtbl.mem shown shows))
+          && not (Hashtbl.mem grouped group)
+        then add ~group ~shows ~stop type_
+    | None -> ()
+  in
   List.iter
     (fun ({ symbol; _ } : Navigation.occurrence) ->
       match symbol with
-      | { kind; site = Some site; type_ = Some type_; name; _ }
-      (* Error recovery checks the document with failed declarations
-           blanked, which keeps every byte position. *)
-        when Source.length site.source = String.length bytes
-             && site.site_start >= first
-             && site.site_start + site.site_length <= last
-             && not (Hashtbl.mem seen site.site_start) -> (
-          Hashtbl.add seen site.site_start ();
-          match Hashtbl.find_opt sites site.site_start with
-          | Some { category; declaration; group }
-            when enabled category
-                 && (category = Binding || kind = Navigation.Variable)
-                 && (not (written (site.site_start + site.site_length)))
-                 && (not (Hashtbl.mem shown (declaration, name, type_)))
-                 && not (Hashtbl.mem grouped group) ->
-              let stop = site.site_start + site.site_length in
-              let position =
-                Index.position (Workspace.positions document) ~offset:stop
-              in
-              let line = position.#line in
-              let on_line =
-                Option.value ~default:0 (Hashtbl.find_opt lines line)
-              in
-              if on_line < max_per_line && !count < max_hints then (
-                incr count;
-                Hashtbl.replace lines line (on_line + 1);
-                Hashtbl.replace shown (declaration, name, type_) ();
-                Hashtbl.replace grouped group ();
-                let text, tooltip =
-                  label ~length:options.max_length (": " ^ type_)
-                in
-                hints :=
-                  ( stop,
-                    Wire.object_
-                      ([
-                         ( "position",
-                           Wire.point position.#line position.#character );
-                         ("label", Json.string text);
-                         ("kind", Json.int 1);
-                         ("paddingLeft", Json.bool true);
-                       ]
-                      @
-                      match tooltip with
-                      | Some full -> [ ("tooltip", Json.string full) ]
-                      | None -> []) )
-                  :: !hints)
-          | _ -> ())
+      | { site = Some site; type_ = Some type_; _ } ->
+          let start = site.site_start in
+          let stop = start + site.site_length in
+          if
+            (* Error recovery checks the document with failed declarations
+               blanked, which keeps every byte position. *)
+            Source.length site.source = String.length bytes
+            && start >= first && stop <= last
+            && not (Hashtbl.mem seen start)
+          then (
+            Hashtbl.add seen start ();
+            consider symbol ~start ~stop type_)
       | _ -> ())
     (Navigation.occurrences index);
   Json.array
