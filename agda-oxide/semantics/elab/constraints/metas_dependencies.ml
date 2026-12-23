@@ -369,45 +369,65 @@ let settled_pair (e : Session.state) (obligation : Session.obligation) solution
    newly adopted field. Adding a helper in this group preserves the
    equation. Completing the group advances the prefix, and withholding
    a definition advances the retraction count. *)
-let check_field (st : Term.t) check obligation path value expected =
-  match expected with
-  | Term.VCall (_, _, Term.VPi _)
-    when path > 0 && st.solution_trail = None && st.operand_capture = None
-         && (not (Eval.rewriting_active st))
-         && (not st.scope.reading_line)
-         && not st.scope.reading_endpoint ->
-      let epoch = st.retractions and scope = st.scope in
-      let prior =
-        match obligation.Session.obligation_field with
-        | This (gen, stamp, globals, depth, key)
-          when stamp = epoch && depth = st.depth && gen = scope.generation
-               && globals = scope.completed_globals ->
-            key
-        | _ -> 0
-      in
-      (* Field paths are positive and use six bits per child. A negative
+let check_costly_field ~minimum (st : Term.t) check obligation path value
+    expected =
+  if
+    path > 0 && st.solution_trail = None && st.operand_capture = None
+    && (not (Eval.rewriting_active st))
+    && (not st.scope.reading_line)
+    && not st.scope.reading_endpoint
+  then (
+    let epoch = st.retractions and scope = st.scope in
+    let prior =
+      match obligation.Session.obligation_field with
+      | This (gen, stamp, globals, depth, key)
+        when stamp = epoch && depth = st.depth && gen = scope.generation
+             && globals = scope.completed_globals ->
+          key
+      | _ -> 0
+    in
+    (* Field paths are positive and use six bits per child. A negative
          parent denotes completed checks of exactly its first two children.
          Neither child can evict the other on the next traversal. *)
-      let pair = match path land 63 with 1 | 2 -> -(path lsr 6) | _ -> 0 in
-      if prior = path || (pair < 0 && prior = pair) then Term.tick st
-      else
-        let before = st.fuel
-        and reads = scope.argument_reads
-        and depth = st.depth in
-        let solved = st.solved
-        and metas = st.meta_count
-        and pending = st.postponed in
-        if
-          check obligation value expected
-          && before - st.fuel >= 65536
-          && depth = st.depth && epoch = st.retractions
-          && pending == st.postponed
-          && reads = scope.argument_reads
-          && solved = st.solved && metas = st.meta_count
-        then
-          let key = if pair < 0 && prior = path lxor 3 then pair else path in
-          obligation.obligation_field <-
-            This (scope.generation, epoch, scope.completed_globals, depth, key)
+    let pair = match path land 63 with 1 | 2 -> -(path lsr 6) | _ -> 0 in
+    if prior = path || (pair < 0 && prior = pair) then Term.tick st
+    else
+      let before = st.fuel
+      and reads = scope.argument_reads
+      and depth = st.depth in
+      let solved = st.solved
+      and metas = st.meta_count
+      and pending = st.postponed in
+      if
+        check obligation value expected
+        && before - st.fuel >= minimum
+        && depth = st.depth && epoch = st.retractions && pending == st.postponed
+        && reads = scope.argument_reads
+        && solved = st.solved && metas = st.meta_count
+      then
+        let key = if pair < 0 && prior = path lxor 3 then pair else path in
+        obligation.obligation_field <-
+          This (scope.generation, epoch, scope.completed_globals, depth, key))
+  else ignore (check obligation value expected)
+
+let check_field st check obligation path value expected =
+  match expected with
+  | Term.VCall (_, _, Term.VPi _) ->
+      check_costly_field ~minimum:65536 st check obligation path value expected
+  | _ -> ignore (check obligation value expected)
+
+(* A rigid field can reappear each time an unrelated hole is solved.
+   Its type comparison belongs to this exact field of this parent.
+   Keep checking flexible blockers and incomplete definitions afresh. *)
+let check_rigid_field (st : Term.t) check obligation path value expected =
+  match (value, expected) with
+  | Term.VBlocked (id, _ :: _, blocker), Term.VDef _
+    when blocker = Term.rigid && id >= 0
+         && id < st.scope.completed_globals
+         && st.scope.flexible_scrutinee = Null
+         && st.faces.path < 0
+         && st.call_inference = Term.Unique ->
+      check_costly_field ~minimum:16384 st check obligation path value expected
   | _ -> ignore (check obligation value expected)
 
 (* A record family can contain a large proof under a lambda. Before

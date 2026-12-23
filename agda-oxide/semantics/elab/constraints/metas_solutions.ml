@@ -417,6 +417,8 @@ let settle_obligations (e : Session.state) =
     let fields =
       if Metas_dependencies.ordinary_retries e then
         Metas_dependencies.check_field
+      else if e.core.call_inference = Term.Unique && e.core.faces.path < 0 then
+        Metas_dependencies.check_rigid_field
       else Metas_checks.field_checks
     in
     fields e.core (fun obligation value expected ->

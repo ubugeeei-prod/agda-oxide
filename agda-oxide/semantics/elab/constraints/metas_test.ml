@@ -95,6 +95,61 @@ let () =
         expected;
       check later;
       Test.assert_eq ~expected:11 !calls);
+  it
+    "should recheck rigid fields after changing the completed prefix or \
+     rolling back" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:1_000_000 () in
+        let id =
+          Term.add_global st ~name:"f" ~type_:(Term.Sort Term.Level_universe)
+            ~type_value:Term.set_zero Term.Axiom
+        in
+        let parent =
+          {
+            Session.obligation_ctx = Context.empty ();
+            obligation_meta = Term.VFlex (0, []);
+            obligation_type = Term.set_zero;
+            obligation_token = 0;
+            obligation_mode = Session.Compile_time;
+            obligation_irrelevant = false;
+            obligation_binder = false;
+            obligation_unused_sort = false;
+            obligation_field = Null;
+          }
+        in
+        let calls = ref 0 in
+        let visit ?(ok = true) blocker =
+          let field =
+            Term.VBlocked (id, Term.spine_of [ Term.VRigid (0, []) ], blocker)
+          in
+          Metas.Dependencies.check_rigid_field st
+            (fun _ _ _ ->
+              incr calls;
+              Term.charge st 16384;
+              ok)
+            parent (Metas.field_path 1 1) field
+            (Term.VDef (id, []))
+        in
+        st.scope.completed_globals <- id;
+        visit Term.rigid;
+        st.scope.completed_globals <- id + 1;
+        visit ~ok:false Term.rigid;
+        visit Term.rigid;
+        visit Term.rigid;
+        Test.equal_int ~expected:3 !calls;
+        visit (Term.undefined id);
+        visit (Term.fresh_meta st);
+        Test.equal_int ~expected:5 !calls;
+        Term.withhold_definitions st;
+        visit Term.rigid;
+        visit Term.rigid;
+        Test.equal_int ~expected:6 !calls;
+        st.scope.completed_globals <- id;
+        visit Term.rigid;
+        Test.equal_int ~expected:7 !calls
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   Metas_dependencies_test.register it;
   it "should infer a weakening when two refined pairs share a head" (fun () ->
       let source body =
