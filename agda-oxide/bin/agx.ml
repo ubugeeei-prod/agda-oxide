@@ -3,6 +3,17 @@ module Io = Agx_cli.Cli_io
 (* The process root: every channel, file, directory, environment, process,
    and clock operation of the command line lives here. *)
 
+let failed_operation error operation path =
+  Printf.sprintf "%s %s: %s" operation path (Unix.error_message error)
+
+(* The value of a host operation, or the message of the failure it met. *)
+let host_result operation =
+  match operation () with
+  | value -> Ok value
+  | exception Sys_error message -> Error message
+  | exception Unix.Unix_error (error, operation, path) ->
+      Error (failed_operation error operation path)
+
 (* {1 Reading sources} *)
 
 (* The runtime allocates a fresh byte array for every call. *)
@@ -102,6 +113,26 @@ let read_import path ~limit =
 
 module AgdaLib = Agda_lib
 
+(* At most [limit] of a directory's entries that [keep] accepts, in order. The
+   handle is closed. *)
+let directory_entries handle ~limit ~keep =
+  let rec entries count found =
+    if count >= limit then found
+    else
+      match Unix.readdir handle with
+      | exception End_of_file -> found
+      | name ->
+          if keep name then entries (count + 1) (name :: found)
+          else entries count found
+  in
+  Fun.protect ~finally:(fun () -> Unix.closedir handle) (fun () -> entries 0 [])
+  |> List.sort String.compare
+
+let has_kind kind path =
+  match Unix.stat path with
+  | stat -> stat.st_kind = kind
+  | exception Unix.Unix_error _ -> false
+
 (* A directory's library files, for finding the library that owns a module.
    As in Agda, a directory that cannot be listed for lack of permission ends
    the search. At most a few names are kept: two already make the directory
@@ -118,33 +149,14 @@ let list_directory path =
       | handle ->
           let is_library name =
             Filename.check_suffix name ".agda-lib"
-            &&
-            match Unix.stat (Filename.concat path name) with
-            | stat -> stat.st_kind = Unix.S_REG
-            | exception Unix.Unix_error _ -> false
-          in
-          let rec entries found =
-            match Unix.readdir handle with
-            | exception End_of_file -> found
-            | name ->
-                if List.length found < 8 && is_library name then
-                  entries (name :: found)
-                else entries found
+            && has_kind Unix.S_REG (Filename.concat path name)
           in
           let library_files =
-            Fun.protect
-              ~finally:(fun () -> Unix.closedir handle)
-              (fun () -> entries [])
+            directory_entries handle ~limit:8 ~keep:is_library
           in
           let parent = Filename.dirname path in
-          Ok
-            (Some
-               {
-                 AgdaLib.path;
-                 parent =
-                   (if String.equal parent path then None else Some parent);
-                 library_files = List.sort String.compare library_files;
-               }))
+          let parent = if String.equal parent path then None else Some parent in
+          Ok (Some { AgdaLib.path; parent; library_files }))
 
 (* The subdirectories beside a library, where its dependencies may be. *)
 let list_subdirectories path =
@@ -156,25 +168,21 @@ let list_subdirectories path =
   | handle ->
       let is_directory name =
         (not (String.equal name "." || String.equal name ".."))
-        &&
-        match Unix.stat (Filename.concat path name) with
-        | stat -> stat.st_kind = Unix.S_DIR
-        | exception Unix.Unix_error _ -> false
-      in
-      let rec entries count found =
-        if count >= Io.subdirectory_limit then found
-        else
-          match Unix.readdir handle with
-          | exception End_of_file -> found
-          | name ->
-              if is_directory name then entries (count + 1) (name :: found)
-              else entries count found
+        && has_kind Unix.S_DIR (Filename.concat path name)
       in
       Ok
-        (List.sort String.compare
-           (Fun.protect
-              ~finally:(fun () -> Unix.closedir handle)
-              (fun () -> entries 0 [])))
+        (directory_entries handle ~limit:Io.subdirectory_limit
+           ~keep:is_directory)
+
+let entry_kind path : Io.entry =
+  match Unix.stat path with
+  | { st_kind = Unix.S_DIR; _ } -> Io.Directory
+  | { st_kind = Unix.S_REG; _ } -> (
+      match Unix.access path [ Unix.X_OK ] with
+      | () -> Io.Executable_file
+      | exception Unix.Unix_error _ -> Io.Regular_file)
+  | _ -> Io.Other_entry
+  | exception Unix.Unix_error ((Unix.ENOENT | Unix.ENOTDIR), _, _) -> Io.Missing
 
 let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
  fun input ~limit ->
@@ -192,16 +200,7 @@ let read : type a. a Io.input -> limit:int -> (a, Io.read_error) result =
     | Io.Subdirectories path -> list_subdirectories path
     | Io.Environment name -> Ok (Sys.getenv_opt name)
     | Io.Executable -> Ok (Unix.realpath Sys.executable_name)
-    | Io.Entry path -> (
-        match Unix.stat path with
-        | { st_kind = Unix.S_DIR; _ } -> Ok Io.Directory
-        | { st_kind = Unix.S_REG; _ } -> (
-            match Unix.access path [ Unix.X_OK ] with
-            | () -> Ok Io.Executable_file
-            | exception Unix.Unix_error _ -> Ok Io.Regular_file)
-        | _ -> Ok Io.Other_entry
-        | exception Unix.Unix_error ((Unix.ENOENT | Unix.ENOTDIR), _, _) ->
-            Ok Io.Missing)
+    | Io.Entry path -> Ok (entry_kind path)
   with
   | Sys_error message -> Error (Io.Io_error message)
   | Unix.Unix_error (error, _, path) ->
@@ -280,30 +279,23 @@ let link ~output (object_file : Lower.object_file) =
     if Filename.is_relative output then Filename.concat (Sys.getcwd ()) output
     else output
   in
-  try
-    let directory = create_link_directory (Filename.dirname output) 16 in
-    let wrapper = Filename.concat directory "main.c" in
-    let object_path = Filename.concat directory "entry.o" in
-    let program = Filename.concat directory "program" in
-    Fun.protect
-      ~finally:(fun () ->
-        List.iter remove_link_file [ wrapper; object_path; program ];
-        Unix.rmdir directory)
-      (fun () ->
-        write_entry_wrapper wrapper object_file.result_kind
-          ~arena:object_file.arena;
-        Out_channel.with_open_bin object_path (fun channel ->
-            output_string channel object_file.bytes);
-        match run_host_linker ~wrapper ~object_path ~program with
-        | Error _ as failure -> failure
-        | Ok () ->
-            Unix.link program output;
-            Ok ())
-  with
-  | Sys_error message -> Error message
-  | Unix.Unix_error (error, operation, path) ->
-      Error
-        (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error))
+  Result.join
+  @@ host_result (fun () ->
+         let directory = create_link_directory (Filename.dirname output) 16 in
+         let wrapper = Filename.concat directory "main.c" in
+         let object_path = Filename.concat directory "entry.o" in
+         let program = Filename.concat directory "program" in
+         Fun.protect
+           ~finally:(fun () ->
+             List.iter remove_link_file [ wrapper; object_path; program ];
+             Unix.rmdir directory)
+           (fun () ->
+             write_entry_wrapper wrapper object_file.result_kind
+               ~arena:object_file.arena;
+             Out_channel.with_open_bin object_path (fun channel ->
+                 output_string channel object_file.bytes);
+             run_host_linker ~wrapper ~object_path ~program
+             |> Result.map (fun () -> Unix.link program output)))
 
 (* Each file is written beside its final path and renamed into place, so a
    reader never sees a partial module. *)
@@ -323,8 +315,7 @@ let write_files files =
         Error message
     | exception Unix.Unix_error (error, operation, _) ->
         remove_link_file temporary;
-        Error
-          (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error))
+        Error (failed_operation error operation path)
   in
   List.fold_left
     (fun result file -> Result.bind result (fun () -> write file))
@@ -348,6 +339,14 @@ let same_regular_file (before : Unix.LargeFile.stats)
 
 module CliClean = Agx_cli.Cli_clean
 
+(* Whether the open file is still the one [before] describes and starts with a
+   generated file's header. *)
+let is_generated fd ~before ~buffer path =
+  same_regular_file before (Unix.LargeFile.fstat fd)
+  &&
+  let length = Unix.read fd buffer 0 (Bytes.length buffer) in
+  CliClean.generated path (Bytes.sub_string buffer 0 length)
+
 let generated_file buffer path =
   if not (CliClean.candidate path) then None
   else
@@ -363,13 +362,8 @@ let generated_file buffer path =
             Fun.protect
               ~finally:(fun () -> Unix.close fd)
               (fun () ->
-                if not (same_regular_file before (Unix.LargeFile.fstat fd)) then
-                  None
-                else
-                  let length = Unix.read fd buffer 0 (Bytes.length buffer) in
-                  if CliClean.generated path (Bytes.sub_string buffer 0 length)
-                  then Some (path, before)
-                  else None))
+                if is_generated fd ~before ~buffer path then Some (path, before)
+                else None))
     | Some _ | None -> None
 
 let generated_files () =
@@ -403,13 +397,19 @@ let rec git_location directory =
         let parent = Filename.dirname directory in
         if parent = directory then Outside_git else git_location parent
 
-let git_index () =
-  (* Use the worktree's own index even when the caller exported Git overrides. *)
+(* Start [git ls-files] in this directory, writing to [output]. Use the
+   worktree's own index even when the caller exported Git overrides. *)
+let list_tracked_files output =
   let environment =
     Unix.environment () |> Array.to_list
     |> List.filter (fun value -> not (String.starts_with ~prefix:"GIT_" value))
     |> Array.of_list
   in
+  Unix.create_process_env "git"
+    [| "git"; "ls-files"; "--cached"; "-z"; "--"; "." |]
+    environment Unix.stdin output Unix.stderr
+
+let git_index () =
   let input, output = Unix.pipe ~cloexec:true () in
   let channel =
     match Unix.in_channel_of_descr input with
@@ -425,11 +425,10 @@ let git_index () =
       let pid =
         Fun.protect
           ~finally:(fun () -> Unix.close output)
-          (fun () ->
-            Unix.create_process_env "git"
-              [| "git"; "ls-files"; "--cached"; "-z"; "--"; "." |]
-              environment Unix.stdin output Unix.stderr)
+          (fun () -> list_tracked_files output)
       in
+      (* Close the pipe before waiting, so that a child still writing to it
+         ends. *)
       match read_channel channel (16 * 1024 * 1024) with
       | exception error ->
           close_in_noerr channel;
@@ -442,6 +441,28 @@ let git_index () =
           | Error Io.Input_limit, _ -> Error Io.Clean_limit
           | _ -> Error (Io.Clean_io "could not read the Git index")))
 
+(* The files that a null-separated index does not list. Git can report a
+   different spelling on a case-folding filesystem, so compare identities as
+   well as names. *)
+let untracked index files =
+  let names = Hashtbl.create 32 and identities = Hashtbl.create 32 in
+  let identity (status : Unix.LargeFile.stats) =
+    (status.st_dev, status.st_ino)
+  in
+  let track path =
+    if path <> "" && not (String.contains path '/') then (
+      Hashtbl.replace names path ();
+      match path_status path with
+      | Some status when status.st_kind = Unix.S_REG ->
+          Hashtbl.replace identities (identity status) ()
+      | Some _ | None -> ())
+  in
+  List.iter track (String.split_on_char '\000' index);
+  List.filter
+    (fun (name, status) ->
+      not (Hashtbl.mem names name || Hashtbl.mem identities (identity status)))
+    files
+
 let removable_files files =
   if files = [] then Ok []
   else
@@ -449,30 +470,7 @@ let removable_files files =
     | Outside_git -> Ok files
     | In_git_metadata -> Ok []
     | In_worktree ->
-        Result.map
-          (fun index ->
-            let tracked = Hashtbl.create 32 in
-            let tracked_files = Hashtbl.create 32 in
-            let identity (status : Unix.LargeFile.stats) =
-              (status.st_dev, status.st_ino)
-            in
-            List.iter
-              (fun path ->
-                if path <> "" && not (String.contains path '/') then (
-                  Hashtbl.replace tracked path ();
-                  match path_status path with
-                  | Some status when status.st_kind = Unix.S_REG ->
-                      Hashtbl.replace tracked_files (identity status) ()
-                  | Some _ | None -> ()))
-              (String.split_on_char '\000' index);
-            (* Git can report a different spelling on a case-folding filesystem. *)
-            List.filter
-              (fun (name, status) ->
-                not
-                  (Hashtbl.mem tracked name
-                  || Hashtbl.mem tracked_files (identity status)))
-              files)
-          (git_index ())
+        Result.map (fun index -> untracked index files) (git_index ())
 
 let remove_generated (path, before) =
   match path_status path with
@@ -483,26 +481,17 @@ let remove_generated (path, before) =
   | Some _ | None -> None
 
 let clean ~dry_run =
-  try
-    Result.bind (generated_files ()) removable_files
-    |> Result.map
-         (if dry_run then List.map fst else List.filter_map remove_generated)
+  let remove =
+    if dry_run then List.map fst else List.filter_map remove_generated
+  in
+  match
+    host_result (fun () ->
+        Result.bind (generated_files ()) removable_files |> Result.map remove)
   with
-  | Sys_error message -> Error (Io.Clean_io message)
-  | Unix.Unix_error (error, operation, path) ->
-      Error
-        (Io.Clean_io
-           (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error)))
+  | Ok result -> result
+  | Error message -> Error (Io.Clean_io message)
 
 (* {1 Editor setup} *)
-
-let host_result operation =
-  match operation () with
-  | value -> Ok value
-  | exception Sys_error message -> Error message
-  | exception Unix.Unix_error (error, operation, path) ->
-      Error
-        (Printf.sprintf "%s %s: %s" operation path (Unix.error_message error))
 
 let rec make_directories path =
   match Unix.mkdir path 0o755 with
@@ -519,6 +508,26 @@ let remove_entry path =
       try Unix.rmdir path
       with Unix.Unix_error ((Unix.ENOTEMPTY | Unix.EEXIST), _, _) -> ())
   | _ -> Unix.unlink path
+
+(* The status of a child, killed when it outlives the deadline. *)
+let rec wait_until deadline pid =
+  match Unix.waitpid [ Unix.WNOHANG ] pid with
+  | 0, _ when Unix.gettimeofday () > deadline ->
+      Unix.kill pid Sys.sigkill;
+      ignore (wait_for_child pid);
+      Io.Timed_out
+  | 0, _ ->
+      Unix.sleepf 0.005;
+      wait_until deadline pid
+  | _, Unix.WEXITED code -> Io.Exited code
+  | _, (Unix.WSIGNALED signal | Unix.WSTOPPED signal) -> Io.Signaled signal
+  | exception Unix.Unix_error (Unix.EINTR, _, _) -> wait_until deadline pid
+
+let read_prefix path ~limit =
+  In_channel.with_open_bin path (fun channel ->
+      let length = Int64.to_int (In_channel.length channel) in
+      In_channel.really_input_string channel (min length limit)
+      |> Option.value ~default:"")
 
 (* Input and output go through private files, so neither side can fill a
    pipe and wait for the other. *)
@@ -542,61 +551,43 @@ let spawn ~merge (process : Io.process) =
               (if merge then stdout else Unix.stderr))
       in
       let deadline = Unix.gettimeofday () +. process.timeout in
-      let rec wait () =
-        match Unix.waitpid [ Unix.WNOHANG ] pid with
-        | 0, _ when Unix.gettimeofday () > deadline ->
-            Unix.kill pid Sys.sigkill;
-            ignore (wait_for_child pid);
-            Io.Timed_out
-        | 0, _ ->
-            Unix.sleepf 0.005;
-            wait ()
-        | _, Unix.WEXITED code -> Io.Exited code
-        | _, (Unix.WSIGNALED signal | Unix.WSTOPPED signal) ->
-            Io.Signaled signal
-        | exception Unix.Unix_error (Unix.EINTR, _, _) -> wait ()
-      in
-      let status = wait () in
-      In_channel.with_open_bin output (fun channel ->
-          let length = Int64.to_int (In_channel.length channel) in
-          let output =
-            In_channel.really_input_string channel
-              (min length process.output_limit)
-          in
-          { Io.status; output = Option.value output ~default:"" }))
+      let status = wait_until deadline pid in
+      { Io.status; output = read_prefix output ~limit:process.output_limit })
 
 let run_process process = host_result (fun () -> spawn ~merge:true process)
 let run_provider process = host_result (fun () -> spawn ~merge:false process)
 
-let exchange_lsp process messages =
-  let frame message =
-    let body = Json.render message in
-    JsonRpc.frame_header (String.length body) ^ body
+let frame message =
+  let body = Json.render message in
+  JsonRpc.frame_header (String.length body) ^ body
+
+(* The framed messages of a server's whole output. *)
+let parse_replies output =
+  let next = ref 0 in
+  let byte () =
+    if !next >= String.length output then raise End_of_file
+    else (
+      incr next;
+      output.[!next - 1])
   in
+  let rec replies found =
+    match JsonRpc.read_length byte with
+    | None -> Ok (List.rev found)
+    | Some length when !next + length <= String.length output ->
+        let body = String.sub output !next length in
+        next := !next + length;
+        replies (Json.parse body :: found)
+    | Some _ -> Error "the server's output ends inside a message"
+    | exception (JsonRpc.Framing_error message | Json.Error { message; _ }) ->
+        Error message
+  in
+  replies []
+
+let exchange_lsp process messages =
   let input = String.concat "" (List.map frame messages) in
   Result.bind
     (host_result (fun () -> spawn ~merge:false { process with input }))
-    (fun { Io.output; _ } ->
-      let next = ref 0 in
-      let byte () =
-        if !next >= String.length output then raise End_of_file
-        else (
-          incr next;
-          output.[!next - 1])
-      in
-      let rec replies found =
-        match JsonRpc.read_length byte with
-        | None -> Ok (List.rev found)
-        | Some length when !next + length <= String.length output ->
-            let body = String.sub output !next length in
-            next := !next + length;
-            replies (Json.parse body :: found)
-        | Some _ -> Error "the server's output ends inside a message"
-        | exception (JsonRpc.Framing_error message | Json.Error { message; _ })
-          ->
-            Error message
-      in
-      replies [])
+    (fun { Io.output; _ } -> parse_replies output)
 
 (* {1 The console and the runtime} *)
 
