@@ -309,9 +309,32 @@ let vscode_identity manifest =
 
 let server_setting = "ag2o.server.path"
 
-(* Every variant that is installed, or VS Code itself when none is. A variant
-   gets the unpacked extension in its extensions directory and the server
+(* The unpacked extension in a variant's extensions directory, and the server
    path in its user settings. *)
+let vscode_targets paths ~server ~assets ~directory
+    (variant : Host_paths.vscode_variant) =
+  owned paths (Host_paths.join paths [ variant.extensions; directory ]) assets
+  @ [
+      Member
+        {
+          path = variant.settings;
+          keys = [ server_setting ];
+          value = Json.render (Json.string server);
+        };
+    ]
+
+(* Every variant that is installed, or VS Code itself when none is. *)
+let installed_variants paths ~commands ~exists =
+  let variants = Host_paths.vscode_variants paths in
+  let installed (variant : Host_paths.vscode_variant) =
+    List.mem variant.command commands
+    || exists variant.extensions
+    || exists (Filename.dirname variant.settings)
+  in
+  match List.filter installed variants with
+  | [] -> [ List.hd variants ]
+  | found -> found
+
 let vscode paths ~server ~assets ~commands ~exists =
   match List.assoc_opt "package.json" assets with
   | None -> not_bundled Vscode
@@ -323,42 +346,20 @@ let vscode paths ~server ~assets ~commands ~exists =
                "the bundled VS Code extension has no publisher, name and \
                 version")
       | Some (id, version) ->
-          let variants = Host_paths.vscode_variants paths in
-          let installed (variant : Host_paths.vscode_variant) =
-            List.mem variant.command commands
-            || exists variant.extensions
-            || exists (Filename.dirname variant.settings)
+          let variants = installed_variants paths ~commands ~exists in
+          let restart (variant : Host_paths.vscode_variant) =
+            "Restart " ^ variant.title
+            ^ " or run Developer: Reload Window; .agda files open with the \
+               Agda Oxide extension."
           in
-          let variants =
-            match List.filter installed variants with
-            | [] -> [ List.hd variants ]
-            | found -> found
-          in
+          let directory = id ^ "-" ^ version in
           Ok
             {
               targets =
                 List.concat_map
-                  (fun (variant : Host_paths.vscode_variant) ->
-                    owned paths
-                      (Host_paths.join paths
-                         [ variant.extensions; id ^ "-" ^ version ])
-                      assets
-                    @ [
-                        Member
-                          {
-                            path = variant.settings;
-                            keys = [ server_setting ];
-                            value = Json.render (Json.string server);
-                          };
-                      ])
+                  (vscode_targets paths ~server ~assets ~directory)
                   variants;
-              notes =
-                List.map
-                  (fun (variant : Host_paths.vscode_variant) ->
-                    "Restart " ^ variant.title
-                    ^ " or run Developer: Reload Window; .agda files open with \
-                       the Agda Oxide extension.")
-                  variants;
+              notes = List.map restart variants;
               warnings = [];
             })
 
