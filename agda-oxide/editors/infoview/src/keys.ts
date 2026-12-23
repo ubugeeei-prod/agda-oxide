@@ -59,6 +59,15 @@ const helpDialog = () => {
   return dialog;
 };
 
+/** Escape clears the filter's text, and otherwise leaves the field. */
+const escapeField = (view: Infoview, field: HTMLInputElement) => {
+  if (field === view.filter && field.value !== "") {
+    field.value = "";
+    view.query = "";
+    view.render();
+  } else field.blur();
+};
+
 export const installKeys = (view: Infoview) => {
   const dialog = helpDialog();
   view.root.append(dialog);
@@ -80,6 +89,81 @@ export const installKeys = (view: Infoview) => {
     const entry = (event.target as Element).closest<HTMLElement>(".entry");
     if (entry) row = Number(entry.dataset.row);
   });
+  /** Run the key's command, and tell whether it has one here. */
+  const press = (key: string, target: Element): boolean => {
+    const entry = selectedRow();
+    const expression = () => view.commandBar.value();
+    const live = view.viewing === undefined;
+    const shown = view.viewing ?? view.timeline.length - 1;
+    switch (key) {
+      case "/":
+        view.filter.focus();
+        view.filter.select();
+        return true;
+      case "j":
+      case "ArrowDown":
+        move(1);
+        return true;
+      case "k":
+      case "ArrowUp":
+        move(-1);
+        return true;
+      case "Enter": {
+        const definition = entry && firstDefinition(entry);
+        if (definition) view.reveal(definition);
+        else if (!entry && !target.closest("button, li, [role=button]"))
+          view.root.querySelector<HTMLButtonElement>(".goal-head button")?.click();
+        else return false;
+        return true;
+      }
+      case "c":
+        if (!view.commands.has("ag2o.caseSplit") || !live) return false;
+        void view.run("ag2o.caseSplit", entry?.dataset.name ?? expression());
+        return true;
+      case "e":
+        view.commandBar.expression.focus();
+        return true;
+      case "t":
+        view.tree = !view.tree;
+        view.render();
+        return true;
+      case "f":
+        folded = !folded;
+        for (const display of view.root.querySelectorAll(".goal .display"))
+          foldDeeperThan(display, folded ? 1 : Infinity);
+        return true;
+      case "h":
+        view.showHidden = !view.showHidden;
+        view.render();
+        return true;
+      case "o":
+        view.innermostFirst = !view.innermostFirst;
+        view.render();
+        return true;
+      case "[":
+        view.view(shown - 1);
+        return true;
+      case "]":
+        view.view(shown + 1);
+        return true;
+      case "p":
+        view.timeline.toggle(shown);
+        view.render();
+        return true;
+      case "l":
+        view.view(undefined);
+        return true;
+      case "?":
+        dialog.showModal();
+        return true;
+      default: {
+        const goal = goalCommands.find((command) => command.key === key);
+        if (!goal || !view.commands.has(goal.command) || !live) return false;
+        void view.run(goal.command, expression());
+        return true;
+      }
+    }
+  };
   // The document listens, so keys still work after re-rendering removed
   // the focused element; keys aimed at the rest of the page are left alone.
   document.addEventListener("keydown", (event) => {
@@ -88,87 +172,11 @@ export const installKeys = (view: Infoview) => {
     if (event.isComposing || event.keyCode === 229) return;
     if (editable(event.target)) {
       if (event.key !== "Escape") return;
-      const field = event.target as HTMLInputElement;
-      if (field === view.filter && field.value !== "") {
-        field.value = "";
-        view.query = "";
-        view.render();
-      } else field.blur();
+      escapeField(view, event.target as HTMLInputElement);
       event.preventDefault();
       return;
     }
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const entry = selectedRow();
-    const commands = view.commands;
-    const expression = () => view.commandBar.value();
-    const goal = goalCommands.find(({ key }) => key === event.key);
-    let handled = true;
-    switch (event.key) {
-      case "/":
-        view.filter.focus();
-        view.filter.select();
-        break;
-      case "j":
-      case "ArrowDown":
-        move(1);
-        break;
-      case "k":
-      case "ArrowUp":
-        move(-1);
-        break;
-      case "Enter": {
-        const target = entry && firstDefinition(entry);
-        if (target) view.reveal(target);
-        else if (!entry && !(event.target as Element).closest("button, li, [role=button]"))
-          view.root.querySelector<HTMLButtonElement>(".goal-head button")?.click();
-        else handled = false;
-        break;
-      }
-      case "c":
-        if (!commands.has("ag2o.caseSplit") || view.viewing !== undefined) handled = false;
-        else void view.run("ag2o.caseSplit", entry?.dataset.name ?? expression());
-        break;
-      case "e":
-        view.commandBar.expression.focus();
-        break;
-      case "t":
-        view.tree = !view.tree;
-        view.render();
-        break;
-      case "f":
-        folded = !folded;
-        for (const display of view.root.querySelectorAll(".goal .display"))
-          foldDeeperThan(display, folded ? 1 : Infinity);
-        break;
-      case "h":
-        view.showHidden = !view.showHidden;
-        view.render();
-        break;
-      case "o":
-        view.innermostFirst = !view.innermostFirst;
-        view.render();
-        break;
-      case "[":
-        view.view((view.viewing ?? view.timeline.length - 1) - 1);
-        break;
-      case "]":
-        view.view((view.viewing ?? view.timeline.length - 1) + 1);
-        break;
-      case "p":
-        view.timeline.toggle(view.viewing ?? view.timeline.length - 1);
-        view.render();
-        break;
-      case "l":
-        view.view(undefined);
-        break;
-      case "?":
-        dialog.showModal();
-        break;
-      default:
-        if (goal && commands.has(goal.command) && view.viewing === undefined)
-          void view.run(goal.command, expression());
-        else handled = false;
-    }
-    if (handled) event.preventDefault();
+    if (press(event.key, event.target as Element)) event.preventDefault();
   });
 };

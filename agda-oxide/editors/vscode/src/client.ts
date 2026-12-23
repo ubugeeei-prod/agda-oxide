@@ -9,7 +9,6 @@ import {
   RevealOutputChannelOn,
   State,
   type LanguageClientOptions,
-  type ServerOptions,
 } from "vscode-languageclient/node";
 import {
   clientExperimental,
@@ -78,11 +77,37 @@ export class Session implements vscode.Disposable {
       folder,
     );
     this.output.info(`Starting ${command} ${args.join(" ")}`);
-    const serverOptions: ServerOptions = {
-      run: { command, args, options: { cwd } },
-      debug: { command, args, options: { cwd } },
-    };
-    const clientOptions: LanguageClientOptions = {
+    const options = { command, args, options: { cwd } };
+    const client = new LanguageClient(
+      "ag2o",
+      "Agda Oxide",
+      { run: options, debug: options },
+      this.clientOptions(),
+    );
+    // The server sends ag2o/didCheck only to clients that declare the extension.
+    client.registerFeature({
+      fillClientCapabilities: (capabilities) => {
+        capabilities.experimental = { ...capabilities.experimental, ...clientExperimental };
+      },
+      initialize: () => undefined,
+      getState: () => ({ kind: "static" }),
+      clear: () => undefined,
+    });
+    this.client = client;
+    this.subscriptions.push(
+      client.onDidChangeState(() => this.stateEmitter.fire(this.state)),
+      client.onNotification(methods.didCheck, (params: DidCheck) => this.checkEmitter.fire(params)),
+    );
+    this.stateEmitter.fire("starting");
+    this.starting = client.start().then(
+      () => this.started(client),
+      (error: unknown) => this.failed(command, error),
+    );
+    return this.starting;
+  }
+
+  private clientOptions(): LanguageClientOptions {
+    return {
       documentSelector: [
         { scheme: "file", language: "agda" },
         { scheme: "untitled", language: "agda" },
@@ -109,65 +134,53 @@ export class Session implements vscode.Disposable {
           }
           return hover;
         },
-        handleDiagnostics: (uri, published, next) => {
-          const diagnostics = published.map((diagnostic) => {
-            if (!quietDiagnostic(diagnostic.message)) return diagnostic;
-            diagnostic.severity = vscode.DiagnosticSeverity.Hint;
-            return diagnostic;
-          });
-          next(uri, diagnostics);
-          const converter = this.client?.code2ProtocolConverter;
-          if (converter === undefined) return;
-          this.diagnosticsEmitter.fire({
-            uri: uri.toString(),
-            diagnostics: diagnostics.map((diagnostic) => converter.asDiagnostic(diagnostic)),
-          });
-        },
+        handleDiagnostics: (uri, published, next) => this.publish(uri, published, next),
       },
       initializationFailedHandler: (error) => {
         this.output.error(`The server failed to initialize: ${String(error)}`);
         return false;
       },
     };
-    const client = new LanguageClient("ag2o", "Agda Oxide", serverOptions, clientOptions);
-    // The server sends ag2o/didCheck only to clients that declare the extension.
-    client.registerFeature({
-      fillClientCapabilities: (capabilities) => {
-        capabilities.experimental = { ...capabilities.experimental, ...clientExperimental };
-      },
-      initialize: () => undefined,
-      getState: () => ({ kind: "static" }),
-      clear: () => undefined,
+  }
+
+  /** Shows the diagnostics, those of goals as hints, and reports them. */
+  private publish(
+    uri: vscode.Uri,
+    diagnostics: vscode.Diagnostic[],
+    show: (uri: vscode.Uri, diagnostics: vscode.Diagnostic[]) => void,
+  ): void {
+    for (const diagnostic of diagnostics) {
+      if (quietDiagnostic(diagnostic.message)) {
+        diagnostic.severity = vscode.DiagnosticSeverity.Hint;
+      }
+    }
+    show(uri, diagnostics);
+    const converter = this.client?.code2ProtocolConverter;
+    if (converter === undefined) return;
+    this.diagnosticsEmitter.fire({
+      uri: uri.toString(),
+      diagnostics: diagnostics.map((diagnostic) => converter.asDiagnostic(diagnostic)),
     });
-    this.client = client;
-    this.subscriptions.push(
-      client.onDidChangeState(() => this.stateEmitter.fire(this.state)),
-      client.onNotification(methods.didCheck, (params: DidCheck) => this.checkEmitter.fire(params)),
-    );
-    this.stateEmitter.fire("starting");
-    this.starting = client.start().then(
-      () => {
-        this.features = parseFeatures(client.initializeResult?.capabilities);
-        const ag2o =
-          this.features.version === 0
-            ? "without ag2o extensions"
-            : `ag2o protocol ${this.features.version}`;
-        this.output.info(`Server running (${ag2o}).`);
-        this.stateEmitter.fire(this.state);
-      },
-      (error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        this.output.error(`Could not start ${command}: ${message}`);
-        const failure = startFailure(command, message);
-        void vscode.window
-          .showErrorMessage(failure.message, ...failure.actions)
-          .then((choice) => this.recover(choice, command));
-        this.client = undefined;
-        this.features = noFeatures;
-        this.stateEmitter.fire("stopped");
-      },
-    );
-    return this.starting;
+  }
+
+  private started(client: LanguageClient): void {
+    this.features = parseFeatures(client.initializeResult?.capabilities);
+    const { version } = this.features;
+    const ag2o = version === 0 ? "without ag2o extensions" : `ag2o protocol ${version}`;
+    this.output.info(`Server running (${ag2o}).`);
+    this.stateEmitter.fire(this.state);
+  }
+
+  private failed(command: string, error: unknown): void {
+    const message = error instanceof Error ? error.message : String(error);
+    this.output.error(`Could not start ${command}: ${message}`);
+    const failure = startFailure(command, message);
+    void vscode.window
+      .showErrorMessage(failure.message, ...failure.actions)
+      .then((choice) => this.recover(choice, command));
+    this.client = undefined;
+    this.features = noFeatures;
+    this.stateEmitter.fire("stopped");
   }
 
   /** Runs the reader's choice after a failed start. */

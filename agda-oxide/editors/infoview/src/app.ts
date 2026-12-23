@@ -62,6 +62,23 @@ const contains = (outer: Goal["range"], position: Goal["range"]["start"]) =>
   (position.line < outer.end.line ||
     (position.line === outer.end.line && position.character <= outer.end.character));
 
+const noGoal = () =>
+  h(
+    "div",
+    { class: "empty-state compact" },
+    icon("target"),
+    h("p", { class: "empty" }, "No goal at the cursor."),
+    h(
+      "p",
+      { class: "empty-hint" },
+      "Place the cursor in a ",
+      h("code", {}, "?"),
+      " or ",
+      h("code", {}, "{! !}"),
+      " to see its type and context.",
+    ),
+  );
+
 export class Infoview {
   readonly root: HTMLElement;
   readonly rpc: Rpc;
@@ -394,21 +411,7 @@ export class Infoview {
     const hadFocus = this.#main.contains(document.activeElement);
     this.#renderHeader(snapshot);
     const sections: (HTMLElement | undefined)[] = [];
-    if (readOnly)
-      sections.push(
-        h(
-          "div",
-          { class: "banner", role: "status" },
-          icon("history"),
-          h(
-            "span",
-            { class: "banner-text" },
-            `Viewing state ${shown + 1} of ${this.timeline.length}`,
-            snapshot?.info ? ` · version ${snapshot.info.version}` : "",
-          ),
-          button("Back to live", () => this.view(undefined), { key: "l", className: "primary" }),
-        ),
-      );
+    if (readOnly) sections.push(this.#historyBanner(shown, snapshot?.info?.version));
     const goal = snapshot?.info?.goal;
     this.goalView = undefined;
     if (goal) {
@@ -437,24 +440,7 @@ export class Infoview {
         ),
       );
       if (!readOnly && this.results.length) sections.push(renderResults(this.results));
-    } else if (snapshot?.info)
-      sections.push(
-        h(
-          "div",
-          { class: "empty-state compact" },
-          icon("target"),
-          h("p", { class: "empty" }, "No goal at the cursor."),
-          h(
-            "p",
-            { class: "empty-hint" },
-            "Place the cursor in a ",
-            h("code", {}, "?"),
-            " or ",
-            h("code", {}, "{! !}"),
-            " to see its type and context.",
-          ),
-        ),
-      );
+    } else if (snapshot?.info) sections.push(noGoal());
     if (snapshot?.info?.term) sections.push(renderTerm(snapshot.info.term));
     sections.push(
       renderMessages(
@@ -483,6 +469,21 @@ export class Infoview {
     if (hadFocus && !this.#main.contains(document.activeElement))
       this.#main.focus({ preventScroll: true });
     this.#renderFooter(shown);
+  }
+
+  #historyBanner(shown: number, version: number | undefined) {
+    return h(
+      "div",
+      { class: "banner", role: "status" },
+      icon("history"),
+      h(
+        "span",
+        { class: "banner-text" },
+        `Viewing state ${shown + 1} of ${this.timeline.length}`,
+        version === undefined ? "" : ` · version ${version}`,
+      ),
+      button("Back to live", () => this.view(undefined), { key: "l", className: "primary" }),
+    );
   }
 
   #placeholder() {

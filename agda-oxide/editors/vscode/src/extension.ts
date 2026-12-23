@@ -37,6 +37,87 @@ double : ℕ → ℕ
 double n = ?
 `;
 
+/** The current Agda editor, or the last one that had the focus. */
+function activeAgdaEditor(): vscode.TextEditor | undefined {
+  const editor = vscode.window.activeTextEditor;
+  return editor?.document.languageId === "agda" ? editor : lastAgdaEditor;
+}
+
+const command = vscode.commands.registerCommand;
+
+function sessionCommands(session: Session): vscode.Disposable[] {
+  return [
+    command("ag2o.restartServer", async () => {
+      await session.restart();
+      void vscode.window.setStatusBarMessage("Agda language server restarted", 3000);
+    }),
+    command("ag2o.showOutput", () => session.output.show()),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (
+        event.affectsConfiguration("ag2o.server") ||
+        event.affectsConfiguration("ag2o.inlayHints")
+      ) {
+        void vscode.window
+          .showInformationMessage("The Agda server settings changed.", "Restart server")
+          .then((choice) => (choice === undefined ? undefined : session.restart()));
+      }
+    }),
+  ];
+}
+
+function learningCommands(): vscode.Disposable[] {
+  return [
+    command("ag2o.walkthrough", () =>
+      vscode.commands.executeCommand(
+        "workbench.action.openWalkthrough",
+        "ag2o.agda-oxide#gettingStarted",
+        false,
+      ),
+    ),
+    command("ag2o.newFile", async () => {
+      const document = await vscode.workspace.openTextDocument({
+        language: "agda",
+        content: sample,
+      });
+      await vscode.window.showTextDocument(document);
+    }),
+    command("ag2o.showCommands", () => showCheatSheet()),
+  ];
+}
+
+function infoviewCommands(infoview: Infoview, goals: GoalStore): vscode.Disposable[] {
+  return [
+    command("ag2o.infoview.toggle", () => infoview.toggle()),
+    command("ag2o.infoview.reveal", (uri: string, position: vscode.Position) =>
+      infoview.revealAt(
+        vscode.Uri.parse(uri),
+        new vscode.Position(position.line, position.character),
+      ),
+    ),
+    command("ag2o.goal.show", async (invocation?: { goal?: string; uri?: string }) => {
+      const uri = invocation?.uri === undefined ? undefined : vscode.Uri.parse(invocation.uri);
+      const editor =
+        uri === undefined ? activeAgdaEditor() : await vscode.window.showTextDocument(uri);
+      const goal =
+        editor && goals.get(editor.document.uri)?.goals.find((g) => g.id === invocation?.goal);
+      if (editor !== undefined && goal !== undefined) reveal(editor, goal);
+      infoview.open();
+    }),
+  ];
+}
+
+/** Agda's load: saves the document, checks it and shows its goals. */
+async function load(session: Session, actions: GoalActions, infoview: Infoview): Promise<void> {
+  const editor = activeAgdaEditor();
+  if (editor === undefined) return;
+  if (editor.document.isDirty && !editor.document.isUntitled) await editor.document.save();
+  if (session.state === "stopped") await session.start();
+  const current = await actions.currentGoals(editor.document);
+  infoview.open();
+  const count = current.length === 1 ? "1 goal" : `${current.length} goals`;
+  void vscode.window.setStatusBarMessage(`Agda: loaded, ${count}`, 3000);
+}
+
 export async function activate(context: vscode.ExtensionContext): Promise<Api> {
   const session = new Session();
   const workspaceGoals = new WorkspaceGoals();
@@ -49,18 +130,13 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
   const infoview = new Infoview(context, session);
   const status = new Status(session, goals);
   const lens = new GoalLens(session, goals);
-  const activeEditor = () => {
-    const editor = vscode.window.activeTextEditor;
-    return editor?.document.languageId === "agda" ? editor : lastAgdaEditor;
-  };
-  const shown = infoview;
 
   context.subscriptions.push(
     session,
     workspaceGoals,
     goals,
     input,
-    shown,
+    infoview,
     results,
     status,
     lens,
@@ -68,7 +144,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
       if (editor?.document.languageId === "agda") lastAgdaEditor = editor;
     }),
     vscode.workspace.onDidOpenTextDocument((document) => {
-      if (document.languageId === "agda") autoOpen(shown);
+      if (document.languageId === "agda") autoOpen(infoview);
     }),
     vscode.workspace.registerTextDocumentContentProvider("agx-builtin", {
       provideTextDocumentContent: async (uri) => (await session.virtualDocument(uri)) ?? "",
@@ -76,79 +152,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<Api> {
     session.onDidChangeState((state) => {
       if (state === "running") void loadServerAbbreviations(session, input);
     }),
-    vscode.commands.registerCommand("ag2o.restartServer", async () => {
-      await session.restart();
-      void vscode.window.setStatusBarMessage("Agda language server restarted", 3000);
-    }),
-    vscode.commands.registerCommand("ag2o.showOutput", () => session.output.show()),
-    vscode.commands.registerCommand("ag2o.walkthrough", () =>
-      vscode.commands.executeCommand(
-        "workbench.action.openWalkthrough",
-        "ag2o.agda-oxide#gettingStarted",
-        false,
-      ),
-    ),
-    vscode.commands.registerCommand("ag2o.newFile", async () => {
-      const document = await vscode.workspace.openTextDocument({
-        language: "agda",
-        content: sample,
-      });
-      await vscode.window.showTextDocument(document);
-    }),
-    vscode.commands.registerCommand("ag2o.infoview.toggle", () => shown.toggle()),
-    vscode.commands.registerCommand(
-      "ag2o.infoview.reveal",
-      (uri: string, position: vscode.Position) =>
-        shown.revealAt(
-          vscode.Uri.parse(uri),
-          new vscode.Position(position.line, position.character),
-        ),
-    ),
-    vscode.commands.registerCommand(
-      "ag2o.goal.show",
-      async (invocation?: { goal?: string; uri?: string }) => {
-        const uri = invocation?.uri === undefined ? undefined : vscode.Uri.parse(invocation.uri);
-        const editor =
-          uri === undefined ? activeEditor() : await vscode.window.showTextDocument(uri);
-        const goal =
-          editor && goals.get(editor.document.uri)?.goals.find((g) => g.id === invocation?.goal);
-        if (editor !== undefined && goal !== undefined) reveal(editor, goal);
-        shown.open();
-      },
-    ),
-    vscode.commands.registerCommand("ag2o.showCommands", () => showCheatSheet()),
-    vscode.commands.registerCommand("ag2o.input.cancel", () => input.cancel()),
-    vscode.commands.registerCommand("ag2o.goal.next", () => goals.move(1)),
-    vscode.commands.registerCommand("ag2o.goal.previous", () => goals.move(-1)),
-    vscode.commands.registerCommand("ag2o.load", async () => {
-      const editor = activeEditor();
-      if (editor === undefined) return;
-      if (editor.document.isDirty && !editor.document.isUntitled) await editor.document.save();
-      if (session.state === "stopped") await session.start();
-      const current = await actions.currentGoals(editor.document);
-      shown.open();
-      const count = current.length === 1 ? "1 goal" : `${current.length} goals`;
-      void vscode.window.setStatusBarMessage(`Agda: loaded, ${count}`, 3000);
-    }),
-    ...actions.register(activeEditor),
-    vscode.workspace.onDidChangeConfiguration((event) => {
-      if (
-        event.affectsConfiguration("ag2o.server") ||
-        event.affectsConfiguration("ag2o.inlayHints")
-      ) {
-        void vscode.window
-          .showInformationMessage("The Agda server settings changed.", "Restart server")
-          .then((choice) => (choice === undefined ? undefined : session.restart()));
-      }
-    }),
+    ...sessionCommands(session),
+    ...learningCommands(),
+    ...infoviewCommands(infoview, goals),
+    command("ag2o.input.cancel", () => input.cancel()),
+    command("ag2o.goal.next", () => goals.move(1)),
+    command("ag2o.goal.previous", () => goals.move(-1)),
+    command("ag2o.load", () => load(session, actions, infoview)),
+    ...actions.register(activeAgdaEditor),
   );
 
   if (vscode.window.activeTextEditor?.document.languageId === "agda") {
     lastAgdaEditor = vscode.window.activeTextEditor;
-    autoOpen(shown);
+    autoOpen(infoview);
   }
   void session.start();
-  return { session, goals, input, infoview: shown };
+  return { session, goals, input, infoview };
 }
 
 function autoOpen(infoview: Infoview): void {
