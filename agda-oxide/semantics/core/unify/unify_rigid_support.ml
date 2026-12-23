@@ -78,7 +78,9 @@ let within st level mentioned value =
   in
   inside level value [@nontail]
 
-let rigid_outside st level mentioned value =
+exception Pruning_limit
+
+let outside ~floor st level mentioned value =
   (* Whether a variable outside the result occurs definitely rigidly.
      Bound variables of lambdas and function types never count. Arguments
      of a call blocked on a metavariable or on missing clauses may still
@@ -87,6 +89,7 @@ let rigid_outside st level mentioned value =
      calls this [rigidVarsNotContainedIn]. *)
   let rec forbidden scope value =
     Term.tick st;
+    if st.Term.fuel <= floor then raise Pruning_limit;
     Term.enter st;
     let found =
       match Eval.force st value with
@@ -140,6 +143,24 @@ let rigid_outside st level mentioned value =
     when blocker = Term.rigid || sealed_blocker st head blocker ->
       forbidden_spine level spine
   | _ -> forbidden level value
+
+let rigid_outside st level mentioned value =
+  outside ~floor:(-1) st level mentioned value
+
+(* Pruning is optional. Only an actual rigid occurrence can justify
+   dropping the input. Keep it if a retained proof takes too long to
+   unfold, without catching exhaustion of the global budget. *)
+let prunable st level mentioned value =
+  let depth = st.Term.depth in
+  let floor =
+    if st.retain_calls && st.faces.path < 0 && st.call_inference = Term.Unique
+    then st.fuel - 8192
+    else -1
+  in
+  try outside ~floor st level mentioned value
+  with Pruning_limit ->
+    st.depth <- depth;
+    false
 
 (* An equation [?F Γ (q x) (q y) = f (?s Γ x y)] can duplicate the
    arguments of a postulate throughout a solved proof. Keep completed

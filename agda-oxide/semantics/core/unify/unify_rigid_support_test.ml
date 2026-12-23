@@ -7,6 +7,90 @@ let call id arguments unfolded =
   Term.VCall (id, Term.spine_of arguments, unfolded)
 
 let register it =
+  it "should bound sparse copies of a call behind a solved input" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.retain_calls <- true;
+        st.call_inference <- Term.Unique;
+        let binder = Term.explicit "x" in
+        let arrow body = Term.Pi (binder, set, body) in
+        let type_ = arrow (arrow set) in
+        let pair =
+          Term.add_global st ~name:"Pair" ~type_ ~type_value:(eval st [] type_)
+            Term.Axiom
+        in
+        let duplicate =
+          Term.Lam
+            (binder, Term.App (Term.App (Term.Def pair, Term.Var 0), Term.Var 0))
+        in
+        let rec tree n =
+          if n = 0 then Term.Var 0 else Term.App (duplicate, tree (n - 1))
+        in
+        let rec bind n ty body =
+          if n = 0 then Unify_fixture_test.function_of st "expand" ty body
+          else bind (n - 1) (arrow ty) (Term.Bind body)
+        in
+        let expand = bind 5 set (Term.Body (tree 13)) in
+        st.scope.completed_globals <- Term.global_count st;
+        let apply x =
+          List.fold_left
+            (fun f a -> Term.App (f, a))
+            (Term.Def expand) [ x; x; x; x; x ]
+        in
+        let input = Term.fresh_meta st in
+        ignore (Unify.install st input 1 (apply (Term.Var 0)));
+        let target = Term.fresh_meta st in
+        let copy argument =
+          let solved = Term.VFlex (input, Term.spine_of [ argument ]) in
+          Rename.rename st target 1 2 [ (1, 0) ] solved
+        in
+        assert_eq ~expected:(apply (Term.Var 0)) (copy (variable 1));
+        assert_eq ~expected:0 st.depth;
+        match copy (variable 0) with
+        | exception Exit -> ()
+        | _ -> Test.fail "escaped from the sparse pattern"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should keep a neutral argument when pruning cannot finish its search"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let arrow body = Term.Pi (Term.explicit "x", set, body) in
+        let type_ = arrow (arrow set) in
+        let family =
+          Term.add_global st ~name:"F" ~type_ ~type_value:(eval st [] type_)
+            Term.Axiom
+        in
+        let branch l r = Term.VDef (family, Term.spine_of [ l; r ]) in
+        let rec tree n leaf =
+          if n = 0 then leaf else tree (n - 1) (branch leaf leaf)
+        in
+        let shared = tree 16 (variable 0) in
+        let late = branch (variable 1) shared in
+        let prune argument =
+          let meta = Term.fresh_meta st in
+          let start = st.fuel in
+          Unify.Metavariables.prune st 2 meta
+            (Term.spine_of [ argument ])
+            (variable 0);
+          assert_eq ~expected:0 st.depth;
+          assert_eq ~expected:true (start - st.fuel < 10000);
+          Term.meta_solved st meta
+        in
+        assert_eq ~expected:false (prune late);
+        assert_eq ~expected:false (prune shared);
+        assert_eq ~expected:true (prune (branch shared (variable 1)));
+        assert_eq ~expected:true (Unify.rigid_outside st 2 [ 0 ] late);
+        st.fuel <- 500;
+        match prune shared with
+        | exception Term.Resource_exhausted Term.Steps -> ()
+        | _ -> Test.fail "swallowed global exhaustion"
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should retain both mapped inputs of a blocked operation during pruning"
     (fun () ->
       let check eval_mode =

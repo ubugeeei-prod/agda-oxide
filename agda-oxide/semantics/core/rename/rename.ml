@@ -132,6 +132,18 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
     match
       match value with
       | Term.VCall _ -> value
+      (* Give a solved input the same bounded read as a direct call. *)
+      | Term.VFlex (other, _ :: _)
+        when st.call_inference = Term.Unique
+             && st.retain_calls && st.faces.path < 0
+             && (not (st.scope.reading_line || st.scope.reading_endpoint))
+             && st.operand_capture = None
+             && (not (Eval.rewriting_active st))
+             && Term.meta_solved st other
+             && match inverse with Sparse (_, Direct) -> true | _ -> false -> (
+          match Eval.expose_solution st value with
+          | Term.VCall _ as call -> call
+          | image -> Eval.force_for_quote st image)
       | _ -> Eval.force_for_quote st value
     with
     | Term.VRigid (variable, spine) ->

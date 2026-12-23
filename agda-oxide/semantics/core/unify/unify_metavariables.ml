@@ -527,27 +527,23 @@ and prune_neutral_arguments st level meta spine value =
           | Term.VRigid (_, Term.EApp _ :: Term.EProj _ :: Term.EApp _ :: _) ->
               This
                 (RigidSupport.within st level mentioned raw
-                || not (RigidSupport.rigid_outside st level mentioned argument)
-                )
+                || not (RigidSupport.prunable st level mentioned argument))
           | Term.VRigid (head, _) -> This (contains st head mentioned)
           | Term.VBlocked (head, _, blocker)
             when (blocker = Term.rigid && clause_neutral st head)
                  || RigidSupport.sealed_blocker st head blocker ->
               This
                 (RigidSupport.within st level mentioned raw
-                || not (RigidSupport.rigid_outside st level mentioned argument)
-                )
+                || not (RigidSupport.prunable st level mentioned argument))
           | Term.VDef (head, _)
             when head <> Term.erased && RigidSupport.type_former st head ->
               This
                 (RigidSupport.within st level mentioned raw
-                || not (RigidSupport.rigid_outside st level mentioned argument)
-                )
+                || not (RigidSupport.prunable st level mentioned argument))
           | Term.VPi _ | Term.VSort _ ->
               This
                 (RigidSupport.within st level mentioned raw
-                || not (RigidSupport.rigid_outside st level mentioned argument)
-                )
+                || not (RigidSupport.prunable st level mentioned argument))
           | _ -> Null
         in
         match keep with
