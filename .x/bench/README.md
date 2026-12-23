@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Circle.Construction in TypeTopology](history/2026_12_23_type_topology_circle_construction/README.md) brings the additional projects to 6,553 of 9,424.
+
 [Check DomainTheory.Part-I in TypeTopology](history/2026_12_23_type_topology_domain_part_i/README.md) brings the additional projects to 6,552 of 9,424.
 
 [Check DomainTheory.Bilimits.Dinfinity in TypeTopology](history/2026_12_23_type_topology_dinfinity/README.md) brings the additional projects to 6,551 of 9,424.
