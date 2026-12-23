@@ -117,6 +117,7 @@ type reads =
 type inverse =
   | Identity
   | Bounded of int ref
+  | Retained_identity of int ref
   (* Inside a rigidly blocked projection, up to the next binder. *)
   | Projected_identity
   | Sparse of (int * int) list * reads
@@ -126,7 +127,7 @@ type inverse =
 let[@zero_alloc strict] rigid_position domain codomain (inverse @ local)
     variable =
   match inverse with
-  | Identity | Projected_identity | Bounded _ ->
+  | Identity | Projected_identity | Bounded _ | Retained_identity _ ->
       if variable >= 0 && variable < codomain then This variable else Null
   | Sparse (map, _) | Eta_pair (map, _, _) -> position variable map
   | Dense positions ->
@@ -143,7 +144,7 @@ let extend domain codomain (inverse @ local) @ local =
   | Eta_pair (map, source, constructor) ->
       exclave_ Eta_pair ((codomain, domain) :: map, source, constructor)
   | Projected_identity -> Identity
-  | Identity | Bounded _ | Dense _ -> inverse
+  | Identity | Bounded _ | Retained_identity _ | Dense _ -> inverse
 
 (* For an eta record, a field variable maps to a projection of a
    parameter. The position is below [repeated]. The record key stores

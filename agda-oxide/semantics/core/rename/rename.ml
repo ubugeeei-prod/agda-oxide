@@ -26,7 +26,8 @@ let parameter st domain (inverse @ local) at =
             else Term.Proj (root, field, projections.(field))
         | Null ->
             raise (Term.Internal "record argument without its constructor"))
-    | Identity | Projected_identity | Bounded _ | Dense _ ->
+    | Identity | Projected_identity | Bounded _ | Retained_identity _ | Dense _
+      ->
         raise (Term.Internal "record argument in a full inverse")
 
 (* A solution cannot contain its own metavariable. An occurrence through
@@ -58,6 +59,7 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
   Term.enter st;
   (match inverse with
   | Bounded remaining
+  | Retained_identity remaining
   | Sparse
       ( _,
         (Limited remaining | Retain_calls remaining | Refined (_, _, remaining))
@@ -112,8 +114,9 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
         Term.tick st;
         flexible st meta domain codomain inverse (Term.Def id) spine
     | Term.VCall (id, spine, result)
-      when match inverse with Sparse (_, Retain_calls _) -> true | _ -> false
-      -> (
+      when match inverse with
+           | Sparse (_, Retain_calls _) | Retained_identity _ -> true
+           | _ -> false -> (
         (* A nested call can stand for a large proof. Try its name
            first, checking every argument under the same inverse.
            The fallback shares the remaining nodes with the spine. *)
@@ -124,12 +127,22 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
           rename_with st meta domain codomain inverse result)
     | Term.VCall (id, spine, result) when st.call_inference = Term.Unique -> (
         match inverse with
-        | Sparse (map, Direct) when Calls.prefer_name st id spine -> (
+        | (Identity | Sparse (_, Direct))
+          when Calls.prefer_name st id spine
+               &&
+               match inverse with
+               | Identity -> Calls.prefer_identity id spine result
+               | _ -> true -> (
             let depth = st.depth in
+            let remaining = ref family_nodes in
+            let trial =
+              match inverse with
+              | Sparse (map, _) -> stack_ Sparse (map, Retain_calls remaining)
+              | _ -> stack_ Retained_identity remaining
+            in
             try
-              flexible st meta domain codomain
-                (stack_ Sparse (map, Retain_calls (ref family_nodes)))
-                (Term.Def id) spine [@nontail]
+              flexible st meta domain codomain trial (Term.Def id) spine
+              [@nontail]
             with Exit | Wait_for_head | Term.Mismatch ->
               st.depth <- depth;
               rename_unique_call st meta domain codomain inverse id spine result
@@ -210,7 +223,9 @@ and rename_rigid st meta domain codomain (inverse @ local) variable spine =
   | Null -> (
       (* Look for a projected argument at the end of the spine. *)
       match inverse with
-      | Identity | Projected_identity | Bounded _ | Dense _ -> raise Exit
+      | Identity | Projected_identity | Bounded _ | Retained_identity _
+      | Dense _ ->
+          raise Exit
       | Eta_pair (map, source, constructor) when variable = source ->
           (* The spine supplies both fields of this eta record. Look
              them up under the current binders, including inside a

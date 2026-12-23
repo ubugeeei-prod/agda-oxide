@@ -1,8 +1,16 @@
 module Inverse = Rename_inverse
 
+(* Under the identity a ready image usually costs less to copy. A
+   projection can expose a large record computation on the next use,
+   and reading a deferred image would demand it just to copy the call. *)
+let prefer_identity id spine = function
+  | Term.VPending p -> p.callee = id && p.arguments == spine
+  | Term.VRigid (_, Term.EProj _ :: _) -> true
+  | _ -> false
+
 (* A wide checked application can hide a large proof even if the
-   outer image is small. Keep its head only under a fresh sparse
-   inverse. Its operands share the bounded traversal of inner calls. *)
+   outer image is small. With a fresh inverse, its operands can
+   share one bounded traversal of inner calls. *)
 let prefer_name st id spine =
   st.Term.retain_calls && st.faces.path < 0 && st.operand_capture = None
   && (not (st.scope.reading_line || st.scope.reading_endpoint))
