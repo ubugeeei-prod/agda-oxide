@@ -76,6 +76,7 @@
   unify_clause_heads
   unify_conversion
   unify_faces
+  unify_flexible
   unify_inference
   unify_intersection
   unify_injectivity
@@ -285,6 +286,7 @@
   unify/unify_clause_heads.agda
   unify/unify_conversion.agda
   unify/unify_faces.agda
+  unify/unify_flexible.agda
   unify/unify_inference.agda
   unify/unify_intersection.agda
   unify/unify_injectivity.agda
