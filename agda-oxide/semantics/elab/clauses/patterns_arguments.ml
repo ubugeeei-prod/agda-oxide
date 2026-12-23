@@ -56,6 +56,46 @@ let pattern_operator e origin name =
   Option.bind (Operators.operator_scope e origin) (fun scope ->
       Scope.find scope name)
 
+(* A numeral in a pattern, built from the constructors of the naturals. *)
+let numeral_pattern e token =
+  let number = Operators.nat_literal e token in
+  if
+    Lex.kind e.Session.tokens token = Lex.Negative
+    && not (Term.natural_zero number)
+  then Session.fail e token "negative literals cannot be used in patterns";
+  match (Session.builtin e "ZERO", Session.builtin e "SUC", number) with
+  | Some zero, Some suc, Term.Nat number when number <= 256 ->
+      let successor pattern =
+        let argument =
+          {
+            Session.visibility = Term.Explicit;
+            Session.argument = None;
+            Session.pattern;
+            Session.origin = token;
+          }
+        in
+        Session.P_con ([ suc ], [ argument ], token)
+      in
+      let rec build count =
+        if count = 0 then Session.P_con ([ zero ], [], token)
+        else successor (build (count - 1))
+      in
+      build number
+  | _ -> Session.unsupported e token "this literal pattern"
+
+let literal_pattern e token =
+  match (Lex.token e.Session.tokens token).#kind with
+  | Lex.Decimal | Lex.Natural | Lex.Negative -> numeral_pattern e token
+  | Lex.String | Lex.Character -> (
+      match Lex.literal e.tokens token with
+      | Error message -> Session.fail e token message
+      | Ok (Lex.Text bytes) -> Session.P_literal (Term.text bytes, token)
+      | Ok (Lex.Scalar scalar) ->
+          if scalar >= 0xd800 && scalar <= 0xdfff then
+            Session.fail e token "a character literal cannot be a surrogate";
+          Session.P_literal (Term.Character scalar, token))
+  | _ -> raise (Term.Internal "unrecognized literal pattern")
+
 let rec pattern_of e ctx (expr : Parse.expr) =
   match expr.form with
   | Parse.Paren inner -> pattern_of e ctx inner
@@ -103,46 +143,7 @@ let rec pattern_of e ctx (expr : Parse.expr) =
       resolved_pattern e ctx atoms
         (Operators.resolve_operators ~sections:false ~constructors:true e ctx
            atoms)
-  | Parse.Literal -> (
-      match (Lex.token e.tokens expr.first).#kind with
-      | Lex.Decimal | Lex.Natural | Lex.Negative -> (
-          let number = Operators.nat_literal e expr.first in
-          if
-            Lex.kind e.tokens expr.first = Lex.Negative
-            && not (Term.natural_zero number)
-          then
-            Session.fail e expr.first
-              "negative literals cannot be used in patterns";
-          match (Session.builtin e "ZERO", Session.builtin e "SUC", number) with
-          | Some zero, Some suc, Term.Nat number when number <= 256 ->
-              let rec build count =
-                if count = 0 then Session.P_con ([ zero ], [], expr.first)
-                else
-                  Session.P_con
-                    ( [ suc ],
-                      [
-                        {
-                          Session.visibility = Term.Explicit;
-                          Session.argument = None;
-                          Session.pattern = build (count - 1);
-                          Session.origin = expr.first;
-                        };
-                      ],
-                      expr.first )
-              in
-              build number
-          | _ -> Session.unsupported e expr.first "this literal pattern")
-      | Lex.String | Lex.Character -> (
-          match Lex.literal e.tokens expr.first with
-          | Error message -> Session.fail e expr.first message
-          | Ok (Lex.Text bytes) ->
-              Session.P_literal (Term.text bytes, expr.first)
-          | Ok (Lex.Scalar scalar) ->
-              if scalar >= 0xd800 && scalar <= 0xdfff then
-                Session.fail e expr.first
-                  "a character literal cannot be a surrogate";
-              Session.P_literal (Term.Character scalar, expr.first))
-      | _ -> raise (Term.Internal "unrecognized literal pattern"))
+  | Parse.Literal -> literal_pattern e expr.first
   | Parse.Record_expr fields -> record_pattern e ctx expr fields
   | Parse.Equal _ -> Session.unsupported e expr.first "cubical face constraints"
   | _ -> Session.fail e expr.first "this is not a pattern"
