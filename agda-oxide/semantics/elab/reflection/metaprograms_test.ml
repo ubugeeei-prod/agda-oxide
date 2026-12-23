@@ -171,6 +171,7 @@ proof = refl
       rejects ~bare:true
         (source "(lit (nat 1))" "(lit (nat 1))" 1)
         "withheld reflection");
+  Split_inquiries_test.register it;
   Reflection_checks_test.register it;
   Reflection_domains_test.register it;
   Reflection_definitions_test.register it;

@@ -109,6 +109,7 @@
  (name metaprograms_test)
  (modules
   metaprograms_test
+  split_inquiries_test
   reflection_checks_test
   reflection_domains_test
   reflection_definitions_test
