@@ -1,6 +1,19 @@
-(test
- (name metaprograms_test)
+(tests
+ (names
+  metaprograms_test
+  tc_run_test
+  generated_projections_test
+  path_applications_test
+  numbered_variables_test
+  generated_results_test
+  forwarded_projections_test)
  (modules
+  tc_run_test
+  generated_projections_test
+  path_applications_test
+  numbered_variables_test
+  generated_results_test
+  forwarded_projections_test
   metaprograms_test
   split_inquiries_test
   reflection_checks_test

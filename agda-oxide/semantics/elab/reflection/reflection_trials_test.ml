@@ -1,22 +1,5 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
-
-let reversal =
-  {|
-open import Agda.Builtin.Bool
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Cubical.Path
-open import Agda.Builtin.List
-open import Agda.Builtin.Unit
-record Sym (R : Bool → Bool → Set) : Set where
-  field reverse : ∀ {x y} → R x y → R y x
-open Sym ⦃ ... ⦄
-instance
-  paths : Sym _≡_
-  paths = record { reverse = rev } where
-    postulate rev : ∀ {x y : Bool} → x ≡ y → y ≡ x
-  other : Sym (λ _ _ → Bool)
-  other = record { reverse = λ b → b }
-|}
+let reversal = Metaprograms_sources_test.reversal
 
 let register it =
   it "should expose only the telescope shape of a discarded constructor type"
@@ -310,24 +293,6 @@ goal = run reverse inspect
       rejects ~bare:true ~options
         (source "true" "con (quote true) _")
         "lost endpoint");
-  it "should use the result path to check a reflected reversal argument"
-    (fun () ->
-      let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in
-      let source endpoint =
-        reversal
-        ^ {|
-macro
-  inspect : Term → TC ⊤
-  inspect h = unify h (def (quote reverse)
-    (arg (arg-info visible (modality relevant quantity-ω))
-         (lam visible (abs "i" (con (quote true) []))) ∷ []))
-goal : true ≡ |}
-        ^ endpoint ^ {|
-goal = inspect
-|}
-      in
-      accepts ~bare:true ~options (source "true");
-      rejects ~bare:true ~options (source "false") "true != false");
   it "should roll back a fresh argument only after its domain was solved"
     (fun () ->
       let source argument commit result =

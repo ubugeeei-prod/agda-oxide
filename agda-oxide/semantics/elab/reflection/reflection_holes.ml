@@ -202,7 +202,7 @@ let declaration (e : Session.state) (ctx : Session.ctx) term =
 
 (* [checkType unknown] under an extended telescope reflects the arguments
    of its fresh meta. Keep their original visibility and order. *)
-let syntax (r : Values.run) (scope : Session.ctx) id term =
+let syntax (r : Tc_run.t) (scope : Session.ctx) id term =
   let unsupported () =
     Session.unsupported r.e r.token "a non-variable telescope for a local hole"
   in
@@ -234,7 +234,7 @@ let syntax (r : Values.run) (scope : Session.ctx) id term =
 
 (* Keep the checked endpoints of an equality created by checkType unknown.
    Only expose a local spine when each argument is its original variable. *)
-let checked_source (r : Values.run) (ctx : Session.ctx) domain =
+let checked_source (r : Tc_run.t) (ctx : Session.ctx) domain =
   let e = r.e in
   let rec variables level binders env bound =
     Term.tick e.core;
@@ -254,7 +254,7 @@ let checked_source (r : Values.run) (ctx : Session.ctx) domain =
     | Term.Def id, [ level; _; _; _ ]
       when Session.builtin e "EQUALITY" = Some id
            && ctx.env == r.origin.env && r.clause = None && r.inserted = []
-           && r.excluded = Values.No_exclusions
+           && r.excluded = Tc_run.No_exclusions
            && r.kit.order = None && (not r.speculating)
            && (not (Eval.rewriting_active e.core))
            && variables ctx.level ctx.binders ctx.env ctx.bound ->
@@ -265,7 +265,7 @@ let checked_source (r : Values.run) (ctx : Session.ctx) domain =
         Some (Unify.instantiate_solved e.core ctx.level domain)
     | _ -> None
 
-let local_hole (r : Values.run) ctx hole type_ source =
+let local_hole (r : Tc_run.t) ctx hole type_ source =
   let meta =
     match Term.spine_view [] hole with
     | Term.Meta meta, _ -> meta
@@ -287,7 +287,7 @@ let reflect_hole r ctx hole type_ = local_hole r ctx hole type_ None
 (* An extended context may be reconstructed under a lambda. Require the
    original prefix by identity. Every new slot must bind itself at the
    same domain and modality, and the domain can only use earlier slots. *)
-let equivalent ?(product = false) (r : Values.run) (scope : Session.ctx)
+let equivalent ?(product = false) (r : Tc_run.t) (scope : Session.ctx)
     (ctx : Session.ctx) =
   let core = r.e.core in
   let closed i ty =
@@ -344,10 +344,10 @@ let equivalent ?(product = false) (r : Values.run) (scope : Session.ctx)
 (* Replay a product only under the original prefix with every extended
    domain checked in order. Conversion alone could identify
    two distinct implicit parameters after further solving. *)
-let check_scope (r : Values.run) (ctx : Session.ctx) = function
-  | Values.Instance_body scope when not (equivalent r scope ctx) ->
+let check_scope (r : Tc_run.t) (ctx : Session.ctx) = function
+  | Tc_run.Instance_body scope when not (equivalent r scope ctx) ->
       Session.unsupported r.e r.token "an instance body outside its binder"
-  | Values.Product_component scope ->
+  | Tc_run.Product_component scope ->
       let valid =
         if scope.env == r.origin.env then
           ctx.env == scope.env && ctx.types == scope.types
@@ -358,10 +358,10 @@ let check_scope (r : Values.run) (ctx : Session.ctx) = function
         Session.unsupported r.e r.token "a product component outside its binder"
   | _ -> ()
 
-let trial_hole (r : Values.run) (ctx : Session.ctx) domain =
+let trial_hole (r : Tc_run.t) (ctx : Session.ctx) domain =
   Quotation.reflect r.e r.kit ctx domain None
 
-let matches (r : Values.run) (ctx : Session.ctx) value id args
+let matches (r : Tc_run.t) (ctx : Session.ctx) value id args
     (domain, _, (scope : Session.ctx), source) =
   let exact term = Term.equal_terms (Session.quote r.e ctx value) term in
   if Session.Generated.mem id !(r.local_domains) then
@@ -376,11 +376,11 @@ let matches (r : Values.run) (ctx : Session.ctx) value id args
   else args = [] && scope.env == ctx.env
 
 (* Forcing a closed goal through an alias loses pointer identity. *)
-let closed_alias (r : Values.run) (ctx : Session.ctx) checked
+let closed_alias (r : Tc_run.t) (ctx : Session.ctx) checked
     (p : Session.problem) =
   let e, core = (r.e, r.e.core) in
   ctx.level = 0 && p.exposed = [] && e.operand_goal = None
-  && r.excluded = Values.No_exclusions
+  && r.excluded = Tc_run.No_exclusions
   && r.clause = None && r.inserted = [] && r.kit.order = None
   &&
   match (checked, Session.Generated.min_binding_opt !(r.holes)) with
@@ -397,7 +397,7 @@ let closed_alias (r : Values.run) (ctx : Session.ctx) checked
    body. Only replay an exact projection of one field. The original spine
    has no clause slots, and the compiler inserts a scrutinee and its
    fields before introducing the telescope aliases. *)
-let generated (r : Values.run) (ctx : Session.ctx) value id
+let generated (r : Tc_run.t) (ctx : Session.ctx) value id
     (domain, target, (scope : Session.ctx), source) =
   let e = r.e and root = r.origin in
   let width = scope.level - root.level in
@@ -453,7 +453,7 @@ let generated (r : Values.run) (ctx : Session.ctx) value id
          && !(r.catching) = 0 && (not r.speculating) && r.inserted = []
          && r.kit.order = None
          && (not (Eval.rewriting_active e.core))
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && id >= 0
          && id < Term.meta_count e.core
          && not (Session.Generated.mem id !(r.local_domains)) -> (

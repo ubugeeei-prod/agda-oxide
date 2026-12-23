@@ -2,11 +2,12 @@
    the original checked syntax and the clause's rigid substitution. *)
 
 module Values = Reflection_values
+module Results = Generated_results
 module Terms = Reflected_terms
 
 (* A request for the syntax of [type_], the type of [checked]. *)
 type query = {
-  r : Values.run;
+  r : Tc_run.t;
   ctx : Session.ctx;
   checked : Term.term;
   type_ : Term.value;
@@ -142,10 +143,10 @@ let rec next_domain query arguments consumed signature =
   | _ -> raise Unavailable
 
 (* Keep the literal instance name before unfolding its record value. *)
-let expand (r : Values.run) head arguments =
+let expand (r : Tc_run.t) head arguments =
   let e = r.e in
   match head with
-  | Term.Def id when r.excluded <> Values.No_exclusions -> (
+  | Term.Def id when r.excluded <> Tc_run.No_exclusions -> (
       match Session.Ids.find_opt e.session.bound_copies id with
       | Some count when List.compare_length_with arguments count >= 0 ->
           Some (Quotation.let_body e r.token id arguments)
@@ -177,7 +178,7 @@ let reflect { r; ctx; type_; sort; _ } written =
 (* A definition applied to withheld arguments. *)
 let fixed_name { r; ctx; _ } id =
   let name = Term.Lit (Term.Name (Term.Defined_name id)) in
-  let arguments = Session.quote r.e ctx (Values.withheld_value r) in
+  let arguments = Session.quote r.e ctx (Tc_run.withheld_value r) in
   Some (Term.App (Term.App (Term.Con r.kit.def, name), arguments))
 
 (* The head that a type keeps under every instance of its variables. *)
@@ -191,7 +192,7 @@ let fixed_head ?(projection = false) ({ r; type_; _ } as query) term =
   | (Term.Def id, (_ :: _ as arguments)), _
     when projection && id >= 0 && Option.is_none (Session.datatype_of e id) ->
       Option.bind
-        (Values.forwarded_projection e id arguments)
+        (Forwarded_projections.forwarded_projection e id arguments)
         (fixed_name query)
   | (Term.Def id, _ :: _), Term.VDef (actual, _)
     when id = actual && id <> Term.erased -> (
@@ -413,7 +414,7 @@ let definition_goal ({ r; ctx; _ } as query) fn id arguments target =
 let constructor_goal ({ r; ctx; _ } as query) id arguments target signature =
   let e = r.e in
   let info = Term.constructor_info e.core id in
-  let restricted = Values.restricts_functions r in
+  let restricted = Tc_run.restricts_functions r in
   let position = info.parameters + List.length arguments in
   match (domain_at query position signature, arguments, e.clause_source) with
   | None, [ first ], This p when p.ctx.env == ctx.env && restricted ->
@@ -426,7 +427,7 @@ let constructor_goal ({ r; ctx; _ } as query) id arguments target signature =
         (reflect query)
   | None, [], This p when p.ctx.level = ctx.level ->
       Option.bind
-        (Values.generated_parameter e p info target signature)
+        (Results.generated_parameter e p info target signature)
         (fixed_type query)
   | result, _, _ -> result
 
@@ -449,7 +450,7 @@ let keeps_signature { r; ctx; type_; _ } (p : Session.problem) =
   let e = r.e in
   let core = e.core in
   Option.is_some (Session.path_type e type_)
-  || r.excluded = Values.No_exclusions
+  || r.excluded = Tc_run.No_exclusions
      && p.ctx.env == ctx.env
      &&
      match Eval.force core type_ with
@@ -478,7 +479,7 @@ let result_goal ({ r; ctx; _ } as query) (p : Session.problem) =
     else
       match lifted ctx.level signature with
       | Some _ as result -> result
-      | None -> Option.bind (Values.generated_result e p) (fixed_type query)
+      | None -> Option.bind (Results.generated_result e p) (fixed_type query)
   in
   if p.flexible > 0 then lifted ctx.level signature
   else
@@ -527,13 +528,13 @@ let pattern_field_goal ({ r; ctx; _ } as query) (p : Session.problem) ~last
            (constructor_signature e id))
   | _ -> None
 
-let recover (r : Values.run) (ctx : Session.ctx) checked type_ sort =
+let recover (r : Tc_run.t) (ctx : Session.ctx) checked type_ sort =
   let query = { r; ctx; checked; type_; sort } in
   let e = r.e in
   try
     match (e.operand_goal, e.clause_source, checked) with
     | _, This ({ rows = row :: _; _ } as p), _
-      when r.excluded <> Values.No_exclusions
+      when r.excluded <> Tc_run.No_exclusions
            && is_clause_body query p row
            && (Terms.direct_slots p || e.active_copatterns <> [])
            && is_hole_of query ~initial:true p.target ->
@@ -548,7 +549,7 @@ let recover (r : Values.run) (ctx : Session.ctx) checked type_ sort =
         Option.bind (owner_signature query p.owner) (reflect query)
     | _, This ({ rows = row :: _; _ } as p), _
       when is_clause_body query p row
-           && (p.flexible = 0 || Values.single_pattern p
+           && (p.flexible = 0 || Results.single_pattern p
               || (e.shadowing && p.flexible = ctx.level && p.exposed = []))
            && is_hole_of query
                 ~initial:

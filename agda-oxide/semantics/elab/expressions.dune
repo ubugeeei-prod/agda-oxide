@@ -202,6 +202,12 @@
  (modules
   metaprograms
   reflection_values
+  tc_run
+  numbered_variables
+  generated_projections
+  generated_results
+  forwarded_projections
+  path_applications
   reflection_holes
   reflection_trials
   reflected_lambdas
@@ -221,6 +227,12 @@
   tc_operations)
  (private_modules
   reflection_values
+  tc_run
+  numbered_variables
+  generated_projections
+  generated_results
+  forwarded_projections
+  path_applications
   reflection_holes
   reflection_trials
   reflected_lambdas

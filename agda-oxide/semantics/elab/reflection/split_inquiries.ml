@@ -15,14 +15,14 @@ let is_ordinary (binder : Term.binder) =
   && (not binder.irrelevant) && not binder.erased
 
 (* The fields of a reflected value with the constructor [tag]. *)
-let fields (r : Values.run) tag value =
+let fields (r : Tc_run.t) tag value =
   Term.tick r.e.core;
   match Values.view r value with
   | Term.VCon (id, args) when id = tag ->
       List.map (Eval.force_operand r.e.core) args
   | _ -> refuse ()
 
-let rec items (r : Values.run) limit value =
+let rec items (r : Tc_run.t) limit value =
   Term.tick r.e.core;
   let force = Eval.force_operand r.e.core in
   match Values.view r value with
@@ -32,21 +32,21 @@ let rec items (r : Values.run) limit value =
       head :: items r (limit - 1) (force tail)
   | _ -> refuse ()
 
-let argument (r : Values.run) value =
+let argument (r : Tc_run.t) value =
   match fields r r.kit.arg value with
   | [ info; value ] when Values.argument_info r info = Term.Explicit -> value
   | _ -> refuse ()
 
-let require_unknown (r : Values.run) value =
+let require_unknown (r : Tc_run.t) value =
   require (fields r r.kit.unknown value = [])
 
-let require_variable (r : Values.run) value index =
+let require_variable (r : Tc_run.t) value index =
   match fields r (Values.need r.e r.token "AGDAPATVAR") value with
   | [ found ] -> require (Values.natural r found = index)
   | _ -> refuse ()
 
 (* The names of the telescope and the pattern of [tel ⊢ p → unknown]. *)
-let read_clause (r : Values.run) value =
+let read_clause (r : Tc_run.t) value =
   match fields r (Values.need r.e r.token "AGDACLAUSECLAUSE") value with
   | [ telescope; patterns; body ] -> (
       require_unknown r body;
@@ -65,7 +65,7 @@ let read_clause (r : Values.run) value =
 
 (* The names of the fields, the constructor and its patterns in a lambda
    whose second clause is a variable. *)
-let read_split (r : Values.run) lambda =
+let read_split (r : Tc_run.t) lambda =
   match fields r (Lazy.force r.pattern_lambda) lambda with
   | [ clauses; arguments ] -> (
       require (fields r r.kit.nil arguments = []);
@@ -84,12 +84,12 @@ let read_split (r : Values.run) lambda =
 
 (* Whether the run is a single attempt in the original context, without
    anything that changes how terms are read or compared. *)
-let is_plain_attempt (r : Values.run) (ctx : Context.t) =
+let is_plain_attempt (r : Tc_run.t) (ctx : Context.t) =
   r.speculating && !(r.catching) = 1 && (not r.strict) && (not r.handled)
   && (not !(r.normalising))
   && (not (Options.two_level r.e.options))
   && Options.cubical r.e.options = `None
-  && r.excluded = Values.No_exclusions
+  && r.excluded = Tc_run.No_exclusions
   && r.clause = None && r.inserted = [] && r.kit.order = None
   && ctx.env == r.origin.env
   && not (Eval.rewriting_active r.e.core)
@@ -133,7 +133,7 @@ let splittable_constructor (e : Session.state) id =
   constructor
 
 (* The type of the constructor's fields at the parameters of [domain]. *)
-let field_telescope (r : Values.run) (ctx : Context.t) id
+let field_telescope (r : Tc_run.t) (ctx : Context.t) id
     (constructor : Term.constructor) domain =
   let core = r.e.core in
   let parameters =
@@ -156,8 +156,7 @@ let field_telescope (r : Values.run) (ctx : Context.t) id
     (Term.global core id).type_value parameters
 
 (* [value] in [scope], when it is a variable of the smaller context [ctx]. *)
-let outer_variable (r : Values.run) (ctx : Context.t) (scope : Context.t) value
-    =
+let outer_variable (r : Tc_run.t) (ctx : Context.t) (scope : Context.t) value =
   match Eval.force r.e.core value with
   | Term.VRigid (level, []) when level >= 0 && level < ctx.level ->
       Term.var (scope.level - level - 1)
@@ -172,7 +171,7 @@ type branch = {
 
 (* Bind [names] to the fields of a constructor, and require that its result
    is [domain]. *)
-let rec open_fields (r : Values.run) (ctx : Session.ctx) ~domain branch type_
+let rec open_fields (r : Tc_run.t) (ctx : Session.ctx) ~domain branch type_
     names =
   let e = r.e and kit = r.kit in
   let scope = branch.scope in
@@ -203,7 +202,7 @@ let rec open_fields (r : Values.run) (ctx : Session.ctx) ~domain branch type_
 
 (* Create the goals of both branches and remember that they belong to the
    same split. The result is the reflected goal of the first one. *)
-let open_goals (r : Values.run) first ~scope ~target ~source ~other ~fallback =
+let open_goals (r : Tc_run.t) first ~scope ~target ~source ~other ~fallback =
   let e = r.e in
   let earlier = e.obligations and next = Term.meta_count e.core in
   let hole = Metas.typed_meta e scope r.token target in
@@ -219,14 +218,14 @@ let open_goals (r : Values.run) first ~scope ~target ~source ~other ~fallback =
          && two.obligation_ctx.env == scope.Context.env ->
       r.local_domains :=
         Session.Generated.add first
-          (Values.Pattern (one, two))
+          (Tc_run.Pattern (one, two))
           !(r.local_domains)
   | _ -> Session.unsupported e r.token "changed speculative branch obligations");
   reflected
 
 (* The reflected lambda of which only the telescope and the goal of the
    first clause can be read. *)
-let withheld_lambda (r : Values.run) (ctx : Session.ctx) branch goal =
+let withheld_lambda (r : Tc_run.t) (ctx : Session.ctx) branch goal =
   let hidden = Term.Def Term.erased in
   r.withheld := true;
   let clause =
@@ -248,7 +247,7 @@ let withheld_lambda (r : Values.run) (ctx : Session.ctx) branch goal =
    The terms in both branches are holes, so no auxiliary definition is
    needed or available. Keep only the checked telescope and the first hole
    for an observation in the same reversible action. *)
-let check (r : Values.run) (ctx : Session.ctx) first lambda type_ =
+let check (r : Tc_run.t) (ctx : Session.ctx) first lambda type_ =
   let e = r.e in
   let core = e.core in
   try

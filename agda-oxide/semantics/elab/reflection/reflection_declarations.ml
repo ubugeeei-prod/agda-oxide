@@ -1,7 +1,7 @@
 module Values = Reflection_values
 module Terms = Reflected_terms
 
-let new_generation ~tactic : Values.generation =
+let new_generation ~tactic : Tc_run.generation =
   {
     reserved = Hashtbl.create 4;
     definable = Hashtbl.create 4;
@@ -14,7 +14,7 @@ let new_generation ~tactic : Values.generation =
   }
 
 (* A reversible TC action cannot undo a new global. *)
-let generating (r : Values.run) what =
+let generating (r : Tc_run.t) what =
   if !(r.catching) > 0 then
     Session.unsupported r.e r.token (what ^ " inside catchTC or runSpeculative");
   Lazy.force r.generation
@@ -30,18 +30,18 @@ let reserve e spelling =
     ~type_value:(Term.VDef (Term.erased, []))
     Term.Axiom
 
-let spelling_of (r : Values.run) id =
-  Values.short_name (Term.global r.e.core id).Term.name
+let spelling_of (r : Tc_run.t) id =
+  Term.short_name (Term.global r.e.core id).Term.name
 
 (* Agda's tcGetType looks up the name in the signature. A name
    reserved for an unquoteDecl or by freshName is absent until the
    declaration runs. The missing lookup is recoverable by catchTC. *)
-let type_query_name (r : Values.run) value =
+let type_query_name (r : Tc_run.t) value =
   let id = Values.declared_or_reserved r value in
   if
     Lazy.is_val r.generation
     && Hashtbl.mem (Lazy.force r.generation).reserved id
-  then raise (Values.Failed ("Unbound name: " ^ spelling_of r id));
+  then raise (Tc_run.Failed ("Unbound name: " ^ spelling_of r id));
   Values.name r value
 
 (* Instance search in a generated clause must see the other signatures
@@ -59,7 +59,7 @@ let bind_name ~at_signature e ctx id token =
 (* Agda's [declareDef] and [declarePostulate]: the reflected type is checked
    in the context the declaration runs in, as a written signature is. A
    declared function must then be defined by [defineFun]. *)
-let prepare_definition (r : Values.run) ~postulate argument type_ =
+let prepare_definition (r : Tc_run.t) ~postulate argument type_ =
   let e = r.e in
   let generation = Lazy.force r.generation in
   match Values.view r argument with
@@ -73,14 +73,14 @@ let prepare_definition (r : Values.run) ~postulate argument type_ =
         match Hashtbl.find_opt generation.reserved id with
         | Some token -> token
         | None ->
-            raise (Values.Failed ("Multiple definitions of " ^ spelling ^ "."))
+            raise (Tc_run.Failed ("Multiple definitions of " ^ spelling ^ "."))
       in
       let token = Option.value name_token ~default:r.token in
       if visibility = Term.Instance && !(r.catching) > 0 then
         Session.unsupported e r.token
           "declareDef inside catchTC for an instance";
       if visibility = Term.Implicit then
-        raise (Values.Failed ("Cannot declare hidden function " ^ spelling));
+        raise (Tc_run.Failed ("Cannot declare hidden function " ^ spelling));
       if postulate && Options.safe e.Session.options then
         Session.fail e r.token
           ("Cannot postulate " ^ spelling ^ " with safe flag");
@@ -114,7 +114,7 @@ let prepare_definition (r : Values.run) ~postulate argument type_ =
           if limit > mark then e.deferred <- (id, mark, limit) :: e.deferred)
   | value -> Values.non_canonical r ~value "argument"
 
-let declare_definition (r : Values.run) ~postulate argument type_ =
+let declare_definition (r : Tc_run.t) ~postulate argument type_ =
   ignore (generating r (if postulate then "declarePostulate" else "declareDef"));
   prepare_definition r ~postulate argument type_ ()
 
@@ -126,14 +126,14 @@ type continuation =
 (* Agda's [defineFun]: the clauses are checked as the written clauses of
    the function are, coverage and termination included. Only a function
    that the declaration may define, and that has no clauses yet, can be. *)
-let define_function (r : Values.run) name_value clauses continuation =
+let define_function (r : Tc_run.t) name_value clauses continuation =
   let e = r.e in
   let generation = generating r "defineFun" in
   generation.dirty <- true;
   let id = Values.declared_or_reserved r name_value in
   let spelling = spelling_of r id in
   if Hashtbl.mem generation.reserved id then
-    raise (Values.Failed ("Missing declaration for " ^ spelling));
+    raise (Tc_run.Failed ("Missing declaration for " ^ spelling));
   if not (Hashtbl.mem generation.definable id && Session.is_pending e id) then
     Session.unsupported e r.token
       "defining a function that the declaration does not";
@@ -176,7 +176,7 @@ let define_function (r : Values.run) name_value clauses continuation =
       Session.erased_position e (Session.Ids.mem e.session.erased id) (fun () ->
           Definitions.checking_body e id (fun () ->
               if List.exists projected nodes then
-                Values.define_projected r r.origin id spelling
+                Generated_projections.define_projected r r.origin id spelling
                   (List.map
                      (fun (path, (node : Session.node)) ->
                        (path, node.Session.body))
@@ -192,7 +192,7 @@ let define_function (r : Values.run) name_value clauses continuation =
   if generation.tactic && Options.termination_check e.options then
     Termination.check e [ (id, r.token) ]
 
-let message_part (r : Values.run) ctx part =
+let message_part (r : Tc_run.t) ctx part =
   match Values.view r part with
   | Term.VCon (_, [ value ]) -> (
       let value = Eval.force_operand r.e.Session.core value in
@@ -200,9 +200,9 @@ let message_part (r : Values.run) ctx part =
       | Term.VLit (Term.Text (bytes, start)) -> Term.text_contents bytes start
       | Term.VLit (Term.Name (Term.Defined_name id | Term.Refixed_name (id, _)))
         ->
-          Values.short_name (Term.global r.e.core id).Term.name
+          Term.short_name (Term.global r.e.core id).Term.name
       | Term.VLit (Term.Name (Term.Copied_name { spelling; _ })) ->
-          Values.short_name spelling
+          Term.short_name spelling
       | _ when !(r.withheld) ->
           Session.unsupported r.e r.token
             "an error that shows a term once a reflection is withheld"
@@ -210,7 +210,7 @@ let message_part (r : Values.run) ctx part =
   | _ -> Values.non_canonical r "error part"
 
 (* Agda's error message for [typeError]: the parts side by side. *)
-let message (r : Values.run) ctx parts =
+let message (r : Tc_run.t) ctx parts =
   let part value =
     if Values.discarded_term r value then "" else message_part r ctx value
   in
@@ -218,7 +218,7 @@ let message (r : Values.run) ctx parts =
 
 (* The result of formatErrorParts is program input. For an unapplied
    head, return its short spelling only if it resolves to the same name. *)
-let format_parts (r : Values.run) ctx parts =
+let format_parts (r : Tc_run.t) ctx parts =
   let e = r.e in
   let refuse () =
     Session.unsupported e r.token "formatErrorParts outside a visible head"
@@ -260,7 +260,7 @@ let format_parts (r : Values.run) ctx parts =
 (* Debug output is observational. Keep it separate from warnings and
    retain only the root's messages, so imported cache hits and misses
    behave alike. Disabled traces need not evaluate any message parts. *)
-let debug_print (r : Values.run) ctx key level parts =
+let debug_print (r : Tc_run.t) ctx key level parts =
   let e = r.e in
   let log, used = e.session.debug_trace in
   let budget = 65536 in
@@ -304,7 +304,7 @@ let returned_value = function
 
 let reflect_hole = Reflection_holes.reflect_hole
 
-let checked_hole (r : Values.run) (ctx : Session.ctx) type_ =
+let checked_hole (r : Tc_run.t) (ctx : Session.ctx) type_ =
   let e = r.e in
   let domain, source =
     match Values.view r type_ with
@@ -323,7 +323,7 @@ let checked_hole (r : Values.run) (ctx : Session.ctx) type_ =
 (* Compare hidden arguments in reversible trials at the closed goal.
    Quote the original definition, without any trial arguments. Multiple
    matches still require Agda's specialization order. *)
-let get_instances (r : Values.run) (ctx : Session.ctx) meta =
+let get_instances (r : Tc_run.t) (ctx : Session.ctx) meta =
   let e = r.e in
   let refuse () =
     Session.unsupported e r.token "getInstances outside a closed global search"
@@ -436,7 +436,7 @@ let wake_branch e =
       then raise Term.Mismatch)
     e.core.postponed
 
-let reduced_type (r : Values.run) ctx id values =
+let reduced_type (r : Tc_run.t) ctx id values =
   let e = r.e in
   let args =
     Reflected_clauses.opaque_arguments r ctx
@@ -448,7 +448,7 @@ let reduced_type (r : Values.run) ctx id values =
   in
   Some (Session.eval e ctx term)
 
-let reduced_path (r : Values.run) ctx value =
+let reduced_path (r : Tc_run.t) ctx value =
   match Session.path_type r.e value with
   | None -> None
   | Some (level, family, left, right) ->
@@ -456,12 +456,12 @@ let reduced_path (r : Values.run) ctx value =
         (Values.need r.e r.token "PATHP")
         [ level; family; left; right ]
 
-let reduced_head (r : Values.run) ctx checked value type_ =
+let reduced_head (r : Tc_run.t) ctx checked value type_ =
   let e = r.e in
   let path =
     match checked with
     | Some term
-      when r.excluded = Values.No_exclusions
+      when r.excluded = Tc_run.No_exclusions
            && Option.is_some (Session.path_type e value) -> (
         let term = Unify.instantiate_solved e.core ctx.Context.level term in
         match Terms.restricted_path r ctx term type_ with
@@ -471,7 +471,7 @@ let reduced_head (r : Values.run) ctx checked value type_ =
   in
   match path with
   | Some _ as result -> result
-  | None when r.excluded <> Values.No_exclusions -> None
+  | None when r.excluded <> Tc_run.No_exclusions -> None
   | None -> (
       match Eval.force e.core value with
       | Term.VPi _ ->
@@ -517,7 +517,7 @@ let reduced_head (r : Values.run) ctx checked value type_ =
           | _ -> None)
       | _ -> None)
 
-let sigma_pair (r : Values.run) =
+let sigma_pair (r : Tc_run.t) =
   let e = r.e in
   (Term.datatype_info e.Session.core (Values.need e r.token "SIGMA"))
     .Term.constructors.(0)
@@ -525,7 +525,7 @@ let sigma_pair (r : Values.run) =
 (* Proper field access is a projection elimination. Suppressing a
    definition's unfolding does not suppress record beta. Only accept
    original, relevant fields without rewrite rules. *)
-let exclusions (r : Values.run) options =
+let exclusions (r : Tc_run.t) options =
   let e = r.e in
   let unsupported () =
     Session.unsupported e r.token "restricted definition reduction"
@@ -550,14 +550,14 @@ let exclusions (r : Values.run) options =
                  = id
                  && Term.rewrite_rules_for e.core id = [] -> (
               match seen with
-              | Values.No_exclusions -> Values.One_exclusion id
-              | Values.One_exclusion prior when prior = id -> seen
-              | Values.Functions ids
+              | Tc_run.No_exclusions -> Tc_run.One_exclusion id
+              | Tc_run.One_exclusion prior when prior = id -> seen
+              | Tc_run.Functions ids
                 when List.compare_length_with ids 16 < 0
                      && Reflected_clauses.arithmetic e (id :: ids) ->
-                  Values.Functions (id :: ids)
-              | Values.Functions _ -> unsupported ()
-              | _ -> Values.Several_exclusions)
+                  Tc_run.Functions (id :: ids)
+              | Tc_run.Functions _ -> unsupported ()
+              | _ -> Tc_run.Several_exclusions)
           | Term.VLit (Term.Name (Term.Defined_name _)), None, _
             when Term.rewrite_rules_for e.core id = []
                  &&
@@ -571,9 +571,9 @@ let exclusions (r : Values.run) options =
                      true
                  | _ -> false -> (
               match seen with
-              | Values.No_exclusions -> Values.Functions [ id ]
-              | Values.Functions ids when List.compare_length_with ids 16 < 0 ->
-                  Values.Functions (id :: ids)
+              | Tc_run.No_exclusions -> Tc_run.Functions [ id ]
+              | Tc_run.Functions ids when List.compare_length_with ids 16 < 0 ->
+                  Tc_run.Functions (id :: ids)
               | _ -> unsupported ())
           | _ ->
               Session.unsupported e r.token
@@ -587,27 +587,27 @@ let exclusions (r : Values.run) options =
   | Term.VCon (pair, [ flag; names ]) when pair = sigma_pair r -> (
       match Values.view r (Eval.force_operand e.core flag) with
       | Term.VCon (id, []) when id = Values.need e r.token "FALSE" ->
-          loop Values.No_exclusions (Eval.force_operand e.core names)
+          loop Tc_run.No_exclusions (Eval.force_operand e.core names)
       | _ -> unsupported ())
   | value -> Values.non_canonical r ~value "definition reduction options"
 
-let restricted (r : Values.run) =
+let restricted (r : Tc_run.t) =
   Session.unsupported r.e r.token "restricted definition reduction"
 
-let excluded_names (r : Values.run) ctx =
+let excluded_names (r : Tc_run.t) ctx =
   match r.excluded with
-  | Values.No_exclusions -> Term.VCon (r.kit.nil, [])
-  | Values.Functions _ -> restricted r
-  | Values.One_exclusion id ->
+  | Tc_run.No_exclusions -> Term.VCon (r.kit.nil, [])
+  | Tc_run.Functions _ -> restricted r
+  | Tc_run.One_exclusion id ->
       Session.eval r.e ctx
         (Quotation.list r.kit [ Term.Lit (Term.Name (Term.Defined_name id)) ])
-  | Values.Several_exclusions ->
+  | Tc_run.Several_exclusions ->
       Session.unsupported r.e r.token
         "the order of multiple excluded projections"
 
-let check_operation (r : Values.run) operation =
+let check_operation (r : Tc_run.t) operation =
   match r.excluded with
-  | Values.Functions ids -> (
+  | Tc_run.Functions ids -> (
       match operation with
       | Some "AGDATCMINFERTYPE" when !(r.normalising) -> restricted r
       | Some
@@ -626,9 +626,9 @@ let check_operation (r : Values.run) operation =
             ^ Option.value ~default:"unknown" operation))
   | _ -> ()
 
-let check_hole ?unifying (r : Values.run) term =
+let check_hole ?unifying (r : Tc_run.t) term =
   match r.excluded with
-  | Values.Functions ids -> (
+  | Tc_run.Functions ids -> (
       match Term.spine_view [] term with
       | Term.Meta m, _
         when (not (Term.meta_solved r.e.core m))
@@ -645,9 +645,9 @@ let check_hole ?unifying (r : Values.run) term =
             "restricted definition reduction outside a fresh goal")
   | _ -> ()
 
-let restricted_head (r : Values.run) ctx source checked type_ =
+let restricted_head (r : Tc_run.t) ctx source checked type_ =
   match r.excluded with
-  | Values.Functions ids -> (
+  | Tc_run.Functions ids -> (
       match
         if Reflection_queries.can_reflect r source then
           Terms.restricted_syntax r ctx checked type_ ids
@@ -655,7 +655,7 @@ let restricted_head (r : Values.run) ctx source checked type_ =
       with
       | Some _ as result -> result
       | None -> restricted r)
-  | (Values.One_exclusion _ | Values.Several_exclusions)
+  | (Tc_run.One_exclusion _ | Tc_run.Several_exclusions)
     when Reflection_queries.can_reflect r source ->
       Terms.restricted_path r ctx checked (lazy type_)
   | _ -> None

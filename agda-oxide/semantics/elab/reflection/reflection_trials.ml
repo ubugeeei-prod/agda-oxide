@@ -6,13 +6,13 @@ module Declarations = Reflection_declarations
    fresh endpoint of a path it unifies with it. Keep the argument spine
    opaque. A tactic that inspects the spine must take the normal route.
    No solution or newly created hole can leave this trial. *)
-let blocks_on_relation (r : Values.run) ctx tactic hole ty target =
+let blocks_on_relation (r : Tc_run.t) ctx tactic hole ty target =
   let e = r.e in
   let core = e.core in
   let first = Term.meta_count core in
   let exception Stop of bool in
   let stop () = raise (Stop false) in
-  let within, restore = Values.checkpoint r in
+  let within, restore = Tc_run.checkpoint r in
   let probe () =
     let h = Declarations.reflect_hole r ctx hole ty in
     let goal =
@@ -49,7 +49,7 @@ let blocks_on_relation (r : Values.run) ctx tactic hole ty target =
       | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; body ]
         when stack = [] && not normalising -> (
           match Declarations.exclusions r options with
-          | Values.Functions ids when Reflected_clauses.arithmetic e ids ->
+          | Tc_run.Functions ids when Reflected_clauses.arithmetic e ids ->
               step endpoints [] body
           | _ -> stop ())
       | Some "AGDATCMBIND", [ _; _; _; _; action; fn ] ->
@@ -97,12 +97,12 @@ let blocks_on_relation (r : Values.run) ctx tactic hole ty target =
       match Unify.undo_on_error core (fun () -> within probe) with
       | _ -> false
       | exception Stop result -> result
-      | exception (Term.Mismatch | Values.Failed _) -> false)
+      | exception (Term.Mismatch | Tc_run.Failed _) -> false)
 
 (* An untyped lambda traversed under extendContext can introduce an
    unused domain and universe. Track only the exact fresh pair created
    by an unknown domain. The trial checkpoint covers reused indices. *)
-let context_entry (r : Values.run) ctx text argument =
+let context_entry (r : Tc_run.t) ctx text argument =
   let core = r.e.core in
   let first = Term.meta_count core in
   let binder, domain = Queries.context_entry r ctx text argument in
@@ -115,7 +115,7 @@ let context_entry (r : Values.run) ctx text argument =
           match Values.view r (Eval.force_operand core ty) with
           | Term.VCon (tag, []) when tag = r.kit.unknown ->
               r.local_domains :=
-                Session.Generated.add id (Values.Domain first)
+                Session.Generated.add id (Tc_run.Domain first)
                   !(r.local_domains)
           | _ -> ())
       | _ -> ())
@@ -133,7 +133,7 @@ let rec direct core i = function
 (* [inferType unknown] asks for the type of a fresh, unused expression.
    Its type is itself a hole with the original context as its spine.
    Keep the same pair of typed obligations as for an unknown domain. *)
-let inferred_unknown (r : Values.run) (ctx : Session.ctx) term =
+let inferred_unknown (r : Tc_run.t) (ctx : Session.ctx) term =
   let e = r.e in
   let first = Term.meta_count e.core in
   let domain, sort = Reflected_terms.type_of r ctx term in
@@ -147,9 +147,10 @@ let inferred_unknown (r : Values.run) (ctx : Session.ctx) term =
                 b.visibility = Term.Explicit && not b.erased)
               ctx.binders
          && (ctx.level = 0
-            || Values.variable r ctx (ctx.level - 1) = Some (ctx.level - 1)) ->
+            || Numbered_variables.variable r ctx (ctx.level - 1)
+               = Some (ctx.level - 1)) ->
       r.local_domains :=
-        Session.Generated.add id (Values.Domain first) !(r.local_domains);
+        Session.Generated.add id (Tc_run.Domain first) !(r.local_domains);
       r.holes :=
         Session.Generated.add id (domain, Term.VSort sort, ctx, None) !(r.holes);
       Session.eval e ctx (Reflection_holes.trial_hole r ctx domain)
@@ -159,7 +160,7 @@ let inferred_unknown (r : Values.run) (ctx : Session.ctx) term =
 (* A trial may start by asking for [checkType unknown unknown] and then
    check the term as an argument. The exact fresh domain must have been
    solved to a datatype before its unused term can be discarded. *)
-let trial_argument (r : Values.run) first =
+let trial_argument (r : Tc_run.t) first =
   let core = r.e.core in
   match Session.Generated.find_opt (first + 1) !(r.holes) with
   | Some (_, (Term.VFlex (id, _) as ty), scope, None)
@@ -180,7 +181,7 @@ let trial_argument (r : Values.run) first =
 (* A compatibility test can unify two applications of the same datatype
    by identifying fresh arguments. Only record the holes if both sides
    reduce to the same constructor pattern over those very holes. *)
-let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
+let index_alias (r : Tc_run.t) (ctx : Session.ctx) first left right =
   let e = r.e and core = r.e.core in
   let limit = Term.meta_count core in
   let data id arity =
@@ -217,14 +218,14 @@ let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
         match (o.obligation_meta, Eval.force core o.obligation_type) with
         | Term.VFlex (id, _), Term.VDef (ty, []) when i = id && data ty 0 ->
             mark
-              (Session.Generated.add id (Values.Index (first, limit, o)) table)
+              (Session.Generated.add id (Tc_run.Index (first, limit, o)) table)
               (i - 1) rest
         | _ -> ())
     | _ -> ()
   in
   if
     r.handled && (not r.strict)
-    && r.excluded = Values.No_exclusions
+    && r.excluded = Tc_run.No_exclusions
     && limit >= first + 3
     && Term.meta_solved core first
     && core.postponed = []
@@ -268,7 +269,7 @@ let index_alias (r : Values.run) (ctx : Session.ctx) first left right =
    list stay unavailable to the tactic. *)
 exception Telescope of Term.term
 
-let closed (r : Values.run) ctx checked type_ sort ~normalising =
+let closed (r : Tc_run.t) ctx checked type_ sort ~normalising =
   let result =
     Reflection_domains.closed r ctx checked type_ sort ~normalising
   in
@@ -280,7 +281,7 @@ let closed (r : Values.run) ctx checked type_ sort ~normalising =
         (h, [ Term.EApp { operand_raw = Term.VLit (Term.Metavariable key) } ]) )
     when h = Term.erased && r.speculating && normalising && !(r.catching) = 1
          && (not r.handled) && (not r.strict)
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && r.kit.order = None && r.inserted = [] && r.clause = None
          && ctx.env == r.origin.env && id >= 0
          && id < st.scope.completed_globals
@@ -324,23 +325,23 @@ let closed (r : Values.run) ctx checked type_ sort ~normalising =
         && Term.meta_solved st first
       then
         match Hashtbl.find_opt r.stand_ins key with
-        | Some (term, _, level, Values.Original_context) when level = ctx.level
+        | Some (term, _, level, Tc_run.Original_context) when level = ctx.level
           ->
             Option.iter
               (fun view ->
                 r.local_domains :=
                   Session.Generated.add first
-                    (Values.Telescope (result, view, limit, e.obligations))
+                    (Tc_run.Telescope (result, view, limit, e.obligations))
                     !(r.local_domains))
               (shape c.fields term)
         | _ -> ())
   | _ -> ());
   result
 
-let pending (r : Values.run) =
+let pending (r : Tc_run.t) =
   Session.unsupported r.e r.token "runSpeculative with pending obligations"
 
-let local_meta (r : Values.run) (o : Session.obligation) =
+let local_meta (r : Tc_run.t) (o : Session.obligation) =
   match o.obligation_meta with
   | Term.VFlex (i, _)
     when o.obligation_token = r.token
@@ -354,7 +355,7 @@ let local_meta (r : Values.run) (o : Session.obligation) =
 
 (* The fresh metas are the solved type and its consecutive, unused
    constructor parameters. The withheld answer must be returned unchanged. *)
-let discard_parameters (r : Values.run) first earlier limit obligations =
+let discard_parameters (r : Tc_run.t) first earlier limit obligations =
   let rec check i = function
     | tail when i = first && tail == earlier -> ()
     | o :: rest
@@ -372,7 +373,7 @@ let discard_parameters (r : Values.run) first earlier limit obligations =
 (* The caller may have inspected the first goal's type under its
    telescope. Only remove the two original, still open branch goals.
    All other work must settle before the trial can roll back. *)
-let discard_branches (r : Values.run) first earlier other split =
+let discard_branches (r : Tc_run.t) first earlier other split =
   let x = local_meta r other and y = local_meta r split in
   if y <= first || x <> y + 1 then pending r;
   let rec remove acc = function
@@ -387,7 +388,7 @@ let discard_branches (r : Values.run) first earlier other split =
   fun i -> i = x || i = y
 
 (* Only a rollback can discard the exact obligations of a local inquiry. *)
-let discarded_holes (r : Values.run) first operation result earlier =
+let discarded_holes (r : Tc_run.t) first operation result earlier =
   let e = r.e in
   let query = fst !(r.queried) in
   let marker = Session.Generated.find_opt first !(r.local_domains) in
@@ -417,9 +418,9 @@ let discarded_holes (r : Values.run) first operation result earlier =
       when pair = Declarations.sigma_pair r
            && not (Queries.boolean r (Eval.force_operand e.core flag)) -> (
         match marker with
-        | Some (Values.Pattern (other, split)) ->
+        | Some (Tc_run.Pattern (other, split)) ->
             discard_branches r first earlier other split
-        | Some (Values.Telescope (original, _, limit, obligations)) ->
+        | Some (Tc_run.Telescope (original, _, limit, obligations)) ->
             if
               item.operand_raw != original
               || limit <> Term.meta_count e.core
@@ -430,7 +431,7 @@ let discarded_holes (r : Values.run) first operation result earlier =
         | _ ->
             let shared i =
               match Session.Generated.find_opt i !(r.local_domains) with
-              | Some (Values.Index (start, limit, _)) -> (
+              | Some (Tc_run.Index (start, limit, _)) -> (
                   start = first
                   && Term.meta_count e.core = limit
                   &&
@@ -449,9 +450,9 @@ let discarded_holes (r : Values.run) first operation result earlier =
                     || (i = first + 1 && Option.is_some argument)
                     ||
                     match Session.Generated.find_opt id !(r.local_domains) with
-                    | Some (Values.Domain level) -> fresh id && fresh level
+                    | Some (Tc_run.Domain level) -> fresh id && fresh level
                     | Some
-                        (Values.Index _ | Values.Telescope _ | Values.Pattern _)
+                        (Tc_run.Index _ | Tc_run.Telescope _ | Tc_run.Pattern _)
                     | None ->
                         false)
             in
@@ -466,7 +467,7 @@ let discarded_holes (r : Values.run) first operation result earlier =
                          match
                            Session.Generated.find_opt i !(r.local_domains)
                          with
-                         | Some (Values.Index (_, _, original)) ->
+                         | Some (Tc_run.Index (_, _, original)) ->
                              original == head
                          | _ -> true ->
                       remove acc rest
@@ -479,14 +480,14 @@ let discarded_holes (r : Values.run) first operation result earlier =
             discard)
     | _ -> (
         match marker with
-        | Some (Values.Telescope _ | Values.Pattern _) -> pending r
+        | Some (Tc_run.Telescope _ | Tc_run.Pattern _) -> pending r
         | _ -> none)
 
 (* A discarded action may return ordinary data, but no captured
    environment, new metavariable or private reflection key can escape.
    Inspect raw operands conservatively, without forcing a meta through a
    solution about to be rolled back. *)
-let rec require_data (r : Values.run) value =
+let rec require_data (r : Tc_run.t) value =
   let core = r.e.core in
   let depth = Term.depth core in
   Term.tick core;
@@ -504,14 +505,14 @@ let rec require_data (r : Values.run) value =
 
 (* A discarded instance lookup can return the selected closed record.
    Reload the original global instead of retaining any trial closures. *)
-let discarded_value (r : Values.run) first (ctx : Session.ctx) item =
+let discarded_value (r : Tc_run.t) first (ctx : Session.ctx) item =
   let core = r.e.core in
   let data () =
     require_data r item;
     item
   in
   (match Session.Generated.find_opt first !(r.local_domains) with
-  | Some (Values.Telescope (original, term, limit, _))
+  | Some (Tc_run.Telescope (original, term, limit, _))
     when item == original && limit = Term.meta_count core ->
       raise (Telescope term)
   | _ -> ());

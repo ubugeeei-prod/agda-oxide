@@ -1,7 +1,7 @@
 module Values = Reflection_values
 module Terms = Reflected_terms
 
-let mentions_stand_in (r : Values.run) value =
+let mentions_stand_in (r : Tc_run.t) value =
   let e = r.e in
   let rec go value =
     Term.tick e.Session.core;
@@ -35,35 +35,35 @@ let completed_function core id =
   | Term.Function { tree = Some (Term.Bind _); builtin = None; _ } -> true
   | _ -> false
 
-let can_reflect (r : Values.run) value =
+let can_reflect (r : Tc_run.t) value =
   (not !(r.withheld)) || not (mentions_stand_in r value)
 
-let quote_value (r : Values.run) ctx ~normalising value type_ =
+let quote_value (r : Tc_run.t) ctx ~normalising value type_ =
   let reflected =
     if normalising then Quotation.reflect_normal_form r.e ctx r.kit value type_
     else None
   in
   match reflected with
   | Some term -> Session.eval r.e ctx term
-  | None -> Values.withhold r ctx value type_
+  | None -> Tc_run.withhold r ctx value type_
 
-let inferred (r : Values.run) ctx term =
+let inferred (r : Tc_run.t) ctx term =
   let e = r.e in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   let checked = Terms.unreflect ~infer:true r ctx term type_ in
   (checked, type_)
 
-let reflected_sort (r : Values.run) ctx term =
+let reflected_sort (r : Tc_run.t) ctx term =
   try Term.VSort (Kernel.core_sort r.e ctx term)
   with Kernel.Ill_typed reason ->
     Session.unsupported r.e r.token ("the sort of a reflected type: " ^ reason)
 
-let sort_of (r : Values.run) ctx type_ =
+let sort_of (r : Tc_run.t) ctx type_ =
   reflected_sort r ctx (Eval.quote r.e.core ctx.Context.level type_)
 
 (* [getType] quotes the checked signature. Evaluating it first could
    unfold an alias before the tactic inspects its name. *)
-let get_type (r : Values.run) (ctx : Session.ctx) id =
+let get_type (r : Tc_run.t) (ctx : Session.ctx) id =
   let e = r.e in
   let free = Terms.free_parameters r ctx id in
   let _, type_ = Session.global_reference e ctx id free in
@@ -77,10 +77,10 @@ let get_type (r : Values.run) (ctx : Session.ctx) id =
   in
   match reflected with
   | Some term -> Session.eval e ctx term
-  | None -> Values.withhold r ctx type_ sort
+  | None -> Tc_run.withhold r ctx type_ sort
 
 (* A name and a reflected [Arg Type] as a binder and its domain. *)
-let context_entry (r : Values.run) ctx text argument =
+let context_entry (r : Tc_run.t) ctx text argument =
   match Values.view r argument with
   | Term.VCon (id, [ info; type_ ]) when id = r.kit.arg ->
       let info = Eval.force_operand r.e.Session.core info in
@@ -91,7 +91,7 @@ let context_entry (r : Values.run) ctx text argument =
         Session.eval r.e ctx domain )
   | value -> Values.non_canonical r ~value "argument"
 
-let boolean (r : Values.run) value =
+let boolean (r : Tc_run.t) value =
   match
     ( Values.view r value,
       Session.builtin r.e "TRUE",
@@ -101,12 +101,12 @@ let boolean (r : Values.run) value =
   | Term.VCon (id, []), _, Some found when id = found -> false
   | value, _, _ -> Values.non_canonical r ~value "boolean"
 
-let bool_value (r : Values.run) flag =
+let bool_value (r : Tc_run.t) flag =
   Term.VCon (Values.need r.e r.token (if flag then "TRUE" else "FALSE"), [])
 
 (* Agda's [getDefinition]. A function's clauses are withheld: agx's case
    trees are not the clauses Agda reflects. *)
-let definition (r : Values.run) ctx id =
+let definition (r : Tc_run.t) ctx id =
   let e = r.e in
   let constructor name fields =
     Term.VCon (Values.need e r.token name, Eval.rev_operands fields [])
@@ -175,4 +175,4 @@ let definition (r : Values.run) ctx id =
       constructor "AGDADEFINITIONPRIMITIVE" []
   | Term.Primitive _ -> constructor "AGDADEFINITIONPRIMITIVE" []
   | Term.Function _ ->
-      constructor "AGDADEFINITIONFUNDEF" [ Values.withheld_value r ]
+      constructor "AGDADEFINITIONFUNDEF" [ Tc_run.withheld_value r ]

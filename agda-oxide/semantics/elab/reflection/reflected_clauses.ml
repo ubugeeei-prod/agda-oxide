@@ -1,8 +1,9 @@
 module Values = Reflection_values
+module Projections = Generated_projections
 
 (* Weak head reduction reveals a rigid type head. Its arguments have
    no preserved syntax, so keep them opaque until normalisation. *)
-let opaque_arguments (r : Values.run) ctx type_ values =
+let opaque_arguments (r : Tc_run.t) ctx type_ values =
   let e = r.e in
   let rec arguments acc type_ = function
     | [] -> List.rev acc
@@ -10,7 +11,7 @@ let opaque_arguments (r : Values.run) ctx type_ values =
         Term.tick e.core;
         match Eval.force e.core type_ with
         | Term.VPi (binder, domain, closure) when not binder.Term.irrelevant ->
-            let stand = Values.withhold r ctx argument (lazy domain) in
+            let stand = Tc_run.withhold r ctx argument (lazy domain) in
             let reflected =
               Quotation.arg r.kit binder
                 (Eval.quote e.core ctx.Context.level stand)
@@ -24,7 +25,7 @@ let opaque_arguments (r : Values.run) ctx type_ values =
 
 (* Reduction exposes the projection but does not normalize the arguments
    of its rigid receiver. Keep the receiver opaque with its actual type. *)
-let projected_receiver (r : Values.run) ctx slot spine field trailing =
+let projected_receiver (r : Tc_run.t) ctx slot spine field trailing =
   let e = r.e and core = r.e.core in
   let index = ctx.Context.level - 1 - slot in
   let type_ = List.nth ctx.types index in
@@ -44,7 +45,7 @@ let projected_receiver (r : Values.run) ctx slot spine field trailing =
       match Eval.force core rest with
       | Term.VPi (binder, _, _) when not binder.irrelevant ->
           let arg =
-            Values.withhold r ctx (Term.VRigid (slot, spine)) (lazy ty)
+            Tc_run.withhold r ctx (Term.VRigid (slot, spine)) (lazy ty)
           in
           let omitted =
             List.map
@@ -62,7 +63,7 @@ let projected_receiver (r : Values.run) ctx slot spine field trailing =
                   [ name; Quotation.list r.kit args ]))
       | _ -> None)
 
-let reduced_projection (r : Values.run) ctx slot spine value type_ =
+let reduced_projection (r : Tc_run.t) ctx slot spine value type_ =
   let e = r.e in
   let rec project args = function
     | Term.EApp x :: rest ->
@@ -151,7 +152,7 @@ let arithmetic e ids =
 (* A homogeneous path and its syntax alias can each be a single
    clause. Compare the entire expanded type before conversion can
    compute an excluded operation in either endpoint. *)
-let same_path (r : Values.run) level ids left right =
+let same_path (r : Tc_run.t) level ids left right =
   let e = r.e in
   let instantiate = Unify.instantiate_solved e.core level in
   let left = instantiate left in
@@ -172,8 +173,8 @@ let same_path (r : Values.run) level ids left right =
       compare 2 (instantiate right)
   | _ -> false
 
-let check_operand (r : Values.run) type_ term =
-  if Values.restricts_functions r then
+let check_operand (r : Tc_run.t) type_ term =
+  if Tc_run.restricts_functions r then
     let e = r.e in
     match (Eval.force e.core type_, Term.spine_view [] term) with
     | ( Term.VDef (ty, []),
@@ -194,12 +195,12 @@ let first_goal e ctx (p : Session.problem) info target signature =
   let full = (Term.global e.Session.core p.owner).type_ in
   Option.bind (Quotation.signature_in_context e.core ctx p.ctx.level full)
     (fun written ->
-      Values.generated_parameter ~written e p info target signature)
+      Generated_results.generated_parameter ~written e p info target signature)
 
 (* A pair's second argument can be a tactic. Recover the written
    family from the enclosing signature, preserving arguments to a
    transparent relation. Substitute only the checked first argument. *)
-let pair_goal (r : Values.run) (p : Session.problem) (info : Term.constructor)
+let pair_goal (r : Tc_run.t) (p : Session.problem) (info : Term.constructor)
     first =
   let e = r.e and ctx = p.ctx and sigma = info.datatype in
   let family written =
@@ -247,7 +248,7 @@ let pair_goal (r : Values.run) (p : Session.problem) (info : Term.constructor)
     | _ -> None
   in
   match r.excluded with
-  | Values.Functions ids
+  | Tc_run.Functions ids
     when p.owner >= 0 && p.boundaries = [] && direct_slots p
          && Session.builtin e "SIGMA" = Some sigma
          && arithmetic e ids ->
@@ -266,7 +267,7 @@ let restricted_head e level ids id args =
    applied to its original explicit variables. Under one binder each
    outer index is shifted by one. Preserve the application for inspection
    only. The tactic does not acquire a new hole it can solve. *)
-let open_product (r : Values.run) (ctx : Session.ctx) ids written body sort =
+let open_product (r : Tc_run.t) (ctx : Session.ctx) ids written body sort =
   let core = r.e.core in
   let parameter m args =
     let rec slots n = function
@@ -401,7 +402,7 @@ let copattern_goal e (p : Session.problem) ~argument =
 
 (* The names of a reflected clause telescope, outermost first, made
    distinct: a written clause binds each variable by its name. *)
-let telescope_names (r : Values.run) telescope =
+let telescope_names (r : Tc_run.t) telescope =
   let used = Hashtbl.create 8 in
   List.map
     (fun entry ->
@@ -427,7 +428,7 @@ let telescope_names (r : Values.run) telescope =
 (* A nested pattern lambda sees the ordinary binders since the previous
    clause, followed by that clause's telescope. Inserted hidden lambdas
    and local definitions have no reflected index. *)
-let captured (r : Values.run) (outer : Session.ctx) =
+let captured (r : Tc_run.t) (outer : Session.ctx) =
   let base, slots =
     match r.clause with
     | None -> (r.origin.level, [||])
@@ -462,11 +463,11 @@ let captured (r : Values.run) (outer : Session.ctx) =
 let clause_node ~outer
     ~(unreflect :
         ?infer:bool ->
-        Values.run ->
+        Tc_run.t ->
         Session.ctx ->
         Term.value ->
         Term.value ->
-        Term.term) (r : Values.run) (generation : Values.generation) value =
+        Term.term) (r : Tc_run.t) (generation : Tc_run.generation) value =
   let e = r.e in
   let clause = Values.need e r.token "AGDACLAUSECLAUSE"
   and absurd_clause = Values.need e r.token "AGDACLAUSEABSURD" in
@@ -509,7 +510,7 @@ let clause_node ~outer
           Term.charge e.core (Array.length inherited);
           Array.append slots inherited)
       in
-      let scope = { Values.slots; base = ctx.level; outer = r.origin } in
+      let scope = { Tc_run.slots; base = ctx.level; outer = r.origin } in
       unreflect { r with clause = Some scope } ctx term expected
     in
     register (Session.Generated_term check)
@@ -543,7 +544,7 @@ let clause_node ~outer
                 List.map argument (Values.items r arguments),
                 r.token )
         | _ ->
-            raise (Values.Failed "con applied to a name that is no constructor")
+            raise (Tc_run.Failed "con applied to a name that is no constructor")
         )
     | Term.VCon (id, [ term ]) when id = pattern_dot ->
         let term = Eval.force_operand r.e.Session.core term in
@@ -621,11 +622,11 @@ let clause_node ~outer
   let path, patterns =
     if
       List.exists
-        (fun arg -> Option.is_some (Values.projection r pattern_proj arg))
+        (fun arg -> Option.is_some (Projections.projection r pattern_proj arg))
         arguments
     then
       let prepend (after, fields) arg =
-        match Values.projection r pattern_proj arg with
+        match Projections.projection r pattern_proj arg with
         | Some id -> ([], (id, after) :: fields)
         | None -> (projected arg :: after, fields)
       in
@@ -639,7 +640,7 @@ let clause_node ~outer
   | [] -> ()
   | missing ->
       raise
-        (Values.Failed
+        (Tc_run.Failed
            ("Missing bindings for telescope "
            ^ (if List.length missing = 1 then "variable " else "variables ")
            ^ String.concat ", " missing

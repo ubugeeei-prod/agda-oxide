@@ -11,7 +11,7 @@ module Declarations = Reflection_declarations
 let refuse e token what = Session.unsupported e token what
 
 (* The datatype and constructor names of the enclosing [unquoteDecl data]. *)
-let names_of (r : Values.run) what id =
+let names_of (r : Tc_run.t) what id =
   match (Declarations.generating r what).data with
   | Some (data, constructors) when data = id -> constructors
   | _ ->
@@ -20,7 +20,7 @@ let names_of (r : Values.run) what id =
 
 (* A parameterized module would have to apply its parameters to every
    reflected use of the datatype. *)
-let at_top_level (r : Values.run) =
+let at_top_level (r : Tc_run.t) =
   if r.origin.Context.level > 0 then
     refuse r.e r.token "unquoteDecl data under module parameters"
 
@@ -66,14 +66,14 @@ let indices_and_sort e (inner : Session.ctx) token type_ =
 
 (* [declareData D n A]: [A] is checked as a type in the declaration's
    context, and its first [n] arguments are the parameters. *)
-let declare (r : Values.run) name_value parameters type_ =
+let declare (r : Tc_run.t) name_value parameters type_ =
   let e = r.e and token = r.token in
   let id = Values.declared_or_reserved r name_value in
   ignore (names_of r "declareData" id);
   let generation = Declarations.generating r "declareData" in
   let spelling = Declarations.spelling_of r id in
   if not (Hashtbl.mem generation.reserved id) then
-    raise (Values.Failed ("Multiple definitions of " ^ spelling ^ "."));
+    raise (Tc_run.Failed ("Multiple definitions of " ^ spelling ^ "."));
   at_top_level r;
   let count = Values.natural r parameters in
   let ctx = r.origin in
@@ -116,7 +116,7 @@ let declare (r : Values.run) name_value parameters type_ =
   Hashtbl.remove generation.reserved id
 
 (* One item of [defineData]: a name, a quantity and a type. *)
-let constructor_item (r : Values.run) item =
+let constructor_item (r : Tc_run.t) item =
   let pair = Declarations.sigma_pair r in
   let force = Eval.force_operand r.e.Session.core in
   match Values.view r item with
@@ -175,14 +175,14 @@ let rec name_fields = function
 
 (* [defineData D cs]: each constructor type is checked under the
    parameters of [D] and must fit in its sort. *)
-let define (r : Values.run) name_value items =
+let define (r : Tc_run.t) name_value items =
   let e = r.e and token = r.token in
   let id = Values.declared_or_reserved r name_value in
   let names = names_of r "defineData" id in
   let generation = Declarations.generating r "defineData" in
   let spelling = Declarations.spelling_of r id in
   if Hashtbl.mem generation.reserved id then
-    raise (Values.Failed ("Missing declaration for " ^ spelling));
+    raise (Tc_run.Failed ("Missing declaration for " ^ spelling));
   let info =
     match Session.datatype_of e id with
     | Some info when not info.Term.defined -> info
@@ -204,7 +204,7 @@ let define (r : Values.run) name_value items =
       refuse e token "a constructor that unquoteDecl data does not name";
     if not (Hashtbl.mem generation.reserved constructor) then
       raise
-        (Values.Failed ("Multiple definitions of " ^ constructor_spelling ^ "."));
+        (Tc_run.Failed ("Multiple definitions of " ^ constructor_spelling ^ "."));
     let mark = Term.meta_count e.core and locals = Term.global_count e.core in
     let term, constructor_sort = Terms.type_of r inner type_ in
     Metas.finish_declaration e mark;

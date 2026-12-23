@@ -2,7 +2,7 @@
 
 module Values = Reflection_values
 
-let start e ctx token : Values.run =
+let start e ctx token : Tc_run.t =
   let unit_type = Values.need e token "UNIT" in
   {
     e;
@@ -43,8 +43,8 @@ let capture_operands e (execute @ local) =
         execute
   | None -> execute ()
 
-let check_generated ({ e; token; _ } as r : Values.run)
-    (generation : Values.generation) =
+let check_generated ({ e; token; _ } as r : Tc_run.t)
+    (generation : Tc_run.generation) =
   (* Agda's [isDefined] for each name the declaration told. *)
   List.iter
     (fun id ->
@@ -63,7 +63,7 @@ let check_generated ({ e; token; _ } as r : Values.run)
     (List.rev generation.told)
 
 (* What an operation of the TC monad is, with its arguments. *)
-let operation (r : Values.run) value =
+let operation (r : Tc_run.t) value =
   let core = r.e.core in
   Term.tick core;
   match Eval.force core value with
@@ -72,7 +72,7 @@ let operation (r : Values.run) value =
   | _ -> (None, [])
 
 (* Whether [value] is the blocker [blockerMeta] of [meta]. *)
-let is_blocker (r : Values.run) value meta =
+let is_blocker (r : Tc_run.t) value meta =
   match value with
   | Term.VCon (id, [ arg ]) when Some id = Session.builtin r.e "AGDABLOCKERMETA"
     -> (
@@ -84,8 +84,8 @@ let is_blocker (r : Values.run) value meta =
 (* Keep other instance goals pending. A second binder tactic may itself
    need to see an unsolved instance. Retain the recorded terms of nested
    witnesses, including their hidden lambda binders. *)
-let quoted_instance (r : Values.run) (ctx : Context.t) first_meta m spine
-    instance ty =
+let quoted_instance (r : Tc_run.t) (ctx : Context.t) first_meta m spine instance
+    ty =
   let e = r.e in
   let core = e.core in
   let unavailable () =
@@ -160,7 +160,7 @@ let path_result (e : Session.state) ctx hole = function
 (* Only the initial bind prefix is replayable. A tactic can ask for an
    earlier instance and immediately block on that same meta. Keep its
    argument list opaque during this probe. No TC operation is executed. *)
-let waiting_instance (r : Values.run) ctx result hole computation =
+let waiting_instance (r : Tc_run.t) ctx result hole computation =
   let e = r.e in
   let core = e.core in
   let waits next m =
@@ -198,7 +198,7 @@ let waiting_instance (r : Values.run) ctx result hole computation =
 
 (* Agda's [unquoteTactic]: run [tactic] on [hole], a new metavariable of
    [type_] applied to the context, reflected as [meta x []]. *)
-let execute_on_hole ~omitted ~result (r : Values.run) ctx (tactic @ local) hole
+let execute_on_hole ~omitted ~result (r : Tc_run.t) ctx (tactic @ local) hole
     type_ =
   let e = r.e in
   let reflected = Reflection_holes.reflect_hole r ctx hole type_ in
@@ -224,9 +224,9 @@ let execute_on_hole ~omitted ~result (r : Values.run) ctx (tactic @ local) hole
     ~finally:(fun () -> e.generated <- generated)
     (fun () ->
       try execute () with
-      | Values.Failed message -> Session.fail e r.token message
-      | Values.Commit_after_definition ->
-          Session.fail e r.token Values.commit_error) [@nontail]
+      | Tc_run.Failed message -> Session.fail e r.token message
+      | Tc_run.Commit_after_definition ->
+          Session.fail e r.token Tc_run.commit_error) [@nontail]
 
 let run_on_hole r ctx (tactic @ local) hole type_ =
   execute_on_hole ~omitted:false ~result:None r ctx tactic hole type_ [@nontail]

@@ -8,7 +8,7 @@ module Trials = Reflection_trials
    checks both at once, inside [catchTC]; agx defers them. The obligations
    from before the computation, [earlier] and [constructors], are left for
    later. *)
-let settle_new (r : Values.run) earlier constructors =
+let settle_new (r : Tc_run.t) earlier constructors =
   let e = r.e in
   (* New obligations are put in front of the earlier ones. *)
   let rec fresh earlier = function
@@ -28,7 +28,7 @@ let settle_new (r : Values.run) earlier constructors =
 
 (* Retry only the instance goals introduced by this branch. A delayed
    instance mismatch must not turn into a successful fallback. *)
-let settle_branch_instances (r : Values.run) first earlier =
+let settle_branch_instances (r : Tc_run.t) first earlier =
   let e = r.e in
   let rec collect acc = function
     | (goal : Session.instance_obligation) :: rest
@@ -62,7 +62,7 @@ let settle_branch_instances (r : Values.run) first earlier =
   | Session.Error d when not (Quotation.refused d) -> unresolved ()
 
 (* The equations that a branch put in front of those from [before]. *)
-let added_equations (r : Values.run) ~before =
+let added_equations (r : Tc_run.t) ~before =
   let core = r.e.core in
   let rec collect added pending =
     if pending == before then List.rev added
@@ -89,7 +89,7 @@ let is_level_bound (e : Session.state) (equation : Term.postponed) =
 
 (* An extension leaves strict mode active under the binder. Its
    own obligations must also settle before noConstraints returns. *)
-let check_strict (r : Values.run) operation =
+let check_strict (r : Tc_run.t) operation =
   match operation with
   | Some
       ( "AGDATCMUNIFY" | "AGDATCMCATCHERROR" | "AGDATCMTYPEERROR"
@@ -101,7 +101,7 @@ let check_strict (r : Values.run) operation =
   | _ -> ()
 
 (* The context that a telescope of names and argument types describes. *)
-let telescope_context (r : Values.run) telescope =
+let telescope_context (r : Tc_run.t) telescope =
   let e = r.e in
   let extend ctx entry =
     match Values.view r entry with
@@ -119,7 +119,7 @@ let telescope_context (r : Values.run) telescope =
 let rec run r ctx computation continuations =
   evaluate None r ctx computation continuations
 
-and evaluate publish (r : Values.run) ctx computation continuations =
+and evaluate publish (r : Tc_run.t) ctx computation continuations =
   let e = r.e in
   Term.tick e.Session.core;
   (* An instance can decide which TC operation to perform. Resolve only
@@ -152,7 +152,7 @@ and evaluate publish (r : Values.run) ctx computation continuations =
 
 (* The operations that run a computation or need the continuation. The others
    only give a value. *)
-and perform (r : Values.run) ctx ~computation ~id operation arguments
+and perform (r : Tc_run.t) ctx ~computation ~id operation arguments
     continuations =
   match (operation, arguments) with
   | "AGDATCMRETURN", [ _; _; value ] ->
@@ -197,9 +197,9 @@ and perform (r : Values.run) ctx ~computation ~id operation arguments
       | None ->
           Session.unsupported r.e r.token
             ("the TC operation "
-            ^ Values.short_name (Term.global r.e.core id).Term.name))
+            ^ Term.short_name (Term.global r.e.core id).Term.name))
 
-and extended (r : Values.run) ctx text argument task =
+and extended (r : Tc_run.t) ctx text argument task =
   let e = r.e in
   let (binder : Term.binder), domain =
     Trials.context_entry r ctx text argument
@@ -211,19 +211,19 @@ and extended (r : Values.run) ctx text argument task =
   in
   if Queries.mentions_level e value ctx.level then
     raise
-      (Values.Failed
+      (Tc_run.Failed
          ("Local variable '" ^ binder.name
         ^ "' escaping in result of extendContext"));
   value
 
-and normalising (r : Values.run) ctx flag task =
+and normalising (r : Tc_run.t) ctx flag task =
   let previous = !(r.normalising) in
   r.normalising := Queries.boolean r flag;
   Fun.protect
     ~finally:(fun () -> r.normalising := previous)
     (fun () -> run r ctx task Declarations.Done)
 
-and excluding (r : Values.run) ctx excluded task =
+and excluding (r : Tc_run.t) ctx excluded task =
   let core = r.e.core in
   let depth = Term.depth core in
   Term.enter core;
@@ -233,10 +233,10 @@ and excluding (r : Values.run) ctx excluded task =
 
 (* The second component selects the state for the continuation.
    Unwinding the nested trail also undoes committed inner actions. *)
-and speculative (r : Values.run) ctx computation =
+and speculative (r : Tc_run.t) ctx computation =
   let core = r.e.core in
   let first = Term.meta_count core in
-  let within, restore = Values.checkpoint r in
+  let within, restore = Tc_run.checkpoint r in
   let exception Discard of Term.value in
   match
     Unify.undo_on_error core (fun () ->
@@ -268,7 +268,7 @@ and speculative (r : Values.run) ctx computation =
       Session.eval r.e ctx term
   | exception Term.Mismatch ->
       restore ();
-      raise (Values.Failed "runSpeculative: incompatible equations")
+      raise (Tc_run.Failed "runSpeculative: incompatible equations")
   | exception error ->
       restore ();
       raise error
@@ -276,10 +276,10 @@ and speculative (r : Values.run) ctx computation =
 (* As in Agda's [reallyNoConstraints], solve the new problem before
    resuming the surrounding action. Keep its equations separate, and
    check that even non-blocking obligations have been discharged. *)
-and unconstrained (r : Values.run) ctx computation =
+and unconstrained (r : Tc_run.t) ctx computation =
   settled "noConstraints" { r with strict = true } ctx computation
 
-and settled operation (r : Values.run) ctx computation =
+and settled operation (r : Tc_run.t) ctx computation =
   let e = r.e in
   let core = e.Session.core in
   let unsupported () =
@@ -315,13 +315,13 @@ and settled operation (r : Values.run) ctx computation =
       done;
       result)
 
-and proceed (r : Values.run) ctx value = function
+and proceed (r : Tc_run.t) ctx value = function
   | Declarations.Done | Declarations.Final_local _ ->
       Declarations.Evaluated value
   | Declarations.Then (next, rest) ->
       run r ctx (Eval.apply r.e.core next value) rest
 
-and proceed_result (r : Values.run) ctx result continuations =
+and proceed_result (r : Tc_run.t) ctx result continuations =
   match (result, continuations) with
   | Declarations.Evaluated value, _ -> proceed r ctx value continuations
   | Declarations.With_operand (value, operand), Declarations.Then (next, rest)
@@ -334,7 +334,7 @@ and proceed_result (r : Values.run) ctx result continuations =
 (* [catchTC first handler]: the effects of a failed [first] are undone, as
    Agda restores its state. Unguarded level equations can follow the
    computation. Other unresolved constraints still prevent a commit. *)
-and catch (r : Values.run) ctx first handler =
+and catch (r : Tc_run.t) ctx first handler =
   let e = r.e in
   Terms.settle_tactic_instances r;
   let result = ref None in
@@ -345,7 +345,7 @@ and catch (r : Values.run) ctx first handler =
     if
       !(r.catching) = 0
       && (not (r.speculating || r.strict))
-      && r.excluded = Values.No_exclusions
+      && r.excluded = Tc_run.No_exclusions
       && e.core.solution_trail = None
     then Some (ref (fun () -> ()))
     else None
@@ -359,7 +359,7 @@ and catch (r : Values.run) ctx first handler =
   and constructor_obligations = e.constructor_obligations in
   let previous_instances = e.instance_obligations in
   let mark = Term.meta_count e.core in
-  let within, restore = Values.checkpoint r in
+  let within, restore = Tc_run.checkpoint r in
   match
     Unify.trial ~commit:true r.e.core (fun () ->
         e.core.postponed <- saved;
@@ -367,7 +367,7 @@ and catch (r : Values.run) ctx first handler =
         try
           result :=
             Some
-              (evaluate publish (Values.caught r) ctx first Declarations.Done);
+              (evaluate publish (Tc_run.caught r) ctx first Declarations.Done);
           settle_new r obligations constructor_obligations;
           e.core.postponed <- added_equations r ~before:saved;
           match Unify.retry e.core with
@@ -384,7 +384,7 @@ and catch (r : Values.run) ctx first handler =
                 pending := e.core.postponed;
                 e.core.postponed <- outer)
         with
-        | Values.Failed _ -> raise Term.Mismatch
+        | Tc_run.Failed _ -> raise Term.Mismatch
         | Session.Error diagnostic when not (Quotation.refused diagnostic) ->
             raise Term.Mismatch)
   with

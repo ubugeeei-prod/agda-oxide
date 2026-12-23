@@ -1,7 +1,7 @@
 module Values = Reflection_values
 module Queries = Reflection_queries
 
-let direct_goal (r : Values.run) (ctx : Session.ctx) target =
+let direct_goal (r : Tc_run.t) (ctx : Session.ctx) target =
   match Session.Generated.min_binding_opt !(r.holes) with
   | Some (_, (_, goal, scope, _)) -> scope.env == ctx.env && goal == target
   | None -> false
@@ -9,7 +9,7 @@ let direct_goal (r : Values.run) (ctx : Session.ctx) target =
 (* The closed signature may have unfolded an alias. A split can also
    rebuild the environment spine. Use the saved annotation only at
    its original level, with the entire prefix still made of variables. *)
-let parameter_domain (r : Values.run) (ctx : Session.ctx) slot
+let parameter_domain (r : Tc_run.t) (ctx : Session.ctx) slot
     (inner : Session.ctx) value sort =
   let e = r.e in
   let core = e.core in
@@ -34,7 +34,7 @@ let parameter_domain (r : Values.run) (ctx : Session.ctx) slot
     | _ -> None
   in
   if
-    r.excluded <> Values.No_exclusions
+    r.excluded <> Tc_run.No_exclusions
     || ctx.env != r.origin.env || r.kit.order <> None || r.inserted <> []
     || r.clause <> None || r.speculating || Eval.rewriting_active core
     || e.instance_obligations <> []
@@ -48,7 +48,7 @@ let parameter_domain (r : Values.run) (ctx : Session.ctx) slot
 (* Rechecking an equality for reduce exposes applications of module
    members with their fixed arguments. Ordinary quotation still sees
    the name of the copy. *)
-let equality_copies (r : Values.run) (ctx : Session.ctx) term =
+let equality_copies (r : Tc_run.t) (ctx : Session.ctx) term =
   let e = r.e in
   let core = e.core in
   let expand head args =
@@ -81,7 +81,7 @@ let equality_copies (r : Values.run) (ctx : Session.ctx) term =
   match Term.spine_view [] term with
   | Term.Def id, [ _; _; _; _ ]
     when Session.builtin e "EQUALITY" = Some id
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && ctx.env == r.origin.env && r.inserted = [] && r.clause = None
          && not (Eval.rewriting_active core) ->
       Quotation.map_variables ~expand core (fun n i -> Term.var (n + i)) term
@@ -105,7 +105,7 @@ let pending_type (e : Session.state) (ctx : Session.ctx) id value =
 
 (* A freshly supplied family can still be waiting for unification.
    Split just its last application from the captured context. *)
-let applied_sort (r : Values.run) (ctx : Session.ctx) id index prefix =
+let applied_sort (r : Tc_run.t) (ctx : Session.ctx) id index prefix =
   let core = r.e.core in
   if ctx.env != r.origin.env then None
   else
@@ -123,7 +123,7 @@ let applied_sort (r : Values.run) (ctx : Session.ctx) id index prefix =
 
 (* The pending obligation can describe the carrier itself rather than
    a family applied to one more argument. Keep the exact context spine. *)
-let pending_sort (r : Values.run) (ctx : Session.ctx) id spine =
+let pending_sort (r : Tc_run.t) (ctx : Session.ctx) id spine =
   if ctx.env != r.origin.env then None
   else
     match pending_type r.e ctx id (Term.VFlex (id, spine)) with
@@ -136,7 +136,7 @@ let pending_sort (r : Values.run) (ctx : Session.ctx) id spine =
 (* A checked family can range over a carrier whose type is recorded
    by a pending obligation. Use its sort only for that exact application
    in its original context. Leave the obligation for the solver. *)
-let component_sort (r : Values.run) (ctx : Session.ctx) value =
+let component_sort (r : Tc_run.t) (ctx : Session.ctx) value =
   let e = r.e and core = r.e.core in
   let fallback () = Queries.sort_of r ctx value in
   match Eval.force core value with
@@ -164,13 +164,13 @@ let component_sort (r : Values.run) (ctx : Session.ctx) value =
 (* A helper can lose the syntax of a product even with a known domain.
    A telescope can bind a family over a pending carrier and then use
    that family at a pending index. Keep each component in its scope. *)
-let open_product (r : Values.run) (ctx : Session.ctx) source value =
+let open_product (r : Tc_run.t) (ctx : Session.ctx) source value =
   let e = r.e and kit = r.kit in
   let core = e.core in
   match source with
   | Term.VDef (id, [ Term.EApp key ])
     when id = Term.erased
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && kit.order = None && r.clause = None && r.inserted = []
          && not (r.speculating || Eval.rewriting_active core) -> (
       match (Eval.force_operand core key, Eval.force core value) with
@@ -178,8 +178,8 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
         when binder.visibility = Term.Explicit
              && not (binder.irrelevant || binder.erased) -> (
           let scoped = function
-            | Values.Original_context -> ctx.env == r.origin.env
-            | Values.Product_component _ as origin ->
+            | Tc_run.Original_context -> ctx.env == r.origin.env
+            | Tc_run.Product_component _ as origin ->
                 Reflection_holes.check_scope r ctx origin;
                 true
             | _ -> false
@@ -214,7 +214,7 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
               let opaque scope value =
                 let sort = lazy (component_sort r scope value) in
                 Session.quote e scope
-                  (Values.withhold_as (Values.Product_component scope) r scope
+                  (Tc_run.withhold_as (Tc_run.Product_component scope) r scope
                      value sort)
               in
               let domain = Quotation.arg kit binder (opaque ctx input) in
@@ -231,7 +231,7 @@ let open_product (r : Values.run) (ctx : Session.ctx) source value =
 (* Weak head reduction preserves the checked endpoints of an equality.
    Their visible arguments can have syntax even if the two implicit
    arguments contain stand-ins. Never read those back as syntax. *)
-let reduced_equality (r : Values.run) (ctx : Session.ctx) source term value =
+let reduced_equality (r : Tc_run.t) (ctx : Session.ctx) source term value =
   let e = r.e and kit = r.kit in
   let constructor x =
     match Term.spine_view [] x with Term.Con _, _ -> true | _ -> false
@@ -240,7 +240,7 @@ let reduced_equality (r : Values.run) (ctx : Session.ctx) source term value =
   | Term.Def id, [ _; _; x; y ]
     when Session.builtin e "EQUALITY" = Some id
          && constructor x && constructor y && r.origin.env == ctx.env
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && r.kit.order = None && r.clause = None && r.inserted = []
          && not (Eval.rewriting_active e.core) -> (
       match (Values.view r source, Eval.force e.core value) with
@@ -279,9 +279,9 @@ let reduced_equality (r : Values.run) (ctx : Session.ctx) source term value =
 (* A checked global without arguments keeps its name in the result of
    checkType. Evaluating it first can turn a record builder into a large
    constructor with no trace of the source definition. *)
-let check_type (r : Values.run) (ctx : Session.ctx) term expected =
+let check_type (r : Tc_run.t) (ctx : Session.ctx) term expected =
   let e = r.e in
-  if Values.restricts_functions r then Reflection_declarations.restricted r;
+  if Tc_run.restricts_functions r then Reflection_declarations.restricted r;
   let normalising = !(r.normalising) && Queries.can_reflect r term in
   let first = Term.meta_count e.core in
   let type_ =
@@ -306,7 +306,7 @@ let check_type (r : Values.run) (ctx : Session.ctx) term expected =
           when id >= 0
                && id < e.core.scope.completed_globals
                && (not !(r.normalising))
-               && r.excluded = Values.No_exclusions
+               && r.excluded = Tc_run.No_exclusions
                && r.kit.order = None
                && (not (Eval.rewriting_active e.core))
                && Reflected_terms.free_parameters r ctx id = 0 ->
@@ -320,7 +320,7 @@ let check_type (r : Values.run) (ctx : Session.ctx) term expected =
             (Session.eval e ctx checked)
             (lazy type_))
 
-let equality (r : Values.run) (ctx : Session.ctx) domain value sort =
+let equality (r : Tc_run.t) (ctx : Session.ctx) domain value sort =
   let e = r.e in
   match Term.spine_view [] domain with
   | Term.Def id, [ _; _; _; _ ] when Session.builtin e "EQUALITY" = Some id ->
@@ -332,12 +332,11 @@ let equality (r : Values.run) (ctx : Session.ctx) domain value sort =
 
 (* A direct proof name has no operand substitutions. Retain the
    signatures of its endpoints even if they compute to the same value. *)
-let global_equality (r : Values.run) (ctx : Session.ctx) id signature value sort
-    =
+let global_equality (r : Tc_run.t) (ctx : Session.ctx) id signature value sort =
   if
     id >= 0
     && id < r.e.core.scope.completed_globals
-    && r.excluded = Values.No_exclusions
+    && r.excluded = Tc_run.No_exclusions
     && r.kit.order = None && r.clause = None && r.inserted = []
     && (not r.speculating) && r.origin.env == ctx.env
     && (not (Eval.rewriting_active r.e.core))
@@ -347,7 +346,7 @@ let global_equality (r : Values.run) (ctx : Session.ctx) id signature value sort
 
 (* An operator's token need not begin the clause. Only the root of the
    resolved application can use the checked result of that clause. *)
-let operator_goal (r : Values.run) (ctx : Session.ctx) (p : Session.problem)
+let operator_goal (r : Tc_run.t) (ctx : Session.ctx) (p : Session.problem)
     checked m =
   let e = r.e in
   match (p.rows, Session.Generated.min_binding_opt !(r.holes)) with
@@ -368,7 +367,7 @@ let operator_goal (r : Values.run) (ctx : Session.ctx) (p : Session.problem)
 (* Keep both the application at the checked result and the dependent
    endpoints of an equality parameter. Require the same unsplit clause
    and verify conversion in the original environment. *)
-let written (r : Values.run) (ctx : Session.ctx) term value sort =
+let written (r : Tc_run.t) (ctx : Session.ctx) term value sort =
   let e = r.e in
   let core = e.core in
   let reflect source =
@@ -381,7 +380,7 @@ let written (r : Values.run) (ctx : Session.ctx) term value sort =
   | This p
     when p.owner >= 0 && p.boundaries = [] && p.ctx.env == ctx.env
          && r.origin.env == ctx.env
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && r.kit.order = None && r.clause = None && r.inserted = []
          && (not r.speculating)
          && e.instance_obligations = []

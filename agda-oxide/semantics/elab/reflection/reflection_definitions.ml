@@ -2,7 +2,7 @@ module Values = Reflection_values
 
 (* Reduction unfolds module copies, including any fixed arguments added
    by a public opening. Leave the member itself and its operands intact. *)
-let member_source (r : Values.run) term =
+let member_source (r : Tc_run.t) term =
   let e = r.e in
   let changed = ref false in
   let expand head args =
@@ -33,7 +33,7 @@ let member_source (r : Values.run) term =
   in
   if !changed then result else term
 
-let operand (r : Values.run) (ctx : Session.ctx) arg domain =
+let operand (r : Tc_run.t) (ctx : Session.ctx) arg domain =
   let term = member_source r arg in
   let source =
     if term == arg then Some arg
@@ -47,8 +47,8 @@ let operand (r : Values.run) (ctx : Session.ctx) arg domain =
 
 (* When reduction exposes a field but loses syntax inside the record,
    use its checked type to read just the arguments after the field. *)
-let trailing_arguments (r : Values.run) (ctx : Session.ctx) slot receiver
-    position id args =
+let trailing_arguments (r : Tc_run.t) (ctx : Session.ctx) slot receiver position
+    id args =
   let e = r.e and core = r.e.core in
   let rec arguments acc ty = function
     | [] ->
@@ -79,8 +79,7 @@ let trailing_arguments (r : Values.run) (ctx : Session.ctx) slot receiver
 
 (* A field on a rigid variable cannot reduce by record beta. Keep its
    trailing arguments as written, even when one is itself a redex. *)
-let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
-    =
+let applied_field ~reduce (r : Tc_run.t) (ctx : Session.ctx) source value sort =
   let e = r.e and core = r.e.core in
   let rec field id n = function
     | Term.EApp _ :: rest when n > 0 ->
@@ -115,7 +114,7 @@ let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
     match Term.spine_view [] source with
     | Term.Def id, args
       when id >= 0
-           && r.excluded = Values.No_exclusions
+           && r.excluded = Tc_run.No_exclusions
            && ctx.env == r.origin.env && r.kit.order = None && r.clause = None
            && r.inserted = []
            && not (r.speculating || Eval.rewriting_active core) -> (
@@ -180,7 +179,7 @@ let applied_field ~reduce (r : Values.run) (ctx : Session.ctx) source value sort
 (* Recover a single direct field reference under a module's only
    parameter. No pattern compilation or reduction may change the
    original clause, telescope or binder names. *)
-let projection (r : Values.run) (ctx : Session.ctx) id =
+let projection (r : Tc_run.t) (ctx : Session.ctx) id =
   let e = r.e in
   let core = e.core and kit = r.kit in
   let entry = Term.global core id in
@@ -197,7 +196,7 @@ let projection (r : Values.run) (ctx : Session.ctx) id =
         },
       Term.Pi (binder, (Term.Def record as domain), result) )
     when ctx.level = 0 && (not entry.sealed) && (not !(r.normalising))
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && record >= 0
          && (not (Session.Ids.mem e.session.fields id))
          && Session.Ids.find_opt e.session.module_parameters id = Some 1
@@ -244,14 +243,14 @@ let projection (r : Values.run) (ctx : Session.ctx) id =
 (* A closed record binding retains the checked RHS in declaration order.
    Eager copattern compilation also builds a constructor application, but
    its auxiliary calls do not describe the clauses that were written. *)
-let definition (r : Values.run) (ctx : Session.ctx) id =
+let definition (r : Tc_run.t) (ctx : Session.ctx) id =
   let e = r.e in
   let entry = Term.global e.core id in
   let fallback () = projection r ctx id in
   match entry.definition with
   | Term.Function { tree = Some (Term.Body body); builtin = None; _ }
     when (not entry.sealed) && (not !(r.normalising))
-         && r.excluded = Values.No_exclusions
+         && r.excluded = Tc_run.No_exclusions
          && (not (Session.Ids.mem e.session.seals id))
          && (not (Session.Ids.mem e.session.copattern_fields id))
          && (not (Session.Ids.mem e.session.module_parameters id))
@@ -285,13 +284,13 @@ let definition (r : Values.run) (ctx : Session.ctx) id =
       | _ -> fallback ())
   | _ -> fallback ()
 
-type reduction = Projected of Term.value | Exclude of Values.exclusions
+type reduction = Projected of Term.value | Exclude of Tc_run.exclusions
 
 (* A singleton allow-list permits beta reduction of an original record
    projection. Check the entire reflected application before selecting
    the field, including parameters and the other constructor arguments.
    Leave a different bare definition at the head of the result. *)
-let reduce (r : Values.run) ctx options computation =
+let reduce (r : Tc_run.t) ctx options computation =
   let e = r.e in
   let refuse () = Reflection_declarations.restricted r in
   let source () =
@@ -350,7 +349,7 @@ let reduce (r : Values.run) ctx options computation =
   | Term.VCon (pair, [ flag; names ])
     when pair = Reflection_declarations.sigma_pair r
          && Reflection_queries.boolean r (Eval.force_operand e.core flag) -> (
-      if r.excluded <> Values.No_exclusions || !(r.normalising) then refuse ();
+      if r.excluded <> Tc_run.No_exclusions || !(r.normalising) then refuse ();
       match Values.view r (Eval.force_operand e.core names) with
       | Term.VCon (cons, [ item; tail ]) when cons = r.kit.cons -> (
           match Values.view r (Eval.force_operand e.core tail) with

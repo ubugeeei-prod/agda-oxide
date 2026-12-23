@@ -6,7 +6,7 @@ module Declarations = Reflection_declarations
    the same number. Hide the entire reflected [Term] for each such
    literal. The interpreter can unquote the closed natural at its
    checked type, but cannot distinguish the two spellings. *)
-let withhold_numbers (r : Values.run) ctx source =
+let withhold_numbers (r : Tc_run.t) ctx source =
   let e = r.e and kit = r.kit in
   let ty = lazy (Term.VDef (Values.need e r.token "NATURAL", [])) in
   let rec visit term =
@@ -17,7 +17,7 @@ let withhold_numbers (r : Values.run) ctx source =
           Term.App (Term.Con nat, Term.Lit ((Term.Nat _ | Term.Wide_nat _) as n))
         )
       when lit = kit.lit && nat = kit.literal_nat ->
-        Session.quote e ctx (Values.withhold r ctx (Term.VLit n) ty)
+        Session.quote e ctx (Tc_run.withhold r ctx (Term.VLit n) ty)
     | Term.App (head, arg) ->
         let depth = Term.depth e.core in
         Term.enter e.core;
@@ -30,7 +30,7 @@ let withhold_numbers (r : Values.run) ctx source =
 
 (* A checked instance can contain a lambda with an opaque body. Expose
    the binder, but only replay the body under that same telescope. *)
-let instance_term (r : Values.run) (ctx : Session.ctx) kit term ty =
+let instance_term (r : Tc_run.t) (ctx : Session.ctx) kit term ty =
   let e = r.e in
   let reflect source expected =
     Quotation.reflect_tc_term ~operand:true e ctx kit source (lazy expected)
@@ -57,7 +57,7 @@ let instance_term (r : Values.run) (ctx : Session.ctx) kit term ty =
                     (Eval.instantiate core result (Term.VRigid (ctx.level, [])))
                 in
                 let opaque =
-                  Values.withhold_as (Values.Instance_body scope) r scope value
+                  Tc_run.withhold_as (Tc_run.Instance_body scope) r scope value
                     codomain
                 in
                 let visibility =
@@ -108,7 +108,7 @@ let instance_term (r : Values.run) (ctx : Session.ctx) kit term ty =
 (* Reconstruct the hidden parameters of a constructor checked against
    a written datatype. Preserve unreduced arguments, including through
    a transparent definition with a single unsplit body. *)
-let reconstructed (r : Values.run) (ctx : Session.ctx) term ty =
+let reconstructed (r : Tc_run.t) (ctx : Session.ctx) term ty =
   let e = r.e in
   let core = e.core and kit = r.kit in
   let refuse () =
@@ -146,7 +146,7 @@ let reconstructed (r : Values.run) (ctx : Session.ctx) term ty =
          match Eval.force_operand core key with
          | Term.VLit (Term.Metavariable k) -> (
              match Hashtbl.find_opt r.stand_ins k with
-             | Some (_, _, level, Values.Inferred_hole) when level = ctx.level
+             | Some (_, _, level, Tc_run.Inferred_hole) when level = ctx.level
                ->
                  ()
              | _ -> refuse ())
@@ -264,7 +264,7 @@ let reconstructed (r : Values.run) (ctx : Session.ctx) term ty =
 (* The only supported reconstruction is checkType on a constructor.
    A caller may surround this operation with inert normalisation and
    reduction settings. Reject every other computation. *)
-let reconstruct (r : Values.run) ctx flag computation =
+let reconstruct (r : Tc_run.t) ctx flag computation =
   let e = r.e in
   let refuse () =
     Session.unsupported e r.token "this withReconstructed computation"
@@ -280,7 +280,7 @@ let reconstruct (r : Values.run) ctx flag computation =
             when not (Queries.boolean r n) ->
               inspect (fuel - 1) next
           | Some "AGDATCMWITHREDUCEDEFS", [ _; _; opts; next ]
-            when Declarations.exclusions r opts = Values.No_exclusions ->
+            when Declarations.exclusions r opts = Tc_run.No_exclusions ->
               inspect (fuel - 1) next
           | Some "AGDATCMCHECKTYPE", [ term; ty ] -> reconstructed r ctx term ty
           | _ -> refuse ())
@@ -288,7 +288,7 @@ let reconstruct (r : Values.run) ctx flag computation =
   in
   if
     (not (Queries.boolean r flag))
-    || r.excluded <> Values.No_exclusions
+    || r.excluded <> Tc_run.No_exclusions
     || !(r.normalising) || r.inserted <> [] || r.clause <> None
     || r.kit.order <> None
     || ctx.Context.env != r.origin.env
@@ -306,10 +306,10 @@ let rec plain e = function
   | Term.Def head when head >= 0 -> Option.is_some (Session.datatype_of e head)
   | _ -> false
 
-let closed (r : Values.run) ctx checked value sort ~normalising =
+let closed (r : Tc_run.t) ctx checked value sort ~normalising =
   let e = r.e in
   let written =
-    if normalising || r.excluded <> Values.No_exclusions then None
+    if normalising || r.excluded <> Tc_run.No_exclusions then None
     else
       match checked with
       | Term.Pi _ when plain e checked -> (
@@ -333,12 +333,12 @@ let closed (r : Values.run) ctx checked value sort ~normalising =
 
 (* Recover the checked domain before unfolding aliases. getContext
    sees only preceding binders, inferType sees all direct slots. *)
-let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
+let direct (r : Tc_run.t) (ctx : Session.ctx) slot scope value sort =
   let e = r.e in
   let core = e.core in
   match e.clause_source with
   | This ({ rows = row :: _; _ } as p)
-    when r.excluded = Values.No_exclusions
+    when r.excluded = Tc_run.No_exclusions
          && r.kit.order = None && r.clause = None && r.inserted = []
          && e.instance_obligations = []
          && p.owner >= 0 && p.flexible = 0 && p.boundaries = []
@@ -365,7 +365,7 @@ let direct (r : Values.run) (ctx : Session.ctx) slot scope value sort =
 (* For dependent products preserve the checked arguments before any
    reduction. Substitute only rigid variables and datatype applications
    to those variables, then verify conversion against the inferred type. *)
-let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
+let signature (r : Tc_run.t) (ctx : Session.ctx) checked value sort =
   let core = r.e.core in
   let head, inputs = Term.spine_view [] checked in
   let rigid = function
@@ -388,7 +388,7 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
     match (head, List.rev inputs) with
     | Term.Def id, arg :: params
       when r.origin.level = 0
-           && r.excluded = Values.No_exclusions
+           && r.excluded = Tc_run.No_exclusions
            && r.kit.order = None && r.clause = None -> (
         match
           (Session.Ids.find_opt r.e.session.fields id, receiver_type arg)
@@ -423,13 +423,13 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
     match (arguments, signature) with
     | [], Term.Def id
       when supplied > 0 && id >= 0
-           && r.excluded = Values.No_exclusions
+           && r.excluded = Tc_run.No_exclusions
            && Option.is_some (Session.datatype_of r.e id) ->
         Quotation.reflect_tc_term r.e ctx r.kit signature sort
     | [], Term.Pi _ when not (Term.free_in_prefix supplied signature) ->
         Quotation.reflect_tc_term r.e ctx r.kit signature sort
     | [], Term.Pi _
-      when r.excluded = Values.No_exclusions
+      when r.excluded = Tc_run.No_exclusions
            && r.kit.order = None && r.inserted = [] && r.clause = None
            && r.origin.env == ctx.env
            && List.for_all written inputs ->
@@ -450,7 +450,7 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
       match (arguments, signature) with
       | [], Term.Sort (Term.Universe _)
         when id >= 0
-             && r.excluded = Values.No_exclusions
+             && r.excluded = Tc_run.No_exclusions
              && Option.is_some (Session.datatype_of r.e id) ->
           Quotation.reflect_tc_term r.e ctx r.kit signature sort
       | [], Term.App _ ->
@@ -458,10 +458,10 @@ let signature (r : Values.run) (ctx : Session.ctx) checked value sort =
       | _ -> apply 0 arguments (Unify.instantiate_solved core 0 signature))
   | _ -> None
 
-let hole (r : Values.run) (ctx : Session.ctx) checked value sort =
+let hole (r : Tc_run.t) (ctx : Session.ctx) checked value sort =
   let fallback () = Reflection_checks.clause_type r ctx checked value sort in
   match Term.spine_view [] checked with
-  | Term.Meta id, _ when r.excluded = Values.No_exclusions -> (
+  | Term.Meta id, _ when r.excluded = Tc_run.No_exclusions -> (
       match Session.Generated.find_opt id !(r.holes) with
       | Some (original, _, scope, Some source)
         when original == checked
@@ -485,11 +485,11 @@ let hole (r : Values.run) (ctx : Session.ctx) checked value sort =
               | Term.Def id, [ _; _; x; y ]
                 when Session.builtin r.e "EQUALITY" = Some id
                      && r.origin.env == ctx.env
-                     && r.excluded = Values.No_exclusions
+                     && r.excluded = Tc_run.No_exclusions
                      && (not (Eval.rewriting_active r.e.core))
                      && constructor x && constructor y ->
                   let withhold v t =
-                    Session.quote r.e ctx (Values.withhold r ctx v (lazy t))
+                    Session.quote r.e ctx (Tc_run.withhold r ctx v (lazy t))
                   in
                   Quotation.reflect_fields r.e ctx r.kit r.token ~withhold
                     ~domain:true source (Lazy.force sort)
@@ -497,7 +497,7 @@ let hole (r : Values.run) (ctx : Session.ctx) checked value sort =
       | _ -> fallback ())
   | _ -> fallback ()
 
-let inferred (r : Values.run) (ctx : Session.ctx) checked value sort =
+let inferred (r : Tc_run.t) (ctx : Session.ctx) checked value sort =
   let written =
     match checked with
     | Term.Var index -> direct r ctx (ctx.level - 1 - index) ctx value sort
@@ -510,7 +510,7 @@ let inferred (r : Values.run) (ctx : Session.ctx) checked value sort =
 (* Reordered entries need the full environment but only their own
    prefix of the reflected telescope. Withhold escaping domains when
    that order is unavailable. *)
-let context (r : Values.run) (ctx : Session.ctx) =
+let context (r : Tc_run.t) (ctx : Session.ctx) =
   let e = r.e in
   let pair = Declarations.sigma_pair r in
   let entry slot (binder : Term.binder) type_ =
@@ -520,7 +520,7 @@ let context (r : Values.run) (ctx : Session.ctx) =
     let inner = Context.truncate ctx slot in
     let value = Session.eval e inner type_ in
     let normalising =
-      r.excluded = Values.No_exclusions
+      r.excluded = Tc_run.No_exclusions
       && !(r.normalising)
       && Queries.can_reflect r value
     in
@@ -540,13 +540,13 @@ let context (r : Values.run) (ctx : Session.ctx) =
             else None
           with
           | Some term -> term
-          | None -> Eval.quote e.core ctx.level (Values.withheld_value r))
+          | None -> Eval.quote e.core ctx.level (Tc_run.withheld_value r))
       | None -> (
           let escapes = ref false in
           Context.iter_free_levels ctx.level
             (fun i -> if i >= slot then escapes := true)
             (Eval.quote e.core ctx.level value);
-          if !escapes then Eval.quote e.core ctx.level (Values.withheld_value r)
+          if !escapes then Eval.quote e.core ctx.level (Tc_run.withheld_value r)
           else
             let sort = lazy (Queries.reflected_sort r inner type_) in
             let written =
@@ -567,12 +567,12 @@ let context (r : Values.run) (ctx : Session.ctx) =
     Quotation.construct pair
       [ Term.Lit (Term.text name); Quotation.arg r.kit binder domain ]
   in
-  Quotation.list r.kit (Values.context_entries r ctx entry)
+  Quotation.list r.kit (Numbered_variables.context_entries r ctx entry)
 
 (* A proper projection can reduce to a literal, a bound variable, or a
    path proof applied to atoms. In those cases weak head reduction also
    determines the syntax of each argument without normalising a redex. *)
-let reduced_head (r : Values.run) ctx checked value type_ =
+let reduced_head (r : Tc_run.t) ctx checked value type_ =
   let e = r.e in
   let core = e.core in
   let field term =
@@ -606,7 +606,7 @@ let reduced_head (r : Values.run) ctx checked value type_ =
   match Declarations.reduced_head r ctx checked value type_ with
   | Some _ as head -> head
   | None
-    when r.excluded = Values.No_exclusions
+    when r.excluded = Tc_run.No_exclusions
          && (not (Eval.rewriting_active core))
          &&
          match checked with
@@ -627,7 +627,7 @@ let reduced_head (r : Values.run) ctx checked value type_ =
           | _ -> None)
       | _ -> None)
   | None
-    when r.excluded = Values.No_exclusions
+    when r.excluded = Tc_run.No_exclusions
          && r.kit.order = None
          && (not (Eval.rewriting_active core))
          && Option.fold ~none:false ~some:field checked ->

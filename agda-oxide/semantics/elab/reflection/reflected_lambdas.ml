@@ -1,8 +1,9 @@
 module Values = Reflection_values
+module Projections = Generated_projections
 
 (* Resolve instance projections before a trial or an absurd split
    so termination checking retains the instance evidence. *)
-let settle_tactic_instances (r : Values.run) =
+let settle_tactic_instances (r : Tc_run.t) =
   let e = r.e in
   match e.instance_obligations with
   | _ :: _ as pending when Option.is_none e.core.solution_trail ->
@@ -27,16 +28,16 @@ let settle_tactic_instances (r : Values.run) =
 (* How a body is checked: [Reflected_terms.unreflect]. *)
 type unreflect =
   ?infer:bool ->
-  Values.run ->
+  Tc_run.t ->
   Session.ctx ->
   Term.value ->
   Term.value ->
   Term.term
 
-let refuse (r : Values.run) =
+let refuse (r : Tc_run.t) =
   Session.unsupported r.e r.token "unquoting a pattern-matching lambda"
 
-let refuse_in_trial (r : Values.run) lambda =
+let refuse_in_trial (r : Tc_run.t) lambda =
   if !(r.catching) > 0 then
     Session.unsupported r.e r.token
       (lambda ^ " inside catchTC or runSpeculative")
@@ -52,7 +53,7 @@ let auxiliary_name (e : Session.state) =
   Printf.sprintf "λ-%d" e.auxiliaries
 
 (* [λ ()], from a single clause with a single absurd pattern. *)
-let absurd_lambda (r : Values.run) ctx ~absurd_pattern patterns expected =
+let absurd_lambda (r : Tc_run.t) ctx ~absurd_pattern patterns expected =
   let e = r.e in
   let force = Eval.force_operand e.core in
   match List.map (Values.view r) (Values.items r (force patterns)) with
@@ -61,7 +62,7 @@ let absurd_lambda (r : Values.run) ctx ~absurd_pattern patterns expected =
       match Values.view r (force pattern) with
       | Term.VCon (id, [ _ ]) when id = absurd_pattern ->
           let absurd =
-            { (Values.placeholder r.token) with form = Parse.Absurd }
+            { (Projections.placeholder r.token) with form = Parse.Absurd }
           in
           let pattern =
             match Values.argument_info r info with
@@ -81,8 +82,7 @@ let absurd_lambda (r : Values.run) ctx ~absurd_pattern patterns expected =
 (* Reconstruct ordinary clauses in the enclosing term's context.
    The compiler owns coverage, index refinement and dot checks.
    It must consume the generated callbacks before we leave scope. *)
-let clause_lambda ~(unreflect : unreflect) (r : Values.run) ctx clauses expected
-    =
+let clause_lambda ~(unreflect : unreflect) (r : Tc_run.t) ctx clauses expected =
   let e = r.e in
   refuse_in_trial r "a pattern lambda";
   scoped_callbacks e @@ fun () ->
@@ -109,10 +109,10 @@ let clause_lambda ~(unreflect : unreflect) (r : Values.run) ctx clauses expected
   fst (Session.global_reference e ctx id ctx.level)
 
 (* The projections of a clause without variables, and its body. *)
-let projection_clause (r : Values.run) ~clause ~projection value =
+let projection_clause (r : Tc_run.t) ~clause ~projection value =
   let force = Eval.force_operand r.e.core in
   let field argument =
-    match Values.projection r projection argument with
+    match Projections.projection r projection argument with
     | Some id -> (id, [])
     | None -> refuse r
   in
@@ -129,8 +129,8 @@ let projection_clause (r : Values.run) ~clause ~projection value =
 
 (* Projection-only lambdas need the copattern planner. A field may
    depend on another or belong to a record without eta. *)
-let copattern_lambda ~(unreflect : unreflect) (r : Values.run)
-    (ctx : Session.ctx) clauses expected =
+let copattern_lambda ~(unreflect : unreflect) (r : Tc_run.t) (ctx : Session.ctx)
+    clauses expected =
   let e = r.e in
   let clause = Values.need e r.token "AGDACLAUSECLAUSE" in
   let projection = Values.need e r.token "AGDAPATPROJ" in
@@ -147,16 +147,17 @@ let copattern_lambda ~(unreflect : unreflect) (r : Values.run)
     e.generated <-
       Session.Generated.add key (Session.Generated_term check) e.generated;
     ( ([], path),
-      Some { (Values.placeholder r.token) with form = Parse.Generated key } )
+      Some { (Projections.placeholder r.token) with form = Parse.Generated key }
+    )
   in
   let name = auxiliary_name e in
   let id = Session.add_function e ctx name (Session.quote e ctx expected) in
-  Values.define_projected r ctx id name (List.mapi register clauses);
+  Projections.define_projected r ctx id name (List.mapi register clauses);
   fst (Session.global_reference e ctx id ctx.level)
 
 (* Whether the first clause of a function starts with a pattern rather than
    with a projection. *)
-let matches_argument (r : Values.run) expected first =
+let matches_argument (r : Tc_run.t) expected first =
   let e = r.e in
   match first with
   | Term.VCon (clause, [ _; patterns; _ ])
@@ -167,12 +168,12 @@ let matches_argument (r : Values.run) expected first =
           | [] -> false
           | pattern :: _ ->
               let projection = Values.need e r.token "AGDAPATPROJ" in
-              Option.is_none (Values.projection r projection pattern))
+              Option.is_none (Projections.projection r projection pattern))
       | _ -> false)
   | _ -> false
 
 (* Unapplied reflected lambdas use the same clause checks as written ones. *)
-let pattern_lambda ~(unreflect : unreflect) (r : Values.run) ctx clauses spine
+let pattern_lambda ~(unreflect : unreflect) (r : Tc_run.t) ctx clauses spine
     expected =
   let absurd_clause = Values.need r.e r.token "AGDACLAUSEABSURD" in
   let absurd_pattern = Values.need r.e r.token "AGDAPATABSURD" in

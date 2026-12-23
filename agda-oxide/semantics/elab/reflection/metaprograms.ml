@@ -105,9 +105,9 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
                   (Reflection_holes.declaration e inner computation)
                   continuation))
        with
-      | Values.Failed message -> Session.fail e token message
-      | Values.Commit_after_definition ->
-          Session.fail e token Values.commit_error);
+      | Tc_run.Failed message -> Session.fail e token message
+      | Tc_run.Commit_after_definition ->
+          Session.fail e token Tc_run.commit_error);
       Runs.check_generated r generation);
   List.iter
     (fun (id, name_token) ->

@@ -32,3 +32,22 @@ let declared name =
   ^ ") t) λ _ → "
 
 let identity = clause1 "(\"n\" , vArg natT) ∷ []" "vArg (var 0) ∷ []" "var 0 []"
+
+(* A reversal for paths and for another relation. *)
+let reversal =
+  {|
+open import Agda.Builtin.Bool
+open import Agda.Builtin.Reflection
+open import Agda.Builtin.Cubical.Path
+open import Agda.Builtin.List
+open import Agda.Builtin.Unit
+record Sym (R : Bool → Bool → Set) : Set where
+  field reverse : ∀ {x y} → R x y → R y x
+open Sym ⦃ ... ⦄
+instance
+  paths : Sym _≡_
+  paths = record { reverse = rev } where
+    postulate rev : ∀ {x y : Bool} → x ≡ y → y ≡ x
+  other : Sym (λ _ _ → Bool)
+  other = record { reverse = λ b → b }
+|}

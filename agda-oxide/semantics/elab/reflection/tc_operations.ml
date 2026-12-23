@@ -9,32 +9,31 @@ module Domains = Reflection_domains
 (* The TC operations that run no other computation. The interpreter handles
    those that take a computation or resume their caller. *)
 
-let is_unknown (r : Values.run) term =
+let is_unknown (r : Tc_run.t) term =
   match Values.view r term with
   | Term.VCon (id, []) -> id = r.kit.unknown
   | _ -> false
 
 (* No option or enclosing operation changes how a term is reflected. *)
-let plain_speculation (r : Values.run) (ctx : Session.ctx) =
+let plain_speculation (r : Tc_run.t) (ctx : Session.ctx) =
   r.speculating && (not !(r.normalising))
-  && r.excluded = Values.No_exclusions
+  && r.excluded = Tc_run.No_exclusions
   && r.kit.order = None && r.inserted = [] && r.clause = None
   && ctx.env == r.origin.env
 
-let reflect_operand ?domain (r : Values.run) ctx operand type_ =
+let reflect_operand ?domain (r : Tc_run.t) ctx operand type_ =
   let e = r.e in
   Quotation.reflect_operand ?domain
     ~withhold:(fun value type_ ->
-      Session.quote e ctx (Values.withhold r ctx value (lazy type_)))
+      Session.quote e ctx (Tc_run.withhold r ctx value (lazy type_)))
     e ctx r.kit r.token operand type_
 
 (* The type of a variable without arguments, as its binder wrote it. *)
-let variable_type (r : Values.run) (ctx : Session.ctx) index checked type_ sort
-    =
+let variable_type (r : Tc_run.t) (ctx : Session.ctx) index checked type_ sort =
   let e = r.e in
   let position = Values.natural r (Eval.force_operand e.core index) in
   let domain =
-    Option.bind (Values.variable r ctx position) (fun index ->
+    Option.bind (Numbered_variables.variable r ctx position) (fun index ->
         let cell = Context.drop index ctx.env in
         List.assq_opt cell e.parameter_domains)
   in
@@ -42,7 +41,7 @@ let variable_type (r : Values.run) (ctx : Session.ctx) index checked type_ sort
   | Some operand -> reflect_operand ~domain:true r ctx operand sort
   | None -> Domains.inferred r ctx checked type_ sort
 
-let infer_type (r : Values.run) ctx term =
+let infer_type (r : Tc_run.t) ctx term =
   let e = r.e in
   let checked, type_ = Queries.inferred r ctx term in
   Declarations.check_hole r checked;
@@ -52,7 +51,7 @@ let infer_type (r : Values.run) ctx term =
   let sort = lazy (Queries.sort_of r ctx type_) in
   let or_withheld ?inferred_hole = function
     | Some source -> Session.eval e ctx source
-    | None -> Values.withhold ?inferred_hole r ctx type_ sort
+    | None -> Tc_run.withhold ?inferred_hole r ctx type_ sort
   in
   let no_arguments spine =
     match Values.view r (Eval.force_operand e.core spine) with
@@ -73,7 +72,7 @@ let infer_type (r : Values.run) ctx term =
 
 type evaluation = Normalise | Reduce
 
-let evaluate_term evaluation (r : Values.run) ctx source =
+let evaluate_term evaluation (r : Tc_run.t) ctx source =
   let e = r.e in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
   (* Both operations infer the reflected expression. Leave
@@ -96,7 +95,7 @@ let evaluate_term evaluation (r : Values.run) ctx source =
 (* A lambda can close over a withheld value that its solved
    metavariables discard. Require a fully representable normal
    form before retaining it. Only expose it on request. *)
-let quote_stand_in (r : Values.run) (ctx : Session.ctx) type_ value =
+let quote_stand_in (r : Tc_run.t) (ctx : Session.ctx) type_ value =
   let e = r.e in
   let reject () =
     Session.unsupported e r.token
@@ -118,7 +117,7 @@ let quote_stand_in (r : Values.run) (ctx : Session.ctx) type_ value =
   in
   match normal with
   | Some term when !(r.normalising) -> Session.eval e ctx term
-  | Some _ -> Values.withhold r ctx value (lazy type_)
+  | Some _ -> Tc_run.withhold r ctx value (lazy type_)
   | None ->
       if !(r.normalising) || not (can_read_back ()) then reject ()
       else
@@ -126,10 +125,10 @@ let quote_stand_in (r : Values.run) (ctx : Session.ctx) type_ value =
         if Quotation.contains_stand_in e.core term then reject ();
         let reduced = Session.eval e ctx term in
         if Queries.mentions_stand_in r reduced then reject ()
-        else Values.withhold r ctx reduced (lazy type_)
+        else Tc_run.withhold r ctx reduced (lazy type_)
 
 (* The operand of [computation] retains the value as it was written. *)
-let quote_term (r : Values.run) ctx ~computation type_ value =
+let quote_term (r : Tc_run.t) ctx ~computation type_ value =
   if Queries.mentions_stand_in r value then quote_stand_in r ctx type_ value
   else if !(r.normalising) then
     Queries.quote_value r ctx ~normalising:true value (lazy type_)
@@ -140,10 +139,10 @@ let quote_term (r : Values.run) ctx ~computation type_ value =
     in
     match written with
     | Some term -> Session.eval r.e ctx term
-    | None -> Values.withhold r ctx value (lazy type_)
+    | None -> Tc_run.withhold r ctx value (lazy type_)
 
 (* Keep the term that [unify] gave a hole, for [quoteTerm]. *)
-let remember (r : Values.run) ctx hole term =
+let remember (r : Tc_run.t) ctx hole term =
   match Term.spine_view [] hole with
   | Term.Meta meta, _ -> (
       match Session.Generated.find_opt meta !(r.holes) with
@@ -156,7 +155,7 @@ let remember (r : Values.run) ctx hole term =
 
 (* Check both sides at a common type. A projected lambda needs the
    record type supplied by the hole on the right. *)
-let unify (r : Values.run) ctx left right =
+let unify (r : Tc_run.t) ctx left right =
   let e = r.e in
   let first = Term.meta_count e.core in
   let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
@@ -180,7 +179,7 @@ let unify (r : Values.run) ctx left right =
        (Session.eval e ctx right)
    with Term.Mismatch ->
      raise
-       (Values.Failed
+       (Tc_run.Failed
           (Session.show e ctx (Session.eval e ctx left)
           ^ " != "
           ^ Session.show e ctx (Session.eval e ctx right))));
@@ -189,7 +188,7 @@ let unify (r : Values.run) ctx left right =
   remember r ctx right left
 
 (* Checked syntax stays available as the operand of the value. *)
-let unquote_term (r : Values.run) (ctx : Session.ctx) type_ term =
+let unquote_term (r : Tc_run.t) (ctx : Session.ctx) type_ term =
   let has_syntax = Queries.can_reflect r term in
   let body = Terms.unreflect r ctx term type_ in
   Reflected_clauses.check_operand r type_ body;
@@ -201,9 +200,9 @@ let unquote_term (r : Values.run) (ctx : Session.ctx) type_ term =
 (* Agda's checkpoint is read when resuming a blocked computation.
    Blocking is still refused here. On a completed run the current
    solutions stay live and catchTC keeps its own rollback point. *)
-let commit (r : Values.run) =
+let commit (r : Tc_run.t) =
   if Lazy.is_val r.generation && (Lazy.force r.generation).dirty then
-    raise Values.Commit_after_definition
+    raise Tc_run.Commit_after_definition
 
 let excluded_definitions r ctx =
   let names = Declarations.excluded_names r ctx in
@@ -214,14 +213,14 @@ let excluded_definitions r ctx =
         { Term.operand_raw = Queries.bool_value r false };
       ] )
 
-let fresh_name (r : Values.run) text =
+let fresh_name (r : Tc_run.t) text =
   let generation = Declarations.generating r "freshName" in
   let id = Declarations.reserve r.e (Values.text_of r text) in
   Hashtbl.replace generation.reserved id None;
   Term.VLit (Term.Name (Term.Defined_name id))
 
 (* The value of an operation, or [None] when it is not one of these. *)
-let perform (r : Values.run) ctx ~computation operation arguments =
+let perform (r : Tc_run.t) ctx ~computation operation arguments =
   let e = r.e in
   let unit () = Some (Term.VCon (r.unit, [])) in
   match (operation, arguments) with
@@ -230,7 +229,7 @@ let perform (r : Values.run) ctx ~computation operation arguments =
       if !(r.catching) > 0 then Declarations.wake_branch e;
       unit ()
   | "AGDATCMTYPEERROR", [ _; _; parts ] ->
-      raise (Values.Failed (Declarations.message r ctx parts))
+      raise (Tc_run.Failed (Declarations.message r ctx parts))
   | "AGDATCMFORMATERRORPARTS", [ parts ] ->
       Some (Declarations.format_parts r ctx parts)
   | "AGDATCMDEBUGPRINT", [ key; level; parts ] ->
@@ -270,7 +269,7 @@ let perform (r : Values.run) ctx ~computation operation arguments =
   (* Agda's NeedOptionAllowExec is recoverable through catchTC. *)
   | "AGDATCMEXEC", [ _; _; _ ] ->
       raise
-        (Values.Failed
+        (Tc_run.Failed
            "Option --allow-exec needed to call external commands from macros")
   | "AGDATCMCOMMIT", [] ->
       commit r;

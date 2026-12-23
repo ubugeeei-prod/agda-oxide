@@ -5,7 +5,7 @@ module Runs = Hole_runs
 (* Only recognize an explicit request to block on the inferred goal.
    Follow the initial binds without executing any other TC operations.
    A tactic that rejects a flexible goal must not see its later solution. *)
-let blocks_on_goal (r : Reflection_values.run) ctx tactic hole target =
+let blocks_on_goal (r : Tc_run.t) ctx tactic hole target =
   let core = r.e.core in
   let operation = Runs.operation r in
   let reflected meta =
@@ -77,7 +77,7 @@ let rec telescope (e : Session.state) skip reversed = function
   | _ -> reversed
 
 (* [quoteTerm] of an argument. *)
-let quoted_term (r : Reflection_values.run) tree ctx expected =
+let quoted_term (r : Tc_run.t) tree ctx expected =
   let e = r.e in
   let term, type_ = Expression.infer_tree e ctx tree in
   if settles e && e.obligations <> [] then Metas.settle_pending ~defer:true e;
@@ -85,15 +85,14 @@ let quoted_term (r : Reflection_values.run) tree ctx expected =
     Quotation.quote_term
       ~withhold:(fun () ->
         Session.quote e ctx
-          (Reflection_values.withhold r ctx (Session.eval e ctx term)
-             (lazy type_)))
+          (Tc_run.withhold r ctx (Session.eval e ctx term) (lazy type_)))
       e ctx r.token term type_
   in
   Session.unify e ctx r.token reflected_type expected;
   reflected
 
 (* [quote] of an argument. *)
-let quoted_name (r : Reflection_values.run) name ctx expected =
+let quoted_name (r : Tc_run.t) name ctx expected =
   let literal, type_ = Heads.name_literal r.e ctx r.token name in
   Session.unify r.e ctx r.token type_ expected;
   Term.Lit literal
@@ -115,8 +114,8 @@ let check_pair_lambda e expr ctx expected =
   else Expression.check e ctx expr expected
 
 (* The argument for a binder of the macro, quoted as its domain asks. *)
-let quoting (r : Reflection_values.run) (domain : Term.term)
-    (argument : Operators.argument) =
+let quoting (r : Tc_run.t) (domain : Term.term) (argument : Operators.argument)
+    =
   let e = r.e in
   let checked_by check = { argument with arg_checker = Some check } in
   let is_builtin name =
@@ -139,8 +138,8 @@ let quoting (r : Reflection_values.run) (domain : Term.term)
 
 (* Agda's [insertImplicit]: a hidden binder that no argument names is
    skipped; an argument that fits no binder ends the macro's arguments. *)
-let rec split (r : Reflection_values.run) binders
-    (trees : Parse.expr Mixfix.tree list) taken =
+let rec split (r : Tc_run.t) binders (trees : Parse.expr Mixfix.tree list) taken
+    =
   match (binders, trees) with
   | [], _ | _, [] -> (List.rev taken, trees)
   | ((binder : Term.binder), domain) :: rest, tree :: later -> (
@@ -192,8 +191,7 @@ let settle_goal (e : Session.state) expected =
     else ignore (Metas.settle_instances e)
 
 (* Run the tactic of a macro without further arguments on its goal. *)
-let solve_goal (r : Reflection_values.run) (ctx : Context.t) macro ~bare tactic
-    expected =
+let solve_goal (r : Tc_run.t) (ctx : Context.t) macro ~bare tactic expected =
   let e = r.e and token = r.token in
   settle_goal e expected;
   let meta = Term.meta_count e.core in
@@ -257,8 +255,7 @@ let rec function_type (e : Session.state) token ctx = function
 
 (* Agda's [unquote v a b]: the hole is a function of new types, the
    arguments are checked against them, and then the tactic runs. *)
-let apply_result (r : Reflection_values.run) (ctx : Context.t) tactic rest
-    expected =
+let apply_result (r : Tc_run.t) (ctx : Context.t) tactic rest expected =
   let e = r.e and token = r.token in
   let rest = List.map (Operators.argument_of e) rest in
   let hole_type = Session.eval e ctx (function_type e token ctx rest) in

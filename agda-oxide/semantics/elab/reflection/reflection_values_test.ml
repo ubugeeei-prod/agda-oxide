@@ -92,68 +92,6 @@ ok = let[ _ := zero ] let[ _ := zero ] prove
       accepts ~bare:true (source wait "zero");
       rejects ~bare:true (source wait "suc zero") "!=";
       rejects ~bare:true (source "" "zero") "withheld reflection");
-  it "should number refined hypotheses after their dependencies" (fun () ->
-      let source index =
-        {|
-module test where
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.Bool using (true; false)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Sigma using (_,_)
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Equality
-macro
-  inspect : Term → TC ⊤
-  inspect h = bindTC (withNormalisation true getContext) λ where
-    (("q" , _) ∷ ("z" , _) ∷ ("p" , _) ∷ ("m" , _) ∷ ("k" , _) ∷ []) → unify h (var |}
-        ^ index
-        ^ {| [])
-    _ → typeError (strErr "wrong head" ∷ [])
-postulate substCase : ∀ {n m : Nat} → n ≡ m → (n ≡ m → Nat) → Nat
-sample : (n : Nat) → n ≡ n → (k m z : Nat) → suc m ≡ n → Nat
-sample n p k m z q = substCase q λ where refl → inspect
-|}
-      in
-      accepts ~bare:true (source "3");
-      rejects ~bare:true (source "2") "!=< Nat");
-  it "should normalize context domains before their own binders" (fun () ->
-      let source mode pattern signature =
-        {|
-module test where
-open import Agda.Builtin.Nat using (Nat; zero)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.Bool using (true; false)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Sigma using (_,_)
-open import Agda.Builtin.Reflection
-Alias : Set
-Alias = Nat
-macro
-  inspect : Term → TC ⊤
-  inspect h = bindTC (withNormalisation |}
-        ^ mode ^ {| getContext) λ where
-    |} ^ pattern
-        ^ {| → unify h (lit (nat 1))
-    _ → typeError (strErr "wrong head" ∷ [])
-sample : |}
-        ^ signature ^ " = inspect\n"
-      in
-      let alias flag name =
-        source flag
-          ("((_ , arg _ (def (quote " ^ name ^ ") [])) ∷ [])")
-          "Alias → Nat\nsample n"
-      in
-      let dependent i =
-        source "true"
-          ("((_ , arg _ (var " ^ i ^ " [])) ∷ _ ∷ [])")
-          "(A : Set) → A → Nat\nsample A n"
-      in
-      accepts ~bare:true (alias "true" "Nat");
-      rejects ~bare:true (alias "true" "Alias") "wrong head";
-      rejects ~bare:true (alias "false" "Nat") "withheld reflection";
-      accepts ~bare:true (dependent "0");
-      rejects ~bare:true (dependent "1") "wrong head");
   it "should expose a later record field goal to a constructor tactic"
     (fun () ->
       let source lhs =
@@ -384,58 +322,6 @@ test = refl
       rejects ~bare:true
         (source "returnTC t" "lit (nat 1)")
         "quoteTC of a value that holds a withheld term");
-  it "should reflect an operand's field alias at the original variable index"
-    (fun () ->
-      let source index =
-        Printf.sprintf
-          {|
-open import Agda.Builtin.Nat using (Nat; suc; zero; _+_)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Reflection
-data Less (n m : Nat) : Set where
-  diff : ∀ k → m ≡ suc (k + n) → Less n m
-pattern v x = arg (arg-info visible (modality relevant quantity-ω)) x
-inspect : Term → Term → TC ⊤
-inspect (def (quote _≡_) (_ ∷ _ ∷ v (var %d []) ∷ _ ∷ [])) h = unify h (con (quote refl) [])
-inspect _ h = typeError (strErr "wrong index" ∷ [])
-macro
-  probe : Term → TC ⊤
-  probe h = bindTC (inferType h) (λ ty → inspect ty h)
-take : (n : Nat) → n ≡ n → Nat
-take n _ = n
-test : ∀ {n} → Less n 1 → Nat
-test {zero} _ = 0
-test {suc n} (diff k eq) = take k probe
-|}
-          index
-      in
-      accepts ~bare:true (source 1);
-      rejects ~bare:true (source 0) "wrong index");
-  it "should inspect the goal of a pattern lambda with a captured parameter"
-    (fun () ->
-      let source target =
-        Printf.sprintf
-          {|
-open import Agda.Builtin.Nat using (Nat; suc)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
-inspect : Term → Term → TC ⊤
-inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
-inspect _ h = typeError (strErr "wrong head" ∷ [])
-macro
-  probe : Term → TC ⊤
-  probe h = bindTC (inferType h) (λ ty → inspect ty h)
-test : (n : Nat) → n ≡ n → n ≡ %s
-test n = λ where refl → probe
-|}
-          target
-      in
-      accepts ~bare:true (source "n");
-      rejects ~bare:true (source "suc n") "n ≡ n !=< n ≡ suc n");
   it "should retain a pending projection only if it discards withheld syntax"
     (fun () ->
       let source definition =
@@ -467,50 +353,6 @@ y = probe
       rejects
         (source "postulate ignore : Nat → Term → Nat")
         "unsupported: quoteTC of a value that holds a withheld term");
-  it "should identify a projection forwarded from its record argument"
-    (fun () ->
-      let source alias domain pragma =
-        {|
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
-
-record Order (A : Set) : Set₁ where
-  field rel : A → A → Set
-open Order {{...}}
-instance
-  ord : Order Nat
-  ord .rel a b = a ≡ b
-|}
-        ^ alias ^ {|
-flip : ∀ {A : Set} {{_ : |} ^ domain
-        ^ {| A}} → A → A → Set
-flip a b = rel b a
-inspect : Term → Term → TC ⊤
-inspect (def (quote Order.rel) _) h = unify h (con (quote refl) [])
-inspect _ h = typeError (strErr "wrong head" ∷ [])
-macro
-  probe : Term → TC ⊤
-  probe h = bindTC (inferType h) (λ ty → inspect ty h)
-|}
-        ^ pragma
-        ^ {|
-data Box : Set where
-  box : Nat → Box
-test : ∀ (n : Nat) → Box → flip n n
-test n (box (suc k)) = probe
-test n (box zero) = refl
-|}
-      in
-      accepts ~bare:true (source "" "Order" "");
-      rejects ~bare:true
-        (source "Alias : Set → Set₁\nAlias A = Order A\n" "Alias" "")
-        "withheld reflection";
-      rejects ~bare:true
-        (source "" "Order" "{-# NOT_PROJECTION_LIKE flip #-}\n")
-        "withheld reflection");
   it "should inspect a proof domain behind a transparent arrow" (fun () ->
       let source endpoint =
         {|
@@ -536,38 +378,6 @@ test n p = proof p probe
       in
       accepts ~bare:true (source "y");
       rejects ~bare:true (source "suc y") "!=<");
-  it "should preserve a generated result parameter in a constructor proof"
-    (fun () ->
-      let source endpoint =
-        {|
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Unit using (⊤)
-open import Agda.Builtin.List using ([]; _∷_)
-open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Reflection using (Term; TC; def; con; unify; typeError; strErr; bindTC; inferType)
-
-inspect : Term → Term → TC ⊤
-inspect (def (quote _≡_) _) h = unify h (con (quote refl) [])
-inspect _ h = typeError (strErr "wrong head" ∷ [])
-macro
-  probe : Term → TC ⊤
-  probe h = bindTC (inferType h) (λ ty → inspect ty h)
-data Tag (n : Nat) : Set where
-  tag : Nat → Tag n
-postulate choose : (n : Nat) → Tag n
-data Wrap (P : Set) : Set where
-  wrap : P → Wrap P
-alias : Nat → Set
-alias n = n ≡ |}
-        ^ endpoint
-        ^ {|
-test : ∀ {n} → Wrap (alias n)
-test {n} with choose n
-... | tag k = wrap probe
-|}
-      in
-      accepts ~bare:true (source "n");
-      rejects ~bare:true (source "suc n") "!=<");
   it "should check the sort and indices of a reflected large type" (fun () ->
       let build index =
         header
