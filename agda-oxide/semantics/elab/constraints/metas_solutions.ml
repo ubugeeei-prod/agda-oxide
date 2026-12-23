@@ -177,7 +177,8 @@ let settle_pass settlement (e : Session.state) =
 
 let settle_obligations (e : Session.state) =
   let reuse =
-    if Metas_readback.ordinary_retries e then Metas_checked_fields.check_field
+    if Metas_readback.ordinary_retries e then
+      Metas_checked_fields.check_ordinary_field
     else if e.core.call_inference = Term.Unique && e.core.faces.path < 0 then
       Metas_checked_fields.check_rigid_field
     else Metas_checked_fields.check_function_field

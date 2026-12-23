@@ -1,5 +1,62 @@
 let register it =
   let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should distinguish completed function fields on the same parent"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        core.call_inference <- Term.Lossy;
+        let binder = Term.explicit "x" in
+        let body = { Term.env = []; body = Term.Var 0 } in
+        let value = Term.VLam (binder, body) in
+        let pi = Term.VPi (binder, Term.set_zero, body) in
+        let owner =
+          {
+            Session.obligation_ctx = Context.empty ();
+            obligation_meta = Term.VFlex (0, []);
+            obligation_type = Term.set_zero;
+            obligation_token = 0;
+            obligation_mode = Session.Compile_time;
+            obligation_irrelevant = false;
+            obligation_binder = false;
+            obligation_unused_sort = false;
+            obligation_field = Null;
+          }
+        in
+        let calls = ref 0 in
+        let visit ?(complete = true) ?(parent = 1) index =
+          let run _ _ _ =
+            incr calls;
+            Term.charge core 65536;
+            complete
+          in
+          Metas.check_ordinary_field core run owner
+            (Metas.field_path parent index)
+            value pi
+        in
+        let pass () = List.iter (fun i -> visit i) [ 2; 4; 3; 0; 5; 1 ] in
+        visit ~complete:false 3;
+        pass ();
+        pass ();
+        Test.assert_eq ~expected:7 !calls;
+        Term.withhold_definitions core;
+        visit 3;
+        visit 3;
+        Test.assert_eq ~expected:8 !calls;
+        let nested = Metas.field_path 1 0 in
+        visit ~parent:nested 3;
+        visit 3;
+        Test.assert_eq ~expected:10 !calls;
+        visit 6;
+        visit 3;
+        Test.assert_eq ~expected:11 !calls;
+        let high = max_int lsr 6 in
+        visit ~parent:high 5;
+        visit ~parent:high 5;
+        visit ~parent:(high + 1) 5;
+        visit ~parent:(high + 1) 5;
+        Test.assert_eq ~expected:14 !calls
+      in
+      List.iter check modes);
   it "should reuse only finished comparisons at the same field in a settlement"
     (fun () ->
       let st = Term.create ~max_steps:500_000 () in

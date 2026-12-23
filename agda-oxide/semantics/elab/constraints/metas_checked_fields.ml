@@ -25,11 +25,17 @@ let check_costly_field ~minimum (st : Term.t) check obligation path value
           completed
       | _ -> 0
     in
-    (* Field paths are positive and use six bits per child. A negative
-       parent denotes completed checks of exactly its first two children.
-       Neither child can evict the other on the next traversal. *)
-    let pair = match path land 63 with 1 | 2 -> -(path lsr 6) | _ -> 0 in
-    if completed = path || (pair < 0 && completed = pair) then Term.tick st
+    (* Each path ends in a six-bit child index. In a negative witness
+       the same six bits of the magnitude are a mask for the first six
+       children. Higher indices retain a single positive path. *)
+    let index = path land 63 and parent = path land lnot 63 in
+    let bit = if index > 0 && index <= 6 then 1 lsl (index - 1) else 0 in
+    let mask =
+      if completed < 0 && -completed land lnot 63 = parent then
+        -completed land 63
+      else 0
+    in
+    if completed = path || mask land bit <> 0 then Term.tick st
     else
       let before = st.fuel
       and reads = scope.argument_reads
@@ -44,10 +50,7 @@ let check_costly_field ~minimum (st : Term.t) check obligation path value
         && reads = scope.argument_reads
         && solved = st.solved && metas = st.meta_count
       then
-        let sibling = path lxor 3 in
-        let completed =
-          if pair < 0 && completed = sibling then pair else path
-        in
+        let completed = if bit = 0 then path else -(parent lor mask lor bit) in
         obligation.obligation_field <-
           This
             (scope.generation, epoch, scope.completed_globals, depth, completed)
@@ -57,6 +60,14 @@ let check_field st check obligation path value expected =
   | Term.VCall (_, _, Term.VPi _) ->
       check_costly_field ~minimum:65536 st check obligation path value expected
   | _ -> ignore (check obligation value expected)
+
+(* An ordinary record can expose several consecutive proof functions
+   directly, even when no call wraps their Pi types. *)
+let check_ordinary_field st check obligation path value expected =
+  match (value, expected) with
+  | Term.VLam _, Term.VPi _ when path land 63 <= 6 ->
+      check_costly_field ~minimum:65536 st check obligation path value expected
+  | _ -> check_field st check obligation path value expected
 
 (* A rigid field can reappear each time an unrelated hole is solved.
    Its type comparison belongs to this exact field of this parent.

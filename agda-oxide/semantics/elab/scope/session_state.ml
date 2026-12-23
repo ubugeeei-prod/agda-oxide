@@ -152,8 +152,8 @@ type obligation = {
   (* A signature can discard a Pi sort. An omitted domain still has
      to be a type, but its sort need not be a finite Set level. *)
   obligation_unused_sort : bool;
-  (* One successful field comparison. Keep only the store generation,
-     retraction count, completed global prefix, depth and field path. *)
+  (* Completed field checks. Keep only the store generation, retraction
+     count, completed global prefix, depth and a path or sibling mask. *)
   mutable obligation_field : (int * int * int * int * int) or_null;
 }
 
