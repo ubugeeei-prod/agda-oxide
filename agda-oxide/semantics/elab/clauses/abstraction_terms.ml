@@ -156,52 +156,60 @@ let eta_variable (e : Session.state) slot last projection term =
       && check last term
   | _ -> false
 
+(* Whether the clauses of a function bind the argument after [count] more
+   before any split. *)
+let rec binds_argument count = function
+  | Term.Bind next -> count = 0 || binds_argument (count - 1) next
+  | _ -> false
+
+(* Whether a declared type, applied to [arity] arguments, is a function type
+   with a relevant domain. *)
+let has_relevant_domain core arity type_ =
+  let rec domain n = function
+    | Term.Pi (binder, _, body) ->
+        Term.tick core;
+        if n = 0 then not (binder.irrelevant || binder.erased)
+        else domain (n - 1) body
+    (* A section can name its result type. Open that alias under
+       the declaration's binders, without specialising a split
+       to either argument under comparison. *)
+    | (Term.Def _ | Term.App _) as result when n = 0 -> (
+        Term.charge core arity;
+        let env = Eval.Identity_environment.make arity in
+        match Eval.force core (Eval.eval core env result) with
+        | Term.VPi (binder, _, _) -> not (binder.irrelevant || binder.erased)
+        | _ -> false)
+    | _ -> false
+  in
+  domain arity type_
+
+(* Whether a term with [arity] more arguments still awaits another one. *)
+let rec awaits_argument core arity = function
+  | Term.Lam (binder, _) when arity = 0 -> not binder.Term.irrelevant
+  | Term.App (fn, _) ->
+      Term.tick core;
+      awaits_argument core (arity + 1) fn
+  | Term.Def id when id >= 0 -> (
+      let global = Term.global core id in
+      match global.Term.definition with
+      | Term.Function { tree = Some tree; _ } ->
+          (* A split can precede the last binder, as in [repeat f zero x].
+             Check the remaining function domain in the declaration too. *)
+          binds_argument arity tree
+          || has_relevant_domain core arity global.type_
+      | _ -> false)
+  | _ -> false
+
 (* A partial definition can quote as a neutral even when its body
    normalises under the last binder. Only compare arguments of matching
    applications, where the common head supplies the same domain. *)
 let same_partial core depth inner left right =
-  let rec partial count = function
-    | Term.Lam (binder, _) when count = 0 -> not binder.Term.irrelevant
-    | Term.App (fn, _) ->
-        Term.tick core;
-        partial (count + 1) fn
-    | Term.Def id when id >= 0 -> (
-        let rec binds n = function
-          | Term.Bind next -> n = 0 || binds (n - 1) next
-          | _ -> false
-        in
-        (* A split can precede the last binder, as in [repeat f zero x].
-           Check the remaining function domain in the declaration too. *)
-        let rec domain n = function
-          | Term.Pi (binder, _, body) ->
-              Term.tick core;
-              if n = 0 then not (binder.irrelevant || binder.erased)
-              else domain (n - 1) body
-          (* A section can name its result type. Open that alias under
-             the declaration's binders, without specialising a split
-             to either argument under comparison. *)
-          | (Term.Def _ | Term.App _) as result when n = 0 -> (
-              Term.charge core count;
-              let env = Eval.Identity_environment.make count in
-              match Eval.force core (Eval.eval core env result) with
-              | Term.VPi (binder, _, _) ->
-                  not (binder.irrelevant || binder.erased)
-              | _ -> false)
-          | _ -> false
-        in
-        let global = Term.global core id in
-        match global.Term.definition with
-        | Term.Function { tree = Some tree; _ } ->
-            binds count tree || domain count global.type_
-        | _ -> false)
-    | _ -> false
-  in
   let comparable =
     match (left, right) with
-    | Term.Var _, Term.App _ -> partial 0 right
-    | Term.App _, Term.Var _ -> partial 0 left
+    | Term.Var _, Term.App _ -> awaits_argument core 0 right
+    | Term.App _, Term.Var _ -> awaits_argument core 0 left
     | Term.Lam _, Term.Lam _ -> false
-    | _ -> partial 0 left && partial 0 right
+    | _ -> awaits_argument core 0 left && awaits_argument core 0 right
   in
   if not comparable then false
   else
