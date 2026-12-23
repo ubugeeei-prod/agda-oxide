@@ -401,7 +401,11 @@
 (library
  (name declaration_warnings)
  (public_name agx-semantics.declaration_warnings)
- (modules declaration_warnings)
+ (modules
+  declaration_warnings
+  block_names
+  polarity_pragmas
+  missing_signatures)
  (libraries
   agx-text-source
   agx-semantics.warnings

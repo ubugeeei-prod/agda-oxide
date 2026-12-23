@@ -5,7 +5,11 @@
 
 (test
  (name declaration_warnings_test)
- (modules declaration_warnings_test)
+ (modules
+  declaration_warnings_test
+  block_names_test
+  polarity_pragmas_test
+  missing_signatures_test)
  (libraries agx-semantics.check agx-text-source agx-test))
 
 (test

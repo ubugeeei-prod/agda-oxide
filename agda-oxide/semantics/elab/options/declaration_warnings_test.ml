@@ -166,69 +166,6 @@ let () =
       assert_eq ~expected:(Ok [])
         (warnings "record C : Set where\npostulate c : C\ninstance\n  x = c\n"));
 
-  it "should report fixities for names that the block does not declare"
-    (fun () ->
-      assert_eq ~expected:(Ok [ "[UnknownNamesInFixityDecl]" ])
-        (warnings "infixl 5 _+_\n");
-      assert_eq ~expected:(Ok [])
-        (warnings "infixl 5 _+_\npostulate _+_ : Set → Set → Set\n"));
-
-  it "should check POLARITY pragmas as Agda's fixity pass does" (fun () ->
-      (* Each warning and error is pinned Agda 2.8.0's. *)
-      let postulate = "postulate F : Set → Set\n" in
-      assert_eq ~expected:(Ok [])
-        (warnings (postulate ^ "{-# POLARITY F ++ #-}\n"));
-      assert_eq ~expected:(Ok [ "[EmptyPolarityPragma]" ])
-        (warnings (postulate ^ "{-# POLARITY F #-}\n"));
-      assert_eq ~expected:(Ok [ "[UnknownPolarity]" ])
-        (warnings (postulate ^ "{-# POLARITY F x #-}\n"));
-      assert_eq
-        ~expected:
-          (Ok
-             [
-               "[UnknownNamesInPolarityPragmas] The following names are not \
-                declared in the same scope as their polarity pragmas (they \
-                could for instance be out of scope, imported from another \
-                module, or declared in a super module): G, H";
-             ])
-        (match check "{-# POLARITY H ++ #-}\n{-# POLARITY G - #-}\n" with
-        | Ok checked ->
-            Ok
-              (List.map
-                 (fun (diagnostic : Check.diagnostic) -> diagnostic.message)
-                 (Check.warnings checked))
-        | Error diagnostic -> Error diagnostic.message);
-      (* A postulate of an inner module is not declared by the outer block. *)
-      assert_eq ~expected:(Ok [ "[UnknownNamesInPolarityPragmas]" ])
-        (warnings
-           "module N where\n  postulate F : Set → Set\n{-# POLARITY F ++ #-}\n");
-      assert_eq ~expected:(Ok [ "[PolarityPragmasButNotPostulates]" ])
-        (warnings "F : Set → Set\nF X = X\n{-# POLARITY F ++ #-}\n");
-      (* The pass looks into keyword blocks, but not into a postulate. *)
-      assert_eq ~expected:(Ok [])
-        (warnings
-           ("private\n  " ^ postulate ^ "mutual\n  {-# POLARITY F ++ #-}\n"));
-      assert_eq
-        ~expected:
-          (Error
-             "A `postulate` block can only contain type signatures, possibly \
-              under keywords `instance` and `private`")
-        (warnings "postulate\n  F : Set → Set\n  {-# POLARITY F ++ #-}\n");
-      assert_eq ~expected:(Error "Multiple polarity pragmas for F")
-        (warnings
-           (postulate
-          ^ "{-# POLARITY F ++ #-}\nprivate\n  {-# POLARITY F - #-}\n"));
-      assert_eq ~expected:(Error "a POLARITY pragma needs a name")
-        (warnings "{-# POLARITY #-}\n");
-      assert_eq ~expected:(Ok [ "[TooManyPolarities]" ])
-        (warnings (postulate ^ "{-# POLARITY F ++ - #-}\n"));
-      (* A postulate of a parameterised module takes the parameters first. *)
-      assert_eq ~expected:(Ok [])
-        (warnings
-           "module N (A : Set) where\n\
-           \  postulate G : Set → Set\n\
-           \  {-# POLARITY G ++ #-}\n"));
-
   it "should read syntax declarations and the blocks of module parameters"
     (fun () ->
       assert_eq ~expected:(Ok [ "[UnknownNamesInFixityDecl]" ])
@@ -374,36 +311,9 @@ f = Set
         (warnings ~options:"{-# OPTIONS -W ignore -Werror #-}\n" missing);
       assert_eq ~expected:(Error "missing definition of x")
         (warnings ~options:"{-# OPTIONS -W ignore #-}\n" missing));
-
-  it "should report a clause without a signature before an earlier type error"
-    (fun () ->
-      (* Pinned Agda 2.8.0 reports [MissingTypeSignature] while it scope
-         checks the module, before the coverage of [p]. *)
-      let data = "data N : Set where\n  z : N\n  s : N → N\n" in
-      assert_eq ~expected:(Error "missing type signature for h")
-        (warnings (data ^ "p : N → N\np z = z\nh (s n) = n\n"));
-      assert_eq ~expected:(Error "missing type signature for k")
-        (warnings
-           (data
-          ^ "p : N → N\np z = z\n  where\n  j : N\n  j = z\n  k (s n) = n\n")));
-
-  it "should give a clause to a signature that its left-hand side names"
-    (fun () ->
-      (* An infix clause, a separated signature, a definition without
-         patterns and a let function are all accepted by Agda. *)
-      assert_eq ~expected:(Ok [])
-        (warnings
-           "data N : Set where\n\
-           \  z : N\n\
-           \  s : N → N\n\
-            _+_ : N → N → N\n\
-            d : N → N\n\
-            z + m = m\n\
-            s n + m = s (n + m)\n\
-            d n = n + n\n\
-            two = s (s z)\n\
-            f : N\n\
-            f = let t x = x + x in t two\n"))
+  Block_names_test.register it ~warnings;
+  Polarity_pragmas_test.register it ~check ~warnings;
+  Missing_signatures_test.register it ~warnings
 
 let () =
   describe "declaration warnings that stop a check" @@ fun it ->
