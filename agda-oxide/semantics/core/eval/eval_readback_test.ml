@@ -7,6 +7,69 @@ let cells, set, add, install, function_ =
 let normal = Eval_fixture_test.normal
 
 let register it =
+  it "should preserve the order and scope of alternating application operands"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let fn = Term.Def (add st "f" set Term.Axiom) in
+        let a = Term.App (fn, Term.Var 0) in
+        let b = Term.App (fn, Term.Var 1) in
+        let run n args =
+          let env = cells [ Term.VLit (Term.Nat n); Term.VLit (Term.Nat 5) ] in
+          let args = args @ [ Term.Var 0 ] in
+          let call = List.fold_left (fun h x -> Term.App (h, x)) fn args in
+          match Eval.eval st env call with
+          | Term.VDef (_, spine) ->
+              let values =
+                List.rev_map
+                  (function
+                    | Term.EApp cell -> Eval.force_operand st cell
+                    | _ -> fail "unexpected projection")
+                  spine
+              in
+              assert_eq ~expected:(List.map (Eval.eval st env) args) values;
+              values
+          | _ -> fail "lost application"
+        in
+        let pair n shared =
+          match run n [ a; b; a; b ] with
+          | [ w; x; y; z; _ ] ->
+              assert_eq ~expected:shared (w == y);
+              assert_eq ~expected:shared (x == z)
+          | _ -> fail "lost alternating arguments"
+        in
+        pair 2 true;
+        pair 9 true;
+        (match run 2 [ a; b; a ] with
+        | [ x; _; y; _ ] -> require (x == y) "duplicated the outer operands"
+        | _ -> fail "lost argument");
+        (match run 2 [ a; b; Term.App (fn, Term.Lit (Term.Nat 2)) ] with
+        | [ x; _; y; _ ] -> require (x != y) "merged independent operands"
+        | _ -> fail "lost argument");
+        Eval.with_operand_capture st ~quotation:Term.erased ~return:None
+          (fun () -> pair 4 false);
+        st.demand_depth <- 1;
+        pair 4 false;
+        st.demand_depth <- 0;
+        let _, source, target = Eval_fixture_test.booleans st in
+        let rule =
+          Term.add_rewrite_rule st
+            {
+              Term.proof = Term.erased;
+              head = source;
+              uninvertible = true;
+              patterns = [];
+              arity = 0;
+              variables = 0;
+              rhs = Term.Con target;
+            }
+        in
+        Term.activate_rewrite_rules st [ rule ];
+        pair 4 false;
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should share a nested operation in a pair and check the entire image"
     (fun () ->
       let check eval_mode =

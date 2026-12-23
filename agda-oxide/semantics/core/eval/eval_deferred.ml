@@ -480,3 +480,31 @@ let[@inline always] eval_index_or_apply engine st env term fn id x y arg apply =
       let head = if st.demand_depth > 0 then demand_head st term [] else -1 in
       if head >= 0 then demand_call engine st env head term []
       else apply engine st env fn (engine.eval st env arg) []
+
+(* Readback can share alternating arguments of a stuck application.
+   Evaluate right to left in the same environment, preserving every slot.
+   Demand, capture and rewriting retain their ordinary per-operand paths. *)
+let[@inline always] collect_argument (engine : Operands.engine) st env tail next
+    head fn argument first rest =
+  let[@inline] eager (st : Term.t) =
+    st.demand_depth = 0 && st.operand_capture = None
+    && not (Operands.rewriting_active st)
+  in
+  match (fn, argument) with
+  | Term.App (Term.App (Term.App (prefix, a), b), x), y
+    when x == a && y == b && eager st ->
+      let last = engine.eval st env y in
+      let prev = engine.eval st env x in
+      engine.eval_application_from st env tail next prefix prev
+        (last :: prev :: last :: first :: rest)
+  | Term.App (Term.App (prefix, a), b), (Term.App _ as x)
+    when x == a && eager st ->
+      let last = engine.eval st env x in
+      let prev = engine.eval st env b in
+      engine.eval_application_from st env tail next prefix last
+        (prev :: last :: first :: rest)
+  | _ when st.demand_depth > 0 && maybe_costly argument ->
+      demand_operand engine st env tail next head fn argument first rest
+  | _ ->
+      let value = engine.eval st env argument in
+      engine.eval_application_from st env tail next fn value (first :: rest)

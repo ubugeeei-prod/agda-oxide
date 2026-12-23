@@ -185,12 +185,8 @@ and eval_application_from st env tail next head first rest =
             (force_operand st value) (first :: rest)
       | [] -> raise (Term.Internal "unbound variable"))
   | Term.App (fn, argument) ->
-      if st.Term.demand_depth > 0 && maybe_costly argument then
-        Deferred.demand_operand engine st env tail next head fn argument first
-          rest
-      else
-        let argument = eval st env argument in
-        eval_application_from st env tail next fn argument (first :: rest)
+      Deferred.collect_argument engine st env tail next head fn argument first
+        rest
   | Term.Def id -> (
       let global = st.Term.globals.(id) in
       match global.Term.definition with
