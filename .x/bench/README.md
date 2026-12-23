@@ -19,6 +19,7 @@
 [Check properties of complete categories](history/2026_12_23_categories_complete_properties/README.md) brings agda-categories to 491 of 502.
 
 [Clauses and imports that grow with their number](history/2026_12_23_clause_and_import_growth/README.md) checks 6,400 layered modules in 0.56 s instead of 13.14 s and a function with 25,600 clauses that used to exhaust its budget.
+[Split the evaluator without changing its cost](history/2026_12_23_evaluator_modules/README.md) finds equal steps and allocation, and 0.06% to 0.25% fewer instructions.
 
 [Check Various.index in TypeTopology](history/2026_12_23_type_topology_various_index/README.md) brings the additional projects to 6,580 of 9,424.
 
