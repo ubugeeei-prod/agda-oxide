@@ -109,33 +109,44 @@ let level_equal (engine : Spines.engine) st level (left_constant, left_atoms)
     && level_atoms_include settled_level_atoms st level right_atoms left_atoms
     && level_atoms_include settled_level_atoms st level left_atoms right_atoms
 
+let rec mentions_meta = function
+  | Term.Meta _ -> true
+  | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+      false
+  | Term.Lam (_, body) | Term.Proj (body, _, _) -> mentions_meta body
+  | Term.Pi (_, left, right) | Term.App (left, right) ->
+      mentions_meta left || mentions_meta right
+  | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body) ->
+      mentions_meta body
+
+(* [meta + offset = level] has the solution [level - offset] when every
+   component of the level is at least [offset]. *)
+let lower_level (constant, atoms) offset =
+  if
+    List.for_all (fun (_, existing) -> existing >= offset) atoms
+    && (constant >= offset || (constant = 0 && atoms <> []))
+  then
+    Some
+      (Eval.level_make
+         (max 0 (constant - offset))
+         (List.map (fun (atom, existing) -> (atom, existing - offset)) atoms))
+  else None
+
 let rec unify_level (engine : Spines.engine) st (mode @ local) level left right
     =
   let left_view = Eval.level_view st left in
   let right_view = Eval.level_view st right in
   if not (level_equal engine st level left_view right_view) then
-    let rec has_meta = function
-      | Term.Meta _ -> true
-      | Term.Var _ | Term.Def _ | Term.Con _ | Term.Lit _
-      | Term.Sort
-          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
-        ->
-          false
-      | Term.Lam (_, body) | Term.Proj (body, _, _) -> has_meta body
-      | Term.Pi (_, left, right) | Term.App (left, right) ->
-          has_meta left || has_meta right
-      | Term.Sort (Term.Universe body | Term.Proposition body | Term.Strict body)
-        ->
-          has_meta body
-    in
     (* A call stuck on a variable can still change once a metavariable among
        its arguments is solved, so the equation waits for that. *)
     let flexible (atom, _) =
       match Eval.force st atom with
       | Term.VFlex _ -> true
       | Term.VBlocked (_, _, blocker) when blocker <> Term.rigid -> true
-      | Term.VBlocked _ as stuck -> has_meta (Eval.quote st level stuck)
+      | Term.VBlocked _ as stuck -> mentions_meta (Eval.quote st level stuck)
       | _ -> false
     in
     (* The head of [β ?i ?j] stays rigid, but other constraints can
@@ -153,21 +164,6 @@ let rec unify_level (engine : Spines.engine) st (mode @ local) level left right
                 atom
           | atom -> flexible atom)
         atoms
-    in
-    (* [meta + offset = other] has the solution [other - offset] when every
-       component of the other level is at least [offset]. *)
-    let subtract (constant, atoms) offset =
-      if
-        List.for_all (fun (_, existing) -> existing >= offset) atoms
-        && (constant >= offset || (constant = 0 && atoms <> []))
-      then
-        Some
-          (Eval.level_make
-             (max 0 (constant - offset))
-             (List.map
-                (fun (atom, existing) -> (atom, existing - offset))
-                atoms))
-      else None
     in
     (* [?a = ?a ⊔ b] only bounds [b] by [?a]; it waits instead of failing
        the occurs check. [?a = suc ?a ⊔ b] still fails it. *)
@@ -191,7 +187,7 @@ let rec unify_level (engine : Spines.engine) st (mode @ local) level left right
           match Eval.force st atom with
           | Term.VFlex (meta, _) when among meta offset other -> false
           | Term.VFlex (meta, spine) -> (
-              match subtract other offset with
+              match lower_level other offset with
               | Some value ->
                   Metavariables.solve engine st level meta spine value left
                     right;

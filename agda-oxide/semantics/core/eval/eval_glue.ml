@@ -128,6 +128,36 @@ let glue_branches st (names : Term.kan_names) size family snd equiv =
       branches system
   | _ -> #(Null, Null, [])
 
+(* A defined datatype without parameters or indices, and its constructors. *)
+let closed_datatype (engine : Operands.engine) st value =
+  match engine.force st value with
+  | Term.VDef (head, []) when head >= 0 && not st.Term.globals.(head).sealed
+    -> (
+      match st.globals.(head).definition with
+      | Term.Datatype
+          {
+            defined = true;
+            parameters = 0;
+            indices = 0;
+            record = false;
+            constructors;
+            _;
+          } ->
+          Some (head, constructors)
+      | _ -> None)
+  | _ -> None
+
+(* Only point constructors without arguments can discharge an entire
+   composition. In particular, retain the walls of a higher inductive type. *)
+let only_points st (head, constructors) =
+  Array.for_all
+    (fun constructor ->
+      Term.tick st;
+      match st.Term.globals.(constructor).type_ with
+      | Term.Def result -> result = head
+      | _ -> false)
+    constructors
+
 (* In Agda's [doHCompUKanOp], the endpoint-only system has empty
    uniform extent. At zero transport extent, unglueU transports back
    down the left edge, gcomp follows the base and transpProof at zero
@@ -336,32 +366,9 @@ and transport_uniform_glue (engine : Operands.engine) st
       engine.force st (engine.eval st env (Readback.quote engine st depth v))
     in
     let data v =
-      match engine.force st v with
-      | Term.VDef (head, []) when head >= 0 && not st.globals.(head).sealed -> (
-          match st.globals.(head).definition with
-          | Term.Datatype
-              {
-                defined = true;
-                parameters = 0;
-                indices = 0;
-                record = false;
-                constructors;
-                _;
-              } ->
-              (head, constructors)
-          | _ -> raise Unsupported)
-      | _ -> raise Unsupported
-    in
-    (* Only point constructors without arguments can discharge an entire
-       composition here. In particular, retain the walls of a HIT. *)
-    let discrete (head, constructors) =
-      Array.for_all
-        (fun con ->
-          Term.tick st;
-          match st.globals.(con).type_ with
-          | Term.Def h -> h = head
-          | _ -> false)
-        constructors
+      match closed_datatype engine st v with
+      | Some data -> data
+      | None -> raise Unsupported
     in
     let a = engine.force st a in
     let initial = data a in
@@ -392,7 +399,7 @@ and transport_uniform_glue (engine : Operands.engine) st
           { Term.env = [ { Term.operand_raw = image } ]; body = Term.Var 1 } )
     in
     let moved =
-      if discrete initial then (
+      if only_points st initial then (
         ignore (point image);
         image)
       else hcomp la a (Fields.constant_line partial) image
@@ -437,7 +444,7 @@ and transport_uniform_glue (engine : Operands.engine) st
       | Null -> raise Unsupported
     in
     (* The opposite wall stays at the centre of the final fibre. *)
-    if discrete final && point centre = point wall then Some centre
+    if only_points st final && point centre = point wall then Some centre
     else
       let b = Build.create () in
       let cap = Build.capture b in
