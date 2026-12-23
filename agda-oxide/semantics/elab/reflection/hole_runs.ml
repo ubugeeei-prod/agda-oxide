@@ -62,25 +62,6 @@ let check_generated ({ e; token; _ } as r : Tc_run.t)
         | _ -> ())
     (List.rev generation.told)
 
-(* What an operation of the TC monad is, with its arguments. *)
-let operation (r : Tc_run.t) value =
-  let core = r.e.core in
-  Term.tick core;
-  match Eval.force core value with
-  | Term.VDef (id, spine) ->
-      (List.assoc_opt id r.operations, Values.arguments r spine)
-  | _ -> (None, [])
-
-(* Whether [value] is the blocker [blockerMeta] of [meta]. *)
-let is_blocker (r : Tc_run.t) value meta =
-  match value with
-  | Term.VCon (id, [ arg ]) when Some id = Session.builtin r.e "AGDABLOCKERMETA"
-    -> (
-      match Eval.force_operand r.e.core arg with
-      | Term.VLit (Term.Metavariable id) -> id = meta
-      | _ -> false)
-  | _ -> false
-
 (* Keep other instance goals pending. A second binder tactic may itself
    need to see an unsolved instance. Retain the recorded terms of nested
    witnesses, including their hidden lambda binders. *)
@@ -169,13 +150,13 @@ let waiting_instance (r : Tc_run.t) ctx result hole computation =
       Session.eval e ctx
         (Quotation.construct r.kit.meta [ meta; Term.Def Term.erased ])
     in
-    match operation r (Eval.apply core next reflected) with
+    match Values.operation r (Eval.apply core next reflected) with
     | Some "AGDATCMBLOCK", [ _; _; blocker ] ->
-        is_blocker r (Eval.force core blocker) m
+        Values.blocker_meta r blocker = Some m
     | _ -> false
   in
   let rec prefix fuel (continuations : Tc_run.continuation) value =
-    match (operation r value, continuations) with
+    match (Values.operation r value, continuations) with
     | (Some "AGDATCMBIND", [ _; _; _; _; first; next ]), _ when fuel > 0 ->
         prefix (fuel - 1) (Then (next, continuations)) first
     | ( (Some "AGDATCMQUOTETERM", [ _; ty; (Term.VFlex (m, spine) as instance) ]),

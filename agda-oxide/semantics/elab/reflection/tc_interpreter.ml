@@ -202,7 +202,7 @@ and perform (r : Tc_run.t) ctx ~computation ~id operation arguments
 and extended (r : Tc_run.t) ctx text argument task =
   let e = r.e in
   let (binder : Term.binder), domain =
-    Trials.context_entry r ctx text argument
+    Trial_holes.context_entry r ctx text argument
   in
   let inner = Session.bind e ctx binder.name binder domain in
   (* Agda normalises the result before checking for an escape. *)

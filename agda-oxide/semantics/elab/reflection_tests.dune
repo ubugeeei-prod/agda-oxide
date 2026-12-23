@@ -2,6 +2,9 @@
  (names
   metaprograms_test
   tc_run_test
+  relation_probes_test
+  trial_holes_test
+  trial_telescopes_test
   reflected_patterns_test
   withheld_arguments_test
   restricted_clauses_test
@@ -22,6 +25,9 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  relation_probes_test
+  trial_holes_test
+  trial_telescopes_test
   reflected_patterns_test
   withheld_arguments_test
   restricted_clauses_test

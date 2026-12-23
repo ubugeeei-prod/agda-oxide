@@ -7,7 +7,7 @@ module Runs = Hole_runs
    A tactic that rejects a flexible goal must not see its later solution. *)
 let blocks_on_goal (r : Tc_run.t) ctx tactic hole target =
   let core = r.e.core in
-  let operation = Runs.operation r in
+  let operation = Reflection_values.operation r in
   let reflected meta =
     Session.eval r.e ctx
       (Term.App
@@ -20,7 +20,7 @@ let blocks_on_goal (r : Tc_run.t) ctx tactic hole target =
       match operation computation with
       | Some "AGDATCMBIND", [ _; _; _; _; first; _ ] -> blocked (fuel - 1) first
       | Some "AGDATCMBLOCK", [ _; _; blocker ] ->
-          Runs.is_blocker r (Reflection_values.view r blocker) target
+          Reflection_values.blocker_meta r blocker = Some target
       | _ -> false
   in
   let h = reflected hole in
@@ -208,7 +208,7 @@ let solve_goal (r : Tc_run.t) (ctx : Context.t) macro ~bare tactic expected =
        | Some (origin, _, _) -> origin = token
        | None -> false)
     && is_written_here ()
-    && Reflection_trials.blocks_on_relation r ctx tactic hole expected target
+    && Relation_probes.blocks_on_relation r ctx tactic hole expected target
   in
   let waits_for_goal target spine =
     bare_goal e target spine && is_written_here ()

@@ -48,6 +48,24 @@ let arguments r spine =
   in
   reverse [] spine
 
+(* What an operation of the TC monad is, with its arguments. *)
+let operation (r : Tc_run.t) value =
+  let core = r.e.core in
+  Term.tick core;
+  match Eval.force core value with
+  | Term.VDef (id, spine) -> (List.assoc_opt id r.operations, arguments r spine)
+  | _ -> (None, [])
+
+(* The metavariable of a blocker that [blockerMeta] makes. *)
+let blocker_meta (r : Tc_run.t) value =
+  match view r value with
+  | Term.VCon (id, [ meta ])
+    when Some id = Session.builtin r.e "AGDABLOCKERMETA" -> (
+      match operand r meta with
+      | Term.VLit (Term.Metavariable id) -> Some id
+      | _ -> None)
+  | _ -> None
+
 (* The items of a reflected list. *)
 let rec items r value =
   Term.tick r.Tc_run.e.core;

@@ -3,7 +3,6 @@ module Terms = Reflected_terms
 module Declarations = Reflection_declarations
 module Queries = Reflection_queries
 module ReflectedData = Reflection_datatypes
-module Trials = Reflection_trials
 module Domains = Reflection_domains
 
 (* The TC operations that run no other computation. The interpreter handles
@@ -66,7 +65,7 @@ let infer_type (r : Tc_run.t) ctx term =
     when id = r.kit.var && (not normalising) && r.clause = None
          && r.inserted = [] && no_arguments spine ->
       or_withheld (variable_type r ctx index checked type_ sort)
-  | _ -> Trials.closed r ctx checked type_ sort ~normalising
+  | _ -> Trial_telescopes.closed_type r ctx checked type_ sort ~normalising
 
 type evaluation = Normalise | Reduce
 
@@ -181,7 +180,7 @@ let unify (r : Tc_run.t) ctx left right =
           (Session.show e ctx (Session.eval e ctx left)
           ^ " != "
           ^ Session.show e ctx (Session.eval e ctx right))));
-  if r.speculating then Trials.index_alias r ctx first left right;
+  if r.speculating then Trial_holes.index_alias r ctx first left right;
   remember r ctx left right;
   remember r ctx right left
 
@@ -238,7 +237,7 @@ let perform (r : Tc_run.t) ctx ~computation operation arguments =
       Some (Session.eval e ctx (Reflected_context.context r ctx))
   | "AGDATCMINFERTYPE", [ term ]
     when plain_speculation r ctx && is_unknown r term ->
-      Some (Trials.inferred_unknown r ctx term)
+      Some (Trial_holes.inferred_unknown r ctx term)
   | "AGDATCMINFERTYPE", [ term ] -> Some (infer_type r ctx term)
   | "AGDATCMCHECKTYPE", [ term; type_ ] when is_unknown r term ->
       Some (Reflection_checks.checked_hole r ctx type_)
