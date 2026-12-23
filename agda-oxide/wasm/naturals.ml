@@ -1,3 +1,5 @@
+module LimbArithmetic = Limb_arithmetic
+
 let if_else, when_ = Control.(if_else, when_)
 let nat_type, limbs_type, big_type = Builder.(nat_type, limbs_type, big_type)
 let i32_const, i64_const = Builder.(i32_const, i64_const)
@@ -17,7 +19,7 @@ let helper = Builder.helper
 let encoded, both_small = Limbs.(encoded, both_small)
 let nat_of_u64, nat_value = Limbs.(nat_of_u64, nat_value)
 let nat_limbs = Limbs.nat_limbs
-let big_compare = Limbs.big_compare
+let big_compare = LimbArithmetic.big_compare
 
 (* The values of two naturals below 2⁶³, in locals, or neither: [fast]
    leaves its answer and returns when both fit. *)
@@ -78,7 +80,7 @@ let nat_suc m =
       call b (nat_limbs m);
       i32_const b 1;
       array_new_fixed b limbs_type 1;
-      call b (Limbs.big_add m))
+      call b (LimbArithmetic.big_add m))
 
 (* The predecessor of a nonzero natural. *)
 let nat_pred m =
@@ -107,7 +109,7 @@ let nat_pred m =
       call b (nat_limbs m);
       i32_const b 1;
       array_new_fixed b limbs_type 1;
-      call b (Limbs.big_sub m))
+      call b (LimbArithmetic.big_sub m))
 
 let nat_add m =
   helper m "nat add" [ Builder.Any; Builder.Any ] [ Builder.Any ] (fun f b ->
@@ -141,7 +143,7 @@ let nat_add m =
           i64_add b;
           call b (nat_of_u64 m));
       limbs_of_both m b;
-      call b (Limbs.big_add m))
+      call b (LimbArithmetic.big_add m))
 
 let nat_zero b =
   i32_const b 2;
@@ -185,7 +187,7 @@ let nat_monus m =
           nat_zero b;
           return_ b);
       limbs_of_both m b;
-      call b (Limbs.big_sub m))
+      call b (LimbArithmetic.big_sub m))
 
 let nat_mul m =
   helper m "nat mul" [ Builder.Any; Builder.Any ] [ Builder.Any ] (fun f b ->
@@ -236,7 +238,7 @@ let nat_mul m =
               call b (nat_of_u64 m);
               return_ b));
       limbs_of_both m b;
-      call b (Limbs.big_mul m))
+      call b (LimbArithmetic.big_mul m))
 
 let nat_equal m =
   helper m "nat equal" [ Builder.Any; Builder.Any ] [ Builder.I32 ] (fun f b ->
@@ -331,7 +333,7 @@ let div_mod_limbs m b ~div ~quotient ~remainder =
       local_get b 1;
       call b (nat_suc m);
       call b (nat_limbs m);
-      call b (Limbs.big_divmod m);
+      call b (LimbArithmetic.big_divmod m);
       local_set b remainder;
       local_set b quotient;
       if div then (
@@ -402,7 +404,7 @@ let nat_mod_small m d =
           struct_get b big_type 0;
           call b (Limbs.limbs_copy m);
           i32_const b d;
-          call b (Limbs.limbs_div_small m)))
+          call b (LimbArithmetic.limbs_div_small m)))
 
 let nat_to_float m =
   helper m "nat to float" [ Builder.Any ] [ Builder.F64 ] (fun f b ->
@@ -439,14 +441,7 @@ let nat_to_word m =
           cast b big_type;
           struct_get b big_type 0;
           local_tee b l;
-          i32_const b 0;
-          call b (Limbs.limb m);
-          local_get b l;
-          i32_const b 1;
-          call b (Limbs.limb m);
-          i64_const b 32L;
-          Builder.i64_shl b;
-          i64_or b))
+          Limbs.word_of_limbs m b l))
 
 (* A natural that crosses to the host as an [i64]: one of 2⁶³ or more would
    read as negative, so it traps, which is resource exhaustion. *)

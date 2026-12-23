@@ -1,3 +1,5 @@
+module LimbArithmetic = Limb_arithmetic
+
 let if_else, when_, until, endless, repeat_while, increase =
   Control.(if_else, when_, until, endless, repeat_while, increase)
 
@@ -189,7 +191,7 @@ let buffer_push_big m =
       endless b (fun () ->
           local_get b copy;
           i32_const b 1_000_000_000;
-          call b (Limbs.limbs_div_small m);
+          call b (LimbArithmetic.limbs_div_small m);
           local_set b chunk;
           local_get b copy;
           call b (Limbs.limbs_size m);

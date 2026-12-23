@@ -8,6 +8,7 @@
   control
   strings
   limbs
+  limb_arithmetic
   conversion
   naturals
   characters
@@ -24,6 +25,7 @@
   control
   strings
   limbs
+  limb_arithmetic
   conversion
   naturals
   characters
@@ -48,6 +50,7 @@
   control_test
   strings_test
   limbs_test
+  limb_arithmetic_test
   conversion_test
   naturals_test
   characters_test
@@ -80,6 +83,7 @@
   foreign.agda
   formatting.agda
   limbs.agda
+  limb_arithmetic.agda
   lower.agda
   naturals.agda
   operands.agda

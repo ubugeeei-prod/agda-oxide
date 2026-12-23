@@ -251,6 +251,7 @@ let () =
   Surrogates_test.check compare;
   Strings_test.check compare;
   Limbs_test.check compare;
+  Limb_arithmetic_test.check compare;
   Control_test.check compare;
   Conversion_test.check compare;
   Naturals_test.check compare;
