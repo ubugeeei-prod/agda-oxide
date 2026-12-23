@@ -79,60 +79,73 @@ let paired_endpoints st level before =
       && ((i = ends.zero && j = ends.one) || (i = ends.one && j = ends.zero))
   | _ -> false
 
+(* The state that a trial starts from. A trial may run inside another; what
+   an inner trial commits is undone with the outer one, whose solutions so
+   far are in [outer]. *)
+module Start = struct
+  type t = #{
+    outer : (int * Term.value option) list option;
+    count : int;
+    solved : int;
+    postponed : Term.postponed list;
+    depth : int;
+    origin : int;
+  }
+
+  let mark st =
+    let start =
+      #{
+         outer = st.Term.solution_trail;
+         count = st.meta_count;
+         solved = st.solved;
+         postponed = st.postponed;
+         depth = st.depth;
+         origin = st.origin;
+       }
+    in
+    st.solution_trail <- Some [];
+    start
+
+  let commit st start =
+    match start.#outer with
+    | None -> st.Term.solution_trail <- None
+    | Some earlier ->
+        st.solution_trail <- Some (Option.get st.solution_trail @ earlier)
+
+  let roll_back st start =
+    Term.retract st (Option.get st.Term.solution_trail) ~count:start.#count;
+    st.solved <- start.#solved;
+    st.postponed <- start.#postponed;
+    st.depth <- start.#depth;
+    st.origin <- start.#origin;
+    st.solution_trail <- start.#outer
+end
+
 let trial ~commit st (run @ local) =
-  (* A trial may run inside another; what an inner trial commits is undone
-     with the outer one. *)
-  let outer = st.Term.solution_trail in
-  let count = st.meta_count and solved = st.solved in
-  let postponed = st.postponed and depth = st.depth and origin = st.origin in
-  let rollback () =
-    Term.retract st (Option.get st.solution_trail) ~count;
-    st.solved <- solved;
-    st.postponed <- postponed;
-    st.depth <- depth;
-    st.origin <- origin;
-    st.solution_trail <- outer
-  in
-  st.solution_trail <- Some [];
+  let start = Start.mark st in
   match run () with
-  | () when st.postponed == postponed ->
-      if commit then
-        match outer with
-        | None -> st.solution_trail <- None
-        | Some earlier ->
-            st.solution_trail <- Some (Option.get st.solution_trail @ earlier)
-      else rollback ();
+  | () when st.postponed == start.#Start.postponed ->
+      if commit then Start.commit st start else Start.roll_back st start;
       Fits
   | () ->
-      rollback ();
+      Start.roll_back st start;
       Waits
   | exception Term.Mismatch ->
-      rollback ();
+      Start.roll_back st start;
       Different
   | exception error ->
-      rollback ();
+      Start.roll_back st start;
       raise error
 
 (* Run [run] and keep what it does, unless it raises: then its
    assignments, new metavariables, and postponed equations are undone, as
    for a failed [trial]. *)
 let undo_on_error st (run @ local) =
-  let outer = st.Term.solution_trail in
-  let count = st.meta_count and solved = st.solved in
-  let postponed = st.postponed and depth = st.depth and origin = st.origin in
-  st.solution_trail <- Some [];
+  let start = Start.mark st in
   match run () with
   | result ->
-      (match outer with
-      | None -> st.solution_trail <- None
-      | Some earlier ->
-          st.solution_trail <- Some (Option.get st.solution_trail @ earlier));
+      Start.commit st start;
       result
   | exception error ->
-      Term.retract st (Option.get st.solution_trail) ~count;
-      st.solved <- solved;
-      st.postponed <- postponed;
-      st.depth <- depth;
-      st.origin <- origin;
-      st.solution_trail <- outer;
+      Start.roll_back st start;
       raise error
