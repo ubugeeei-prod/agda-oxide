@@ -79,6 +79,44 @@ let call_clause_function e (p : Session.problem) ctx (row : Session.row)
       "the checked clause does not have the branch's type";
   Term.Body call
 
+(* Move a chain of projections of variable 0 to the variable [offset]. *)
+let rec rebase offset = function
+  | Term.Var 0 -> Term.Var offset
+  | Term.Proj (value, field, projection) ->
+      Term.Proj (rebase offset value, field, projection)
+  | _ -> raise (Term.Internal "using projection")
+
+(* Bind the pattern of [using pattern ← expression] in the context. Add the
+   terms of its variables to [definitions], newest first, and its names to
+   [names]. *)
+let using_binding e names (ctx, definitions) (pattern, expression) =
+  let term, type_ = Expression.infer e ctx expression in
+  let term, type_ = Heads.insert_implicit e ctx term type_ in
+  Metas.settle e;
+  let tree =
+    Operators.tree_of ~sections:false ~constructors:true e ctx pattern
+  in
+  let value = Session.eval e ctx term in
+  let base = Session.define e ctx "" (Term.explicit "") type_ value in
+  let current = ref base in
+  let definitions = ref (term :: definitions) in
+  let seen = ref (Session.Spellings.of_list []) in
+  Binders.visit_pattern
+    ~irrelevant_error:(Some "an irrelevant record field in a using binding") e
+    base tree (Term.Var 0) type_ (fun token name _ term type_ ->
+      (* An instance field that is not written binds no name. *)
+      if name <> "" then (
+        if Session.Spellings.mem name !seen then
+          Session.fail e token ("repeated pattern variable: " ^ name);
+        seen := Session.Spellings.add name !seen;
+        names := Scope.Names.add name token !names;
+        let term = rebase (!current.Context.level - base.Context.level) term in
+        let value = Session.eval e !current term in
+        current :=
+          Session.define e !current name (Term.explicit name) type_ value;
+        definitions := term :: !definitions));
+  (!current, !definitions)
+
 let rec finish e (p : Session.problem) (row : Session.row) =
   match e.Session.clause_mode with
   | Session.Check_forced owner when owner = p.owner ->
@@ -231,44 +269,9 @@ and body e p ctx (rhs : Session.rhs) =
   | [] when rhs.node.using_ = [] -> finish_body e p ctx rhs
   | [] ->
       let names = ref (Scope.no_names ()) in
-      let binding (ctx, definitions) (pattern, expression) =
-        let term, type_ = Expression.infer e ctx expression in
-        let term, type_ = Heads.insert_implicit e ctx term type_ in
-        Metas.settle e;
-        let tree =
-          Operators.tree_of ~sections:false ~constructors:true e ctx pattern
-        in
-        let value = Session.eval e ctx term in
-        let base = Session.define e ctx "" (Term.explicit "") type_ value in
-        let current = ref base in
-        let definitions = ref (term :: definitions) in
-        let seen = ref (Session.Spellings.of_list []) in
-        let rec rebase offset = function
-          | Term.Var 0 -> Term.Var offset
-          | Term.Proj (value, field, projection) ->
-              Term.Proj (rebase offset value, field, projection)
-          | _ -> raise (Term.Internal "using projection")
-        in
-        Binders.visit_pattern
-          ~irrelevant_error:
-            (Some "an irrelevant record field in a using binding") e base tree
-          (Term.Var 0) type_ (fun token name _ term type_ ->
-            (* An instance field that is not written binds no name. *)
-            if name <> "" then (
-              if Session.Spellings.mem name !seen then
-                Session.fail e token ("repeated pattern variable: " ^ name);
-              seen := Session.Spellings.add name !seen;
-              names := Scope.Names.add name token !names;
-              let term =
-                rebase (!current.Context.level - base.Context.level) term
-              in
-              let value = Session.eval e !current term in
-              current :=
-                Session.define e !current name (Term.explicit name) type_ value;
-              definitions := term :: !definitions));
-        (!current, !definitions)
+      let ctx, definitions =
+        List.fold_left (using_binding e names) (ctx, []) rhs.node.using_
       in
-      let ctx, definitions = List.fold_left binding (ctx, []) rhs.node.using_ in
       let inline_names =
         rhs.inline_names
         |> List.filter (fun (name, _) -> not (Scope.Names.mem name !names))
