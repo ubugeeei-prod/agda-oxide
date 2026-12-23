@@ -99,70 +99,65 @@ let empty =
     truncated = false;
   }
 
-let build ~source_length ~truncated recorded =
-  let within occurrence =
-    occurrence.length > 0 && occurrence.start >= 0
-    && occurrence.start <= source_length - occurrence.length
-  in
-  let numbered =
-    List.mapi (fun order occurrence -> (order, occurrence)) recorded
-  in
-  let numbered =
-    List.filter (fun (_, occurrence) -> within occurrence) numbered
-  in
-  (* Outer spans first; the latest recording of an exact span comes first. *)
-  let ordered =
-    List.stable_sort
-      (fun (left_order, left) (right_order, right) ->
-        match Int.compare left.start right.start with
-        | 0 -> (
-            match Int.compare right.length left.length with
-            | 0 -> Int.compare right_order left_order
-            | order -> order)
-        | order -> order)
-      numbered
-  in
-  let kept = ref [] and parents = ref [] and count = ref 0 in
-  (* [open_spans] holds the kept spans that may still contain later ones,
-     innermost first, with their positions. *)
-  let rec close open_spans start =
-    match open_spans with
-    | (_, occurrence) :: outer
-      when occurrence.start + occurrence.length <= start ->
-        close outer start
-    | _ -> open_spans
-  in
-  let rec add open_spans previous = function
-    | [] -> ()
-    | (_, occurrence) :: rest -> (
-        let same =
-          match previous with
-          | Some kept ->
-              kept.start = occurrence.start && kept.length = occurrence.length
-          | None -> false
-        in
-        if same then add open_spans previous rest
-        else
+let stop occurrence = occurrence.start + occurrence.length
+
+let same_span first second =
+  first.start = second.start && first.length = second.length
+
+(* Outer spans first; the latest recording of an exact span comes first. *)
+let compare_recorded (first_order, first) (second_order, second) =
+  match Int.compare first.start second.start with
+  | 0 -> (
+      match Int.compare second.length first.length with
+      | 0 -> Int.compare second_order first_order
+      | order -> order)
+  | order -> order
+
+(* Drop the spans that end by [start] from the open ones. *)
+let rec close open_spans start =
+  match open_spans with
+  | (_, occurrence) :: outer when stop occurrence <= start -> close outer start
+  | _ -> open_spans
+
+(* Keep the first recording of each span that nests in the kept ones, with
+   the position of its parent. [open_spans] holds the kept spans that may
+   still contain later ones, innermost first, with their positions; [kept]
+   holds the last of the [count] kept spans first. *)
+let rec nest kept count open_spans = function
+  | [] -> kept
+  | (_, occurrence) :: rest -> (
+      match kept with
+      | (previous, _) :: _ when same_span previous occurrence ->
+          nest kept count open_spans rest
+      | _ -> (
           let open_spans = close open_spans occurrence.start in
           match open_spans with
-          | (_, outer) :: _
-            when occurrence.start + occurrence.length
-                 > outer.start + outer.length ->
-              add open_spans previous rest
+          | (_, outer) :: _ when stop occurrence > stop outer ->
+              nest kept count open_spans rest
           | _ ->
               let parent =
                 match open_spans with (index, _) :: _ -> index | [] -> -1
               in
-              kept := occurrence :: !kept;
-              parents := parent :: !parents;
-              let index = !count in
-              incr count;
-              add ((index, occurrence) :: open_spans) (Some occurrence) rest)
+              nest
+                ((occurrence, parent) :: kept)
+                (count + 1)
+                ((count, occurrence) :: open_spans)
+                rest))
+
+let build ~source_length ~truncated recorded =
+  let within (_, occurrence) =
+    occurrence.length > 0 && occurrence.start >= 0
+    && occurrence.start <= source_length - occurrence.length
   in
-  add [] None ordered;
+  let kept =
+    List.mapi (fun order occurrence -> (order, occurrence)) recorded
+    |> List.filter within
+    |> List.stable_sort compare_recorded
+    |> nest [] 0 []
+  in
   {
-    occurrences = Iarray.of_list (List.rev !kept);
-    parents = Iarray.of_list (List.rev !parents);
+    occurrences = Iarray.of_list (List.rev_map fst kept);
+    parents = Iarray.of_list (List.rev_map snd kept);
     truncated;
   }
 
@@ -239,9 +234,7 @@ let previous_line bytes offset =
     let start = line_start bytes stop in
     Some (start, String.sub bytes start (stop - start))
 
-let prefixed text prefix =
-  String.length text >= String.length prefix
-  && String.sub text 0 (String.length prefix) = prefix
+let prefixed text prefix = String.starts_with ~prefix text
 
 let without_prefix text prefix =
   String.sub text (String.length prefix)
@@ -292,44 +285,44 @@ let block_comment bytes stop =
       Some inner
   | Some _ | None -> None
 
+(* The texts of the line comments on the lines right before [start]. *)
+let line_comments_before bytes start =
+  let rec lines offset collected used =
+    match previous_line bytes offset with
+    | Some (line_offset, line)
+      when used + String.length line <= documentation_limit -> (
+        match line_comment line with
+        | Some text ->
+            lines line_offset (text :: collected) (used + String.length line)
+        | None -> collected)
+    | Some _ | None -> collected
+  in
+  lines start [] 0
+
+(* The text of a block comment that ends the line right before [start]. *)
+let block_comment_before bytes start =
+  match previous_line bytes start with
+  | Some (line_offset, line)
+    when String.ends_with ~suffix:"-}" (trim_spaces line) ->
+      let rec trimmed_stop index =
+        if index > line_offset && is_space bytes.[index - 1] then
+          trimmed_stop (index - 1)
+        else index
+      in
+      block_comment bytes (trimmed_stop (line_offset + String.length line))
+  | Some _ | None -> None
+
 let documentation site =
   let bytes = Source.bytes site.source in
   if site.site_start < 0 || site.site_start > String.length bytes then None
   else
     let start = line_start bytes site.site_start in
-    let rec lines offset collected used =
-      match previous_line bytes offset with
-      | Some (line_offset, line)
-        when used + String.length line <= documentation_limit -> (
-          match line_comment line with
-          | Some text ->
-              lines line_offset (text :: collected) (used + String.length line)
-          | None -> (collected, offset))
-      | Some _ | None -> (collected, offset)
+    let text =
+      match line_comments_before bytes start with
+      | [] -> block_comment_before bytes start
+      | comments -> Some (String.trim (String.concat "\n" comments))
     in
-    match lines start [] 0 with
-    | (_ :: _ as collected), _ ->
-        let text = String.trim (String.concat "\n" collected) in
-        if text = "" then None else Some text
-    | [], _ -> (
-        match previous_line bytes start with
-        | Some (line_offset, line) ->
-            let trimmed = trim_spaces line in
-            let length = String.length trimmed in
-            if length >= 2 && String.sub trimmed (length - 2) 2 = "-}" then
-              (* The end of the trimmed line within the source. *)
-              let rec stop index =
-                if index > line_offset && is_space bytes.[index - 1] then
-                  stop (index - 1)
-                else index
-              in
-              match
-                block_comment bytes (stop (line_offset + String.length line))
-              with
-              | Some "" | None -> None
-              | Some text -> Some text
-            else None
-        | None -> None)
+    match text with Some "" | None -> None | Some _ -> text
 
 let builtin_scheme = "agx-builtin"
 let builtin_prefix = "<builtin>/"
@@ -383,27 +376,35 @@ let arrows type_ =
 
 let max_signature_width = 72
 
-(* A segment that is one named binder, [{x : A}] or [(x : A)]: its
-   brackets, names and type. *)
-let binder segment =
+(* The binders [{x y : A}] or [(x y : A)], whose names and domain are the text
+   before and after the colon. *)
+type binder = {
+  opening : string;
+  closing : string;
+  names : string;
+  domain : string;
+}
+
+(* Whether the bracket that opens [segment] closes at its last byte. *)
+let enclosed segment opening closing =
   let length = String.length segment in
-  let closes_at_end opening closing =
-    length >= 2
-    && segment.[0] = opening
-    && segment.[length - 1] = closing
-    &&
-    let rec depth index level =
-      if index >= length - 1 then true
-      else
-        match segment.[index] with
-        | '(' | '{' | '[' -> depth (index + 1) (level + 1)
-        | ')' | '}' | ']' -> level > 1 && depth (index + 1) (level - 1)
-        | _ -> depth (index + 1) level
-    in
-    depth 0 0
+  let rec closes_last index level =
+    index >= length - 1
+    ||
+    match segment.[index] with
+    | '(' | '{' | '[' -> closes_last (index + 1) (level + 1)
+    | ')' | '}' | ']' -> level > 1 && closes_last (index + 1) (level - 1)
+    | _ -> closes_last (index + 1) level
   in
+  length >= 2
+  && segment.[0] = opening
+  && segment.[length - 1] = closing
+  && closes_last 0 0
+
+(* A segment that is one named binder, [{x : A}] or [(x : A)]. *)
+let binder segment =
   let split opening closing =
-    let inner = String.sub segment 1 (length - 2) in
+    let inner = String.sub segment 1 (String.length segment - 2) in
     let rec colon index =
       if index + 3 > String.length inner then None
       else if String.sub inner index 3 = " : " then Some index
@@ -411,46 +412,50 @@ let binder segment =
     in
     Option.map
       (fun index ->
-        ( opening,
-          closing,
-          String.sub inner 0 index,
-          String.sub inner (index + 3) (String.length inner - index - 3) ))
+        {
+          opening;
+          closing;
+          names = String.sub inner 0 index;
+          domain = String.sub inner (index + 3) (String.length inner - index - 3);
+        })
       (colon 0)
   in
-  if closes_at_end '{' '}' then split "{" "}"
-  else if closes_at_end '(' ')' then split "(" ")"
+  if enclosed segment '{' '}' then split "{" "}"
+  else if enclosed segment '(' ')' then split "(" ")"
   else None
+
+let render_binder { opening; closing; names; domain } =
+  opening ^ names ^ " : " ^ domain ^ closing
+
+(* Consecutive binders, the last one first, or a segment that is none. *)
+type segment = Binders of binder list | Plain of string
+
+(* Add a binder after others, joining the names when the last one has the
+   same domain and brackets. *)
+let add_binder added = function
+  | last :: earlier
+    when last.opening = added.opening
+         && last.closing = added.closing
+         && String.equal last.domain added.domain ->
+      { last with names = last.names ^ " " ^ added.names } :: earlier
+  | binders -> added :: binders
 
 (* Agda's telescope notation: consecutive named binders without arrows
    between them, and adjacent ones of the same type and brackets together,
    as in [{A : Set} {m n : Nat} → Vec A m]. *)
 let telescope segments =
-  let rec merge acc = function
-    | [] -> List.rev acc
-    | segment :: rest -> (
-        match (binder segment, acc) with
-        | Some (opening, closing, names, type_), `Binders groups :: earlier ->
-            let groups =
-              match groups with
-              | (o, c, previous, t) :: older
-                when o = opening && c = closing && String.equal t type_ ->
-                  (o, c, previous ^ " " ^ names, t) :: older
-              | _ -> (opening, closing, names, type_) :: groups
-            in
-            merge (`Binders groups :: earlier) rest
-        | Some group, _ -> merge (`Binders [ group ] :: acc) rest
-        | None, _ -> merge (`Plain segment :: acc) rest)
+  let add merged segment =
+    match (binder segment, merged) with
+    | Some added, Binders binders :: earlier ->
+        Binders (add_binder added binders) :: earlier
+    | Some added, _ -> Binders [ added ] :: merged
+    | None, _ -> Plain segment :: merged
   in
-  List.map
-    (function
-      | `Plain segment -> segment
-      | `Binders groups ->
-          String.concat " "
-            (List.rev_map
-               (fun (opening, closing, names, type_) ->
-                 opening ^ names ^ " : " ^ type_ ^ closing)
-               groups))
-    (merge [] segments)
+  let render = function
+    | Plain segment -> segment
+    | Binders binders -> String.concat " " (List.rev_map render_binder binders)
+  in
+  List.rev_map render (List.fold_left add [] segments)
 
 (* [name : type] on one line, or, when it is longer than the width, the
    type below the name with one argument per line, as Agda's standard
@@ -468,122 +473,98 @@ let signature name type_ =
     | [] -> line
 
 let caption_kind = function
-  | Function -> "function"
-  | Postulate -> "postulate"
-  | Primitive -> "primitive"
   | Datatype -> "data type"
   | Record -> "record"
-  | Constructor -> "constructor"
-  | Field -> "field"
-  | Macro -> "macro"
-  | Pattern_synonym -> "pattern synonym"
-  | Generalizable -> "generalizable variable"
   | Variable -> "bound variable"
-  | Module -> "module"
-  | Sort -> "sort"
-  | Literal -> "literal"
+  | kind -> kind_name kind
+
+let code text = "`" ^ text ^ "`"
+
+(* The first line of a hover: the declaration as Agda would write it. *)
+let declaration symbol =
+  match (symbol.kind, symbol.type_) with
+  | Module, _ -> "module " ^ symbol.qualified
+  | Datatype, Some type_ -> "data " ^ signature symbol.name type_
+  | Record, Some type_ -> "record " ^ signature symbol.name type_
+  | _, Some type_ -> signature symbol.name type_
+  | _, None -> symbol.name
+
+(* What the symbol is, where it is declared, and what is bound to it. *)
+let caption symbol =
+  let parent =
+    match symbol.relation with
+    | Constructor_of parent | Field_of parent -> " of " ^ code parent
+    | Unrelated | Constructors _ | Fields _ -> ""
+  in
+  let qualified =
+    match symbol.kind with
+    | Variable | Literal | Module -> []
+    | _ -> [ code symbol.qualified ]
+  in
+  let declaring_module =
+    match (symbol.kind, symbol.module_name) with
+    | (Module | Variable), _ | _, None -> []
+    | _, Some name -> [ "module " ^ code name ]
+  in
+  let builtin name =
+    (* A primitive is bound under its own name. *)
+    if String.equal name symbol.name then code ("primitive " ^ name)
+    else code ("{-# BUILTIN " ^ name ^ " #-}")
+  in
+  let origin =
+    match (symbol.site, symbol.kind) with
+    | Some site, _ when Option.is_some (builtin_module ~path:site.path) ->
+        [ "embedded builtin module" ]
+    | Some _, _ | None, (Variable | Literal) -> []
+    | None, _ -> [ "provided by the checker" ]
+  in
+  String.concat " \xc2\xb7 "
+    ((("**" ^ caption_kind symbol.kind ^ "**" ^ parent) :: qualified)
+    @ declaring_module
+    @ List.map builtin symbol.builtins
+    @ origin)
 
 let max_members = 8
 
-let hover occurrence =
-  let symbol = occurrence.symbol in
-  let buffer = Buffer.create 256 in
-  let add = Buffer.add_string buffer in
-  add "```agda\n";
-  (match (symbol.kind, symbol.type_) with
-  | Module, _ ->
-      add "module ";
-      add symbol.qualified
-  | Datatype, Some type_ ->
-      add "data ";
-      add (signature symbol.name type_)
-  | Record, Some type_ ->
-      add "record ";
-      add (signature symbol.name type_)
-  | _, Some type_ -> add (signature symbol.name type_)
-  | _, None -> add symbol.name);
-  add "\n```\n\n**";
-  add (caption_kind symbol.kind);
-  add "**";
-  (match symbol.relation with
-  | Constructor_of parent | Field_of parent ->
-      add " of `";
-      add parent;
-      add "`"
-  | Unrelated | Constructors _ | Fields _ -> ());
-  (match symbol.kind with
-  | Variable | Literal | Module -> ()
-  | _ ->
-      add " \xc2\xb7 `";
-      add symbol.qualified;
-      add "`");
-  (match symbol.module_name with
-  | Some name when symbol.kind <> Module && symbol.kind <> Variable ->
-      add " \xc2\xb7 module `";
-      add name;
-      add "`"
-  | Some _ | None -> ());
-  let rec builtins = function
-    | [] -> ()
-    | builtin :: rest ->
-        (* A primitive is bound under its own name. *)
-        if String.equal builtin symbol.name then (
-          add " \xc2\xb7 `primitive ";
-          add builtin;
-          add "`")
-        else (
-          add " \xc2\xb7 `{-# BUILTIN ";
-          add builtin;
-          add " #-}`");
-        builtins rest
-  in
-  builtins symbol.builtins;
-  (match symbol.site with
-  | Some site -> (
-      match builtin_module ~path:site.path with
-      | Some _ -> add " \xc2\xb7 embedded builtin module"
-      | None -> ())
-  | None -> (
-      match symbol.kind with
-      | Variable | Literal -> ()
-      | _ -> add " \xc2\xb7 provided by the checker"));
-  let members title members =
-    if members <> [] then (
-      add "\n\n";
-      add title;
-      add ":\n```agda\n";
+(* A titled block with a member per line, their types aligned. *)
+let member_block title = function
+  | [] -> ""
+  | members ->
       let shown = List.filteri (fun index _ -> index < max_members) members in
       let column =
         List.fold_left
           (fun widest member -> max widest (width member.member_name))
           0 shown
       in
-      let rec rows = function
-        | [] -> ()
-        | member :: rest ->
-            add member.member_name;
-            (match member.member_type with
-            | Some type_ ->
-                add (String.make (column - width member.member_name) ' ');
-                add " : ";
-                add type_
-            | None -> ());
-            add "\n";
-            rows rest
+      let row { member_name; member_type } =
+        match member_type with
+        | Some type_ ->
+            let padding = String.make (column - width member_name) ' ' in
+            member_name ^ padding ^ " : " ^ type_ ^ "\n"
+        | None -> member_name ^ "\n"
       in
-      rows shown;
-      add "```";
       let hidden = List.length members - List.length shown in
-      if hidden > 0 then
-        add (Printf.sprintf "\n\n\xe2\x80\xa6 and %d more" hidden))
+      String.concat ""
+        [
+          "\n\n" ^ title ^ ":\n```agda\n";
+          String.concat "" (List.map row shown);
+          "```";
+          (if hidden > 0 then
+             Printf.sprintf "\n\n\xe2\x80\xa6 and %d more" hidden
+           else "");
+        ]
+
+let hover { symbol; _ } =
+  let members =
+    match symbol.relation with
+    | Constructors members -> member_block "Constructors" members
+    | Fields members -> member_block "Fields" members
+    | Unrelated | Constructor_of _ | Field_of _ -> ""
   in
-  (match symbol.relation with
-  | Constructors list -> members "Constructors" list
-  | Fields list -> members "Fields" list
-  | Unrelated | Constructor_of _ | Field_of _ -> ());
-  (match Option.bind symbol.site documentation with
-  | Some text ->
-      add "\n\n---\n\n";
-      add text
-  | None -> ());
-  Buffer.contents buffer
+  let comment =
+    match Option.bind symbol.site documentation with
+    | Some text -> "\n\n---\n\n" ^ text
+    | None -> ""
+  in
+  "```agda\n" ^ declaration symbol ^ "\n```\n\n" ^ caption symbol ^ members
+  ^ comment
