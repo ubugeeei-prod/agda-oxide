@@ -74,6 +74,8 @@
   (datatypes/datatype_targets.agda as datatype_targets.agda)
   (datatypes/datatype_constructors.agda as datatype_constructors.agda)
   (declarations/declarations.agda as declarations.agda)
+  (clauses/definition_closing.agda as definition_closing.agda)
+  (clauses/definition_translation.agda as definition_translation.agda)
   (clauses/definition_clauses.agda as definition_clauses.agda)
   (clauses/definition_postponement.agda as definition_postponement.agda)
   (clauses/definition_completion.agda as definition_completion.agda)

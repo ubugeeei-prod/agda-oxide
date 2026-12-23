@@ -342,6 +342,8 @@
  (name definitions_test)
  (modules
   definitions_test
+  definition_closing_test
+  definition_translation_test
   definition_clauses_test
   definition_inline_test
   definition_postponement_test

@@ -3,6 +3,8 @@ let accepts, definitions, rejects = Source_cases.(accepts, definitions, rejects)
 
 let () =
   describe "definitions" @@ fun it ->
+  Definition_closing_test.register it;
+  Definition_translation_test.register it;
   Definition_clauses_test.register it;
   Definition_inline_test.register it;
   Definition_postponement_test.register it;

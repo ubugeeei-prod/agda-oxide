@@ -27,6 +27,8 @@
  (modules
   definitions
   definition_groups
+  definition_closing
+  definition_translation
   definition_clauses
   definition_postponement
   definition_completion
@@ -35,6 +37,8 @@
   definition_inline)
  (private_modules
   definition_groups
+  definition_closing
+  definition_translation
   definition_clauses
   definition_postponement
   definition_completion
