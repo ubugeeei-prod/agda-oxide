@@ -4,6 +4,8 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 let () =
   describe "operators" @@ fun it ->
   Operator_notations_test.register it;
+  Operator_readings_test.register it;
+  Html_terms_test.register it;
   it "should ensure that operators of several parts have sections too"
     (fun () ->
       accepts

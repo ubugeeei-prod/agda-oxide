@@ -95,8 +95,8 @@
 (library
  (name operators)
  (public_name agx-semantics.operators)
- (modules operators operator_notations)
- (private_modules operator_notations)
+ (modules operators operator_notations operator_readings html_terms)
+ (private_modules operator_notations operator_readings html_terms)
  (libraries
   agx-mixfix
   agx-syntax.lex

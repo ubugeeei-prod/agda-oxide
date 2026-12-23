@@ -69,7 +69,11 @@
 
 (test
  (name operators_test)
- (modules operators_test operator_notations_test)
+ (modules
+  operators_test
+  operator_notations_test
+  operator_readings_test
+  html_terms_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

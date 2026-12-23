@@ -1,6 +1,7 @@
 (* Operators. *)
 
 include Operator_notations
+include Operator_readings
 
 (* Insert references to the binders for the open holes. Their origin is only
    for diagnostics. The spelling remains available to the written operands. *)
@@ -41,10 +42,9 @@ let section_first_hole level name origin holes arguments =
   | [] -> raise (Term.Internal "a section without open holes")
 
 let tree_of ?sections ?constructors e ctx (expr : Parse.expr) =
-  let module Notation = Operator_notations in
   match expr.form with
   | Parse.Raw_app atoms ->
-      Notation.resolve_operators ?sections ?constructors e ctx atoms
+      Operator_readings.resolve_operators ?sections ?constructors e ctx atoms
   | _ -> Mixfix.Leaf expr
 
 (* An extended lambda defines a fresh function. Its left-hand side must
@@ -52,6 +52,7 @@ let tree_of ?sections ?constructors e ctx (expr : Parse.expr) =
    which never participates in names or fixities. *)
 let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
   let module Notation = Operator_notations in
+  let module Readings = Operator_readings in
   try
     match atoms with
     | [] -> []
@@ -100,7 +101,7 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
           Mixfix.resolve
             (Array.of_list
                (List.map
-                  (Notation.classify ~constructors:true ~tails ~sections:false e
+                  (Readings.classify ~constructors:true ~tails ~sections:false e
                      ctx)
                   atoms))
         in
@@ -123,7 +124,7 @@ let (resolve_pattern_arguments @ portable) e ctx (atoms : Parse.expr list) =
           match primary with Ok tree -> choice tree | Error _ -> None
         in
         choose selected
-          (Notation.readings ~constructors:true ~tails ~sections:false e ctx
+          (Readings.readings ~constructors:true ~tails ~sections:false e ctx
              atoms)
   with Mixfix.Resource_exhausted -> raise (Term.Resource_exhausted Term.Steps)
 
@@ -383,224 +384,4 @@ let idiom e ctx (origin : Parse.expr) alternatives =
           in
           call "_<|>_" [ first; suffix ])
 
-(* [html⟦ … ⟧] under [--html-syntax]: markup as applications of the names
-   of the UI library in scope, as idiom brackets use [pure] and [_<*>_].
-   Every node is placed at a markup token, so a diagnostic points into the
-   markup and navigation records the written tag and attribute names. *)
-
-(* JSX spellings of the attributes whose [ui.html.Attr] constructors are
-   spelled otherwise. Others name their constructor as written. *)
-let html_attribute tag spelling =
-  match spelling with
-  | "className" -> Some "class"
-  | "tabindex" | "tabIndex" -> Some "tab-index"
-  | "type" when tag = "button" -> Some "button-type"
-  | "type" when tag = "input" -> Some "input-type"
-  | _ -> None
-
-(* JSX handler names and their [ui.html.Event] constructors. *)
-let html_event = function
-  | "onClick" -> Some "click"
-  | "onInput" -> Some "input-event"
-  | "onKeyDown" -> Some "keydown"
-  | "onFocus" -> Some "focus"
-  | _ -> None
-
-let html_handler spelling =
-  String.length spelling > 2
-  && String.sub spelling 0 2 = "on"
-  && match spelling.[2] with 'A' .. 'Z' -> true | _ -> false
-
-let html (e : Session.state) ctx (origin : Parse.expr) (root : Parse.markup) =
-  let atom first last form = { Parse.first; last; form } in
-  let ident token = atom token token Parse.Ident in
-  let leaf expr = Mixfix.Leaf expr in
-  let call token name arguments =
-    Term.tick e.core;
-    if Context.lookup ctx name < 0 && Scope.find e.scope name = None then
-      Session.fail e token (name ^ " must be in scope to use html syntax");
-    Mixfix.Operator (name, ident token, arguments)
-  in
-  let list token items =
-    List.fold_right
-      (fun (token, item) rest -> call token "_∷_" [ item; rest ])
-      items (call token "[]" [])
-  in
-  let spelling token = Session.text e token in
-  (* A fragment's children take its place among its parent's children. *)
-  let rec flatten (children : Parse.markup list) =
-    List.concat_map
-      (fun (child : Parse.markup) ->
-        match child.node with
-        | Parse.Html_fragment inner -> flatten inner
-        | _ -> [ child ])
-      children
-  in
-  (* A bare attribute stands for [true]. *)
-  let truth token = call token "true" [] in
-  (* The braces stay in the term, so [{e}] checks as [(e)]. *)
-  let spliced (markup : Parse.markup) body =
-    leaf (atom markup.markup_first markup.markup_last (Parse.Paren body))
-  in
-  let rec node (markup : Parse.markup) =
-    match markup.node with
-    | Parse.Html_text token ->
-        call token "text" [ leaf (atom token token Parse.Literal) ]
-    | Parse.Html_splice body ->
-        call markup.markup_first "show" [ spliced markup body ]
-    | Parse.Html_nested element -> node element
-    | Parse.Html_fragment children -> (
-        (* Where one view is expected, a fragment holds one node. *)
-        match flatten children with
-        | [ child ] -> node child
-        | _ ->
-            Session.fail e markup.markup_first
-              "this fragment needs exactly one child here: only an element can \
-               hold several")
-    | Parse.Html_element { tag; attributes; children } -> (
-        let name = spelling tag in
-        match name with
-        | "Suspense" -> boundary markup tag "suspense" attributes children
-        | "ErrorBoundary" -> boundary markup tag "catch" attributes children
-        | "For" -> keyed markup tag attributes children
-        | _ when name.[0] >= 'A' && name.[0] <= 'Z' ->
-            component markup tag attributes children
-        | _ -> element markup tag name attributes children)
-  (* A braced attribute value: an expression, or an element in braces. *)
-  and braced (value : Parse.markup) =
-    match value.node with
-    | Parse.Html_splice body -> spliced value body
-    | _ -> node value
-  and element (markup : Parse.markup) tag name attributes children =
-    let props, handlers =
-      List.partition_map
-        (fun ({ attribute; value } : Parse.markup_attribute) ->
-          let written = spelling attribute in
-          if html_handler written then
-            let event =
-              match html_event written with
-              | Some event -> call attribute event []
-              | None -> leaf (ident attribute)
-            in
-            match value with
-            | Parse.Html_braced
-                ({ node = Parse.Html_splice body; _ } as handler) ->
-                Either.Right
-                  ( attribute,
-                    call attribute "react" [ event; spliced handler body ] )
-            | Parse.Html_braced _ | Parse.Html_quoted _ | Parse.Html_bare ->
-                Session.fail e attribute
-                  ("the handler " ^ written ^ " needs an expression in {…}")
-          else
-            let key =
-              match html_attribute name written with
-              | Some constructor -> call attribute constructor []
-              | None -> leaf (ident attribute)
-            in
-            let signal =
-              match value with
-              | Parse.Html_quoted literal ->
-                  call literal "constant"
-                    [ leaf (atom literal literal Parse.Literal) ]
-              | Parse.Html_braced value -> braced value
-              | Parse.Html_bare -> call attribute "constant" [ truth attribute ]
-            in
-            Either.Left (attribute, call attribute "attr" [ key; signal ]))
-        attributes
-    in
-    let first = markup.markup_first and last = markup.markup_last in
-    let tag = leaf (ident tag) in
-    match children with
-    | None -> call first "void" [ tag; list last props; list last handlers ]
-    | Some children ->
-        call first "element"
-          [
-            tag;
-            list last props;
-            list last handlers;
-            list last
-              (List.map
-                 (fun (child : Parse.markup) ->
-                   (child.markup_first, node child))
-                 (flatten children));
-          ]
-  (* [<Suspense fallback={f}>c</Suspense>] is [suspense (f) (c)], and
-     [ErrorBoundary] is [catch] in the same way. *)
-  and boundary (markup : Parse.markup) tag name attributes children =
-    let written = spelling tag in
-    let fallback =
-      match attributes with
-      | [ { attribute; value = Parse.Html_braced value } ]
-        when spelling attribute = "fallback" ->
-          braced value
-      | _ ->
-          Session.fail e tag
-            ("<" ^ written ^ "> takes one attribute, fallback={…}")
-    in
-    match Option.map flatten children with
-    | Some [ child ] -> call markup.markup_first name [ fallback; node child ]
-    | _ ->
-        Session.fail e tag
-          ("<" ^ written
-         ^ "> needs exactly one child element: wrap several in one element")
-  (* [<For each={s} key={f} by={eq}>{g}</For>] is [for (eq) (f) (s) (g)]:
-     a list keyed by [f], whose keys [eq] decides, with [g] rendering an
-     item. *)
-  and keyed (markup : Parse.markup) tag attributes children =
-    let value name =
-      match
-        List.filter
-          (fun ({ attribute; _ } : Parse.markup_attribute) ->
-            spelling attribute = name)
-          attributes
-      with
-      | [ { value = Parse.Html_braced value; _ } ] -> braced value
-      | _ ->
-          Session.fail e tag
-            "<For> takes each={…}, key={…} and by={…}, once each"
-    in
-    if
-      List.exists
-        (fun ({ attribute; _ } : Parse.markup_attribute) ->
-          not (List.mem (spelling attribute) [ "each"; "key"; "by" ]))
-        attributes
-    then
-      Session.fail e tag "<For> takes each={…}, key={…} and by={…}, once each";
-    let item =
-      match Option.map flatten children with
-      | Some [ ({ node = Parse.Html_splice body; _ } as child) ] ->
-          spliced child body
-      | _ ->
-          Session.fail e tag
-            "<For> takes one child, the function {λ item → …} that renders an \
-             item"
-    in
-    call markup.markup_first "for"
-      [ value "by"; value "key"; value "each"; item ]
-  (* [<C a={x} b="s"/>] is [nested (C (x) "s")], with the values in the
-     order they are written. *)
-  and component (markup : Parse.markup) tag attributes children =
-    (match Option.map flatten children with
-    | None | Some [] -> ()
-    | Some _ ->
-        Session.fail e tag
-          ("<" ^ spelling tag
-         ^ "> is a component: pass its arguments as attributes"));
-    let arguments =
-      List.map
-        (fun ({ attribute; value } : Parse.markup_attribute) ->
-          match value with
-          | Parse.Html_quoted literal ->
-              leaf (atom literal literal Parse.Literal)
-          | Parse.Html_braced value -> braced value
-          | Parse.Html_bare -> truth attribute)
-        attributes
-    in
-    let head = leaf (ident tag) in
-    let applied =
-      match arguments with [] -> head | _ -> Mixfix.Apply (head, arguments)
-    in
-    call markup.markup_first "nested" [ applied ]
-  in
-  Term.set_origin e.core origin.first;
-  node root
+let html = Html_terms.elaborate
