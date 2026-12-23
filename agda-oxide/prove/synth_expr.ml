@@ -81,115 +81,126 @@ let rec eta = function
 
 exception Too_long
 
+type writer = { build : Build.t; limit : int }
+
+let append writer text =
+  if String.length text > writer.limit - Build.length writer.build then
+    raise Too_long;
+  Build.append writer.build text
+
+let enclosed writer (opening, closing) emit =
+  append writer opening;
+  emit ();
+  append writer closing
+
+let parentheses = ("(", ")")
+
+let hidden_brackets = function
+  | Explicit -> None
+  | Implicit -> Some ("{", "}")
+  | Instance -> Some ("⦃ ", " ⦄")
+
+let binder writer visibility name =
+  match hidden_brackets visibility with
+  | None -> append writer name
+  | Some brackets -> enclosed writer brackets (fun () -> append writer name)
+
+let rec expression writer = function
+  | Name name -> append writer name
+  | Natural value -> append writer (string_of_int value)
+  | Apply (head, []) -> expression writer head
+  | Apply (Name name, arguments) -> (
+      match operator name (List.length arguments) with
+      | Some parts -> mixfix writer parts arguments
+      | None -> application writer (Name name) arguments)
+  | Apply (head, arguments) -> application writer head arguments
+  | Lambda (visibility, name, body) ->
+      append writer "λ ";
+      binder writer visibility name;
+      lambdas writer body
+  | Absurd_lambda Explicit -> append writer "λ ()"
+  | Absurd_lambda Implicit -> append writer "λ {}"
+  | Absurd_lambda Instance -> append writer "λ ⦃⦄"
+  | Record fields ->
+      append writer "record {";
+      List.iteri
+        (fun index (field, value) ->
+          append writer (if index = 0 then " " else " ; ");
+          append writer field;
+          append writer " = ";
+          expression writer value)
+        fields;
+      append writer " }"
+  | Pi (visibility, name, domain, codomain) ->
+      pi_domain writer visibility name domain;
+      append writer " → ";
+      expression writer codomain
+
+and pi_domain writer visibility name domain =
+  match (visibility, name, domain) with
+  | Explicit, None, (Pi _ | Lambda _ | Absurd_lambda _) ->
+      enclosed writer parentheses (fun () -> expression writer domain)
+  | Explicit, None, _ -> expression writer domain
+  | _ ->
+      enclosed writer
+        (Option.value (hidden_brackets visibility) ~default:parentheses)
+        (fun () ->
+          append writer (Option.value name ~default:"_");
+          append writer " : ";
+          expression writer domain)
+
+and application writer head arguments =
+  argument writer head;
+  List.iter
+    (fun value ->
+      append writer " ";
+      argument writer value)
+    arguments
+
+(* An operator's name parts and its arguments in turn, separated by spaces. *)
+and mixfix writer parts arguments =
+  let started = ref false in
+  let token emit =
+    if !started then append writer " ";
+    started := true;
+    emit ()
+  in
+  let name_part part =
+    if part <> "" then token (fun () -> append writer part)
+  in
+  let rec interleave parts arguments =
+    match (parts, arguments) with
+    | part :: parts, value :: rest ->
+        name_part part;
+        token (fun () -> hole writer value);
+        interleave parts rest
+    | [ part ], [] -> name_part part
+    | _ -> ()
+  in
+  interleave parts arguments
+
+(* Further binders of the same lambda, then its body. *)
+and lambdas writer = function
+  | Lambda (visibility, name, body) ->
+      append writer " ";
+      binder writer visibility name;
+      lambdas writer body
+  | body ->
+      append writer " → ";
+      expression writer body
+
+(* An operator's hole: an application binds tighter than any operator. *)
+and hole writer = function
+  | Apply (Name name, (_ :: _ as arguments)) as value
+    when operator name (List.length arguments) = None ->
+      expression writer value
+  | value -> argument writer value
+
+and argument writer value =
+  if atomic value then expression writer value
+  else enclosed writer parentheses (fun () -> expression writer value)
+
 let render ?(limit = 64 * 1024) candidate =
   let build = Build.create ~initial_capacity:(min 64 limit) ~limit in
-  let append text =
-    if String.length text > limit - Build.length build then raise Too_long;
-    Build.append build text
-  in
-  let enclosed (opening, closing) emit =
-    append opening;
-    emit ();
-    append closing
-  in
-  let parentheses = ("(", ")") in
-  let hidden_brackets = function
-    | Explicit -> None
-    | Implicit -> Some ("{", "}")
-    | Instance -> Some ("⦃ ", " ⦄")
-  in
-  let binder visibility name =
-    match hidden_brackets visibility with
-    | None -> append name
-    | Some brackets -> enclosed brackets (fun () -> append name)
-  in
-  let rec expression = function
-    | Name name -> append name
-    | Natural value -> append (string_of_int value)
-    | Apply (head, []) -> expression head
-    | Apply (Name name, arguments) -> (
-        match operator name (List.length arguments) with
-        | Some parts -> mixfix parts arguments
-        | None -> application (Name name) arguments)
-    | Apply (head, arguments) -> application head arguments
-    | Lambda (visibility, name, body) ->
-        append "λ ";
-        binder visibility name;
-        lambdas body
-    | Absurd_lambda Explicit -> append "λ ()"
-    | Absurd_lambda Implicit -> append "λ {}"
-    | Absurd_lambda Instance -> append "λ ⦃⦄"
-    | Record fields ->
-        append "record {";
-        List.iteri
-          (fun index (field, value) ->
-            append (if index = 0 then " " else " ; ");
-            append field;
-            append " = ";
-            expression value)
-          fields;
-        append " }"
-    | Pi (Explicit, None, domain, codomain) ->
-        (match domain with
-        | Pi _ | Lambda _ | Absurd_lambda _ ->
-            enclosed parentheses (fun () -> expression domain)
-        | _ -> expression domain);
-        append " → ";
-        expression codomain
-    | Pi (visibility, name, domain, codomain) ->
-        enclosed
-          (Option.value (hidden_brackets visibility) ~default:parentheses)
-          (fun () ->
-            append (Option.value name ~default:"_");
-            append " : ";
-            expression domain);
-        append " → ";
-        expression codomain
-  and application head arguments =
-    argument head;
-    List.iter
-      (fun value ->
-        append " ";
-        argument value)
-      arguments
-  (* An operator's name parts and its arguments in turn, separated by
-     spaces. *)
-  and mixfix parts arguments =
-    let started = ref false in
-    let token emit =
-      if !started then append " ";
-      started := true;
-      emit ()
-    in
-    let name_part part = if part <> "" then token (fun () -> append part) in
-    let rec interleave parts arguments =
-      match (parts, arguments) with
-      | part :: parts, value :: rest ->
-          name_part part;
-          token (fun () -> hole value);
-          interleave parts rest
-      | [ part ], [] -> name_part part
-      | _ -> ()
-    in
-    interleave parts arguments
-  (* Further binders of the same lambda, then its body. *)
-  and lambdas = function
-    | Lambda (visibility, name, body) ->
-        append " ";
-        binder visibility name;
-        lambdas body
-    | body ->
-        append " → ";
-        expression body
-  (* An operator's hole: an application binds tighter than any operator. *)
-  and hole = function
-    | Apply (Name name, (_ :: _ as arguments)) as value
-      when operator name (List.length arguments) = None ->
-        expression value
-    | value -> argument value
-  and argument value =
-    if atomic value then expression value
-    else enclosed parentheses (fun () -> expression value)
-  in
-  expression candidate;
+  expression { build; limit } candidate;
   Build.contents build
