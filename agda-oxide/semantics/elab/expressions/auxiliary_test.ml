@@ -3,6 +3,8 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "auxiliary" @@ fun it ->
+  Clause_captures_test.register it;
+  Tag_projection_test.register it;
   it "should let a with-bound value select its constructor in the clause"
     (fun () ->
       let source target fields rhs =
@@ -183,31 +185,6 @@ fixed n eq rewrite eq = seen n
 fixed-zero : fixed zero refl ≡ seen zero
 fixed-zero = refl
 |});
-  it "should keep the original proof in scope while rewriting dependent types"
-    (fun () ->
-      let options = "{-# OPTIONS --without-K #-}\n" in
-      accepts ~options
-        {|
-data Check : (n : ℕ) → n ≡ zero → Set where
-  ok : Check zero refl
-
-prove : (n : ℕ) (p : n ≡ zero) → Check n p
-prove n p rewrite p = ok
-
-lift : (n : ℕ) (p : n ≡ zero) → (ℕ → Check n p) → Check n p
-lift n p f rewrite p = f 0
-
-reuse : (n : ℕ) (p : n ≡ zero) → Check n p
-reuse n p rewrite p = (λ (_ : Check n p) → ok) (prove n p)
-
-result : prove zero refl ≡ ok
-result = refl
-|};
-      rejects ~options
-        {|
-bad : (n : ℕ) → n ≡ zero → zero ≡ zero
-bad n p rewrite p = p
-|} "!=<");
   it "should check reflexive rewrites using the original equality" (fun () ->
       let source =
         {|

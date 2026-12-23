@@ -32,6 +32,8 @@
   (declarations/applied_instances.agda as applied_instances.agda)
   (declarations/applied_members.agda as applied_members.agda)
   (expressions/auxiliary.agda as auxiliary.agda)
+  (expressions/clause_captures.agda as clause_captures.agda)
+  (expressions/tag_projection.agda as tag_projection.agda)
   (expressions/binder_projection.agda as binder_projection.agda)
   (expressions/binders.agda as binders.agda)
   (clauses/clauses.agda as clauses.agda)

@@ -520,7 +520,7 @@
 
 (test
  (name auxiliary_test)
- (modules auxiliary_test)
+ (modules auxiliary_test clause_captures_test tag_projection_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test

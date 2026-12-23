@@ -334,7 +334,8 @@
 (library
  (name auxiliary)
  (public_name agx-semantics.auxiliary)
- (modules auxiliary)
+ (modules auxiliary clause_captures tag_projection)
+ (private_modules clause_captures tag_projection)
  (libraries
   agx-mixfix
   agx-syntax.lex

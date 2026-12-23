@@ -1,32 +1,6 @@
 (* A branch or scrutinee can use enclosing evidence directly or inside calls.
    Keep the implicit context of every enclosing callee in its original
    slots. Pattern aliases such as a pair's second field can also be used. *)
-let enclosing_arguments e (ctx : Context.t) prefix expr found =
-  let rec visit lower (expr : Parse.expr) found =
-    Term.tick e.Session.core;
-    match expr.form with
-    | Parse.Paren inner -> visit lower inner found
-    | Parse.Ident when expr.first = expr.last ->
-        let name = Session.text e expr.first in
-        let index = Context.lookup ctx name in
-        let slot = ctx.level - 1 - index in
-        if index >= 0 && slot >= lower && slot < prefix then
-          (slot, name) :: found
-        else found
-    | Parse.Raw_app ({ form = Ident; first; last } :: args) when first = last
-      -> (
-        let name = Session.text e first in
-        match Scope.find e.scope name with
-        | Some { entity = Session.Global { prefix = used; _ }; _ }
-          when used < prefix && Context.lookup ctx name < 0 ->
-            List.fold_left
-              (fun acc arg -> visit (max lower used) arg acc)
-              found args
-        | _ -> found)
-    | _ -> found
-  in
-  visit 0 expr found
-
 (* A clause that has not matched any argument yet. *)
 let unmatched_row rhs : Session.row =
   {
@@ -39,116 +13,6 @@ let unmatched_row rhs : Session.row =
     rest = [];
     trailing = Session.As_written;
   }
-
-(* A body that only returns an accessible variable of the enclosing scope. *)
-let rec returned_capture e (p : Session.problem) (ctx : Context.t)
-    (expr : Parse.expr) =
-  match expr.form with
-  | Parse.Paren inner ->
-      Term.tick e.Session.core;
-      returned_capture e p ctx inner
-  | Parse.Ident when expr.first = expr.last ->
-      let name = Session.text e expr.first in
-      let index = Context.lookup ctx name in
-      let slot = ctx.level - 1 - index in
-      if index >= 0 && slot < p.flexible && Context.slot_bound ctx slot then
-        Some (slot, name)
-      else None
-  | _ -> None
-
-(* A field lambda can pass enclosing evidence to a global
-   function after the rewrite. Keep its binders local. *)
-let field_captures e (p : Session.problem) ctx (field : Parse.expr) =
-  match field.form with
-  | Parse.Lambda (bindings, body)
-    when List.for_all
-           (fun (binding : Parse.binding) ->
-             binding.pattern = None && binding.local = None)
-           bindings ->
-      let bind names token =
-        Term.tick e.Session.core;
-        Scope.Names.add (Session.text e token) () names
-      in
-      let bound =
-        List.fold_left
-          (fun names (binding : Parse.binding) ->
-            List.fold_left bind names binding.names)
-          (Scope.no_names ()) bindings
-      in
-      List.filter
-        (fun (_, name) -> not (Scope.Names.mem name bound))
-        (enclosing_arguments e ctx p.flexible body [])
-  | _ -> []
-
-(* A global callee cannot consume the old enclosing context
-   through hidden section arguments. A sibling definition can,
-   so keep its captures in their original positions. *)
-let argument_captures e p ctx (expr : Parse.expr) =
-  match expr.form with
-  | Parse.Record_expr fields ->
-      List.fold_left
-        (fun found (_, field) ->
-          Term.tick e.Session.core;
-          List.rev_append (field_captures e p ctx field) found)
-        [] fields
-  | Parse.Raw_app ({ form = Ident; first; last } :: arguments) when first = last
-    -> (
-      let name = Session.text e first in
-      match Scope.find e.scope name with
-      | Some { entity = Session.Global { prefix = 0; _ }; _ }
-        when Context.lookup ctx name < 0 ->
-          List.filter_map (returned_capture e p ctx) arguments
-      | _ -> [])
-  | _ -> []
-
-(* The enclosing variable that the clause returns, if it can be captured
-   alone, and the enclosing arguments to transport along the equation. *)
-let rewrite_captures e (p : Session.problem) ctx (rhs : Session.rhs) =
-  let node = rhs.node in
-  let capture, arguments =
-    match (rhs.rewrites, node.withs, node.using_, node.where_, node.body) with
-    | _, (_ :: _ as items), [], None, None when p.flexible > 0 ->
-        let arguments =
-          List.fold_left
-            (fun found (item : Parse.with_expr) ->
-              match item.expression.form with
-              | Parse.Raw_app _ when item.inversion = None ->
-                  enclosing_arguments e ctx p.flexible item.expression found
-              | _ -> found)
-            [] items
-        in
-        (None, arguments)
-    | _, [], [], None, Some ({ form = Parse.Raw_app _; _ } as expr)
-      when p.flexible > 0 ->
-        (None, enclosing_arguments e ctx p.flexible expr [])
-    | _ :: _, [], [], None, Some expr ->
-        (* A returned variable can depend on every endpoint in a
-           chain. Transport it alongside later equation arguments. *)
-        (None, Option.to_list (returned_capture e p ctx expr))
-    | [], [], [], None, Some expr -> (
-        match returned_capture e p ctx expr with
-        | Some _ as found -> (found, [])
-        | None -> (None, argument_captures e p ctx expr))
-    | [], [], [], Some (Parse.Local_where declarations), Some expr
-      when List.for_all
-             (function
-               | { Parse.decl = Open { arguments = []; _ }; _ } -> true
-               | _ -> false)
-             declarations ->
-        (None, argument_captures e p ctx expr)
-    | _ -> (None, [])
-  in
-  (* A later equation can consume a proof indexed by more than
-     one earlier endpoint. Start transporting it at the first
-     rewrite that changes its type. *)
-  let arguments =
-    if p.flexible = 0 then arguments
-    else
-      List.fold_left
-        (fun found next -> enclosing_arguments e ctx p.flexible next found)
-        arguments rhs.rewrites
-  in
-  (capture, arguments)
 
 (* The clause of the auxiliary function, which matches the proof on [refl]. *)
 let rewrite_row e (p : Session.problem) (ctx : Context.t) token rhs ~proof_slot
@@ -224,7 +88,8 @@ let rewrite e (p : Session.problem) ctx (equation : Parse.expr)
       }
   in
   let capture, arguments =
-    if reflexive then (None, []) else rewrite_captures e p ctx rhs
+    if reflexive then (None, [])
+    else Clause_captures.rewrite_captures e p ctx rhs
   in
   let retain_records, captures =
     Abstraction.rewrite_records e p ctx rhs token ~reflexive
@@ -373,87 +238,6 @@ let scope_inversions e patterns =
   | [] | [ _ ] -> patterns
   | _ -> List.rev_map scope (List.rev patterns)
 
-let closed_head core value =
-  match Eval.force core value with Term.VDef (_, []) -> true | _ -> false
-
-let visible (binder : Term.binder) =
-  binder.visibility = Term.Explicit && not (binder.erased || binder.irrelevant)
-
-let tag_pattern id child =
-  let ordinary (arg : Session.arg_pattern) =
-    arg.visibility = Term.Explicit && arg.argument = None
-  in
-  match child.Session.with_patterns with
-  | [ Session.P_con ([ head ], [ first; second ], _) ]
-    when head = id && child.children = [] && ordinary first && ordinary second
-    -> (
-      match (first.pattern, second.pattern) with
-      | (Session.P_con (_, [], _) as pattern), Session.P_wild -> Some pattern
-      | _ -> None)
-  | _ -> None
-
-(* SIGMA checks the type of the record and its arity. Inspect the
-   constructor telescope for the actual field types and modalities. *)
-let project_first e pair id args fst =
-  let core = e.Session.core in
-  let fields =
-    List.fold_left (Session.instantiate_pi e)
-      (Term.global core id).Term.type_value
-      (Session.arguments_of_spine e args)
-  in
-  match
-    (Eval.force core pair.Abstraction.item_value, Eval.force core fields)
-  with
-  | Term.VCon (ctor, [ _; _ ]), Term.VPi (binder, carrier, body)
-    when ctor = id && visible binder && closed_head core carrier -> (
-      let value = Eval.project core pair.item_value 0 fst in
-      match Eval.force core (Eval.instantiate core body value) with
-      | Term.VPi (second, _, _) when visible second ->
-          let term = Term.Proj (pair.item_term, 0, fst) in
-          Some
-            {
-              pair with
-              item_term = term;
-              item_value = value;
-              item_type = carrier;
-            }
-      | _ -> None)
-  | _ -> None
-
-(* For [with pack b] followed by [true , _] and [false , _],
-   the generated function need only split on the tag. Otherwise a
-   later [with b] can change the witness but leave its type indexed
-   by the original b. Only project an evaluated eta pair after checking
-   the whole scrutinee. Require closed context and result types so no
-   other part of the telescope changes when we abstract the tag. *)
-let project_tag e (p : Session.problem) ctx children items =
-  let unchanged = (items, fun child -> child.Session.with_patterns) in
-  let closed = closed_head e.Session.core in
-  match items with
-  | [ pair ]
-    when pair.Abstraction.item_equation = Abstraction.Plain
-         && visible pair.item_binder && p.boundaries = [] && children <> []
-         && Options.cubical e.options <> `None -> (
-      match Eval.force e.core pair.item_type with
-      | Term.VDef (sigma, ([ _; _; _; _ ] as args))
-        when Session.builtin e "SIGMA" = Some sigma -> (
-          let data = Term.datatype_info e.core sigma in
-          match (data.constructors, data.projections) with
-          | [| id |], [| fst; _ |]
-            when data.eta && data.record && data.defined
-                 && List.for_all
-                      (fun child -> Option.is_some (tag_pattern id child))
-                      children
-                 && closed p.target
-                 && List.for_all closed ctx.Context.types -> (
-              match project_first e pair id args fst with
-              | Some item ->
-                  ([ item ], fun child -> [ Option.get (tag_pattern id child) ])
-              | None -> unchanged)
-          | _ -> unchanged)
-      | _ -> unchanged)
-  | _ -> unchanged
-
 let with_arguments e ctx prefix children =
   (* Each branch can use a different enclosing proof at the refined
      type. Abstraction keeps only slots whose types mention the scrutinee. *)
@@ -463,7 +247,8 @@ let with_arguments e ctx prefix children =
       (fun found (child : Session.node) ->
         Term.tick e.Session.core;
         match (child.body, child.where_) with
-        | Some expr, None -> enclosing_arguments e ctx prefix expr found
+        | Some expr, None ->
+            Clause_captures.enclosing_arguments e ctx prefix expr found
         | _ -> found)
       [] children
 
@@ -621,7 +406,9 @@ let with_clauses e (p : Session.problem) ctx ~captures (node : Session.node) =
             infer ~prefix:inner.Context.level inner)
     | Some (Parse.Named_where _) | None -> infer ~prefix:p.flexible ctx
   in
-  let items, patterns_for = project_tag e p ctx node.children items in
+  let items, patterns_for =
+    Tag_projection.project_tag e p ctx node.children items
+  in
   let arguments = with_arguments e ctx p.flexible node.children in
   Abstraction.abstract ~captures ~arguments e p ctx node.token items
     (fun _ inherited _ _ exposed ->
