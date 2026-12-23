@@ -31,7 +31,7 @@ versions. The linked report gives results for each version.
 
 ## What is left {#bottlenecks}
 
-On 2026-12-23, we rechecked the 392 remaining modules. The Limit column shows
+On 2026-12-23, we rechecked the 373 remaining modules. The Limit column shows
 how many ran out of time or checking budget in each group. The Other column
 counts modules that stopped with a diagnostic.
 
@@ -46,17 +46,17 @@ counts modules that stopped with a diagnostic.
   <tbody>
     <tr>
       <th scope="row">Cubical upstream</th>
-      <td>186 of 191</td>
-      <td>5</td>
+      <td>184 of 187</td>
+      <td>3</td>
     </tr>
     <tr>
       <th scope="row">agda-categories</th>
-      <td>12 of 12</td>
+      <td>6 of 6</td>
       <td>0</td>
     </tr>
     <tr>
       <th scope="row">47 additional projects</th>
-      <td>77 of 189</td>
+      <td>68 of 180</td>
       <td>112</td>
     </tr>
   </tbody>
@@ -65,7 +65,7 @@ counts modules that stopped with a diagnostic.
 Most of them stop on the cost of checking, so speed decides much of the remaining
 coverage. Among the diagnostics, the largest known causes are cohesion in agda-unimath
 (23 files), one endpoint in Cubical v0.9 (18) and reflection in the standard library's
-metaprogramming package (17). The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_bottlenecks/README.md#coverage) lists every file.
+metaprogramming package (17). The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_refreshed_measurements/README.md#coverage) lists every file.
 
 ## Performance {#performance}
 
@@ -83,37 +83,37 @@ machine:
   <tbody>
     <tr>
       <th scope="row"><code>Data.Nat.Properties</code></th>
-      <td>0.28</td>
-      <td>22.98</td>
+      <td>0.27</td>
+      <td>21.82</td>
     </tr>
     <tr>
       <th scope="row"><code>Data.Fin.Properties</code></th>
-      <td>0.35</td>
-      <td>30.07</td>
+      <td>0.34</td>
+      <td>28.61</td>
     </tr>
     <tr>
       <th scope="row"><code>Data.Nat.DivMod</code></th>
-      <td>0.39</td>
-      <td>31.82</td>
+      <td>0.37</td>
+      <td>31.11</td>
     </tr>
     <tr>
       <th scope="row"><code>Data.List.Properties</code></th>
-      <td>0.49</td>
-      <td>39.03</td>
+      <td>0.47</td>
+      <td>36.81</td>
     </tr>
     <tr>
       <th scope="row"><code>Categories.Morphism</code></th>
       <td>0.12</td>
-      <td>9.58</td>
+      <td>9.32</td>
     </tr>
   </tbody>
 </table>
 
 Agda ignored its interface files here. When it can reuse them, it is much faster.
 
-Across a sample of 283 files, evaluation takes at least 39% of CPU time and garbage
+Across a sample of 314 files, evaluation takes at least 42% of CPU time and garbage
 collection at least 23%. A few shapes of input still grow faster than their size, such as
-shared terms that expand to a tree. The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_bottlenecks/README.md#time) has the profile and the
+shared terms that expand to a tree. The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_refreshed_measurements/README.md#time) has the profile and the
 growth measurements.
 
 ## Cubical v0.9 {#cubical}
@@ -132,22 +132,22 @@ growth measurements.
 ## Self-hosting {#self-hosting}
 
 ag2o checks the Agda specifications and proofs of its own implementation:
-all 424 `.agda` files under `agda-oxide/` and `lib/`. It uses `--safe --without-K`,
+the `.agda` files under `agda-oxide/` and `lib/`. It uses `--safe --without-K`,
 except for six modules that postulate JavaScript bindings. CI checks every file
 with each of the four type-checking evaluators. Pinned Agda 2.8.0 checks the
 same files with `--double-check`.
 
 We also broke the specifications on purpose. ag2o accepted none of the 8,306
-mutants that Agda rejects, and its four evaluators always agreed. Checking the
-331 specifications from source took 5.8 s of CPU time with ag2o and 86.9 s
-with Agda. The natural-number specifications took 3.1 s against 8.9 s; one of
-them, `natural`, is still within a factor of two of Agda.
+mutants that Agda rejects, and its four evaluators always agreed. Checking
+744 specifications from source took 8.1 s of CPU time with ag2o and 120.1 s
+with Agda. The natural-number specifications took 2.7 s against 9.7 s; one of
+them, `natural`, still takes about half as long as with Agda.
 
 This shows that ag2o accepts its own specifications as Agda does. It does not
 show that the OCaml implementation refines them. The
 [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_16_self_hosted_specifications/README.md)
-gives the method, the mutation results, the timings and the data, and a
-[later run](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_17_natural_specifications/README.md)
+gives the method and the mutation results, and a
+[later run](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_refreshed_measurements/README.md#specifications)
 the current timings.
 
 ## Roadmap {#roadmap}

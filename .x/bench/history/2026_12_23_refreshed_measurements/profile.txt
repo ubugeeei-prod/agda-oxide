@@ -1,0 +1,98 @@
+314 files 1949.5951903807616 cpu s
+%total %perfile symbol
+ 14.74  12.20 oldify_one
+  0.13  10.64 fill_hashtable.constprop.0
+  6.19   4.38 Eval.eval
+  6.28   3.52 Eval.eval_application_from
+  4.22   3.01 do_some_marking
+  3.60   3.42 Eval.Eval_application.apply_resuming
+  3.27   2.81 Eval.Eval_application.eval_meta_slice
+  2.30   1.35 pool_sweep
+  1.93   1.72 Eval.Eval_application.force
+  1.62   1.64 oldify_mopup
+  1.66   1.41 Eval.Eval_operands.variable_run
+  1.78   1.23 Term.lookup
+  1.47   1.32 Eval.Eval_application.apply_body
+  1.36   0.74 Termination.Termination_members.go
+  0.87   0.80 Eval.Eval_application.force_solution
+  0.86   0.75 Unify.Unify_conversion.unify
+  0.49   1.12 Scope.find_opt
+  0.74   0.85 compare_val
+  1.02   0.56 Eval.Eval_clauses.run
+  0.78   0.61 Eval.Eval_application.eval_variable_call
+  0.86   0.51 Eval.Eval_operands.bind_call
+  0.69   0.64 Termination.Termination_reachability.syntax
+  1.07   0.22 Eval.Eval_readback.spine
+  0.87   0.42 Eval.Eval_deferred.local
+  0.80   0.47 Eval.Eval_operands.drop_variables
+  0.72   0.49 Eval.Eval_application.apply_from
+  0.94   0.25 Eval.Eval_readback.value
+  0.64   0.51 Eval.Eval_quotation.quote_shared
+  0.62   0.45 caml_hash_exn
+  0.49   0.44 Eval.Eval_operands.slice_spine_dps
+  0.41   0.50 caml_modify
+  0.71   0.18 Eval.Eval_readback.term
+  0.56   0.33 caml_shared_try_alloc
+  0.40   0.49 Term.Term_occurrences.free_in
+  0.56   0.30 Eval.Eval_operands.unique_retains
+  0.50   0.35 Eval.Eval_sealed.retain_unique
+  0.49   0.35 Eval.Eval_deferred.demand_spine
+  0.30   0.51 Interface.find_opt
+  0.61   0.17 Eval.Eval_quotation.probe
+  0.59   0.19 Session.Session_seals.shows
+  0.48   0.27 Eval.Eval_quotation.quote_elims_inner
+  0.50   0.25 Eval.Eval_operands.unfolds_without_matching
+  0.46   0.29 Eval.Eval_operands.bind_slice_dps
+  0.43   0.28 Eval.Eval_clauses.case_body
+  0.16   0.55 Lex.Tokens.text
+  0.59   0.11 Eval.Eval_readback.same
+  0.38   0.31 Eval.Eval_application.apply_spine
+  0.49   0.20 Eval.Eval_deferred.demand_operand
+  0.44   0.23 Eval.Eval_levels.level_maximum
+  0.18   0.48 Options.value
+  0.37   0.28 caml_initialize
+  0.43   0.22 Eval.Eval_projection.project
+  0.33   0.30 caml_apply3
+  0.37   0.24 Unify.unify_spine
+  0.38   0.24 Eval.Eval_sealed.defers_call
+  0.38   0.22 Rename.rename_spine
+  0.21   0.36 Term.Term_demand.visit
+  0.32   0.25 Eval.Eval_quotation.read_back
+  0.18   0.37 caml_string_equal
+  0.37   0.18 Context.go
+  0.34   0.17 visit.isra.0
+  0.23   0.27 Stdlib.List.map
+  0.00   0.49 frametable_iter_next
+  0.21   0.28 Scope.split
+  0.32   0.17 Eval.Eval_levels.level_make
+  0.22   0.24 Metas.Metas_rigid_solutions.arguments
+  0.19   0.26 Metas.Metas_solutions.settle_pass
+  0.20   0.24 caml_c_call
+  0.26   0.17 Rename.rename_with
+  0.32   0.12 Termination.Termination_reachability.prefix
+slowest:
+59.39 .x/fixtures/git/agda_unimath/src/linear-algebra/normed-real-vector-spaces.lagda.md
+59.34 .x/fixtures/git/agda_unimath/src/functional-analysis/metric-abelian-groups-normed-real-vector-spaces.lagda.md
+59.21 .x/fixtures/git/agda_unimath/src/real-analysis/multiplication-differentiable-real-functions-on-proper-closed-intervals-real-numbers.lagda.md
+58.60 .x/fixtures/git/agda_categories/src/Categories/Category/Restriction/Construction/Kleisli.agda
+53.31 .x/fixtures/git/agda_categories/src/Categories/Monad/EquationalLifting.agda
+49.99 .x/fixtures/git/agda_categories/src/Categories/Category/CartesianClosed/Canonical.agda
+48.19 .x/fixtures/git/agda_unimath/src/real-numbers/cofinal-and-coinitial-strictly-increasing-pointwise-epsilon-delta-continuous-endomaps-real-numbers.lagda.md
+43.22 .x/fixtures/git/graded_type_theory/Definition/Conversion/Consequences/Completeness.agda
+41.20 .x/fixtures/git/equality/src/Erased/Without-box-cong.agda
+40.84 .x/fixtures/git/graded_type_theory/Definition/Typechecking/Completeness.agda
+40.55 .x/fixtures/git/agda_unimath/src/real-numbers/isometry-negation-real-numbers.lagda.md
+39.86 .x/fixtures/git/agda_unimath/src/real-numbers/inequality-lower-dedekind-real-numbers.lagda.md
+36.63 .x/fixtures/git/agda_unimath/src/metric-spaces/metric-space-of-cauchy-approximations-metric-spaces.lagda.md
+36.44 .x/fixtures/git/agda_unimath/src/linear-algebra/rational-modules.lagda.md
+35.97 .x/fixtures/git/agda_unimath/src/higher-group-theory.lagda.md
+35.19 .x/fixtures/git/agda_unimath/src/metric-spaces/sequences-metric-spaces.lagda.md
+34.79 .x/fixtures/git/agda_unimath/src/real-numbers/uniformly-continuous-endomaps-real-numbers.lagda.md
+34.44 .x/fixtures/git/agda_unimath/src/elementary-number-theory/multiplication-nonnegative-rational-numbers.lagda.md
+31.96 .x/fixtures/git/agda_unimath/src/linear-algebra/tuples-on-euclidean-domains.lagda.md
+31.77 .x/fixtures/git/agda_unimath/src/ring-theory/dependent-products-rings.lagda.md
+31.33 .x/fixtures/git/agda_unimath/src/ring-theory/function-rings.lagda.md
+31.11 .x/fixtures/git/agda_unimath/src/elementary-number-theory/reduced-integer-fractions.lagda.md
+30.59 .x/fixtures/git/agda_unimath/src/set-theory/russells-paradox.lagda.md
+30.51 .x/fixtures/git/agda_unimath/src/linear-algebra/difference-linear-maps-left-modules-rings.lagda.md
+30.47 .x/fixtures/git/graded_type_theory/Definition/LogicalRelation/Substitution/Introductions/Unit.agda

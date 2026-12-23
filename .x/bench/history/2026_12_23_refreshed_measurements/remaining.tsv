@@ -1,0 +1,393 @@
+set	file	outcome	diagnostic	previous	recorded_success
+additional	.x/fixtures/git/abstract_binding_trees/src/OldMap.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/OldMap.agda:19:8: typing: the module name Map does not match the file name .x/fixtures/git/abstract_binding_trees/src/OldMap.agda	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/ABTPredicate.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/experimental/ABTPredicate.agda:21:56: typing: List lzero Nat !=< List lzero Sig	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/AbstractBindingTree.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/experimental/AbstractBindingTree.agda:71:31: typing: List lzero Nat !=< List lzero Sig	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/GenericSubstitution.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/Map.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/MapFusion.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/MapPreserve.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/experimental/ABTPredicate.agda:21:56: typing: List lzero Nat !=< List lzero Sig	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/Renaming.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/experimental/Substitution.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/abstract_binding_trees/src/GSubst.agda:4:1: typing: [CoInfectiveImport] Importing module Structures not using the --without-K flag from a module which does.	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastLogRelLogic.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/StepIndexedLogic.agda:89:27: typing: Failed to solve the following constraints: Resolve instance argument of type EquivalenceRelation (_105712 S i) (_105713 S i) (_105714 S i); candidates PropEq, IffEq	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/CastSafeLogic.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/StepIndexedLogic.agda:89:27: typing: Failed to solve the following constraints: Resolve instance argument of type EquivalenceRelation (_105492 S i) (_105493 S i) (_105494 S i); candidates PropEq, IffEq	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/StepIndexedLogic.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/StepIndexedLogic.agda:89:27: typing: Failed to solve the following constraints: Resolve instance argument of type EquivalenceRelation (_35860 S i) (_35861 S i) (_35862 S i); candidates PropEq, IffEq	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastLogRel.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastLogRel.agda:2:8: typing: the module name rewriting.examples.CastLogRel does not match the file name .x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastLogRel.agda	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastLogRelLogic.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastLogRelLogic.agda:2:8: typing: the module name rewriting.examples.CastLogRelLogic does not match the file name .x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastLogRelLogic.agda	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastSafeLogic.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastSafeLogic.agda:2:8: typing: the module name rewriting.examples.CastSafeLogic does not match the file name .x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/CastSafeLogic.agda	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/StepIndexedLogic.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/StepIndexedLogic.agda:10:8: typing: the module name rewriting.examples.StepIndexedLogic does not match the file name .x/fixtures/git/abstract_binding_trees/src/rewriting/examples/junk/StepIndexedLogic.agda	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda:66:31: typing: List lzero Nat !=< List lzero Sig	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/Map.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda:66:31: typing: List lzero Nat !=< List lzero Sig	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/MapFusion.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/MapPreserve.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/AbstractBindingTree.agda:66:31: typing: List lzero Nat !=< List lzero Sig	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/Renaming.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/Substitution.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype	diagnostic	no
+additional	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/Syntax.agda	diagnostic	.x/fixtures/git/abstract_binding_trees/src/sub-normal-form/GenericSubstitution.agda:23:7: typing: this constructor does not fit in the universe of its datatype	diagnostic	no
+additional	.x/fixtures/git/agda_calf/src/Calf/Parallel.agda	diagnostic	.x/fixtures/git/agda_calf/src/Calf/Parallel.agda:44:1: typing: unsupported: a rewrite rule with this left-hand side pattern	diagnostic	no
+additional	.x/fixtures/git/agda_calf/src/Examples/Exp2.agda	diagnostic	.x/fixtures/git/agda_calf/src/Calf/Parallel.agda:44:1: typing: unsupported: a rewrite rule with this left-hand side pattern	diagnostic	no
+additional	.x/fixtures/git/agda_calf/src/Examples/TreeSum.agda	diagnostic	.x/fixtures/git/agda_calf/src/Calf/Parallel.agda:44:1: typing: unsupported: a rewrite rule with this left-hand side pattern	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/elementary-number-theory.lagda.md	timeout	-	timeout	no
+additional	.x/fixtures/git/agda_unimath/src/elementary-number-theory/cofibonacci.lagda.md	timeout	-	budget	no
+additional	.x/fixtures/git/agda_unimath/src/elementary-number-theory/pisano-periods.lagda.md	timeout	-	budget	no
+additional	.x/fixtures/git/agda_unimath/src/finite-group-theory.lagda.md	timeout	-	timeout	yes
+additional	.x/fixtures/git/agda_unimath/src/finite-group-theory/alternating-concrete-groups.lagda.md	timeout	-	timeout	yes
+additional	.x/fixtures/git/agda_unimath/src/finite-group-theory/cartier-delooping-sign-homomorphism.lagda.md	timeout	-	timeout	yes
+additional	.x/fixtures/git/agda_unimath/src/finite-group-theory/delooping-sign-homomorphism.lagda.md	timeout	-	timeout	yes
+additional	.x/fixtures/git/agda_unimath/src/finite-group-theory/simpson-delooping-sign-homomorphism.lagda.md	timeout	-	timeout	yes
+additional	.x/fixtures/git/agda_unimath/src/group-theory.lagda.md	timeout	-	budget	yes
+additional	.x/fixtures/git/agda_unimath/src/group-theory/abelianization-groups.lagda.md	accepted	-	budget	yes
+additional	.x/fixtures/git/agda_unimath/src/literature.lagda.md	timeout	-	timeout	no
+additional	.x/fixtures/git/agda_unimath/src/literature/introduction-to-homotopy-type-theory.lagda.md	timeout	-	timeout	no
+additional	.x/fixtures/git/agda_unimath/src/literature/oeis.lagda.md	timeout	-	timeout	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory.lagda.md:4:1: typing: unsupported: option --cohesion	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/action-on-homotopies-flat-modality.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/action-on-homotopies-flat-modality.lagda.md:36:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/action-on-identifications-crisp-functions.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/action-on-identifications-crisp-functions.lagda.md:41:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/action-on-identifications-flat-modality.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/action-on-identifications-flat-modality.lagda.md:35:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-cartesian-product-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-cartesian-product-types.lagda.md:45:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-coproduct-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-coproduct-types.lagda.md:43:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-dependent-function-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-dependent-function-types.lagda.md:63:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-dependent-pair-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-dependent-pair-types.lagda.md:40:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-function-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-function-types.lagda.md:64:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-identity-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-identity-types.lagda.md:38:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-law-of-excluded-middle.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-law-of-excluded-middle.lagda.md:32:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-pullbacks.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/crisp-pullbacks.lagda.md:53:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/dependent-universal-property-flat-discrete-crisp-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/dependent-universal-property-flat-discrete-crisp-types.lagda.md:38:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/flat-discrete-crisp-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/flat-discrete-crisp-types.lagda.md:59:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/flat-modality.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/flat-modality.lagda.md:32:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/flat-sharp-adjunction.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/flat-sharp-adjunction.lagda.md:53:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/functoriality-flat-modality.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/functoriality-flat-modality.lagda.md:43:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/functoriality-sharp-modality.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/functoriality-sharp-modality.lagda.md:4:1: typing: unsupported: option --cohesion	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/sharp-codiscrete-maps.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/sharp-codiscrete-maps.lagda.md:4:1: typing: unsupported: option --cohesion	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/sharp-codiscrete-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/sharp-codiscrete-types.lagda.md:113:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/sharp-modality.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/sharp-modality.lagda.md:72:6: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/transport-along-crisp-identifications.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/transport-along-crisp-identifications.lagda.md:43:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/modal-type-theory/universal-property-flat-discrete-crisp-types.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/modal-type-theory/universal-property-flat-discrete-crisp-types.lagda.md:55:4: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/type-theories.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/type-theories/simple-type-theories.lagda.md:212:45: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/type-theories/simple-type-theories.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/type-theories/simple-type-theories.lagda.md:212:45: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/agda_unimath/src/type-theories/unityped-type-theories.lagda.md	diagnostic	.x/fixtures/git/agda_unimath/src/type-theories/unityped-type-theories.lagda.md:377:7: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/aopa/typeintype/Relations.agda	diagnostic	.x/fixtures/git/aopa/typeintype/Relations.agda:1:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/aopa/typeintype/Sets.agda	diagnostic	.x/fixtures/git/aopa/typeintype/Sets.agda:1:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/club/lectures/reduction/exercises/NewmansLemma.agda	diagnostic	.x/fixtures/git/club/lectures/reduction/exercises/NewmansLemma.agda:53:24: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/club/lectures/stlc-typechecker/Term/UntypedEval.agda	diagnostic	.x/fixtures/git/club/lectures/stlc-typechecker/Term/UntypedEval.agda:8:1: typing: unsupported: pragma NO_POSITIVITY_CHECK	diagnostic	no
+additional	.x/fixtures/git/cs410_14/CS410.lagda	diagnostic	.x/fixtures/git/cs410_14/CS410.lagda:1:1: lexical: invalid or missing literate Agda code block	diagnostic	no
+additional	.x/fixtures/git/cs410_14/EmacsCheatSheet.lagda	diagnostic	.x/fixtures/git/cs410_14/EmacsCheatSheet.lagda:1:1: lexical: invalid or missing literate Agda code block	diagnostic	no
+additional	.x/fixtures/git/cs410_14/Introduction.lagda	diagnostic	.x/fixtures/git/cs410_14/Introduction.lagda:1:1: lexical: invalid or missing literate Agda code block	diagnostic	no
+additional	.x/fixtures/git/cs410_17/exercises/CS410-Categories.agda	diagnostic	.x/fixtures/git/cs410_17/exercises/CS410-Categories.agda:1:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/cs410_17/exercises/Ex1.agda	diagnostic	.x/fixtures/git/cs410_17/exercises/Ex1.agda:49:12: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/cs410_17/lectures/Lec3Done.agda	diagnostic	.x/fixtures/git/cs410_17/lectures/Lec3Done.agda:1:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/cs410_17/lectures/Lec4.agda	diagnostic	.x/fixtures/git/cs410_17/lectures/Lec4.agda:1:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/cs410_17/lectures/Lec4Done.agda	diagnostic	.x/fixtures/git/cs410_17/lectures/Lec4Done.agda:1:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/cubical_categorical_logic/Cubical/Categories/Presheaf/More.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/equality/src/Container.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Container/List.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Container/Stream.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Container/Tree-sort.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Container/Tree-sort/Example.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Container/Tree.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Quotient/Families-of-equivalence-classes.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/equality/src/Univalence-axiom/Isomorphism-is-equality/More/Examples.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/List.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Everything.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Identity.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Non-interference.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Resurrectable.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Soundness.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Soundness/Erased-matches.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Soundness/Extended-type-theory.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/Examples.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Counterexample.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Identity.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Nat.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Pi-Sigma.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Quotient.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Unit.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Definable.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Bisimilarity.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Examples.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Examples/Linearity.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Non-interference.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Non-interference/Examples.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Soundness.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Termination.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Termination/Zero-one.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Heap/Typed/Reduction.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Nat-plus-infinity/Examples.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Modify-box-cong-or-J.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Modify-box-cong-or-J/Configuration.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/Graded/Neutral.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/README/First-class-universe-levels.lagda.md	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/README/Graded-type-theory.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/README/Opaque-definitions.lagda.md	timeout	-	timeout	no
+additional	.x/fixtures/git/graded_type_theory/README/Recursion.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Preambles/P5.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Quest0.agda	diagnostic	.x/fixtures/git/hott_game/0Trinitarianism/Quest0.agda:8:14: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Quest1.agda	diagnostic	.x/fixtures/git/hott_game/0Trinitarianism/Quest1.agda:6:12: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Quest2.agda	diagnostic	.x/fixtures/git/hott_game/0Trinitarianism/Quest2.agda:6:12: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Quest3.agda	diagnostic	.x/fixtures/git/hott_game/0Trinitarianism/Quest3.agda:6:9: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Quest5.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/0Trinitarianism/Quest5Solutions.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Preambles/P0.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Preambles/P1.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Preambles/P2.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Preambles/P3.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest0.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest0Solutions.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest1.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest1SideQuests/Sn.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest1SideQuests/SnSolutions.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest1Solutions.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest2.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest2Solutions.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest3.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_game/1FundamentalGroup/Quest3Solutions.agda	diagnostic	/home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/cubical/./Cubical/Foundations/Equiv/Properties.agda:195:74: typing: PathP B.ℓ (λ i → B) (f (s .fst (f x))) (f x) !=< PathP B.ℓ (λ i → B) (f x) (f x)	diagnostic	no
+additional	.x/fixtures/git/hott_intro/Agda/14-univalence.agda	diagnostic	.x/fixtures/git/hott_intro/Agda/14-univalence.agda:439:5: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_intro/Agda/15-groups.agda	diagnostic	.x/fixtures/git/hott_intro/Agda/14-univalence.agda:439:5: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_intro/Agda/16-sets.agda	diagnostic	.x/fixtures/git/hott_intro/Agda/14-univalence.agda:439:5: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_intro/Agda/group-completion.agda	diagnostic	.x/fixtures/git/hott_intro/Agda/14-univalence.agda:439:5: typing: unsolved goal	diagnostic	no
+additional	.x/fixtures/git/hott_intro_agda/univalent-combinatorics/OEIS-A000001.agda	timeout	-	timeout	no
+additional	.x/fixtures/git/ial/cruft/int.agda	diagnostic	.x/fixtures/git/ial/cruft/int.agda:1:1: typing: [LibraryError] The project root /home/runner/_work/agda-oxide/agda-oxide/.x/fixtures/git/ial\u{A}may contain only one .agda-lib file, but I found several:\u{A}- .agda-lib\u{A}- ial.agda-lib	diagnostic	no
+additional	.x/fixtures/git/licata_hott/misc/scraps/UABetaOnly-tried-to-prove-funext-but-didnt-need-it.agda	diagnostic	.x/fixtures/git/licata_hott/misc/scraps/UABetaOnly-tried-to-prove-funext-but-didnt-need-it.agda:5:8: typing: the module name misc.UABetaOnly-SelfContained does not match the file name .x/fixtures/git/licata_hott/misc/scraps/UABetaOnly-tried-to-prove-funext-but-didnt-need-it.agda	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Rewrite/Tests.agda:51:8: typing: unsupported: a metaprogram that inspects a withheld reflection	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Derive/Convertible.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Derive/Show.agda:75:3: typing: unsupported: a non-data result escaping runSpeculative	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEq.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Derive/DecEq.agda:126:3: typing: unsupported: a non-data result escaping runSpeculative	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Derive/HsType.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Derive/Show.agda:75:3: typing: unsupported: a non-data result escaping runSpeculative	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Derive/HsType/Tests.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Derive/Show.agda:75:3: typing: unsupported: a non-data result escaping runSpeculative	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Derive/Show.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Derive/Show.agda:75:3: typing: unsupported: a non-data result escaping runSpeculative	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Inline.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Inline.agda:155:3: typing: unsupported: a metaprogram that inspects a withheld reflection	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Rewrite/Tests.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Rewrite/Tests.agda:51:8: typing: unsupported: a metaprogram that inspects a withheld reflection	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/BundleVariants.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/CommutativeRing.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/Comparison.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/EdgeCases.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/Equations.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring/Tests/HasAddOp.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Solver/Ring.lagda.md:43:17: typing: Cannot unquote non-canonical type checking computation	diagnostic	no
+additional	.x/fixtures/git/standard_library_meta/standard-library-meta.agda	diagnostic	.x/fixtures/git/standard_library_meta/Tactic/Rewrite/Tests.agda:51:8: typing: unsupported: a metaprogram that inspects a withheld reflection	diagnostic	no
+additional	.x/fixtures/git/type_topology/source/AllModulesIndex.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/DedekindReals/Extension.lagda	timeout	-	budget	no
+additional	.x/fixtures/git/type_topology/source/DedekindReals/Functions.lagda	timeout	-	budget	no
+additional	.x/fixtures/git/type_topology/source/DedekindReals/index.lagda	timeout	-	budget	no
+additional	.x/fixtures/git/type_topology/source/DomainTheory/Continuous-and-algebraic-domains.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/DomainTheory/Examples/Ordinals.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/DomainTheory/Part-II.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/DomainTheory/index.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/Groups/MoreGroupsArticle.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/Groups/index.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/PointsOfPatch.lagda	timeout	-	budget	no
+additional	.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens-Duality.lagda	budget	.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens-Duality.lagda:509:6: resource: checking resource budget exhausted	budget	no
+additional	.x/fixtures/git/type_topology/source/Locales/StoneDuality/ForSpectralLocales.lagda	budget	.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens-Duality.lagda:309:8: resource: checking resource budget exhausted	budget	no
+additional	.x/fixtures/git/type_topology/source/Locales/index.lagda	budget	.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens-Duality.lagda:420:13: resource: checking resource budget exhausted	budget	no
+additional	.x/fixtures/git/type_topology/source/MetricSpaces/DedekindReals.lagda	timeout	-	budget	no
+additional	.x/fixtures/git/type_topology/source/MetricSpaces/index.lagda	timeout	-	budget	no
+additional	.x/fixtures/git/type_topology/source/UF/Classifiers-Old.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/UF/index.lagda	timeout	-	timeout	no
+additional	.x/fixtures/git/type_topology/source/Unsafe/Type-in-Type-False.lagda	diagnostic	.x/fixtures/git/type_topology/source/Unsafe/Type-in-Type-False.lagda:21:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/type_topology/source/Unsafe/index.lagda	diagnostic	.x/fixtures/git/type_topology/source/Unsafe/index.lagda:5:1: typing: unsupported: option --type-in-type	diagnostic	no
+additional	.x/fixtures/git/type_topology/source/Various/Types2019.lagda	timeout	-	timeout	yes
+additional	.x/fixtures/git/type_topology/source/Various/index.lagda	timeout	-	timeout	yes
+additional	.x/fixtures/git/type_topology/source/index.lagda	timeout	-	timeout	no
+categories	.x/fixtures/git/agda_categories/src/Categories/Adjoint/AFT.agda	timeout	-	budget	yes
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Cocomplete/Properties.agda	timeout	-	budget	yes
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties.agda	timeout	-	budget	yes
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Functors.agda	timeout	-	budget	yes
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves.agda	timeout	-	budget	yes
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves/Complete.agda	timeout	-	budget	yes
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/SymmetricMonoidalFunctors.agda	timeout	-	budget	no
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Monoidal/Construction/Kleisli/CounitalCopy.agda	timeout	-	budget	no
+categories	.x/fixtures/git/agda_categories/src/Categories/Category/Restriction/Construction/Kleisli.agda	timeout	-	budget	no
+categories	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Fubini.agda	timeout	-	budget	no
+categories	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Parameterized.agda	timeout	-	budget	no
+categories	.x/fixtures/git/agda_categories/src/Categories/Functor/Monoidal/PointwiseTensor.agda	timeout	-	budget	no
+cubical	Cubical/Algebra/ChainComplex.agda	timeout	-	budget	no
+cubical	Cubical/Algebra/CommAlgebra.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/AsModule/Localisation.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/AsModule/Subalgebra.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/FP.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/FP/Instances.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/FP/Quotient.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Localisation.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Quotient.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Quotient/IdealSum.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Univalence.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Localisation/Base.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Localisation/Limit.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Localisation/UniversalProperty.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Determinant/Adjugate.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/GradedRing/Instances/CohomologyRing.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/GradedRing/Instances/PolynomialsFun.agda	timeout	-	timeout	yes
+cubical	Cubical/Algebra/Polynomials/Multivariate/EquivCarac/AB-An[X]Bn[X].agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Polynomials/Multivariate/EquivCarac/An[Am[X]]-Anm[X].agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Polynomials/TypevariateHIT/EquivUnivariateListPoly.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Polynomials/UnivariateList/UniversalProperty.agda	timeout	-	timeout	no
+cubical	Cubical/AlgebraicGeometry/Functorial/ZFunctors/CompactOpen.agda	timeout	-	timeout	no
+cubical	Cubical/AlgebraicGeometry/Functorial/ZFunctors/QcQsScheme.agda	timeout	-	timeout	no
+cubical	Cubical/AlgebraicGeometry/ZariskiLattice/StructureSheaf.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Approximation.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Connected.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Homology/Groups/CofibFinSphereBouquetMap.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Homology/Groups/Subcomplex.agda	timeout	-	timeout	no
+cubical	Cubical/CW/HurewiczTheorem.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Instances/Pushout.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Instances/Sn.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Map.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Subcomplex.agda	timeout	-	timeout	no
+cubical	Cubical/Categories/Instances/CommRings.agda	timeout	-	timeout	no
+cubical	Cubical/Categories/Site/Instances/ZariskiCommRing.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/CupProduct.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/Connected.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/RP2.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/RPinf.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/Torus.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/Wedge.agda	timeout	-	budget	no
+cubical	Cubical/Cohomology/EilenbergMacLane/MayerVietoris.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Rings/KleinBottle.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Rings/RP2wedgeS1.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Rings/Sn.agda	timeout	-	timeout	no
+cubical	Cubical/Data/IterativeSets/Pi.agda	timeout	-	timeout	no
+cubical	Cubical/Data/IterativeSets/W.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Rationals/MoreRationals/LocQ.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Rationals/MoreRationals/SigmaQ.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Rationals/MoreRationals/SigmaQ/Order.agda	timeout	-	timeout	no
+cubical	Cubical/Experiments/Combinatorics.agda	timeout	-	timeout	no
+cubical	Cubical/Experiments/ZCohomologyOld/Properties.agda	diagnostic	Cubical/Experiments/ZCohomologyOld/Properties.agda:206:34: typing: PathP lzero (λ i → HubAndSpoke lzero (Susp lzero S¹) 3) (rec₊ lzero lzero (Σ lzero lzero (Susp lzero S¹) (λ x → PathP lzero (λ i → PathP lzero (λ i₁ → Susp lzero (Susp lzero S¹)) north north) (refl lzero (Susp lzero (Susp lzero S¹)) 	diagnostic	no
+cubical	Cubical/HITs/CumulativeHierarchy.agda	timeout	-	timeout	no
+cubical	Cubical/HITs/CumulativeHierarchy/Properties.agda	timeout	-	timeout	no
+cubical	Cubical/HITs/SmashProduct/SymmetricMonoidal.agda	timeout	-	timeout	no
+cubical	Cubical/HITs/Sn/Degree.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/EilenbergMacLane/CupProduct.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/EilenbergMacLane/GradedCommTensor.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/Join.agda	timeout	-	diagnostic	no
+cubical	Cubical/Homotopy/Group/Pi3S2.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/Pi4S3/BrunerieNumber.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/Pi4S3/Summary.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/PiCofibFinSphereBouquetMap.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/PinSn.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/HopfInvariant/Brunerie.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/HopfInvariant/HopfMap.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/ConnectedCovers/EMIsFiber.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/ConnectedCovers/K-G-n-facts.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/ConnectedCovers/UsefulLemmas.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/CorollariesToHurewicz.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiberOrCofiberSequences/Base.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiberOrCofiberSequences/CofiberBase.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiberOrCofiberSequences/PuppeLemma.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiniteCW.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/LastMinuteLemmas/CWLemmas.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/LastMinuteLemmas/SmashLemmas.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/SAF.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/Summary.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/AffineSchemes.agda	timeout	-	budget	no
+cubical	Cubical/Papers/CohomologyRings.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/FunctorialQcQsSchemes.agda	timeout	-	budget	no
+cubical	Cubical/Papers/Pi4S3.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/SmashProducts.agda	timeout	-	timeout	no
+cubical	Cubical/Tactics/CommRingSolver/Examples.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/Coproduct.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/KleinBottle.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/RP2wedgeS1.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/S1.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/Sn.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/EilenbergSteenrodZ.agda	timeout	-	diagnostic	no
+cubical	Cubical/ZCohomology/Groups/KleinBottle.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/Groups/RP2wedgeS1.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/Groups/Torus.agda	timeout	-	budget	no
+cubical	Cubical/ZCohomology/RingStructure/CohomologyRing.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/RingStructure/GradedCommutativity.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/AbGroup/Instances/IntMod.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/ChainComplex/Homology.agda	timeout	-	budget	no
+cubical	Cubical/Algebra/CommAlgebra/AsModule/FreeCommAlgebra/OnCoproduct.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/AsModule/LocalisationAlgebra.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/AsModule/UnivariatePolyList.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/FP/Base.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/FP/Properties.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Instances/Initial.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Properties.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Quotient/FGIdealSum.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommAlgebra/Quotient/Properties.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Localisation.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Localisation/InvertingElements.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Localisation/PullbackSquare.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/CommRing/Polynomials/UnivariatePolyFun.agda	timeout	-	timeout	yes
+cubical	Cubical/Algebra/GradedRing/DirectSumFun.agda	timeout	-	timeout	yes
+cubical	Cubical/Algebra/GradedRing/Instances/CohomologyRingFun.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Group/Abelianization/AbelianizationAsCoeq.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Polynomials/Multivariate/EquivCarac/A[X]X-A.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Polynomials/Multivariate/EquivCarac/An[X]X-A.agda	timeout	-	timeout	no
+cubical	Cubical/Algebra/Polynomials/UnivariateFun/Base.agda	timeout	-	timeout	yes
+cubical	Cubical/AlgebraicGeometry/Functorial/ZFunctors/Base.agda	timeout	-	timeout	no
+cubical	Cubical/AlgebraicGeometry/Functorial/ZFunctors/OpenSubscheme.agda	timeout	-	timeout	no
+cubical	Cubical/AlgebraicGeometry/ZariskiLattice/Properties.agda	timeout	-	timeout	no
+cubical	Cubical/AlgebraicGeometry/ZariskiLattice/StructureSheafPullback.agda	timeout	-	timeout	no
+cubical	Cubical/CW/ChainComplex.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Homology/Base.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Homology/Groups/Sn.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Homotopy.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Instances/Join.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Instances/Sigma.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Instances/Susp.agda	timeout	-	timeout	no
+cubical	Cubical/CW/Strictification.agda	timeout	-	timeout	no
+cubical	Cubical/Categories/Instances/CommAlgebras.agda	timeout	-	timeout	no
+cubical	Cubical/Categories/Instances/ZFunctors.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Base.agda	timeout	-	budget	no
+cubical	Cubical/Cohomology/EilenbergMacLane/EilenbergSteenrod.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/KleinBottle.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/RP2wedgeS1.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/Sn.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Groups/Unit.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Gysin.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/RingStructure.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Rings/RP2.agda	timeout	-	budget	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Rings/RPinf.agda	timeout	-	timeout	no
+cubical	Cubical/Cohomology/EilenbergMacLane/Rings/Z2-properties.agda	timeout	-	timeout	no
+cubical	Cubical/Data/IterativeSets/Universes/Closures.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Quiver/Reachability.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Rationals/MoreRationals/LocQ/Base.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Rationals/MoreRationals/SigmaQ/Extras.agda	timeout	-	timeout	no
+cubical	Cubical/Data/Rationals/MoreRationals/SigmaQ/Properties.agda	timeout	-	timeout	no
+cubical	Cubical/Experiments/ZCohomology/Benchmarks.agda	timeout	-	timeout	no
+cubical	Cubical/Experiments/ZariskiLatticeBasicOpens.agda	timeout	-	budget	no
+cubical	Cubical/HITs/CumulativeHierarchy/Constructions.agda	timeout	-	timeout	no
+cubical	Cubical/HITs/SmashProduct/Pentagon.agda	timeout	-	timeout	no
+cubical	Cubical/HITs/SmashProduct/SymmetricMonoidalCat.agda	timeout	-	timeout	no
+cubical	Cubical/HITs/SphereBouquet/Degree.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/EilenbergMacLane/CupProductTensor.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/EilenbergMacLane/Order2.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/LES.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/Pi4S3/BrunerieExperiments.agda	diagnostic	Cubical/Homotopy/Group/Pi4S3/BrunerieExperiments.agda:328:16: typing: PathP lzero (λ i → ℤ) (rec lzero ℤ lzero ℤ (Collapsible≡→isSet lzero ℤ (HSeparated→Collapsible≡ lzero ℤ (PStable≡→HSeparated lzero ℤ (Separated→PStable≡ lzero ℤ (Discrete→Separated lzero ℤ discreteℤ))))) (idfun lzero ℤ) (primTrans	diagnostic	no
+cubical	Cubical/Homotopy/Group/Pi4S3/DirectProof.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/PiAbCofibFinSphereBouquetMap.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Group/PiSphereBouquet.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/HopfInvariant/Base.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/HopfInvariant/Homomorphism.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/ConnectedCovers/Base.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/ConnectedCovers/EquivPreservation.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/ConnectedCovers/PointedEquivalences.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/CorollariesToGanea.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FPAbGroup.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiberOrCofiberSequences/ChainOfFibers.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiberOrCofiberSequences/LongExactSequence.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/FiberOrCofiberSequences/ShortExactSequence.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/LastMinuteLemmas/AlgebraLemmas.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/LastMinuteLemmas/ConnectedLemmas.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/LastMinuteLemmas/Smith.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Serre/SerreFinitenessTheorem.agda	timeout	-	timeout	no
+cubical	Cubical/Homotopy/Spectrum/Fiber.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/CellularMethods.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/ComputationalSyntheticCohomology.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/Pi4S3-JournalVersion.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/RepresentationIndependence.agda	timeout	-	timeout	no
+cubical	Cubical/Papers/ZCohomology.agda	diagnostic	./Cubical/Experiments/ZCohomologyOld/Properties.agda:206:34: typing: PathP lzero (λ i → HubAndSpoke lzero (Susp lzero S¹) 3) (rec₊ lzero lzero (Σ lzero lzero (Susp lzero S¹) (λ x → PathP lzero (λ i → PathP lzero (λ i₁ → Susp lzero (Susp lzero S¹)) north north) (refl lzero (Susp lzero (Susp lzero S¹)	diagnostic	no
+cubical	Cubical/ZCohomology/CohomologyRings/CP2.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/CupProductProperties.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/RP2.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/S0.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/S2wedgeS4.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/CohomologyRings/Unit.agda	timeout	-	budget	no
+cubical	Cubical/ZCohomology/Groups/CP2.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/Groups/RP2.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/Groups/S2wedgeS4.agda	budget	Cubical/ZCohomology/Groups/S2wedgeS4.agda:96:17: resource: checking resource budget exhausted	budget	no
+cubical	Cubical/ZCohomology/Gysin.agda	timeout	-	timeout	no
+cubical	Cubical/ZCohomology/RingStructure/CohomologyRingFun.agda	timeout	-	budget	no
+cubical	Cubical/ZCohomology/RingStructure/RingLaws.agda	timeout	-	timeout	no

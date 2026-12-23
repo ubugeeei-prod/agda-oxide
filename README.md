@@ -68,50 +68,50 @@ There are 61 unsupported cases, 0 exhausted, 0 other mismatches,
 
 ## Self-hosting
 
-Ag2O checks all 424 `.agda` specifications and proofs under `agda-oxide/` and `lib/`
+Ag2O checks the `.agda` specifications and proofs under `agda-oxide/` and `lib/`
 with `--safe --without-K` under each of its four evaluators (six modules that
 postulate JavaScript bindings drop `--safe`). Pinned Agda 2.8.0 checks the same
 files with `--double-check`. Of 8,306 deliberately broken mutants that Agda rejects,
 Ag2O accepted none.
 
-| Checking 331 specifications from source | Agda 2.8.0 | Ag2O |
+| Checking 744 specifications from source | Agda 2.8.0 | Ag2O |
 | --- | ---: | ---: |
-| CPU time, sum of per-file medians | 86.9 s | 5.8 s |
-| `lib/natural` and `lib/nat128` only (7 files) | 8.9 s | 3.1 s |
+| CPU time, sum of per-file medians | 120.1 s | 8.1 s |
+| `lib/natural` and `lib/nat128` only (7 files) | 9.7 s | 2.7 s |
 
 This shows agreement with Agda, not that the OCaml implementation refines the specifications.
-[Method, mutants, timings and data](.x/bench/history/2026_12_16_self_hosted_specifications/README.md);
-[current timings](.x/bench/history/2026_12_17_natural_specifications/README.md)
+[Method and mutants](.x/bench/history/2026_12_16_self_hosted_specifications/README.md);
+[current timings](.x/bench/history/2026_12_23_refreshed_measurements/README.md#specifications)
 
 ## Performance
 
 Median CPU seconds to check a module and its imports from source
 (AMD EPYC, three fresh processes after a warmup, 2026-12-23).
 
-| Module | Ag2O `0a3736fde` | Agda 2.8.0 |
+| Module | Ag2O `265d8ddd1` | Agda 2.8.0 |
 | --- | ---: | ---: |
-| `Data.Nat.Properties` | 0.28 | 22.98 |
-| `Data.Fin.Properties` | 0.35 | 30.07 |
-| `Data.Nat.DivMod` | 0.39 | 31.82 |
-| `Data.List.Properties` | 0.49 | 39.03 |
-| `Categories.Morphism` | 0.12 | 9.58 |
+| `Data.Nat.Properties` | 0.27 | 21.82 |
+| `Data.Fin.Properties` | 0.34 | 28.61 |
+| `Data.Nat.DivMod` | 0.37 | 31.11 |
+| `Data.List.Properties` | 0.47 | 36.81 |
+| `Categories.Morphism` | 0.12 | 9.32 |
 
 Both checkers accept all five. Fresh checks only; reusing Agda interfaces changes the picture substantially.
-[Method, memory and samples](.x/bench/history/2026_12_23_bottlenecks/README.md#agda-280)
+[Method, memory and samples](.x/bench/history/2026_12_23_refreshed_measurements/README.md#agda-280)
 · [Library lookup costs](.x/bench/history/2026_12_15_library_directory_reads/README.md)
 
 ## Bottlenecks
 
-What stops the 392 modules that were left on 2026-12-23
-([every file and method](.x/bench/history/2026_12_23_bottlenecks/README.md)):
+What stops the 373 modules that were left on 2026-12-23
+([every file and method](.x/bench/history/2026_12_23_refreshed_measurements/README.md)):
 
 | Modules left | Out of time or budget | Diagnostic |
 | --- | ---: | ---: |
-| Cubical upstream | 186 / 191 | 5 |
-| agda-categories | 12 / 12 | 0 |
-| 47 additional projects | 77 / 189 | 112 |
+| Cubical upstream | 184 / 187 | 3 |
+| agda-categories | 6 / 6 | 0 |
+| 47 additional projects | 68 / 180 | 112 |
 
-Most of the remaining coverage waits on speed. Evaluation takes at least 39% of
+Most of the remaining coverage waits on speed. Evaluation takes at least 42% of
 CPU time and garbage collection at least 23%.
 
 ## Editors
