@@ -196,6 +196,7 @@
   reflection_values
   reflection_holes
   reflection_trials
+  reflected_lambdas
   reflected_terms
   reflected_clauses
   reflection_declarations
@@ -210,6 +211,7 @@
   reflection_values
   reflection_holes
   reflection_trials
+  reflected_lambdas
   reflected_terms
   reflected_clauses
   reflection_declarations

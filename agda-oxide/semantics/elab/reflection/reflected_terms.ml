@@ -101,435 +101,304 @@ let restricted_syntax (r : Values.run) ctx checked type_ ids =
         reflect
   | _ -> None
 
-(* Resolve instance projections before a trial or an absurd split
-   so termination checking retains the instance evidence. *)
-let settle_tactic_instances (r : Values.run) =
+let settle_tactic_instances = Reflected_lambdas.settle_tactic_instances
+
+let conforms (r : Values.run) ctx term type_ expected =
+  Session.unify r.e ctx r.token type_ expected;
+  term
+
+let out_of_scope () =
+  raise (Values.Failed "a reflected variable is out of scope")
+
+(* A withheld term, read by de Bruijn index in the context where it is
+   unquoted, like a reflected term. *)
+let withheld_term (r : Values.run) (ctx : Session.ctx) key expected =
   let e = r.e in
-  match e.instance_obligations with
-  | _ :: _ as pending when Option.is_none e.core.solution_trail ->
-      (* Older goals may still need arguments of the surrounding expression.
-         Only detach the contiguous prefix created at this tactic site. *)
-      let rec prefix acc = function
-        | (goal : Session.instance_obligation) :: rest
-          when goal.instance_token = r.token && goal.instance_path == e.path ->
-            Term.tick e.core;
-            prefix (goal :: acc) rest
-        | _ when acc = [] -> ()
-        | earlier ->
-            e.instance_obligations <- List.rev acc;
-            Fun.protect
-              ~finally:(fun () ->
-                e.instance_obligations <- e.instance_obligations @ earlier)
-              (fun () -> ignore (Metas.settle_instances e))
-      in
-      prefix [] pending
-  | _ -> ()
+  let term, type_, level, origin = Hashtbl.find r.stand_ins key in
+  Reflection_holes.check_scope r ctx origin;
+  let at term =
+    if
+      level > ctx.level && Term.free_in_range ctx.level (level - ctx.level) term
+    then out_of_scope ();
+    let env =
+      List.init level (fun index ->
+          let target = ctx.level - 1 - index in
+          {
+            Term.operand_raw =
+              (if target >= 0 then Term.VRigid (target, [])
+               else Term.VDef (Term.erased, []));
+          })
+    in
+    Eval.eval e.core env term
+  in
+  let is_hole value =
+    match Eval.force e.core value with Term.VFlex _ -> true | _ -> false
+  in
+  let value = at term in
+  match (origin, Eval.force e.core expected) with
+  | Values.Inferred_hole, (Term.VSort _ as sort)
+    when ctx.env == r.origin.env && is_hole value ->
+      (* An inferred macro result need not have a known sort yet.
+         Use the sort checked on the other side, including Setω,
+         and check the solution just like a typed hole. *)
+      Metas.expect_meta_type e ctx r.token value sort;
+      Session.quote e ctx value
+  | _ ->
+      let type_ = at (Lazy.force type_) in
+      conforms r ctx (Session.quote e ctx value) type_ expected
+
+let literal_term (r : Values.run) ctx literal expected =
+  let e = r.e and kit = r.kit in
+  let typed literal builtin =
+    let type_ = Term.VDef (Values.need e r.token builtin, []) in
+    conforms r ctx (Term.Lit literal) type_ expected
+  in
+  match Values.view r literal with
+  | Term.VCon (id, [ value ]) -> (
+      match Values.view r (Eval.force_operand e.core value) with
+      | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as literal)
+        when id = kit.literal_nat ->
+          typed literal "NATURAL"
+      | Term.VLit (Term.Text _ as literal) when id = kit.literal_string ->
+          typed literal "STRING"
+      | Term.VLit (Term.Character _ as literal) when id = kit.literal_char ->
+          typed literal "CHAR"
+      | Term.VLit (Term.Name _ as literal) when id = kit.literal_name ->
+          typed literal "QNAME"
+      | Term.VLit (Term.Float _ as literal) when id = kit.literal_float ->
+          typed literal "FLOAT"
+      (* Agda 2.8.0 fails internally on a reflected word literal. *)
+      | _
+        when not
+               (id = kit.literal_nat || id = kit.literal_float
+              || id = kit.literal_string || id = kit.literal_char
+              || id = kit.literal_name) ->
+          Session.unsupported e r.token "unquoting this literal"
+      | value -> Values.non_canonical r ~value "literal")
+  | value -> Values.non_canonical r ~value "literal"
+
+(* Only a hole that this run made can be named by a metavariable. *)
+let hole_term (r : Values.run) ctx value ~meta ~spine expected =
+  let known =
+    match (Values.view r meta, Values.items r spine) with
+    | Term.VLit (Term.Metavariable meta), arguments -> (
+        match Session.Generated.find_opt meta !(r.holes) with
+        | Some saved
+          when Reflection_holes.matches r ctx value meta arguments saved ->
+            Some saved
+        | Some saved -> Reflection_holes.generated r ctx value meta saved
+        | None -> None)
+    | _ -> None
+  in
+  match known with
+  | Some (term, type_, _, _) -> conforms r ctx term type_ expected
+  | None ->
+      Session.unsupported r.e r.token
+        "unquoting a metavariable other than the hole of the tactic"
+
+let literal_sort (r : Values.run) ctx number expected =
+  let number = Values.natural r number in
+  let rec level count =
+    if count = 0 then Term.Def Term.level_zero
+    else Term.App (Term.Def Term.level_suc, level (count - 1))
+  in
+  if number > 1_000_000 then raise (Term.Resource_exhausted Term.Literal);
+  conforms r ctx
+    (Term.Sort (Term.Universe (level number)))
+    (Term.VSort (Term.VUniverse (Term.VLevel (number + 1, []))))
+    expected
 
 (* A reflected term as a term of type [expected] in [ctx], checked by the
-   elaborator as Agda checks the abstract syntax it unquotes to. *)
+   elaborator as Agda checks the abstract syntax it unquotes to. With
+   [infer], trailing hidden binders stay in the inferred type. *)
 let rec unreflect ?(infer = false) (r : Values.run) ctx value expected =
   let e = r.e and kit = r.kit in
-  Term.tick e.Session.core;
-  let typed term type_ =
-    Session.unify e ctx r.token type_ expected;
-    term
-  in
+  let force = Eval.force_operand e.core in
+  Term.tick e.core;
   match Values.view r value with
   | Term.VDef (id, [ Term.EApp key ]) when id = Term.erased -> (
-      let key = Eval.force_operand r.e.Session.core key in
-      match Values.view r key with
-      | Term.VLit (Term.Metavariable key) when Option.is_some r.clause -> (
-          (* A projection-only clause can replay a quotation in its
-             original context. Reflect and check the term again, without
-             exposing its normalized shape to the metaprogram. *)
-          let refuse () =
-            Session.unsupported e r.token
-              "a withheld term in a generated clause"
-          in
-          match (r.clause, Hashtbl.find_opt r.stand_ins key) with
-          | ( Some { slots = [||]; _ },
-              Some
-                ( term,
-                  type_,
-                  _,
-                  (Values.Original_context | Values.Inferred_hole) ) )
-            when ctx.Context.env == r.origin.env -> (
-              let type_ = lazy (Session.eval e ctx (Lazy.force type_)) in
-              let reflect () =
-                match Quotation.reflect_tc_term e ctx kit term type_ with
-                | Some _ as result -> result
-                | None ->
-                    (* The field type can determine implicit arguments of
-                       a quoted function. Read back those solutions before
-                       retrying, including paths solved by eta expansion. *)
-                    Session.unify e ctx r.token (Lazy.force type_) expected;
-                    (* Solving a type argument can fix its universe only
-                       when the solution's sort is checked. *)
-                    Metas.settle e;
-                    let term = Session.quote e ctx (Session.eval e ctx term) in
-                    Quotation.reflect_tc_term e ctx kit
-                      (Quotation.eta_contract ~paths:true e term)
-                      type_
-              in
-              match reflect () with
-              | Some reflected ->
-                  unreflect r ctx (Session.eval e ctx reflected) expected
-              | None -> refuse ())
-          | _ -> refuse ())
-      | Term.VLit (Term.Metavariable key) when Hashtbl.mem r.stand_ins key -> (
-          (* Like a reflected term, it is read by de Bruijn index in the
-             context where it is unquoted. *)
-          let term, type_, level, origin = Hashtbl.find r.stand_ins key in
-          Reflection_holes.check_scope r ctx origin;
-          let at term =
-            if
-              level > ctx.level
-              && Term.free_in_range ctx.level (level - ctx.level) term
-            then raise (Values.Failed "a reflected variable is out of scope");
-            let env =
-              List.init level (fun index ->
-                  let target = ctx.level - 1 - index in
-                  {
-                    Term.operand_raw =
-                      (if target >= 0 then Term.VRigid (target, [])
-                       else Term.VDef (Term.erased, []));
-                  })
-            in
-            Eval.eval e.core env term
-          in
-          let value = at term in
-          match (origin, Eval.force e.core expected) with
-          | Values.Inferred_hole, (Term.VSort _ as sort)
-            when ctx.env == r.origin.env
-                 &&
-                 match Eval.force e.core value with
-                 | Term.VFlex _ -> true
-                 | _ -> false ->
-              (* An inferred macro result need not have a known sort yet.
-                 Use the sort checked on the other side, including Setω,
-                 and check the solution just like a typed hole. *)
-              Metas.expect_meta_type e ctx r.token value sort;
-              Session.quote e ctx value
-          | _ -> typed (Session.quote e ctx value) (at (Lazy.force type_)))
+      match Values.view r (force key) with
+      | Term.VLit (Term.Metavariable key) when Option.is_some r.clause ->
+          replayed_term r ctx key expected
+      | Term.VLit (Term.Metavariable key) when Hashtbl.mem r.stand_ins key ->
+          withheld_term r ctx key expected
       | value -> Values.non_canonical r ~value "term")
-  | Term.VCon (id, [ index; spine ]) when id = kit.var -> (
-      let index = Eval.force_operand r.e.Session.core index in
-      let spine = Eval.force_operand r.e.Session.core spine in
-      match Values.variable r ctx (Values.natural r index) with
-      | Some index -> (
-          Heads.relevant_use e ctx r.token index;
-          let ty = List.nth ctx.types index in
-          match (Values.view r spine, Eval.force e.core expected) with
-          | Term.VCon (nil, []), Term.VPi (b, _, _)
-            when nil = kit.nil && (not infer)
-                 && b.visibility <> Term.Explicit
-                 && Unify.convertible e.core ctx.level ty expected ->
-              Term.var index
-          | _ -> apply ~infer r ctx (Term.var index) ty spine expected)
-      | None -> raise (Values.Failed "a reflected variable is out of scope"))
-  | Term.VCon (id, [ defined; spine ]) when id = kit.def ->
-      let defined = Eval.force_operand r.e.Session.core defined in
-      let spine = Eval.force_operand r.e.Session.core spine in
-      let id = Values.name r defined in
-      if id = e.session.set_id then
-        let arguments = List.map (argument r) (Values.items r spine) in
-        let term, type_ =
-          Heads.sort_application ~check:Expression.check_tree e ctx r.token
-            Session.Set_name arguments
-        in
-        typed term type_
-      else
-        let transport =
-          match (Term.global e.core id).Term.definition with
-          | Term.Constructor _ ->
-              raise (Values.Failed "def applied to a constructor")
-          | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
-          | Term.Primitive (Term.Kan _) ->
-              Session.unsupported e r.token
-                "a cubical Kan operation in a reflected term"
-          | _ -> false
-        in
-        let term, type_ =
-          Session.global_reference e ctx id (free_parameters r ctx id)
-        in
-        let checked = apply ~infer r ctx term type_ spine expected in
-        if transport then Expression.check_kan_application e ctx r.token checked;
-        checked
-  | Term.VCon (id, [ constructor; spine ]) when id = kit.con -> (
-      let constructor = Eval.force_operand r.e.Session.core constructor in
-      let spine = Eval.force_operand r.e.Session.core spine in
-      let id = Values.name r constructor in
-      match (Term.global e.core id).Term.definition with
-      | Term.Constructor _ ->
-          Heads.check_constructor ~apply:Expression.apply_arguments
-            ~check:Expression.check_argument e ctx r.token
-            ~use:(Session.Written_use r.token) [ id ]
-            (List.map (argument r) (Values.items r spine))
-            expected
-      | _ ->
-          raise (Values.Failed "con applied to a name that is no constructor"))
-  | Term.VCon (id, [ visibility_value; abstraction ]) when id = kit.lam -> (
-      let visibility_value =
-        Eval.force_operand r.e.Session.core visibility_value
-      in
-      let abstraction = Eval.force_operand r.e.Session.core abstraction in
-      let visibility = Values.visibility r visibility_value in
-      match (Eval.force e.core expected, Values.view r abstraction) with
-      | Term.VPi (binder, domain, closure), _
-        when binder.Term.visibility <> visibility
-             && binder.visibility <> Term.Explicit ->
-          (* A hidden lambda is inserted, as for written lambdas. *)
-          let inner = Session.bind e ctx "" binder domain in
-          Term.Lam
-            ( binder,
-              unreflect
-                { r with inserted = ctx.level :: r.inserted }
-                inner value
-                (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
-            )
-      | Term.VPi (binder, domain, closure), Term.VCon (_, [ text; body ])
-        when binder.Term.visibility = visibility ->
-          let text = Eval.force_operand r.e.Session.core text in
-          let body = Eval.force_operand r.e.Session.core body in
-          let binder = { binder with Term.name = Values.text_of r text } in
-          let inner = Session.bind e ctx binder.Term.name binder domain in
-          Term.Lam
-            ( binder,
-              unreflect r inner body
-                (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
-            )
-      | target, Term.VCon (_, [ text; body ]) -> (
-          let name = Values.text_of r (Eval.force_operand e.core text) in
-          let binder = { (Term.explicit name) with Term.visibility } in
-          match Session.path_type e target with
-          | Some (_, family, x, y) when visibility = Term.Explicit ->
-              let inner =
-                Session.bind e ctx name binder (Session.interval_type e r.token)
-              in
-              let ty = Eval.apply e.core family (Term.VRigid (ctx.level, [])) in
-              let body =
-                unreflect r inner (Eval.force_operand e.core body) ty
-              in
-              Expression.path_boundary e ctx r.token family body x y;
-              Term.Lam (binder, body)
-          | _ ->
-              let ty = Expression.open_lambda_type e ctx r.token binder in
-              Session.unify e ctx r.token ty expected;
-              unreflect r ctx value ty)
-      | _, value -> Values.non_canonical r ~value "abstraction")
+  | Term.VCon (id, [ index; spine ]) when id = kit.var ->
+      let index = force index in
+      variable_term ~infer r ctx index (force spine) expected
+  | Term.VCon (id, [ name; spine ]) when id = kit.def ->
+      let name = force name in
+      defined_term ~infer r ctx name (force spine) expected
+  | Term.VCon (id, [ name; spine ]) when id = kit.con ->
+      let name = force name in
+      constructed_term r ctx name (force spine) expected
+  | Term.VCon (id, [ visibility; abstraction ]) when id = kit.lam ->
+      let visibility = force visibility in
+      let abstraction = force abstraction in
+      let visibility = Values.visibility r visibility in
+      lambda_term r ctx value visibility (Values.view r abstraction) expected
   | Term.VCon (id, [ _; _ ]) when id = kit.pi ->
       let term, sort = type_of r ctx value in
-      typed term (Term.VSort sort)
+      conforms r ctx term (Term.VSort sort) expected
   | Term.VCon (id, [ sort ]) when id = kit.sort -> (
-      let sort = Eval.force_operand r.e.Session.core sort in
-      match Values.view r sort with
+      match Values.view r (force sort) with
       | Term.VCon (id, [ level ]) when id = kit.sort_set ->
-          let level = Eval.force_operand r.e.Session.core level in
-          let level = unreflect r ctx level (Term.VDef (Term.level_type, [])) in
-          typed (Term.Sort (Term.Universe level))
-            (Term.VSort
-               (Term.VUniverse
-                  (Eval.level_successor e.core (Session.eval e ctx level))))
-      | Term.VCon (id, [ number ]) when id = kit.sort_lit ->
-          let number = Eval.force_operand r.e.Session.core number in
-          let number = Values.natural r number in
-          let rec level count =
-            if count = 0 then Term.Def Term.level_zero
-            else Term.App (Term.Def Term.level_suc, level (count - 1))
+          let level =
+            unreflect r ctx (force level) (Term.VDef (Term.level_type, []))
           in
-          if number > 1_000_000 then
-            raise (Term.Resource_exhausted Term.Literal);
-          typed
-            (Term.Sort (Term.Universe (level number)))
-            (Term.VSort (Term.VUniverse (Term.VLevel (number + 1, []))))
+          let successor =
+            Eval.level_successor e.core (Session.eval e ctx level)
+          in
+          conforms r ctx (Term.Sort (Term.Universe level))
+            (Term.VSort (Term.VUniverse successor)) expected
+      | Term.VCon (id, [ number ]) when id = kit.sort_lit ->
+          literal_sort r ctx (force number) expected
       | _ -> Session.unsupported e r.token "unquoting this sort")
-  | Term.VCon (id, [ literal ]) when id = kit.lit -> (
-      let literal = Eval.force_operand r.e.Session.core literal in
-      let literal_type builtin_name =
-        Term.VDef (Values.need e r.token builtin_name, [])
-      in
-      match Values.view r literal with
-      | Term.VCon (id, [ value ]) -> (
-          let value = Eval.force_operand r.e.Session.core value in
-          match Values.view r value with
-          | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as literal)
-            when id = kit.literal_nat ->
-              typed (Term.Lit literal) (literal_type "NATURAL")
-          | Term.VLit (Term.Text _ as literal) when id = kit.literal_string ->
-              typed (Term.Lit literal) (literal_type "STRING")
-          | Term.VLit (Term.Character _ as literal) when id = kit.literal_char
-            ->
-              typed (Term.Lit literal) (literal_type "CHAR")
-          | Term.VLit (Term.Name _ as literal) when id = kit.literal_name ->
-              typed (Term.Lit literal) (literal_type "QNAME")
-          | Term.VLit (Term.Float _ as literal) when id = kit.literal_float ->
-              typed (Term.Lit literal) (literal_type "FLOAT")
-          (* Agda 2.8.0 fails internally on a reflected word literal. *)
-          | _
-            when not
-                   (id = kit.literal_nat || id = kit.literal_float
-                  || id = kit.literal_string || id = kit.literal_char
-                  || id = kit.literal_name) ->
-              Session.unsupported e r.token "unquoting this literal"
-          | value -> Values.non_canonical r ~value "literal")
-      | value -> Values.non_canonical r ~value "literal")
-  | Term.VCon (id, [ meta; spine ]) when id = kit.meta -> (
-      let meta = Eval.force_operand r.e.Session.core meta in
-      let spine = Eval.force_operand r.e.Session.core spine in
-      let hole =
-        match (Values.view r meta, Values.items r spine) with
-        | Term.VLit (Term.Metavariable meta), args -> (
-            match Session.Generated.find_opt meta !(r.holes) with
-            | Some saved
-              when Reflection_holes.matches r ctx value meta args saved ->
-                Some saved
-            | Some saved -> Reflection_holes.generated r ctx value meta saved
-            | _ -> None)
-        | _ -> None
-      in
-      match hole with
-      | Some (term, type_, _, _) -> typed term type_
-      | _ ->
-          Session.unsupported e r.token
-            "unquoting a metavariable other than the hole of the tactic")
+  | Term.VCon (id, [ value ]) when id = kit.lit ->
+      literal_term r ctx (force value) expected
+  | Term.VCon (id, [ meta; spine ]) when id = kit.meta ->
+      let meta = force meta in
+      hole_term r ctx value ~meta ~spine:(force spine) expected
   | Term.VCon (id, []) when id = kit.unknown ->
       Metas.typed_meta e ctx r.token expected
   | Term.VCon (id, [ clauses; spine ]) when id = Lazy.force r.pattern_lambda ->
-      let clauses = Eval.force_operand r.e.Session.core clauses in
-      let spine = Eval.force_operand r.e.Session.core spine in
-      pattern_lambda r ctx (Values.items r clauses) (Values.items r spine)
-        expected
+      let clauses = force clauses in
+      let spine = force spine in
+      let clauses = Values.items r clauses in
+      Reflected_lambdas.pattern_lambda ~unreflect r ctx clauses
+        (Values.items r spine) expected
   | value -> Values.non_canonical r ~value "term"
 
-(* Unapplied reflected lambdas use the same clause checks as written ones. *)
-and pattern_lambda (r : Values.run) ctx clauses spine expected =
+(* A projection-only clause can replay a quotation in its
+   original context. Reflect and check the term again, without
+   exposing its normalized shape to the metaprogram. *)
+and replayed_term (r : Values.run) (ctx : Session.ctx) key expected =
+  let e = r.e and kit = r.kit in
+  let refuse () =
+    Session.unsupported e r.token "a withheld term in a generated clause"
+  in
+  let reflect term type_ =
+    match Quotation.reflect_tc_term e ctx kit term type_ with
+    | Some _ as result -> result
+    | None ->
+        (* The field type can determine implicit arguments of
+           a quoted function. Read back those solutions before
+           retrying, including paths solved by eta expansion. *)
+        Session.unify e ctx r.token (Lazy.force type_) expected;
+        (* Solving a type argument can fix its universe only
+           when the solution's sort is checked. *)
+        Metas.settle e;
+        let term = Session.quote e ctx (Session.eval e ctx term) in
+        Quotation.reflect_tc_term e ctx kit
+          (Quotation.eta_contract ~paths:true e term)
+          type_
+  in
+  match (r.clause, Hashtbl.find_opt r.stand_ins key) with
+  | ( Some { slots = [||]; _ },
+      Some (term, type_, _, (Values.Original_context | Values.Inferred_hole)) )
+    when ctx.env == r.origin.env -> (
+      let type_ = lazy (Session.eval e ctx (Lazy.force type_)) in
+      match reflect term type_ with
+      | Some reflected ->
+          unreflect r ctx (Session.eval e ctx reflected) expected
+      | None -> refuse ())
+  | _ -> refuse ()
+
+and variable_term ~infer (r : Values.run) ctx index spine expected =
   let e = r.e in
-  let absurd_clause = Values.need e r.token "AGDACLAUSEABSURD"
-  and absurd_pattern = Values.need e r.token "AGDAPATABSURD" in
-  match (List.map (Values.view r) clauses, spine) with
-  | [ Term.VCon (clause, [ _; patterns ]) ], [] when clause = absurd_clause -> (
-      let patterns = Eval.force_operand r.e.Session.core patterns in
-      match List.map (Values.view r) (Values.items r patterns) with
-      | [ Term.VCon (arg, [ info; pattern ]) ] when arg = r.kit.arg -> (
-          let info = Eval.force_operand r.e.Session.core info in
-          let pattern = Eval.force_operand r.e.Session.core pattern in
-          match Values.view r pattern with
-          | Term.VCon (id, [ _ ]) when id = absurd_pattern ->
-              let absurd =
-                { (Values.placeholder r.token) with form = Parse.Absurd }
-              in
-              let pattern =
-                match Values.argument_info r info with
-                | Term.Explicit -> absurd
-                | Term.Implicit -> { absurd with form = Parse.Braces absurd }
-                | Term.Instance ->
-                    { absurd with form = Parse.Double_braces absurd }
-              in
-              settle_tactic_instances r;
-              let clause : Parse.lam_clause =
-                { patterns = [ pattern ]; body = None; local_where = None }
-              in
-              let form = Parse.Ext_lambda (None, [ clause ]) in
-              Expression.check e ctx { absurd with form } expected
-          | _ ->
-              Session.unsupported e r.token
-                "unquoting a pattern-matching lambda")
-      | _ -> Session.unsupported e r.token "unquoting a pattern-matching lambda"
-      )
-  | Term.VCon (clause, [ _; patterns; _ ]) :: _, []
-    when clause = Values.need e r.token "AGDACLAUSECLAUSE"
-         && (match Eval.force e.core expected with
-            | Term.VPi _ -> true
-            | _ -> false)
-         &&
-         match Values.items r (Eval.force_operand e.core patterns) with
-         | [] -> false
-         | first :: _ ->
-             Option.is_none
-               (Values.projection r (Values.need e r.token "AGDAPATPROJ") first)
+  match Values.variable r ctx (Values.natural r index) with
+  | None -> out_of_scope ()
+  | Some index -> (
+      Heads.relevant_use e ctx r.token index;
+      let type_ = List.nth ctx.types index in
+      match (Values.view r spine, Eval.force e.core expected) with
+      | Term.VCon (nil, []), Term.VPi (binder, _, _)
+        when nil = r.kit.nil && (not infer)
+             && binder.visibility <> Term.Explicit
+             && Unify.convertible e.core ctx.level type_ expected ->
+          Term.var index
+      | _ -> apply ~infer r ctx (Term.var index) type_ spine expected)
+
+and defined_term ~infer (r : Values.run) ctx name spine expected =
+  let e = r.e in
+  let id = Values.name r name in
+  if id = e.session.set_id then
+    let arguments = List.map (argument r) (Values.items r spine) in
+    let term, type_ =
+      Heads.sort_application ~check:Expression.check_tree e ctx r.token
+        Session.Set_name arguments
+    in
+    conforms r ctx term type_ expected
+  else
+    let transport =
+      match (Term.global e.core id).Term.definition with
+      | Term.Constructor _ ->
+          raise (Values.Failed "def applied to a constructor")
+      | Term.Primitive (Term.Kan (Term.Transport, _)) -> true
+      | Term.Primitive (Term.Kan _) ->
+          Session.unsupported e r.token
+            "a cubical Kan operation in a reflected term"
+      | _ -> false
+    in
+    let term, type_ =
+      Session.global_reference e ctx id (free_parameters r ctx id)
+    in
+    let checked = apply ~infer r ctx term type_ spine expected in
+    if transport then Expression.check_kan_application e ctx r.token checked;
+    checked
+
+and constructed_term (r : Values.run) ctx name spine expected =
+  let e = r.e in
+  let id = Values.name r name in
+  match (Term.global e.core id).Term.definition with
+  | Term.Constructor _ ->
+      Heads.check_constructor ~apply:Expression.apply_arguments
+        ~check:Expression.check_argument e ctx r.token
+        ~use:(Session.Written_use r.token) [ id ]
+        (List.map (argument r) (Values.items r spine))
+        expected
+  | _ -> raise (Values.Failed "con applied to a name that is no constructor")
+
+(* [value] is the whole lambda, for binders that have to be inserted first. *)
+and lambda_term (r : Values.run) (ctx : Session.ctx) value visibility
+    abstraction expected =
+  let e = r.e in
+  let force = Eval.force_operand e.core in
+  let fresh = Term.VRigid (ctx.level, []) in
+  match (Eval.force e.core expected, abstraction) with
+  | Term.VPi (binder, domain, closure), _
+    when binder.visibility <> visibility && binder.visibility <> Term.Explicit
     ->
-      (* Reconstruct ordinary clauses in the enclosing term's context.
-         The compiler owns coverage, index refinement and dot checks.
-         It must consume the generated callbacks before we leave scope. *)
-      if !(r.catching) > 0 then
-        Session.unsupported e r.token
-          "a pattern lambda inside catchTC or runSpeculative";
-      let saved = e.Session.generated in
-      Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
-      let generation = Lazy.force r.generation in
-      let node value =
-        match
-          Reflected_clauses.clause_node ~outer:ctx ~unreflect r generation value
-        with
-        | ([], []), node when node.Session.patterns <> [] -> node
-        | _ ->
-            Session.unsupported e r.token "unquoting a pattern-matching lambda"
-      in
-      let nodes = List.map node clauses in
-      e.auxiliaries <- e.auxiliaries + 1;
-      let name = Printf.sprintf "λ-%d" e.auxiliaries in
-      let id =
-        Session.add_function e ctx name
-          (Eval.quote_signature e.core ctx.level expected)
-      in
-      (* The enclosing declaration owns the tactic's hole. It is still
-         open until [unify] receives the compiled function. *)
-      Definitions.define_function ~defer_metas:true e ctx id r.token nodes;
-      (match (Term.global e.core id).Term.definition with
-      | Term.Function { Term.tree = Some _; _ } -> ()
+      (* A hidden lambda is inserted, as for written lambdas. *)
+      let inner = Session.bind e ctx "" binder domain in
+      let r = { r with inserted = ctx.level :: r.inserted } in
+      let codomain = Eval.instantiate e.core closure fresh in
+      Term.Lam (binder, unreflect r inner value codomain)
+  | Term.VPi (binder, domain, closure), Term.VCon (_, [ text; body ])
+    when binder.visibility = visibility ->
+      let text = force text in
+      let body = force body in
+      let binder = { binder with name = Values.text_of r text } in
+      let inner = Session.bind e ctx binder.name binder domain in
+      let codomain = Eval.instantiate e.core closure fresh in
+      Term.Lam (binder, unreflect r inner body codomain)
+  | target, Term.VCon (_, [ text; body ]) -> (
+      let name = Values.text_of r (force text) in
+      let binder = { (Term.explicit name) with visibility } in
+      match Session.path_type e target with
+      | Some (_, family, x, y) when visibility = Term.Explicit ->
+          let inner =
+            Session.bind e ctx name binder (Session.interval_type e r.token)
+          in
+          let type_ = Eval.apply e.core family fresh in
+          let body = unreflect r inner (force body) type_ in
+          Expression.path_boundary e ctx r.token family body x y;
+          Term.Lam (binder, body)
       | _ ->
-          Session.unsupported e r.token "a postponed reflected pattern lambda");
-      fst (Session.global_reference e ctx id ctx.level)
-  | (_ :: _ as clauses), [] ->
-      (* Projection-only lambdas need the copattern planner. A field may
-         depend on another or belong to a record without eta. *)
-      let refuse () =
-        Session.unsupported e r.token "unquoting a pattern-matching lambda"
-      in
-      let clause = Values.need e r.token "AGDACLAUSECLAUSE" in
-      let proj = Values.need e r.token "AGDAPATPROJ" in
-      let fields = function
-        | Term.VCon (id, [ telescope; patterns; body ])
-          when let telescope = Eval.force_operand r.e.Session.core telescope in
-               id = clause && Values.items r telescope = [] ->
-            let patterns = Eval.force_operand r.e.Session.core patterns in
-            let body = Eval.force_operand r.e.Session.core body in
-            let field arg =
-              match Values.projection r proj arg with
-              | Some id -> (id, [])
-              | None -> refuse ()
-            in
-            let path = List.map field (Values.items r patterns) in
-            if path = [] then refuse ();
-            (path, body)
-        | _ -> refuse ()
-      in
-      let clauses = List.map fields clauses in
-      if !(r.catching) > 0 then
-        Session.unsupported e r.token
-          "a copattern lambda inside catchTC or runSpeculative";
-      (* There are no telescope entries. Keep the exact ambient context,
-         including any enclosing clause's de Bruijn numbering. Scope the
-         callbacks to this auxiliary, even when checking a field fails. *)
-      let saved = e.Session.generated in
-      Fun.protect ~finally:(fun () -> e.generated <- saved) @@ fun () ->
-      let register key (path, body) =
-        let check inner domain =
-          if inner.Context.env != ctx.Context.env then refuse ();
-          unreflect r inner body domain
-        in
-        e.generated <-
-          Session.Generated.add key (Session.Generated_term check) e.generated;
-        ( ([], path),
-          Some { (Values.placeholder r.token) with form = Parse.Generated key }
-        )
-      in
-      e.auxiliaries <- e.auxiliaries + 1;
-      let name = Printf.sprintf "λ-%d" e.auxiliaries in
-      let id = Session.add_function e ctx name (Session.quote e ctx expected) in
-      Values.define_projected r ctx id name (List.mapi register clauses);
-      fst (Session.global_reference e ctx id ctx.level)
-  | _ -> Session.unsupported e r.token "unquoting a pattern-matching lambda"
+          let type_ = Expression.open_lambda_type e ctx r.token binder in
+          Session.unify e ctx r.token type_ expected;
+          unreflect r ctx value type_)
+  | _, value -> Values.non_canonical r ~value "abstraction"
 
 (* A dependent product can live in Setω even when both sides have
    finite levels. Compute its sort before checking any enclosing type. *)

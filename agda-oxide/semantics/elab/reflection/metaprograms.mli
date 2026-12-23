@@ -160,14 +160,6 @@ val define_projected :
 val unreflect :
   ?infer:bool -> run -> Session.ctx -> Term.value -> Term.value -> Term.term
 
-val pattern_lambda :
-  run ->
-  Session.ctx ->
-  Term.value list ->
-  Term.value list ->
-  Term.value ->
-  Term.term
-
 val text_of : run -> Term.value -> String.t
 val type_of : run -> Session.ctx -> Term.value -> Term.term * Term.vsort
 val argument : run -> Term.value -> Operators.argument
