@@ -56,6 +56,9 @@
   reflection_definitions
   split_inquiries
   reflection_checks
+  clause_types
+  written_equalities
+  product_components
   hole_runs
   macros
   tc_interpreter
@@ -101,6 +104,9 @@
   reflection_definitions
   split_inquiries
   reflection_checks
+  clause_types
+  written_equalities
+  product_components
   hole_runs
   macros
   tc_interpreter

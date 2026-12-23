@@ -3,7 +3,6 @@
    given up when its syntax is not known. *)
 
 module Queries = Reflection_queries
-module Checks = Reflection_checks
 
 let is_datatype e id = id >= 0 && Option.is_some (Session.datatype_of e id)
 
@@ -64,7 +63,7 @@ let direct (r : Tc_run.t) (ctx : Session.ctx) slot scope value sort =
          && e.instance_obligations = []
          && p.owner >= 0 && p.flexible = 0 && p.boundaries = []
          && p.ctx.env == ctx.env && Tc_run.at_origin r ctx && slot >= 0
-         && Checks.direct_goal r ctx p.target
+         && Clause_types.is_first_goal r ctx p.target
          && slot < ctx.level && starts_here row
          && Argument_goals.direct_slots p
          && Quotation.variable_slot core ctx.level ctx.env (ctx.level - 1 - slot)
@@ -170,7 +169,8 @@ let signature (r : Tc_run.t) (ctx : Session.ctx) checked value sort =
       | [], Term.Sort (Term.Universe _)
         when Tc_run.unrestricted r && is_datatype e id ->
           Quotation.reflect_tc_term e ctx r.kit signature sort
-      | [], Term.App _ -> Checks.global_equality r ctx id signature value sort
+      | [], Term.App _ ->
+          Written_equalities.of_proof r ctx id signature value sort
       | _ ->
           let signature = Unify.instantiate_solved e.core 0 signature in
           application_type r ctx id arguments signature value sort)
@@ -216,7 +216,7 @@ let hole_source (r : Tc_run.t) (ctx : Session.ctx) checked value =
 
 let hole (r : Tc_run.t) (ctx : Session.ctx) checked value sort =
   match hole_source r ctx checked value with
-  | None -> Checks.clause_type r ctx checked value sort
+  | None -> Clause_types.clause_type r ctx checked value sort
   | Some source -> (
       match Quotation.reflect_tc_term r.e ctx r.kit source sort with
       | Some _ as term -> term
@@ -230,4 +230,4 @@ let inferred (r : Tc_run.t) (ctx : Session.ctx) checked value sort =
   in
   match written with
   | Some _ -> written
-  | None -> Checks.clause_type r ctx checked value sort
+  | None -> Clause_types.clause_type r ctx checked value sort

@@ -35,7 +35,7 @@ let domain (r : Tc_run.t) (ctx : Session.ctx) slot inner type_ ~normalising
   let written =
     if !(r.normalising) then None
     else
-      match Reflection_checks.parameter_domain r ctx slot inner value sort with
+      match Clause_types.parameter_domain r ctx slot inner value sort with
       | Some _ as term -> term
       | None -> Reflection_domains.direct r ctx slot inner value sort
   in

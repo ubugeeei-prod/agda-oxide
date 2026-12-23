@@ -2,6 +2,9 @@
  (names
   metaprograms_test
   tc_run_test
+  clause_types_test
+  product_components_test
+  written_equalities_test
   replayed_holes_test
   declared_types_test
   hole_scopes_test
@@ -29,6 +32,9 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  clause_types_test
+  product_components_test
+  written_equalities_test
   replayed_holes_test
   declared_types_test
   hole_scopes_test

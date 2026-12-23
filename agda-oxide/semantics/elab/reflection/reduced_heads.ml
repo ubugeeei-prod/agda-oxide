@@ -1,7 +1,6 @@
 (* The term that [reduce] gives back, in weak head normal form. *)
 
 module Queries = Reflection_queries
-module Checks = Reflection_checks
 
 let is_field e term =
   match Term.spine_view [] term with
@@ -172,12 +171,12 @@ let reduce (r : Tc_run.t) ctx source term value type_ =
     with
     | Some field -> Some (Session.eval r.e ctx field)
     | None ->
-        let copied = Checks.equality_copies r ctx term in
+        let copied = Written_equalities.expand_copies r ctx term in
         reduced_head r ctx (Some copied) value type_
   else
     first_of
       [
-        (fun () -> Checks.reduced_equality r ctx source term value);
-        (fun () -> Checks.open_product r ctx source value);
+        (fun () -> Written_equalities.reduced r ctx source term value);
+        (fun () -> Product_components.open_product r ctx source value);
         (fun () -> reduced_head r ctx None value type_);
       ]
