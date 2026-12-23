@@ -394,6 +394,17 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name builtin_request_test)
+ (modules
+  builtin_request_test
+  signature_terms_test
+  coinduction_builtins_test
+  size_builtins_test
+  interval_builtins_test
+  equivalence_builtins_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
  (name rewriting_test)
  (modules
   rewriting_test
