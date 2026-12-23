@@ -170,4 +170,24 @@ proof = refl
       rejects ~bare:true (source "t" "t" 2) "1 ≡ 1 !=< 1 ≡ 2";
       rejects ~bare:true
         (source "(lit (nat 1))" "(lit (nat 1))" 1)
-        "withheld reflection")
+        "withheld reflection");
+  Reflection_checks_test.register it;
+  Reflection_domains_test.register it;
+  Reflection_definitions_test.register it;
+  Reflection_holes_test.register it;
+  Clause_goals_test.register it;
+  Reflection_queries_test.register it;
+  Reflection_values_test.register it;
+  Reflection_trials_test.register it;
+  Tc_operations_test.register it;
+  Hole_runs_test.register it;
+  Macros_test.register it;
+  Tc_interpreter_test.register it;
+  Reflected_lambdas_test.register it;
+  Reflected_terms_test.register it;
+  Metaprograms_tactics_test.register it;
+  Reflected_clauses_test.register it;
+  Reflection_declarations_test.register it;
+  Reflection_datatypes_test.register it
+
+let () = Metaprograms_reflection_differential_test.run ()

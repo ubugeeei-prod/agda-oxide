@@ -106,24 +106,4 @@ use x = app
       let accepts, rejects = Source_cases.(accepts, rejects) in
       accepts ~bare:true (source "tag" "x");
       rejects ~bare:true (source "bool" "x") "wrong instance";
-      rejects ~bare:true (source "tag" "zero") "withheld reflection");
-  Reflection_checks_test.register it;
-  Reflection_domains_test.register it;
-  Reflection_definitions_test.register it;
-  Reflection_holes_test.register it;
-  Clause_goals_test.register it;
-  Reflection_queries_test.register it;
-  Reflection_values_test.register it;
-  Reflection_trials_test.register it;
-  Tc_operations_test.register it;
-  Hole_runs_test.register it;
-  Macros_test.register it;
-  Tc_interpreter_test.register it;
-  Reflected_lambdas_test.register it;
-  Reflected_terms_test.register it;
-  Metaprograms_tactics_test.register it;
-  Reflected_clauses_test.register it;
-  Reflection_declarations_test.register it;
-  Reflection_datatypes_test.register it
-
-let () = Metaprograms_reflection_differential_test.run ()
+      rejects ~bare:true (source "tag" "zero") "withheld reflection")
