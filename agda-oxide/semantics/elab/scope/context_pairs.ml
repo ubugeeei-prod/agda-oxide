@@ -99,7 +99,7 @@ let apply_from_head (scope : scope) (pair : pair) ~first fn
                operand_raw =
                  VRigid (slot, [ EProj (1, last); EProj (1, second) ]);
              };
-             { operand_raw = VLam _ };
+             { operand_raw = VLam _ | VCon (_, _ :: _) };
            ] );
    };
    _;

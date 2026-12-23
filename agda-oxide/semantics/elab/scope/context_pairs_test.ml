@@ -23,6 +23,28 @@ let register ~three ~set it =
         (refine t (pack t (head_of t z_slot) (pack t next value)))
         ~fresh:[ x; y; head t z ]
         [ x; y; head t z; head t (tail t 1 z) ]);
+  it "should keep the free suffix after a constructed second field" (fun () ->
+      let t = fixture ~three ~set in
+      let middle = pack t (rigid y_slot []) (Term.VCon (t.literal, [])) in
+      let after ?(owner = z_slot) ?(depth = 2) ?(last = t.second)
+          ?(root = t.second) split =
+        let path =
+          List.init depth (fun i ->
+              Term.EProj (1, if i = 0 then last else root))
+        in
+        let value =
+          pack t (head_of t z_slot) (pack t middle (rigid owner path))
+        in
+        let heads = [ x; y; head t z ] in
+        check t (refine t value) ~fresh:heads
+          (if split then heads @ [ tail t 2 z ] else heads)
+      in
+      after true;
+      after ~owner:y_slot false;
+      after ~last:t.first false;
+      after ~root:t.first false;
+      after ~depth:1 false;
+      after ~depth:3 false);
   it "should pass both heads and the tail after a copied projection" (fun () ->
       let t = fixture ~three ~set in
       let after_projection ?(owner = z_slot) ?(source = y_slot) ?(hidden = [])
