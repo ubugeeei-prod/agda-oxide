@@ -347,19 +347,6 @@ let check_operand check (e : Session.state) ctx fn arg domain =
       (fun () -> check e ctx arg domain))
   else check e ctx arg domain
 
-(* A delayed proof can inspect its domain once the preceding operands
-   are available and both endpoints have been constrained. *)
-let check_delayed check checked e ctx term = function
-  | Waiting (argument, domain, Unrestricted) ->
-      check_operand check e ctx term argument domain
-  | operand -> checked operand
-
-let check_waiting check e ctx term arguments arg domain =
-  match (term, arguments) with
-  | Term.Var _, [ only ] when only == arg ->
-      check_operand check e ctx term arg domain
-  | _ -> check e ctx arg domain
-
 (* In [subst P (solve R) z] and [subst2 P p (solve R) z], keep
    planning after P. The final argument z and the expected result
    can determine the two endpoints of the proof. *)

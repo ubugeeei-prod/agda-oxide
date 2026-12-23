@@ -246,6 +246,7 @@
  (modules
   heads
   head_application
+  head_build
   head_elimination
   head_instances
   head_names
@@ -256,6 +257,7 @@
   head_targets)
  (private_modules
   head_application
+  head_build
   head_elimination
   head_instances
   head_names

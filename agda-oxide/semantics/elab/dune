@@ -73,6 +73,7 @@
    generalized_dependencies.agda)
   (constraints/generalization.agda as generalization.agda)
   (expressions/head_application.agda as head_application.agda)
+  (expressions/head_build.agda as head_build.agda)
   (expressions/head_elimination.agda as head_elimination.agda)
   (expressions/head_instances.agda as head_instances.agda)
   (expressions/head_names.agda as head_names.agda)
