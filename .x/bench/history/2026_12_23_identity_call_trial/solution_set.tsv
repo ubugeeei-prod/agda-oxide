@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties/SolutionSet.agda	335	38.06	20.62	466141184	165231419782
+cached	.x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties/SolutionSet.agda	335	76.07	20.35	462077952	165189252268
+native	.x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties/SolutionSet.agda	335	39.48	20.25	460521472	165214320473
+projection	.x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties/SolutionSet.agda	335	36.81	20.83	450592768	171499397164
