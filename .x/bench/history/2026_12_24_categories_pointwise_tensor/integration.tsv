@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Functor/Monoidal/PointwiseTensor.agda	1803	185.33	132.52	2428207104	1079685856262
+cached	.x/fixtures/git/agda_categories/src/Categories/Functor/Monoidal/PointwiseTensor.agda	1803	110.83	109.57	2411921408	1078788718508
+native	.x/fixtures/git/agda_categories/src/Categories/Functor/Monoidal/PointwiseTensor.agda	1803	110.66	109.48	2412429312	1078837904198
+projection	.x/fixtures/git/agda_categories/src/Categories/Functor/Monoidal/PointwiseTensor.agda	1803	113.78	112.49	2383953920	1114412656308
