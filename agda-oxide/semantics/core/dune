@@ -40,6 +40,7 @@
   eval_paths
   eval_point_transport
   eval_primitives
+  eval_product_compositions
   eval_projection
   eval_quotation
   eval_readback
@@ -47,6 +48,7 @@
   eval_repeats
   eval_rewriting
   eval_sealed
+  eval_specialization
   eval_split_compositions
   eval_unglue
   eval_transport)
@@ -193,6 +195,8 @@
   eval_interval_test
   eval_identity_test
   eval_faces_test
+  eval_specialization_test
+  eval_product_compositions_test
   eval_split_compositions_test
   eval_unglue_test
   eval_glue_test

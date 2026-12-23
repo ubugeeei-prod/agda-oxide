@@ -5,7 +5,9 @@ module Levels = Eval_levels
 module Limits = Eval_limits
 module Operands = Eval_operands
 module Paths = Eval_paths
+module ProductCompositions = Eval_product_compositions
 module Readback = Eval_readback
+module Specialization = Eval_specialization
 module Build = Operands.Build
 
 let ( <@> ) = Operands.( <@> )
@@ -229,7 +231,7 @@ let compose_successors (engine : Operands.engine) st id level type_ face sides
               };
             ] )
     | Mixed_walls, _
-      when Eval_compositions.literal_walls engine st size face sides literal ->
+      when Specialization.literal_walls engine st size face sides literal ->
         base
     | (Peeled _ | Mixed_walls), _ -> stuck ()
 
@@ -283,7 +285,7 @@ let composition (engine : Operands.engine) st id (names : Term.kan_names) level
              && Paths.plain_data st head -> (
           Term.enter st;
           let result =
-            Eval_compositions.product engine st head params face sides base
+            ProductCompositions.product engine st head params face sides base
           in
           st.depth <- st.depth - 1;
           match result with

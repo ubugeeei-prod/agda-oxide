@@ -5,6 +5,7 @@ module Limits = Eval_limits
 module Operands = Eval_operands
 module Quotation = Eval_quotation
 module Readback = Eval_readback
+module Specialization = Eval_specialization
 module Build = Operands.Build
 
 let ( <@> ) = Operands.( <@> )
@@ -177,7 +178,7 @@ let rec transport_universe (engine : Operands.engine) st id
   let use point =
     match
       if st.operand_capture = None && not (Operands.rewriting_active st) then
-        Eval_compositions.specialize engine st size point sides
+        Specialization.specialize engine st size point sides
       else None
     with
     | Some v -> v
