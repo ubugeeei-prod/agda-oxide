@@ -109,69 +109,59 @@ let rec proof_type ctx type_ =
               known))
 
 and proof_datatype ctx id =
-  let builtin =
-    (match ctx.natural with
-    | Some (zero, _) -> datatype_of ctx zero = id
-    | None -> false)
-    ||
-    match ctx.boolean with
-    | Some (false_, _) -> datatype_of ctx false_ = id
+  let is_builtin = function
+    | Some (constructor, _) -> datatype_of ctx constructor = id
     | None -> false
   in
-  (not builtin)
+  (not (is_builtin ctx.natural || is_builtin ctx.boolean))
   && (uninspected ctx id
      ||
      match Check.Hir.compiled_definition ctx.checked id with
      (* A datatype in Prop: its values are definitionally irrelevant. *)
      | type_, Term.Datatype _ when ends_in_prop type_ -> true
-     | _ -> (
-         false
-         ||
-         match Check.Hir.compiled_definition ctx.checked id with
-         | type_, Term.Function { tree = Some tree; _ } when ends_in_sort type_
-           ->
-             (* A type defined by a function, such as [¬ A = A → ⊥], is a proof
-         type when every clause gives one. *)
-             let rec leaves = function
-               | Term.Body body -> proof_type ctx body
-               | Term.Bind rest | Term.Bound (_, rest) -> leaves rest
-               | Term.Split { branches; _ } ->
-                   Iarray.for_all
-                     (function
-                       | None -> true | Some (_, subtree) -> leaves subtree)
-                     branches
-               | Term.Split_literal { cases; fallback; _ } ->
-                   leaves fallback
-                   && Iarray.for_all (fun (_, subtree) -> leaves subtree) cases
-               | Term.Unreachable -> true
-               | Term.Copattern _ -> false
-             in
-             leaves tree
-         | _, Term.Datatype info when info.defined -> (
-             match info.constructors with
-             | [||] -> true
-             | [| constructor |] -> (
-                 match
-                   Check.Hir.compiled_definition ctx.checked constructor
-                 with
-                 | type_, Term.Constructor c ->
-                     let rec fields index type_ =
-                       index >= c.fields
-                       ||
-                       match type_ with
-                       | Term.Pi (binder, domain, codomain) ->
-                           let irrelevant =
-                             index < Array.length info.irrelevant
-                             && info.irrelevant.(index)
-                           in
-                           (irrelevant || erasable ctx binder domain)
-                           && fields (index + 1) codomain
-                       | _ -> false
-                     in
-                     fields 0 (drop_binders c.parameters type_)
-                 | _ -> false)
-             | _ -> false)
-         | _ -> false))
+     | _, Term.Datatype info when info.defined -> (
+         match info.constructors with
+         | [||] -> true
+         | [| constructor |] -> erasable_fields ctx info constructor
+         | _ -> false)
+     (* A type defined by a function, such as [¬ A = A → ⊥], is a proof
+        type when every clause gives one. *)
+     | type_, Term.Function { tree = Some tree; _ } when ends_in_sort type_ ->
+         proof_leaves ctx tree
+     | _ -> false)
+
+and proof_leaves ctx = function
+  | Term.Body body -> proof_type ctx body
+  | Term.Bind rest | Term.Bound (_, rest) -> proof_leaves ctx rest
+  | Term.Split { branches; _ } ->
+      Iarray.for_all
+        (function
+          | None -> true | Some (_, subtree) -> proof_leaves ctx subtree)
+        branches
+  | Term.Split_literal { cases; fallback; _ } ->
+      proof_leaves ctx fallback
+      && Iarray.for_all (fun (_, subtree) -> proof_leaves ctx subtree) cases
+  | Term.Unreachable -> true
+  | Term.Copattern _ -> false
+
+(* Whether every field of the only constructor of [info] is erasable. *)
+and erasable_fields ctx (info : Term.datatype) constructor =
+  match Check.Hir.compiled_definition ctx.checked constructor with
+  | type_, Term.Constructor { fields; parameters; _ } ->
+      let rec from index type_ =
+        index >= fields
+        ||
+        match type_ with
+        | Term.Pi (binder, domain, codomain) ->
+            let irrelevant =
+              index < Array.length info.irrelevant && info.irrelevant.(index)
+            in
+            (irrelevant || erasable ctx binder domain)
+            && from (index + 1) codomain
+        | _ -> false
+      in
+      from 0 (drop_binders parameters type_)
+  | _ -> false
 
 (* A datatype as its constructors name it: a module application copies a
    datatype under a new name whose constructors keep the original. *)
