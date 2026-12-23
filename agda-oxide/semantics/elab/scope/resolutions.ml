@@ -275,6 +275,27 @@ let bound_builtin recorder builtin id =
   if not (List.mem builtin previous) then
     Ints.replace recorder.builtins id (previous @ [ builtin ])
 
+(* Report the token of each expected part from [token] on. [depth] counts the
+   nested uses of the operator that are still open. *)
+let rec scan_parts m ~first ~closing ~found token budget depth = function
+  | [] -> ()
+  | expected :: later as remaining -> (
+      if token < Lex.count m.tokens && budget > 0 then
+        let continue =
+          scan_parts m ~first ~closing ~found (token + 1) (budget - 1)
+        in
+        match Lex.kind m.tokens token with
+        | Lex.Name | Lex.Keyword ->
+            let text = Lex.text m.tokens token in
+            if depth = 0 && text = expected then (
+              found token;
+              continue 0 later)
+            else if text = first then continue (depth + 1) remaining
+            else if depth > 0 && text = closing then
+              continue (depth - 1) remaining
+            else continue depth remaining
+        | _ -> continue depth remaining)
+
 (* Mixfix parts after the first of an operator application, such as [then]
    and [else] after [if]. The tree keeps only the first part, so look for
    the others after it, skipping nested uses of the same operator. *)
@@ -289,27 +310,10 @@ let operator_parts m ~origin name =
       | [] | [ _ ] -> ()
       | first :: rest ->
           let closing = List.nth parts (List.length parts - 1) in
-          let count = Lex.count m.tokens in
-          let rec scan token budget depth = function
-            | [] -> ()
-            | expected :: later as remaining ->
-                if token < count && budget > 0 then
-                  let kind = Lex.kind m.tokens token in
-                  if kind = Lex.Name || kind = Lex.Keyword then
-                    let text = Lex.text m.tokens token in
-                    if depth = 0 && text = expected then (
-                      add_use m.recorder
-                        (span m.tokens ~first:token ~last:token)
-                        target;
-                      scan (token + 1) (budget - 1) 0 later)
-                    else if text = first then
-                      scan (token + 1) (budget - 1) (depth + 1) remaining
-                    else if depth > 0 && text = closing then
-                      scan (token + 1) (budget - 1) (depth - 1) remaining
-                    else scan (token + 1) (budget - 1) depth remaining
-                  else scan (token + 1) (budget - 1) depth remaining
+          let found token =
+            add_use m.recorder (span m.tokens ~first:token ~last:token) target
           in
-          scan (origin + 1) 4096 0 rest)
+          scan_parts m ~first ~closing ~found (origin + 1) 4096 0 rest)
   | Some _ | None -> ()
 
 (* The tokens binding the variables used at [uses], ordered by start: for
@@ -325,34 +329,42 @@ let binder_sites recorder (uses : (int * string) list) =
   | Some (tokens, module_name, path) ->
       let count = Lex.count tokens in
       let bound = Hashtbl.create 256 and unclaimed = Hashtbl.create 256 in
+      let remember token =
+        let position = Lex.token tokens token in
+        let start = position.#start in
+        if position.#kind = Lex.Name then
+          if Ints.mem recorder.binders start then
+            Hashtbl.replace bound (Lex.text tokens token) token
+          else if not (Ints.mem recorder.uses start) then
+            Hashtbl.replace unclaimed (Lex.text tokens token) token
+      in
+      let resolve (start, spelling) =
+        let binder =
+          match Hashtbl.find_opt bound spelling with
+          | Some _ as binder -> binder
+          | None -> Hashtbl.find_opt unclaimed spelling
+        in
+        Option.iter
+          (fun binder ->
+            let binder = Lex.token tokens binder in
+            Ints.replace found start
+              {
+                Navigation.site_module = module_name;
+                path;
+                source = Lex.source tokens;
+                site_start = binder.#start;
+                site_length = binder.#length;
+              })
+          binder
+      in
       let rec sweep token = function
         | [] -> ()
-        | (start, spelling) :: rest as pending ->
-            let position = Lex.token tokens token in
-            if token < count && position.#start < start then (
-              if position.#kind = Lex.Name then
-                if Ints.mem recorder.binders position.#start then
-                  Hashtbl.replace bound (Lex.text tokens token) token
-                else if not (Ints.mem recorder.uses position.#start) then
-                  Hashtbl.replace unclaimed (Lex.text tokens token) token;
+        | ((start, _) as use) :: rest as pending ->
+            if token < count && (Lex.token tokens token).#start < start then (
+              remember token;
               sweep (token + 1) pending)
             else (
-              (match
-                 match Hashtbl.find_opt bound spelling with
-                 | Some _ as binder -> binder
-                 | None -> Hashtbl.find_opt unclaimed spelling
-               with
-              | Some binder ->
-                  let binder = Lex.token tokens binder in
-                  Ints.replace found start
-                    {
-                      Navigation.site_module = module_name;
-                      path;
-                      source = Lex.source tokens;
-                      site_start = binder.#start;
-                      site_length = binder.#length;
-                    }
-              | None -> ());
+              resolve use;
               sweep token rest)
       in
       sweep 0
