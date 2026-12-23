@@ -14,9 +14,9 @@ let register it =
         let fn = Term.Def (add st "f" set Term.Axiom) in
         let a = Term.App (fn, Term.Var 0) in
         let b = Term.App (fn, Term.Var 1) in
-        let run n args =
+        let run ?(suffix = [ Term.Var 0 ]) n args =
           let env = cells [ Term.VLit (Term.Nat n); Term.VLit (Term.Nat 5) ] in
-          let args = args @ [ Term.Var 0 ] in
+          let args = args @ suffix in
           let call = List.fold_left (fun h x -> Term.App (h, x)) fn args in
           match Eval.eval st env call with
           | Term.VDef (_, spine) ->
@@ -32,6 +32,11 @@ let register it =
           | _ -> fail "lost application"
         in
         let pair n shared =
+          (match run ~suffix:[] n [ Term.Var 0; a; b; a; b ] with
+          | [ _; w; x; y; z ] ->
+              assert_eq ~expected:shared (w == y);
+              assert_eq ~expected:shared (x == z)
+          | _ -> fail "lost outer arguments");
           match run n [ a; b; a; b ] with
           | [ w; x; y; z; _ ] ->
               assert_eq ~expected:shared (w == y);
@@ -40,6 +45,12 @@ let register it =
         in
         pair 2 true;
         pair 9 true;
+        let faces = st.faces in
+        st.faces <- { faces with path = 0 };
+        (match run ~suffix:[] 3 [ Term.Var 0; a; b; a; b ] with
+        | [ _; _; x; _; y ] -> require (x != y) "bypassed the path dispatcher"
+        | _ -> fail "lost path arguments");
+        st.faces <- faces;
         (match run 2 [ a; b; a ] with
         | [ x; _; y; _ ] -> require (x == y) "duplicated the outer operands"
         | _ -> fail "lost argument");

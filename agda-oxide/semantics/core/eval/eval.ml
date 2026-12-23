@@ -153,7 +153,9 @@ and eval st env term =
           | Some capture ->
               Quotation.captured_application engine st capture env fn operand
                 argument
-          | None -> Application.eval_application engine st env fn argument [])
+          | None ->
+              Deferred.start_application engine st env fn operand argument
+                Application.eval_application)
       | _ -> Application.apply engine st (eval st env fn) argument)
   | Term.Proj (Term.Var slot, field, projection) ->
       Projection.project engine st (read_cell st env slot) field projection

@@ -481,15 +481,30 @@ let[@inline always] eval_index_or_apply engine st env term fn id x y arg apply =
       if head >= 0 then demand_call engine st env head term []
       else apply engine st env fn (engine.eval st env arg) []
 
+let[@inline] eager (st : Term.t) =
+  st.demand_depth = 0 && st.operand_capture = None
+  && not (Operands.rewriting_active st)
+
+(* The outer operand has already been evaluated or discarded. Only an
+   eager value can stand in for its earlier occurrence. Leave interval
+   applications to the endpoint rule, which can skip entire prefixes. *)
+let[@inline always] start_application (engine : Operands.engine) st env head
+    operand value ordinary =
+  match head with
+  | Term.App
+      (Term.App (Term.App ((Term.App _ as prefix), (Term.App _ as a)), b), x)
+    when a == x && b == operand && value != unread && st.Term.faces.path < 0
+         && eager st ->
+      let prev = engine.eval st env x in
+      engine.eval_application_from st env env 0 prefix prev
+        [ value; prev; value ]
+  | _ -> ordinary engine st env head value []
+
 (* Readback can share alternating arguments of a stuck application.
    Evaluate right to left in the same environment, preserving every slot.
    Demand, capture and rewriting retain their ordinary per-operand paths. *)
 let[@inline always] collect_argument (engine : Operands.engine) st env tail next
     head fn argument first rest =
-  let[@inline] eager (st : Term.t) =
-    st.demand_depth = 0 && st.operand_capture = None
-    && not (Operands.rewriting_active st)
-  in
   match (fn, argument) with
   | Term.App (Term.App (Term.App (prefix, a), b), x), y
     when x == a && y == b && eager st ->
