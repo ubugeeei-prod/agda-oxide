@@ -114,6 +114,7 @@
   unify_split
   unify_spines
   unify_bodies
+  unify_snapshots
   unify_weakening
   unify_transport
   unify_trials
@@ -223,6 +224,7 @@
   unify_spines_test
   unify_bodies_test
   unify_weakening_test
+  unify_snapshots_test
   unify_transport_test
   unify_narrowing_test
   unify_metavariables_test
@@ -351,6 +353,7 @@
   unify/unify_spines.agda
   unify/unify_bodies.agda
   unify/unify_weakening.agda
+  unify/unify_snapshots.agda
   unify/unify_transport.agda
   unify/unify_trials.agda
   unify/unify_variance.agda

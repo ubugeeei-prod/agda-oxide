@@ -9,6 +9,7 @@ let () =
   Unify_spines_test.register it;
   Unify_bodies_test.register it;
   Unify_weakening_test.register it;
+  Unify_snapshots_test.register it;
   Unify_transport_test.register it;
   Unify_narrowing_test.register it;
   Unify_metavariables_test.register it;

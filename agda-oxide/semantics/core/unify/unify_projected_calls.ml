@@ -145,51 +145,60 @@ let invert engine st level id spine blocker other clauses invert_clause =
       forwarded engine st level id spine blocker other clause invert_clause
   | _ -> projected_selector engine st level id spine blocker other clauses
 
+(* The arguments that [term] applies the definition [target] to directly,
+   first argument first. Each has to be a variable or a lambda. *)
+let direct_arguments st target term =
+  let rec collect room arguments = function
+    | Term.App (fn, ((Term.Var _ | Term.Lam _) as argument)) when room > 0 ->
+        collect (room - 1) (argument :: arguments) fn
+    | Term.Def head when head = target && arguments <> [] ->
+        Term.tick st;
+        This arguments
+    | _ -> Null
+  in
+  collect 32 [] term
+
+(* The body of a function without cases and its number of parameters, from
+   one to 32. *)
+let rec plain_body parameters = function
+  | Term.Bind tree when parameters < 32 -> plain_body (parameters + 1) tree
+  | Term.Body body when parameters > 0 -> #(parameters, This body)
+  | _ -> #(0, Null)
+
 (* A module copy can retain the name of a binary operation while
    the expected type still mentions its original definition. Recover
    only a direct application to parameters of the copy. The supplied
    operands and result are unchanged. *)
 let pair_alias st wrapper args image target =
-  let rec read n = function
-    | Term.Bind t when n < 32 -> read (n + 1) t
-    | Term.Body body when n > 0 ->
-        let extra = List.length args - n in
-        if extra < 2 then Null
-        else
-          let env = List.drop extra args in
-          let rec prefix room acc = function
-            | Term.App (fn, ((Term.Var _ | Term.Lam _) as arg)) when room > 0 ->
-                prefix (room - 1) (arg :: acc) fn
-            | Term.Def head when head = target && acc <> [] ->
-                Term.tick st;
-                let rec cells values = function
-                  | [] ->
-                      let params = List.rev values in
-                      let to_arg t =
-                        Term.EApp { Term.operand_raw = Eval.eval st params t }
-                      in
-                      let spine =
-                        List.take extra args @ List.rev_map to_arg acc
-                      in
-                      This (Term.VCall (head, spine, image))
-                  | Term.EApp x :: rest -> cells (x :: values) rest
-                  | _ -> Null
-                in
-                cells [] env
-            | _ -> Null
-          in
-          prefix 32 [] body
-    | _ -> Null
-  in
   match Term.global st wrapper with
   | {
    sealed = false;
-   definition = Term.Function { tree = Some t; builtin = None; _ };
+   definition = Term.Function { tree = Some tree; builtin = None; _ };
    _;
   }
     when List.compare_length_with args 32 <= 0
-         && List.for_all (function Term.EApp _ -> true | _ -> false) args ->
-      read 0 t
+         && List.for_all (function Term.EApp _ -> true | _ -> false) args -> (
+      match plain_body 0 tree with
+      | #(_, Null) -> Null
+      | #(parameters, This body) -> (
+          let operands = List.length args - parameters in
+          if operands < 2 then Null
+          else
+            match direct_arguments st target body with
+            | Null -> Null
+            | This arguments ->
+                let env =
+                  List.filter_map
+                    (function Term.EApp x -> Some x | Term.EProj _ -> None)
+                    (List.drop operands args)
+                in
+                let argument term =
+                  Term.EApp { Term.operand_raw = Eval.eval st env term }
+                in
+                let spine =
+                  List.take operands args @ List.rev_map argument arguments
+                in
+                This (Term.VCall (target, spine, image))))
   | _ -> Null
 
 (* A selector may have replaced the name of a family by its record

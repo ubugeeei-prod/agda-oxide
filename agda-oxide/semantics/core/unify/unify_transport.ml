@@ -1,4 +1,5 @@
 module Faces = Unify_faces
+module Snapshots = Unify_snapshots
 module Spines = Unify_spines
 
 (* Different equations in one retry pass may expose the same transport
@@ -164,6 +165,11 @@ let rec read_call st level left right = function
    copies then, but require a full admission while openings are shared. *)
 let copy_admission = 2 * probe_budget
 
+let solving_admission st =
+  if st.Term.call_inference = Term.Unique && st.scope.opening_at < st.solved
+  then copy_admission
+  else admission
+
 let solving_pair st left right =
   match (left, right) with
   | Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
@@ -193,18 +199,12 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
   | Spines.Inspect p, _, Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
     when i = j && left != right && can_inspect st level ->
       if not (read_call st level left right p.calls) then (
-        let before = st.fuel
-        and reads = st.scope.argument_reads
-        and epoch = st.retractions
-        and count = st.meta_count
-        and solved = st.solved
-        and pending = st.postponed in
+        let before = Snapshots.take st in
         perform ();
         if
-          before - st.fuel >= 1024
-          && reads = st.scope.argument_reads
-          && epoch = st.retractions && count = st.meta_count
-          && solved = st.solved && pending == st.postponed
+          Snapshots.cost st before >= 1024
+          && Snapshots.undisturbed st before
+          && Snapshots.unsolved st before
           && can_inspect st level
         then
           p.calls <-
@@ -212,22 +212,12 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
             :: retain st call_capacity p.calls)
   | Spines.Solve, This entries, _, _ when solving_pair st left right ->
       if not (seen st level left right entries) then (
-        let before = st.fuel
-        and reads = st.scope.argument_reads
-        and epoch = st.retractions
-        and count = st.meta_count
-        and solved = st.solved
-        and pending = st.postponed in
+        let before = Snapshots.take st in
         perform ();
         if
-          (before - st.fuel
-          >=
-          if st.call_inference = Term.Unique && st.scope.opening_at < st.solved
-          then copy_admission
-          else admission)
-          && reads = st.scope.argument_reads
-          && epoch = st.retractions && count = st.meta_count
-          && solved = st.solved && pending == st.postponed
+          Snapshots.cost st before >= solving_admission st
+          && Snapshots.undisturbed st before
+          && Snapshots.unsolved st before
           && solving_pair st left right
         then
           match st.scope.call_checks with
@@ -255,17 +245,13 @@ let compare_base (engine : Spines.engine) st (mode @ local) level projections
          && (not st.scope.reading_endpoint)
          && st.scope.flexible_scrutinee = Null ->
       if not (seen st level left right entries) then (
-        let before = st.fuel and reads = st.scope.argument_reads in
-        let epoch = st.retractions
-        and count = st.meta_count
-        and pending = st.postponed in
+        let before = Snapshots.take st in
         engine.unify st mode level left right;
         if
-          before - st.fuel >= admission
+          Snapshots.cost st before >= admission
           && (not p.replay)
-          && reads = st.scope.argument_reads
-          && epoch = st.retractions && count = st.meta_count
-          && pending == st.postponed && Eval.can_reuse_opening st
+          && Snapshots.undisturbed st before
+          && Eval.can_reuse_opening st
         then
           let limit = window a b x y in
           if limit > 0 then

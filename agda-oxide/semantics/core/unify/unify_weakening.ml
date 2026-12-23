@@ -1,3 +1,5 @@
+module Snapshots = Unify_snapshots
+
 (* One inspection can encounter a quoted pair under a fresh point,
    then compare it again outside that binder. Keep one successful
    comparison only when the extra cell is the newest rigid variable.
@@ -68,47 +70,44 @@ let syntax st limit size wide short =
           in
           if key >= 0 && find 0 then true
           else
-            let f = remaining - 1 in
-            let result =
-              match (a, b) with
-              | ( Term.App (Term.App (Term.App (Term.App (fn, x), y), z), u),
-                  Term.App (Term.App (Term.App (Term.App (gn, v), w), p), q) )
-                ->
-                  term d f fn gn && term d f x v && term d f y w && term d f z p
-                  && term d f u q
-              | Term.App (fn, x), Term.App (gn, y) ->
-                  term d f fn gn && term d f x y
-              | Term.Proj (a, i, p), Term.Proj (b, j, q) ->
-                  i = j && p = q && term d f a b
-              (* Quotation carries a lambda binder verbatim. A Pi evaluates
-                 its open transport levels in the surrounding environment. *)
-              | Term.Lam (p, a), Term.Lam (q, b) ->
-                  p == q && p.tactic = None && term (d + 1) f a b
-              | Term.Pi (p, t, a), Term.Pi (q, u, b) ->
-                  p.visibility = q.visibility
-                  && p.erased = q.erased
-                  && p.irrelevant = q.irrelevant
-                  && p.tactic = None && q.tactic = None
-                  && (match (p.transport_levels, q.transport_levels) with
-                     | Term.Open_levels (a, b), Term.Open_levels (x, y) ->
-                         term d f a x && term d f b y
-                     | Term.Closed_levels (i, j), Term.Closed_levels (k, l) ->
-                         i = k && j = l
-                     | Term.Unknown_levels, Term.Unknown_levels -> true
-                     | _ -> false)
-                  && term d f t u
-                  && term (d + 1) f a b
-              | Term.Sort (Term.Universe a), Term.Sort (Term.Universe b)
-              | Term.Sort (Term.Proposition a), Term.Sort (Term.Proposition b)
-              | Term.Sort (Term.Strict a), Term.Sort (Term.Strict b) ->
-                  term d f a b
-              | Term.Lit (Term.Nat i), Term.Lit (Term.Nat j) -> i = j
-              | _ -> false
-            in
+            let result = children d (remaining - 1) a b in
             if result && key >= 0 && before - st.fuel >= 6 then (
               Array.blit table key table (key + 1) 3;
               table.(key) <- This (d, a, b));
             result)
+  and children d f a b =
+    match (a, b) with
+    | ( Term.App (Term.App (Term.App (Term.App (fn, x), y), z), u),
+        Term.App (Term.App (Term.App (Term.App (gn, v), w), p), q) ) ->
+        term d f fn gn && term d f x v && term d f y w && term d f z p
+        && term d f u q
+    | Term.App (fn, x), Term.App (gn, y) -> term d f fn gn && term d f x y
+    | Term.Proj (a, i, p), Term.Proj (b, j, q) -> i = j && p = q && term d f a b
+    (* Quotation carries a lambda binder verbatim. A Pi evaluates
+       its open transport levels in the surrounding environment. *)
+    | Term.Lam (p, a), Term.Lam (q, b) ->
+        p == q && p.tactic = None && term (d + 1) f a b
+    | Term.Pi (p, t, a), Term.Pi (q, u, b) ->
+        p.visibility = q.visibility
+        && p.erased = q.erased
+        && p.irrelevant = q.irrelevant
+        && p.tactic = None && q.tactic = None
+        && levels d f p.transport_levels q.transport_levels
+        && term d f t u
+        && term (d + 1) f a b
+    | Term.Sort (Term.Universe a), Term.Sort (Term.Universe b)
+    | Term.Sort (Term.Proposition a), Term.Sort (Term.Proposition b)
+    | Term.Sort (Term.Strict a), Term.Sort (Term.Strict b) ->
+        term d f a b
+    | Term.Lit (Term.Nat i), Term.Lit (Term.Nat j) -> i = j
+    | _ -> false
+  and levels d f p q =
+    match (p, q) with
+    | Term.Open_levels (a, b), Term.Open_levels (x, y) ->
+        term d f a x && term d f b y
+    | Term.Closed_levels (i, j), Term.Closed_levels (k, l) -> i = k && j = l
+    | Term.Unknown_levels, Term.Unknown_levels -> true
+    | _ -> false
   in
   term 1 128 wide short
 
@@ -217,17 +216,13 @@ let inspect st level ~right a b (pair : Term.closure) (fn : Term.closure)
     | _ -> false
   in
   if not hit then
-    let before = st.fuel and reads = st.scope.argument_reads in
-    let epoch = st.retractions
-    and metas = st.meta_count
-    and pending = st.postponed in
+    let before = Snapshots.take st in
     let replay = compare () in
-    let cost = before - st.fuel in
+    let cost = Snapshots.cost st before in
     if
       cost >= admission && (not replay)
-      && reads = st.scope.argument_reads
-      && epoch = st.retractions && metas = st.meta_count
-      && pending == st.postponed && enabled st
+      && Snapshots.undisturbed st before
+      && enabled st
     then
       match pair.env with
       | head :: tail
@@ -250,10 +245,10 @@ let inspect st level ~right a b (pair : Term.closure) (fn : Term.closure)
                      origin = st.origin;
                      inversion = st.inversion_depth;
                      solved = st.solved;
-                     epoch;
-                     metas;
-                     pending;
-                     reads;
+                     epoch = before.#epoch;
+                     metas = before.#metas;
+                     pending = before.#pending;
+                     reads = before.#reads;
                      bound = max 255 (st.scope.depth_bound - st.depth);
                      budget = probe_budget cost;
                    })
