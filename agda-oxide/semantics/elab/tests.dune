@@ -416,6 +416,9 @@
   injectivity_primitives_test
   equality_primitives_test
   display_forms_test
+  pragma_text_test
+  file_options_test
+  usage_warnings_test
   inline_pragmas_test
   pragmas_guardedness_and_warnings_test
   reflection_builtins_test
@@ -508,6 +511,7 @@
   face_systems_test
   declaration_order_test
   declaration_lambdas_test
+  lambda_trees_test
   lambda_captures_test
   declaration_modules_test
   declarations_mutual_differential_test

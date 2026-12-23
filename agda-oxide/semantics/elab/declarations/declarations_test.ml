@@ -596,6 +596,7 @@ test p = use path
   Block_grouping_test.register it;
   Face_systems_test.register it;
   Declaration_lambdas_test.register it;
+  Lambda_trees_test.register ~without_k it;
   Lambda_captures_test.register ~without_k it;
   Declaration_order_test.register_mutual it;
   Declaration_modules_test.register it;

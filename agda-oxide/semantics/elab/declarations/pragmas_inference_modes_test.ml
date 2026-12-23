@@ -25,24 +25,6 @@ Action A = IO A
       (* A pragma for a name the block does not declare is ignored with a
          warning, as in pinned Agda 2.8.0. *)
       accepts "{-# POLARITY ℕ ++ #-}\n");
-  it "should ensure that options restrict what is accepted" (fun () ->
-      accepts ~options:"{-# OPTIONS --safe --without-K #-}\n" "x : ℕ\nx = 0\n";
-      rejects ~options:"{-# OPTIONS --safe #-}\n" "postulate\n  A : Set\n"
-        "postulates are not allowed with --safe";
-      accepts "postulate\n  A : Set\n";
-      (* Later options override earlier ones. *)
-      let uip = "uip : (x : ℕ) (p : x ≡ x) → p ≡ refl\nuip x refl = refl\n" in
-      rejects ~options:"{-# OPTIONS --with-K --without-K #-}\n" uip "without K";
-      accepts ~options:"{-# OPTIONS --with-K #-}\n" uip;
-      (* Prop is named only with --prop, and a later --no-prop hides it. *)
-      accepts ~options:"{-# OPTIONS --prop #-}\n" "data E : Prop where\n";
-      rejects "data E : Prop where\n" "not in scope: Prop";
-      rejects ~options:"{-# OPTIONS --prop --no-prop #-}\n"
-        "open import Agda.Primitive\ndata E : Prop where\n" "Prop is disabled";
-      (* In Agda, --with-K after --without-K turns erased matches back on,
-         which enables erasure, as --erasure does. *)
-      accepts ~options:"{-# OPTIONS --without-K --with-K #-}\n" "";
-      accepts ~options:"{-# OPTIONS --erasure #-}\n" "");
   it "should infer a projected family's index from its retained call" (fun () ->
       let source left right =
         {|

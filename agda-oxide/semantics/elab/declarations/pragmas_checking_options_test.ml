@@ -208,29 +208,6 @@ open Pack
         ("f : Bool → Bool → Bool\nf true true = true\n" ^ mark
        ^ "f _ false = false\n")
         "incomplete pattern matching");
-  it "should ensure that options that cannot be honoured are refused" (fun () ->
-      rejects ~options:"{-# OPTIONS --type-in-type #-}\n" ""
-        "unsupported: option";
-      rejects ~options:"{-# OPTIONS --rewriting --confluence-check #-}\n" ""
-        "unsupported: option --confluence-check";
-      rejects ~options:"{-# OPTIONS --no-load-primitives #-}\n" ""
-        "unsupported: option --no-load-primitives";
-      (* The prelude selects every retained name explicitly. A later
-         import may still raise an undecided fatal warning. *)
-      let strict = "{-# OPTIONS -Werror #-}\n" in
-      accepts ~options:strict "";
-      rejects ~options:strict "import Agda.Builtin.Nat public\n"
-        "unsupported: --warning=error, as agx does not decide the warning \
-         UselessPublic";
-      let exact = "{-# OPTIONS --exact-split -W error #-}\n" in
-      accepts ~options:exact "";
-      rejects ~options:exact
-        "open import Agda.Builtin.Bool renaming (true to false)\n"
-        "[ClashesViaRenaming] Name clashes introduced by `renaming': false";
-      accepts
-        ~options:
-          "{-# OPTIONS --warning=noUserWarning -WnoUnreachableClauses #-}\n"
-        "");
   it "should make the implicit primitive import optional for each module"
     (fun () ->
       let options = "{-# OPTIONS --no-import-sorts #-}\n" in
