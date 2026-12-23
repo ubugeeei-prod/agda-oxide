@@ -344,40 +344,56 @@ export class EditorView extends EditorViewport {
     return true;
   }
 
+  /** Handles a key that moves in the open completion list, takes or closes it. */
+  private completionKey(key: string): boolean {
+    const { completion } = this;
+    if (!completion) return false;
+    const { length } = completion.items;
+    switch (key) {
+      case "ArrowDown":
+        completion.index = (completion.index + 1) % length;
+        this.placeCompletion();
+        return true;
+      case "ArrowUp":
+        completion.index = (completion.index + length - 1) % length;
+        this.placeCompletion();
+        return true;
+      case "Enter":
+      case "Tab":
+        this.acceptCompletion();
+        return true;
+      case "Escape":
+        this.closeCompletion();
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** Moves every cursor to where `to` sends its head; `extend` keeps the anchors. */
+  private moveHeads(extend: boolean, to: (head: number) => number): Doc {
+    return this.doc.select(
+      this.doc.selections.map(({ anchor, head }) => {
+        const moved = to(head);
+        return { anchor: extend ? anchor : moved, head: moved };
+      }),
+    );
+  }
+
+  private lineEnd(line: number): number {
+    const { doc } = this;
+    return line + 1 < doc.lineCount ? doc.lineStart(line + 1) - 1 : doc.length;
+  }
+
   private keydown(event: KeyboardEvent) {
     if (event.isComposing || this.composing) return;
     this.hideHover();
     const command = event.metaKey || event.ctrlKey;
     const word = event.altKey || (event.ctrlKey && !event.metaKey);
     const { doc } = this;
-    if (this.completion) {
-      const completion = this.completion;
-      const handled = (() => {
-        switch (event.key) {
-          case "ArrowDown":
-            completion.index = (completion.index + 1) % completion.items.length;
-            this.placeCompletion();
-            return true;
-          case "ArrowUp":
-            completion.index =
-              (completion.index + completion.items.length - 1) % completion.items.length;
-            this.placeCompletion();
-            return true;
-          case "Enter":
-          case "Tab":
-            this.acceptCompletion();
-            return true;
-          case "Escape":
-            this.closeCompletion();
-            return true;
-          default:
-            return false;
-        }
-      })();
-      if (handled) {
-        event.preventDefault();
-        return;
-      }
+    if (this.completionKey(event.key)) {
+      event.preventDefault();
+      return;
     }
     let next: Doc | undefined;
     switch (event.key) {
@@ -385,12 +401,7 @@ export class EditorView extends EditorViewport {
       case "ArrowRight": {
         const back = event.key === "ArrowLeft";
         next = word
-          ? doc.select(
-              doc.selections.map(({ anchor, head }) => {
-                const to = this.wordFrom(head, back);
-                return { anchor: event.shiftKey ? anchor : to, head: to };
-              }),
-            )
+          ? this.moveHeads(event.shiftKey, (head) => this.wordFrom(head, back))
           : doc.moveHorizontal(back, event.shiftKey);
         break;
       }
@@ -406,19 +417,10 @@ export class EditorView extends EditorViewport {
         break;
       }
       case "Home":
+        next = this.moveHeads(event.shiftKey, (head) => doc.lineStart(doc.lineOf(head)));
+        break;
       case "End":
-        next = doc.select(
-          doc.selections.map(({ anchor, head }) => {
-            const line = doc.lineOf(head);
-            const to =
-              event.key === "Home"
-                ? doc.lineStart(line)
-                : line + 1 < doc.lineCount
-                  ? doc.lineStart(line + 1) - 1
-                  : doc.length;
-            return { anchor: event.shiftKey ? anchor : to, head: to };
-          }),
-        );
+        next = this.moveHeads(event.shiftKey, (head) => this.lineEnd(doc.lineOf(head)));
         break;
       case "Backspace":
         next = word

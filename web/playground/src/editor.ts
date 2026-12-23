@@ -39,6 +39,83 @@ const severities = [
 // symbols, at 16/27 without ligatures. The faces load from the design CSS.
 const fontFamily = '"IBM Plex Mono", JuliaMono, "DejaVu Sans Mono", monospace';
 
+type Media = {
+  /** Whether the reader asked for less motion. */
+  reducedMotion: boolean;
+  /** Whether the page has the width of a phone. */
+  narrow: boolean;
+};
+
+/** The options that follow the page's width. */
+function widthOptions(narrow: boolean, wrap: boolean) {
+  return {
+    lineDecorationsWidth: narrow ? 14 : 20,
+    lineHeight: narrow ? 24 : 27,
+    wordWrap: wrap || narrow ? ("on" as const) : ("off" as const),
+  };
+}
+
+function editorOptions(
+  { reducedMotion, narrow }: Media,
+  wrap: boolean,
+): monaco.editor.IStandaloneEditorConstructionOptions {
+  return {
+    automaticLayout: true,
+    bracketPairColorization: { enabled: false },
+    cursorBlinking: reducedMotion ? "solid" : "blink",
+    editContext: !window.matchMedia("(pointer: coarse)").matches,
+    folding: false,
+    fixedOverflowWidgets: true,
+    fontFamily,
+    fontLigatures: false,
+    fontSize: 16,
+    guides: { indentation: false },
+    hideCursorInOverviewRuler: true,
+    letterSpacing: 0,
+    // The numbers take only the digits the line count needs, and a clear gap
+    // separates them from the code.
+    glyphMargin: false,
+    lineNumbersMinChars: 2,
+    minimap: { enabled: false },
+    overviewRulerBorder: false,
+    overviewRulerLanes: 0,
+    padding: { top: 14, bottom: 42 },
+    quickSuggestions: { other: true, comments: false, strings: false },
+    // The checker's semantic tokens color names by what they resolved to.
+    "semanticHighlighting.enabled": true,
+    wordBasedSuggestions: "off",
+    // The current line shows in its number, not as a band over the stone.
+    renderLineHighlight: "none",
+    scrollBeyondLastLine: false,
+    scrollbar: { useShadows: false, verticalScrollbarSize: 6, horizontalScrollbarSize: 6 },
+    theme: editorTheme,
+    smoothScrolling: !reducedMotion,
+    stickyScroll: { enabled: false },
+    // Agda source is meant to contain these characters.
+    unicodeHighlight: { ambiguousCharacters: false, nonBasicASCII: false },
+    ...widthOptions(narrow, wrap),
+  };
+}
+
+/** Monaco counts lines and columns from one, the checker from zero. */
+function rangeOf({ start, end }: Range) {
+  return {
+    startLineNumber: start.line + 1,
+    startColumn: start.character + 1,
+    endLineNumber: end.line + 1,
+    endColumn: end.character + 1,
+  };
+}
+
+const markerOf = ({ range, message, severity }: Diagnostic): monaco.editor.IMarkerData => ({
+  severity: severities[severity - 1] ?? monaco.MarkerSeverity.Error,
+  message,
+  ...rangeOf(range),
+});
+
+const selectionOf = (range: monaco.IRange) =>
+  monaco.Selection.fromRange(monaco.Range.lift(range), monaco.SelectionDirection.LTR);
+
 export function createAgdaEditor(
   container: HTMLElement,
   overlays: HTMLElement,
@@ -62,51 +139,12 @@ export function createAgdaEditor(
   const editor = monaco.editor.create(container, {
     model,
     ariaLabel,
-    automaticLayout: true,
-    bracketPairColorization: { enabled: false },
-    cursorBlinking: reducedMotion ? "solid" : "blink",
-    editContext: !window.matchMedia("(pointer: coarse)").matches,
-    folding: false,
-    fixedOverflowWidgets: true,
     overflowWidgetsDomNode: overlays,
-    fontFamily,
-    fontLigatures: false,
-    fontSize: 16,
-    guides: { indentation: false },
-    hideCursorInOverviewRuler: true,
-    letterSpacing: 0,
-    // The numbers take only the digits the line count needs, and a clear gap
-    // separates them from the code.
-    glyphMargin: false,
-    lineDecorationsWidth: narrow.matches ? 14 : 20,
-    lineHeight: narrow.matches ? 24 : 27,
-    lineNumbersMinChars: 2,
-    minimap: { enabled: false },
-    overviewRulerBorder: false,
-    overviewRulerLanes: 0,
-    padding: { top: 14, bottom: 42 },
-    quickSuggestions: { other: true, comments: false, strings: false },
-    // The checker's semantic tokens color names by what they resolved to.
-    "semanticHighlighting.enabled": true,
-    wordBasedSuggestions: "off",
-    // The current line shows in its number, not as a band over the stone.
-    renderLineHighlight: "none",
-    scrollBeyondLastLine: false,
-    scrollbar: { useShadows: false, verticalScrollbarSize: 6, horizontalScrollbarSize: 6 },
-    theme: editorTheme,
-    smoothScrolling: !reducedMotion,
-    stickyScroll: { enabled: false },
-    // Agda source is meant to contain these characters.
-    unicodeHighlight: { ambiguousCharacters: false, nonBasicASCII: false },
-    wordWrap: wrap || narrow.matches ? "on" : "off",
+    ...editorOptions({ reducedMotion, narrow: narrow.matches }, wrap),
   });
-  narrow.addEventListener("change", ({ matches }) => {
-    editor.updateOptions({
-      lineDecorationsWidth: matches ? 14 : 20,
-      lineHeight: matches ? 24 : 27,
-      wordWrap: wrap || matches ? "on" : "off",
-    });
-  });
+  narrow.addEventListener("change", ({ matches }) =>
+    editor.updateOptions(widthOptions(matches, wrap)),
+  );
   bindInputMethod(editor, model);
 
   let previous: monaco.Selection | null = null;
@@ -155,7 +193,7 @@ export function createAgdaEditor(
         : at
           ? monaco.Range.fromPositions(at)
           : new monaco.Range(1, 1, 1, 1);
-    show(monaco.Selection.fromRange(monaco.Range.lift(range), monaco.SelectionDirection.LTR));
+    show(selectionOf(range));
   }
 
   monaco.editor.registerEditorOpener({
@@ -197,7 +235,7 @@ export function createAgdaEditor(
         return;
       }
       if (location.uri.toString() === model.uri.toString()) {
-        jump(monaco.Selection.fromRange(location.range, monaco.SelectionDirection.LTR));
+        jump(selectionOf(location.range));
         return;
       }
       const target = monaco.editor.getModel(location.uri);
@@ -242,29 +280,9 @@ export function createAgdaEditor(
       editor.pushUndoStop();
       editor.focus();
     },
-    reveal: ({ start, end }: Range) => {
-      const selection = new monaco.Selection(
-        start.line + 1,
-        start.character + 1,
-        end.line + 1,
-        end.character + 1,
-      );
-      jump(selection);
-    },
-    showMarkers: (diagnostics: readonly Diagnostic[]) => {
-      monaco.editor.setModelMarkers(
-        model,
-        "agx",
-        diagnostics.map(({ range: { start, end }, message, severity }) => ({
-          severity: severities[severity - 1] ?? monaco.MarkerSeverity.Error,
-          message,
-          startLineNumber: start.line + 1,
-          startColumn: start.character + 1,
-          endLineNumber: end.line + 1,
-          endColumn: end.character + 1,
-        })),
-      );
-    },
+    reveal: (range: Range) => jump(selectionOf(rangeOf(range))),
+    showMarkers: (diagnostics: readonly Diagnostic[]) =>
+      monaco.editor.setModelMarkers(model, "agx", diagnostics.map(markerOf)),
   };
 }
 

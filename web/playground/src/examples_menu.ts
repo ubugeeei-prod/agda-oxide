@@ -11,6 +11,133 @@ export type ExamplesMenu = {
   empty: HTMLElement;
 };
 
+type Entry = {
+  example: Example;
+  button: HTMLButtonElement;
+  /** What the filter matches, in lower case. */
+  terms: string;
+};
+
+/** A section or topic of the list, which hides with its last shown example. */
+type Container = { element: HTMLElement; buttons: HTMLButtonElement[] };
+
+function textElement<Tag extends "span" | "h3" | "h4">(tag: Tag, className: string, text: string) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function exampleButton(example: Example): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "example-button";
+  button.dataset.example = example.id;
+  const title = textElement("span", "example-title", example.title);
+  title.id = `example-title-${example.id}`;
+  if (example.number) {
+    title.prepend(textElement("span", "example-number", `${example.number}.`), " ");
+  }
+  const description = textElement("span", "example-description", example.description);
+  description.id = `example-description-${example.id}`;
+  button.setAttribute("aria-labelledby", title.id);
+  button.setAttribute("aria-describedby", description.id);
+  button.append(title, description);
+  return button;
+}
+
+function searchTerms({ number, title, description, group, topic, id }: Example): string {
+  return [
+    number && `${number}.`,
+    title,
+    description,
+    group && `${group.number}. ${group.name}`,
+    topic,
+    id,
+  ]
+    .join(" ")
+    .toLowerCase();
+}
+
+/**
+ * Consecutive examples of one field share a section headed by its name, and
+ * those of one topic within it share a group headed by the topic. Returns the
+ * sections in order, and every container.
+ */
+function groupExamples(entries: readonly Entry[]) {
+  const containers: Container[] = [];
+  function container(tag: "section" | "div", className: string, heading?: HTMLElement) {
+    const element = document.createElement(tag);
+    element.className = className;
+    if (heading) {
+      heading.id = `example-heading-${containers.length}`;
+      element.setAttribute("aria-labelledby", heading.id);
+      element.append(heading);
+    }
+    const created: Container = { element, buttons: [] };
+    containers.push(created);
+    return created;
+  }
+
+  const fields: HTMLElement[] = [];
+  let field: Container | undefined;
+  let topic: Container | undefined;
+  let fieldName: string | undefined;
+  let topicName: string | undefined;
+  for (const { example, button } of entries) {
+    const { group, topic: topicLabel } = example;
+    if (!field || group?.number !== fieldName) {
+      fieldName = group?.number;
+      field = container(
+        "section",
+        "example-group",
+        group && textElement("h3", "example-group-heading", `${group.number}. ${group.name}`),
+      );
+      fields.push(field.element);
+      topic = undefined;
+      topicName = undefined;
+    }
+    if (topicLabel !== topicName) {
+      topicName = topicLabel;
+      topic = undefined;
+    }
+    if (topicLabel && !topic) {
+      topic = container(
+        "div",
+        "example-topic",
+        textElement("h4", "example-topic-heading", topicLabel),
+      );
+      topic.element.setAttribute("role", "group");
+      field.element.append(topic.element);
+    }
+    (topic ?? field).element.append(button);
+    field.buttons.push(button);
+    topic?.buttons.push(button);
+  }
+  return { fields, containers };
+}
+
+/** The element that a key moves to from the example at `index`. */
+function keyTarget(
+  key: string,
+  shown: readonly HTMLButtonElement[],
+  index: number,
+  filter: HTMLElement,
+): HTMLElement | undefined {
+  switch (key) {
+    case "ArrowDown":
+      return shown[Math.min(index + 1, shown.length - 1)];
+    case "ArrowUp":
+      return index === 0 ? filter : shown[index - 1];
+    case "Home":
+      return shown[0];
+    case "End":
+      return shown[shown.length - 1];
+    default:
+      return undefined;
+  }
+}
+
 /**
  * Opens the examples list from its toggle and reports the chosen example.
  * The list is grouped by field and topic and narrowed by the filter, which
@@ -35,96 +162,13 @@ export function connectExamplesMenu(
     choose(example);
   }
 
-  const entries = examples.map((example) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "example-button";
-    button.dataset.example = example.id;
-    const number = document.createElement("span");
-    number.className = "example-number";
-    number.textContent = `${example.number}.`;
-    const title = document.createElement("span");
-    title.className = "example-title";
-    title.id = `example-title-${example.id}`;
-    title.textContent = example.title;
-    const description = document.createElement("span");
-    description.className = "example-description";
-    description.id = `example-description-${example.id}`;
-    description.textContent = example.description;
-    button.setAttribute("aria-labelledby", title.id);
-    button.setAttribute("aria-describedby", description.id);
-    if (example.number) title.prepend(number, " ");
-    button.append(title, description);
+  const entries = examples.map((example): Entry => {
+    const button = exampleButton(example);
     button.addEventListener("click", () => pick(example));
-    const { group } = example;
-    const terms = [
-      example.number && `${example.number}.`,
-      example.title,
-      example.description,
-      group && `${group.number}. ${group.name}`,
-      example.topic,
-      example.id,
-    ]
-      .join(" ")
-      .toLowerCase();
-    return { example, button, terms };
+    return { example, button, terms: searchTerms(example) };
   });
   const buttons = entries.map(({ button }) => button);
-
-  // Consecutive examples of one field share a section headed by its name,
-  // and those of one topic within it share a group headed by the topic.
-  // A heading hides with its last shown example.
-  const containers: { element: HTMLElement; buttons: HTMLButtonElement[] }[] = [];
-  function container(tag: "section" | "div", className: string, heading?: HTMLElement) {
-    const element = document.createElement(tag);
-    element.className = className;
-    if (heading) {
-      heading.id = `example-heading-${containers.length}`;
-      element.setAttribute("aria-labelledby", heading.id);
-      element.append(heading);
-    }
-    const created = { element, buttons: [] as HTMLButtonElement[] };
-    containers.push(created);
-    return created;
-  }
-  function heading(tag: "h3" | "h4", className: string, text: string) {
-    const element = document.createElement(tag);
-    element.className = className;
-    element.textContent = text;
-    return element;
-  }
-
-  const fields: HTMLElement[] = [];
-  let field: (typeof containers)[number] | undefined;
-  let topic: (typeof containers)[number] | undefined;
-  let fieldName: string | undefined;
-  let topicName: string | undefined;
-  for (const { example, button } of entries) {
-    const { group, topic: topicLabel } = example;
-    if (!field || group?.number !== fieldName) {
-      fieldName = group?.number;
-      field = container(
-        "section",
-        "example-group",
-        group && heading("h3", "example-group-heading", `${group.number}. ${group.name}`),
-      );
-      fields.push(field.element);
-      topic = undefined;
-      topicName = undefined;
-    }
-    if (topicLabel !== topicName) {
-      topicName = topicLabel;
-      topic = undefined;
-    }
-    if (topicLabel && !topic) {
-      topic = container("div", "example-topic", heading("h4", "example-topic-heading", topicLabel));
-      topic.element.setAttribute("role", "group");
-      field.element.append(topic.element);
-    }
-    (topic ?? field).element.append(button);
-    field.buttons.push(button);
-    topic?.buttons.push(button);
-  }
+  const { fields, containers } = groupExamples(entries);
   list.replaceChildren(...fields);
 
   function applyFilter() {
@@ -156,18 +200,7 @@ export function connectExamplesMenu(
     const shown = visible();
     const index = shown.findIndex((button) => button === document.activeElement);
     if (index < 0) return;
-    const target =
-      event.key === "ArrowDown"
-        ? shown[Math.min(index + 1, shown.length - 1)]
-        : event.key === "ArrowUp"
-          ? index === 0
-            ? filter
-            : shown[index - 1]
-          : event.key === "Home"
-            ? shown[0]
-            : event.key === "End"
-              ? shown[shown.length - 1]
-              : undefined;
+    const target = keyTarget(event.key, shown, index, filter);
     if (!target) return;
     event.preventDefault();
     target.focus();

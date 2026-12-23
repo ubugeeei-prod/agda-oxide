@@ -91,6 +91,66 @@ interface Boundary {
   update(): void;
 }
 
+// Run a task program to a promise of its result.
+async function perform(task: Data, host: Host): Promise<unknown> {
+  let p = task;
+  while (p.tag === 1) {
+    const op = p.f0 as Data;
+    let result: unknown;
+    switch (op.tag) {
+      case 8:
+        throw new Failure(last(op, 1) as string);
+      case 9:
+        result = await host.fetchText(op.f0 as string);
+        break;
+      case 11:
+        await new Promise((done) => setTimeout(done, Number(op.f0)));
+        break;
+      default:
+        throw new Failure("this task is not supported yet");
+    }
+    p = apply(p.f1, result) as Data;
+  }
+  return p.f0;
+}
+
+// Run a component's setup, creating its cells, and return its view.
+function setup(component: unknown): unknown {
+  let p = component as Data;
+  while (p.tag === 1) {
+    const op = p.f0 as Data;
+    if (op.tag !== 0) throw new Error("ui runtime: only cells are supported in setup");
+    const cell: Cell = { value: op.f0, readers: new Set() };
+    p = apply(p.f1, cell) as Data;
+  }
+  return p.f0;
+}
+
+// Payloads by event name.
+function payload(name: string, e: Event): unknown {
+  switch (name) {
+    case "input":
+      return (e.target as HTMLInputElement).value;
+    case "keydown":
+      return (e as KeyboardEvent).key;
+    default:
+      return undefined;
+  }
+}
+
+function showAttribute(el: Element, attribute: string, value: unknown): void {
+  // An input's value is its live property, not its default.
+  if (attribute === "value" && el instanceof HTMLInputElement) {
+    if (typeof value === "string" && el.value !== value) el.value = value;
+  } else if (value === false || value === null || value === undefined) {
+    el.removeAttribute(attribute);
+  } else if (typeof value === "string") el.setAttribute(attribute, value);
+  // A natural is a number, or a bigint beyond 2⁵³ − 1.
+  else if (typeof value === "number" || typeof value === "bigint") {
+    el.setAttribute(attribute, String(value));
+  } else el.setAttribute(attribute, "");
+}
+
 export function mount(root: Element, component: unknown, names: Names, host: Host): void {
   const pending = new Set<Binding>();
   const handlers = new WeakMap<EventTarget, Map<string, (payload: unknown) => unknown>>();
@@ -106,29 +166,6 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
     const batch = [...pending];
     pending.clear();
     batch.forEach((b) => b.run());
-  };
-
-  // Run a task program to a promise of its result.
-  const perform = async (task: Data): Promise<unknown> => {
-    let p = task;
-    while (p.tag === 1) {
-      const op = p.f0 as Data;
-      let result: unknown;
-      switch (op.tag) {
-        case 8:
-          throw new Failure(last(op, 1) as string);
-        case 9:
-          result = await host.fetchText(op.f0 as string);
-          break;
-        case 11:
-          await new Promise((done) => setTimeout(done, Number(op.f0)));
-          break;
-        default:
-          throw new Failure("this task is not supported yet");
-      }
-      p = apply(p.f1, result) as Data;
-    }
-    return p.f0;
   };
 
   // The current value of a signal, recording what it reads; PENDING or a
@@ -167,7 +204,7 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
           const current = node;
           current.input = input;
           current.state = { pending: true };
-          perform(program(apply(last(s, 1), input))).then(
+          perform(program(apply(last(s, 1), input)), host).then(
             (value) => settle(current, generation, false, value),
             (error: unknown) => settle(current, generation, true, error),
           );
@@ -248,14 +285,6 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
     flush();
   };
 
-  // Payloads by event name.
-  const payload = (name: string, e: Event): unknown =>
-    name === "input"
-      ? (e.target as HTMLInputElement).value
-      : name === "keydown"
-        ? (e as KeyboardEvent).key
-        : undefined;
-
   const listen = (name: string) => {
     if (listening.has(name)) return;
     listening.add(name);
@@ -279,25 +308,7 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
     for (const prop of consItems(props)) {
       const p = prop as Data;
       const attribute = named(names.attribute, last(p, 2));
-      bind(
-        (v) => {
-          // An input's value is its live property, not its default.
-          if (attribute === "value" && el instanceof HTMLInputElement) {
-            if (typeof v === "string" && el.value !== v) el.value = v;
-          } else if (v === false || v === null || v === undefined) el.removeAttribute(attribute);
-          else
-            el.setAttribute(
-              attribute,
-              // A natural is a number, or a bigint beyond 2⁵³ − 1.
-              typeof v === "string"
-                ? v
-                : typeof v === "number" || typeof v === "bigint"
-                  ? String(v)
-                  : "",
-            );
-        },
-        last(p, 1),
-      );
+      bind((value) => showAttribute(el, attribute, value), last(p, 1));
     }
     const own = new Map<string, (payload: unknown) => unknown>();
     for (const handler of items(list)) {
@@ -365,18 +376,6 @@ export function mount(root: Element, component: unknown, names: Names, host: Hos
       default:
         throw new Error("ui runtime: this view is not supported yet");
     }
-  };
-
-  // Run a component's setup, creating its cells, and return its view.
-  const setup = (component: unknown): unknown => {
-    let p = component as Data;
-    while (p.tag === 1) {
-      const op = p.f0 as Data;
-      if (op.tag !== 0) throw new Error("ui runtime: only cells are supported in setup");
-      const cell: Cell = { value: op.f0, readers: new Set() };
-      p = apply(p.f1, cell) as Data;
-    }
-    return p.f0;
   };
 
   root.replaceChildren(view(setup(component)));
