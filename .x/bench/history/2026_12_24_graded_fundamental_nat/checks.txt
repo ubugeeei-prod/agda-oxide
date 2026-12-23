@@ -1,0 +1,1 @@
+checked .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Nat.agda (1851 definitions)
