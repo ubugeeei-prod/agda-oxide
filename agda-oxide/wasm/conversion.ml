@@ -1,4 +1,3 @@
-let byte = Builder.byte
 let limbs_type = Builder.limbs_type
 let i32_const, i64_const = Builder.(i32_const, i64_const)
 let local_get, local_set = Builder.(local_get, local_set)
@@ -123,7 +122,7 @@ let big_to_float m =
       end_ b;
       end_ b;
       local_get b t;
-      byte b 0xba (* f64.convert_i64_u *);
+      Builder.f64_convert_i64_u b;
       local_set b x;
       (* x × 2^s, at most 2¹⁰⁰⁰ at a time, which is exact until infinity. *)
       block b;
@@ -145,8 +144,8 @@ let big_to_float m =
       i64_extend_i32_u b;
       i64_const b 52L;
       i64_shl b;
-      byte b 0xbf (* f64.reinterpret_i64 *);
-      byte b 0xa2 (* f64.mul *);
+      Builder.f64_reinterpret_i64 b;
+      Builder.f64_mul b;
       local_set b x;
       local_get b s;
       local_get b step;
@@ -166,13 +165,13 @@ let buffer_push_big m =
       let digit () =
         local_get b chunk;
         i32_const b 10;
-        byte b 0x70 (* i32.rem_u *);
+        Builder.i32_rem_u b;
         i32_const b 48;
         i32_add b;
         call b (Strings.buffer_push m);
         local_get b chunk;
         i32_const b 10;
-        byte b 0x6e (* i32.div_u *);
+        Builder.i32_div_u b;
         local_set b chunk
       in
       Builder.global_get b (Strings.buffer_length m);

@@ -423,7 +423,7 @@ let nat_to_float m =
       i64_ge_s b;
       if_ b (Some Builder.F64);
       local_get b x;
-      Builder.byte b 0xba (* f64.convert_i64_u *);
+      Builder.f64_convert_i64_u b;
       else_ b;
       local_get b 0;
       cast b big_type;

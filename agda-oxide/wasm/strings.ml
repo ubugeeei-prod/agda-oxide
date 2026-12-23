@@ -333,7 +333,7 @@ let buffer_reset m =
   helper m "buffer reset" [] [] (fun _ b ->
       let buffer = buffer_global m and length = buffer_length m in
       global_get b buffer;
-      Builder.byte b 0xd1 (* ref.is_null *);
+      Builder.ref_is_null b;
       if_ b None;
       i32_const b 64;
       array_new_default b units_type;

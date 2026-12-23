@@ -68,40 +68,6 @@ let kind_of_word ~result word =
 
 let words text = String.split_on_char ' ' text |> List.filter (fun w -> w <> "")
 
-(* The binding's form, and for a host function its signature and code. *)
-let parse_binding code =
-  match String.trim code with
-  | "identity" -> `Identity
-  | "pure" -> `Pure
-  | "bind" -> `Bind
-  | "erased" -> `Erased
-  | "new-ref" -> `Ref_new
-  | "get-ref" -> `Ref_get
-  | "set-ref" -> `Ref_set
-  | text -> (
-      let refused () = Builder.refuse ("the COMPILE WASM binding " ^ text) in
-      let split_at separator text =
-        let n = String.length separator in
-        let rec find i =
-          if i + n > String.length text then refused ()
-          else if String.sub text i n = separator then
-            ( String.sub text 0 i,
-              String.sub text (i + n) (String.length text - i - n) )
-          else find (i + 1)
-        in
-        find 0
-      in
-      let signature, js = split_at " | " text in
-      let before, after = split_at "->" signature in
-      match (words before, words after) with
-      | (("action" | "call") as form) :: params, [ result ] ->
-          `Host
-            ( form = "action",
-              List.map (kind_of_word ~result:false) params,
-              kind_of_word ~result:true result,
-              String.trim js )
-      | _ -> refused ())
-
 let kind_type = function
   | K_nat -> Some Builder.I64
   | K_bool -> Some Builder.I32
@@ -112,6 +78,53 @@ let kind_type = function
 let host_signature params result =
   ( List.filter_map kind_type params,
     match kind_type result with Some t -> [ t ] | None -> [] )
+
+let split_at separator text =
+  let n = String.length separator in
+  let rec find i =
+    if i + n > String.length text then None
+    else if String.sub text i n = separator then
+      Some
+        ( String.sub text 0 i,
+          String.sub text (i + n) (String.length text - i - n) )
+    else find (i + 1)
+  in
+  find 0
+
+(* Parse [action KINDS -> RESULT | CODE] or [call KINDS -> RESULT | CODE] and
+   import the function from the module [ffi] under [key]. *)
+let host_function m ~key text =
+  let refused () = Builder.refuse ("the COMPILE WASM binding " ^ text) in
+  let split separator text =
+    match split_at separator text with
+    | Some parts -> parts
+    | None -> refused ()
+  in
+  let signature, code = split " | " text in
+  let before, after = split "->" signature in
+  match (words before, words after) with
+  | (("action" | "call") as form) :: params, [ result ] ->
+      let params = List.map (kind_of_word ~result:false) params in
+      let result = kind_of_word ~result:true result in
+      let parameter_types, result_types = host_signature params result in
+      let import =
+        Builder.import_function m ~module_name:"ffi" ~field:key parameter_types
+          result_types
+      in
+      let action = form = "action" in
+      Host { action; params; result; code = String.trim code; import }
+  | _ -> refused ()
+
+let bind m ~key code =
+  match String.trim code with
+  | "identity" -> Identity
+  | "pure" -> Pure
+  | "bind" -> Bind
+  | "erased" -> Erased_binding
+  | "new-ref" -> Ref_new
+  | "get-ref" -> Ref_get
+  | "set-ref" -> Ref_set
+  | text -> host_function m ~key text
 
 let arity = function
   | Identity -> 1
@@ -190,7 +203,7 @@ let invoke m f b ~params ~result ~import ~arg =
   | K_maybe ->
       let value = Builder.local f Builder.Any in
       Builder.local_tee b value;
-      Builder.byte b 0xd1 (* ref.is_null *);
+      Builder.ref_is_null b;
       Builder.if_ b (Some Builder.Any);
       Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:1
         ~arity:0 ignore;
@@ -322,16 +335,10 @@ export async function instantiate(bytes) {
 (* The host side of the bindings: an ES module function from the instance's
    exports to the import object. A callback becomes a JavaScript function
    that runs the effect the closure returns. *)
-let glue bindings =
-  let b = Buffer.create 1024 in
-  Buffer.add_string b
-    "export function imports(exports) {\n\
-    \  const $callback = (f) => (x) => { const e = exports(); \
-     e.__run(e.__apply(f, x)); };\n\
-    \  return { ffi: {\n";
-  List.iter
-    (fun (import_field, params, code) ->
-      let retained = List.filter (fun k -> k <> K_erased) params in
+let host_entry b (key, binding) =
+  match binding with
+  | Host { params; code; _ } ->
+      let retained = List.filter (fun kind -> kind <> K_erased) params in
       let names = List.mapi (fun i _ -> "a" ^ string_of_int i) retained in
       let passed =
         List.map2
@@ -339,11 +346,20 @@ let glue bindings =
             if kind = K_callback then "$callback(" ^ name ^ ")" else name)
           names retained
       in
-      Printf.bprintf b "    %S: ((f) => (%s) => f(%s))(%s),\n" import_field
+      Printf.bprintf b "    %S: ((f) => (%s) => f(%s))(%s),\n" key
         (String.concat ", " names)
         (String.concat ", " passed)
-        code)
-    bindings;
+        code
+  | Identity | Pure | Bind | Erased_binding | Ref_new | Ref_get | Ref_set -> ()
+
+let glue bindings =
+  let b = Buffer.create 1024 in
+  Buffer.add_string b
+    "export function imports(exports) {\n\
+    \  const $callback = (f) => (x) => { const e = exports(); \
+     e.__run(e.__apply(f, x)); };\n\
+    \  return { ffi: {\n";
+  List.iter (host_entry b) bindings;
   Buffer.add_string b "  } };\n}\n";
   Buffer.add_string b instantiate;
   Buffer.contents b

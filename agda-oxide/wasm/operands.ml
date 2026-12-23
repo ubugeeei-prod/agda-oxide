@@ -20,8 +20,23 @@ type context = {
   definitions : (int, Erase.definition) Hashtbl.t;
   folds : (int * int * int, int option) Hashtbl.t;
       (** The loop function of a string fold, by definition and list tags. *)
-  mutable apply : int;  (** The function that applies a closure. *)
 }
+
+let new_context m ~slots definitions =
+  let by_id = Hashtbl.create 64 in
+  List.iter
+    (fun (d : Erase.definition) -> Hashtbl.replace by_id d.id d)
+    definitions;
+  {
+    m;
+    indices = Hashtbl.create 64;
+    slots;
+    literals = Hashtbl.create 16;
+    records = Hashtbl.create 8;
+    foreign = Hashtbl.create 8;
+    definitions = by_id;
+    folds = Hashtbl.create 8;
+  }
 
 let function_index ctx id =
   match Hashtbl.find_opt ctx.indices id with

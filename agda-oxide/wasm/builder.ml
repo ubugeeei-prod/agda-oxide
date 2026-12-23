@@ -40,7 +40,8 @@ let signed64 buffer (n : int64) =
 let signed32 buffer n = signed64 buffer (Int64.of_int32 (Int32.of_int n))
 let byte buffer n = Buffer.add_char buffer (Char.chr n)
 
-let name buffer text =
+(* Text or bytes after their length. *)
+let sized buffer text =
   unsigned buffer (String.length text);
   Buffer.add_string buffer text
 
@@ -53,7 +54,7 @@ let module_header = "\x00asm\x01\x00\x00\x00"
 
 let cli_artifact_header =
   let marker = Buffer.create 12 in
-  name marker "ag2o.cli";
+  sized marker "ag2o.cli";
   let output = Buffer.create 24 in
   Buffer.add_string output module_header;
   section output 0 marker;
@@ -190,13 +191,37 @@ type module_ = {
   start : Buffer.t;
   helpers : (string, int) Hashtbl.t;
   named_globals : (string, int) Hashtbl.t;
-  mutable exports : (string * int * int) list;
+  mutable exports : (string * int) list;  (** Functions, by export name. *)
   mutable elements : int list;  (** Table slots' functions, reversed. *)
   mutable element_count : int;
   mutable apply : int;  (** The function that applies a closure. *)
   names : (int, string) Hashtbl.t;
       (** Function names for the name section, so traps show where. *)
 }
+
+let new_module strings =
+  {
+    strings;
+    signatures = Hashtbl.create 32;
+    signature_list = [];
+    imports = [];
+    imported_functions = 0;
+    imported_globals = 0;
+    bodies = Hashtbl.create 64;
+    function_count = 0;
+    globals = [];
+    global_count = 0;
+    data = [];
+    data_count = 0;
+    start = Buffer.create 64;
+    helpers = Hashtbl.create 32;
+    named_globals = Hashtbl.create 16;
+    exports = [];
+    elements = [];
+    element_count = 0;
+    apply = 0;
+    names = Hashtbl.create 64;
+  }
 
 let signature m params results =
   match Hashtbl.find_opt m.signatures (params, results) with
@@ -253,7 +278,7 @@ let passive m bytes =
   m.data <- bytes :: m.data;
   index
 
-let export m name kind index = m.exports <- (name, kind, index) :: m.exports
+let export m name index = m.exports <- (name, index) :: m.exports
 
 (* A table slot for [call_indirect] through a closure. *)
 let add_slot m index =
@@ -276,6 +301,7 @@ let ref_null b heap =
   signed32 b heap
 
 let ref_null_any b = ref_null b any_heap
+let ref_is_null b = byte b 0xd1
 
 let i32_const b n =
   byte b 0x41;
@@ -318,6 +344,11 @@ let call b n =
   byte b 0x10;
   unsigned b n
 
+let call_indirect b signature =
+  byte b 0x11;
+  unsigned b signature;
+  unsigned b 0
+
 let cast b heap =
   gc b 0x16;
   signed32 b heap
@@ -343,6 +374,11 @@ let array_new_fixed b t n =
   gc b 0x08;
   unsigned b t;
   unsigned b n
+
+let array_new_data b t segment =
+  gc b 0x09;
+  unsigned b t;
+  unsigned b segment
 
 let array_get b t =
   gc b 0x0b;
@@ -408,6 +444,8 @@ let i32_ge_u b = byte b 0x4f
 let i32_add b = byte b 0x6a
 let i32_sub b = byte b 0x6b
 let i32_mul b = byte b 0x6c
+let i32_div_u b = byte b 0x6e
+let i32_rem_u b = byte b 0x70
 let i32_and b = byte b 0x71
 let i32_or b = byte b 0x72
 let i32_shl b = byte b 0x74
@@ -432,18 +470,48 @@ let i64_shl b = byte b 0x86
 let i64_shr_u b = byte b 0x88
 let i32_wrap_i64 b = byte b 0xa7
 let i64_extend_i32_u b = byte b 0xad
+let f64_eq b = byte b 0x61
+let f64_ne b = byte b 0x62
+let f64_lt b = byte b 0x63
+let f64_le b = byte b 0x65
+let f64_abs b = byte b 0x99
+let f64_neg b = byte b 0x9a
+let f64_trunc b = byte b 0x9d
+let f64_sqrt b = byte b 0x9f
+let f64_add b = byte b 0xa0
+let f64_sub b = byte b 0xa1
+let f64_mul b = byte b 0xa2
+let f64_div b = byte b 0xa3
+let f64_convert_i64_u b = byte b 0xba
+let i64_reinterpret_f64 b = byte b 0xbd
+let f64_reinterpret_i64 b = byte b 0xbf
 let select b = byte b 0x1b
 
+(* The start function sets [global] to a new array of [length] elements
+   stored as [bytes]. *)
+let fill_at_start m global ~array_type ~length bytes =
+  let segment = passive m bytes in
+  i32_const m.start 0;
+  i32_const m.start length;
+  array_new_data m.start array_type segment;
+  global_set m.start global
+
 (* {1 Function bodies} *)
+
+(* The loop of a string fold keeps the string and an index in place of the
+   list. *)
+type fused_list = {
+  tail : int;  (** The IR local of the rest of the list. *)
+  index : int;  (** The Wasm local of the current code point's index. *)
+  width : int;  (** The Wasm local of its width in code units. *)
+}
 
 type fn = {
   code : Buffer.t;
   ir : (int, int) Hashtbl.t;  (** IR local to Wasm local. *)
   mutable count : int;  (** Wasm locals so far, parameters included. *)
   mutable extra : valtype list;  (** Locals after the parameters, reversed. *)
-  mutable fused : (int * int * int) option;
-      (** In a string fold's loop: the IR local of the rest of the list, and the
-          Wasm locals of the index and of the current code point's width. *)
+  mutable fused : fused_list option;  (** Set in a string fold's loop. *)
 }
 
 let new_fn parameters =

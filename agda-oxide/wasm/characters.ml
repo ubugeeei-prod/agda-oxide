@@ -26,13 +26,8 @@ let table (m : Builder.module_) key values =
       in
       let bytes = Buffer.create (4 * Array.length values) in
       Array.iter (fun v -> Buffer.add_int32_le bytes (Int32.of_int v)) values;
-      let segment = Builder.passive m (Buffer.contents bytes) in
-      i32_const m.start 0;
-      i32_const m.start (Array.length values);
-      Builder.gc m.start 0x09 (* array.new_data *);
-      Builder.unsigned m.start table_type;
-      Builder.unsigned m.start segment;
-      Builder.global_set m.start index;
+      Builder.fill_at_start m index ~array_type:table_type
+        ~length:(Array.length values) (Buffer.contents bytes);
       index
 
 let ranges predicate =

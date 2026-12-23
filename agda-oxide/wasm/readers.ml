@@ -16,13 +16,13 @@ let readers m ~strings =
     let f = Builder.new_fn params in
     body f.code;
     Builder.define m index (Builder.finish f);
-    export m name 0x00 index
+    export m name index
   in
   (* 0 natural below 2⁶³, 1 Boolean, 2 constructor, 3 erased, 4 character,
      5 string, 6 float, 7 word, 8 closure, 9 natural of 2⁶³ or more. *)
   reader "__kind" [ Builder.Any ] [ Builder.I32 ] (fun b ->
       local_get b 0;
-      Builder.byte b 0xd1;
+      Builder.ref_is_null b;
       if_ b (Some Builder.I32);
       i32_const b 3;
       else_ b;
@@ -113,6 +113,6 @@ let readers m ~strings =
       local_get b 1;
       Builder.array_get b Builder.fields_type);
   if strings then (
-    export m "__string_length" 0x00 (Strings.string_length m);
-    export m "__string_unit" 0x00 (Strings.string_unit m);
-    export m "__nat_digits" 0x00 (Formatting.show_nat m))
+    export m "__string_length" (Strings.string_length m);
+    export m "__string_unit" (Strings.string_unit m);
+    export m "__nat_digits" (Formatting.show_nat m))

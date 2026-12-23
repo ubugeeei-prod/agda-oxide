@@ -1,16 +1,15 @@
-let unsigned, byte, name, section = Builder.(unsigned, byte, name, section)
+let unsigned, byte, sized, section = Builder.(unsigned, byte, sized, section)
 let vector = Builder.vector
 let valtype = Builder.valtype
 
-(* {1 Modules} *)
+(* {1 What a program uses} *)
 
 type scan = {
-  mutable closures : int list;  (** Closure targets, newest first. *)
-  slots : (int, int) Hashtbl.t;
-  texts : (string, unit) Hashtbl.t;
-  mutable text_order : string list;
-  mutable uses_strings : bool;
-  mutable foreign_order : string list;  (** Binding codes, newest first. *)
+  closures : int list;  (** Closure targets, in order of their slots. *)
+  slots : (int, int) Hashtbl.t;  (** Closure target to its table slot. *)
+  texts : string list;  (** Text literals, by first use. *)
+  foreign : string list;  (** Binding codes, by first use. *)
+  uses_strings : bool;
 }
 
 let string_primitive (op : Erase.primitive) =
@@ -21,32 +20,30 @@ let string_primitive (op : Erase.primitive) =
       true
   | _ -> false
 
+(* What the definitions use, gathered in one traversal, since imports and
+   table slots take their indices before any code is emitted. *)
 let scan definitions =
-  let s =
-    {
-      closures = [];
-      slots = Hashtbl.create 16;
-      texts = Hashtbl.create 16;
-      text_order = [];
-      uses_strings = false;
-      foreign_order = [];
-    }
+  let slots = Hashtbl.create 16 and texts = Hashtbl.create 16 in
+  let closures = ref [] and text_order = ref [] and foreign = ref [] in
+  let uses_strings = ref false in
+  let closure id =
+    if not (Hashtbl.mem slots id) then (
+      Hashtbl.replace slots id (Hashtbl.length slots);
+      closures := id :: !closures)
   in
   let text value =
-    s.uses_strings <- true;
-    if not (Hashtbl.mem s.texts value) then (
-      Hashtbl.replace s.texts value ();
-      s.text_order <- value :: s.text_order)
+    uses_strings := true;
+    if not (Hashtbl.mem texts value) then (
+      Hashtbl.replace texts value ();
+      text_order := value :: !text_order)
   in
   let rec scan_expr (e : Erase.expr) =
     match e with
     | Erase.Closure (id, args) ->
-        if not (Hashtbl.mem s.slots id) then (
-          Hashtbl.replace s.slots id (Hashtbl.length s.slots);
-          s.closures <- id :: s.closures);
+        closure id;
         List.iter scan_expr args
     | Erase.Primitive (op, args) ->
-        if string_primitive op then s.uses_strings <- true;
+        if string_primitive op then uses_strings := true;
         List.iter scan_expr args
     | Erase.Construct (_, args) | Erase.Call (_, args) ->
         List.iter scan_expr args
@@ -57,8 +54,7 @@ let scan definitions =
     | Erase.Lazy_record (_, values) -> Array.iter scan_expr values
     | Erase.Literal (Erase.Text value) -> text value
     | Erase.Foreign code ->
-        if not (List.mem code s.foreign_order) then
-          s.foreign_order <- code :: s.foreign_order
+        if not (List.mem code !foreign) then foreign := code :: !foreign
     | Erase.Local _ | Erase.Erased | Erase.Literal _ | Erase.Constant _ -> ()
   and scan_stmt (st : Erase.stmt) =
     match st with
@@ -82,7 +78,13 @@ let scan definitions =
     | Erase.Unreachable -> ()
   in
   List.iter (fun (d : Erase.definition) -> scan_stmt d.body) definitions;
-  s
+  {
+    closures = List.rev !closures;
+    slots;
+    texts = List.rev !text_order;
+    foreign = List.rev !foreign;
+    uses_strings = !uses_strings;
+  }
 
 let utf16 text =
   let out = Buffer.create (2 * String.length text) in
@@ -96,30 +98,31 @@ let utf16 text =
   go 0;
   Buffer.contents out
 
-let encode (m : Builder.module_) ~names:with_names ~mark_cli_artifact
-    ~table_size ~elements ~start =
-  let output = Buffer.create 4096 in
-  Buffer.add_string output
-    (if mark_cli_artifact then Builder.cli_artifact_header
-     else Builder.module_header);
-  let types = Buffer.create 256 in
+(* {1 Sections}
+
+   Each writes one section, in the order of the binary format. An optional
+   one is left out when it would be empty. *)
+
+let type_section (m : Builder.module_) output =
+  let b = Buffer.create 256 in
   let signatures = List.rev m.signature_list in
-  unsigned types (2 + List.length signatures);
-  Builder.fixed_type_section types;
+  unsigned b (2 + List.length signatures);
+  Builder.fixed_type_section b;
   List.iter
     (fun (params, results) ->
-      byte types 0x60;
-      vector types params valtype;
-      vector types results valtype)
+      byte b 0x60;
+      vector b params valtype;
+      vector b results valtype)
     signatures;
-  section output 1 types;
-  let imports = List.rev m.imports in
-  if imports <> [] then (
+  section output 1 b
+
+let import_section (m : Builder.module_) output =
+  if m.imports <> [] then (
     let b = Buffer.create 256 in
-    vector b imports (fun b (module_name, field, desc) ->
-        name b module_name;
-        name b field;
-        match desc with
+    vector b (List.rev m.imports) (fun b (module_name, field, import) ->
+        sized b module_name;
+        sized b field;
+        match import with
         | Builder.Import_function t ->
             byte b 0x00;
             unsigned b t
@@ -127,74 +130,110 @@ let encode (m : Builder.module_) ~names:with_names ~mark_cli_artifact
             byte b 0x03;
             valtype b t;
             byte b 0x00);
-    section output 2 b);
-  let functions = Buffer.create 256 in
-  unsigned functions m.function_count;
+    section output 2 b)
+
+(* The defined functions' signatures and bodies, by index. *)
+let iter_functions (m : Builder.module_) f =
   for i = 0 to m.function_count - 1 do
-    unsigned functions (fst (Hashtbl.find m.bodies (m.imported_functions + i)))
-  done;
-  section output 3 functions;
-  let table = Buffer.create 16 in
-  unsigned table 1;
-  byte table 0x70 (* funcref *);
-  byte table 0x00;
-  unsigned table table_size;
-  section output 4 table;
+    f (Hashtbl.find m.bodies (m.imported_functions + i))
+  done
+
+let function_section (m : Builder.module_) output =
+  let b = Buffer.create 256 in
+  unsigned b m.function_count;
+  iter_functions m (fun (signature, _) -> unsigned b signature);
+  section output 3 b
+
+let table_section (m : Builder.module_) output =
+  let b = Buffer.create 16 in
+  unsigned b 1;
+  byte b 0x70 (* funcref *);
+  byte b 0x00;
+  unsigned b m.element_count;
+  section output 4 b
+
+let global_section (m : Builder.module_) output =
   if m.globals <> [] then (
     let b = Buffer.create 64 in
     vector b (List.rev m.globals) (fun b (_, text) -> Buffer.add_string b text);
-    section output 6 b);
-  let exports = Buffer.create 256 in
-  vector exports (List.rev m.exports) (fun b (exported, kind, index) ->
-      name b exported;
-      byte b kind;
+    section output 6 b)
+
+let export_section (m : Builder.module_) output =
+  let b = Buffer.create 256 in
+  vector b (List.rev m.exports) (fun b (exported, index) ->
+      sized b exported;
+      byte b 0x00 (* function *);
       unsigned b index);
-  section output 7 exports;
-  (match start with
-  | Some index ->
+  section output 7 b
+
+let start_section ~start output =
+  Option.iter
+    (fun index ->
       let b = Buffer.create 4 in
       unsigned b index;
-      section output 8 b
-  | None -> ());
-  let element = Buffer.create 64 in
-  unsigned element 1;
-  byte element 0x00 (* active, table 0, function indices *);
-  Builder.i32_const element 0;
-  Builder.end_ element;
-  vector element elements unsigned;
-  section output 9 element;
+      section output 8 b)
+    start
+
+let element_section (m : Builder.module_) output =
+  let b = Buffer.create 64 in
+  unsigned b 1;
+  byte b 0x00 (* active, table 0, function indices *);
+  Builder.i32_const b 0;
+  Builder.end_ b;
+  vector b (List.rev m.elements) unsigned;
+  section output 9 b
+
+let data_count_section (m : Builder.module_) output =
   if m.data_count > 0 then (
     let b = Buffer.create 4 in
     unsigned b m.data_count;
-    section output 12 b);
-  let code = Buffer.create 4096 in
-  unsigned code m.function_count;
-  for i = 0 to m.function_count - 1 do
-    let body = snd (Hashtbl.find m.bodies (m.imported_functions + i)) in
-    unsigned code (String.length body);
-    Buffer.add_string code body
-  done;
-  section output 10 code;
+    section output 12 b)
+
+let code_section (m : Builder.module_) output =
+  let b = Buffer.create 4096 in
+  unsigned b m.function_count;
+  iter_functions m (fun (_, body) -> sized b body);
+  section output 10 b
+
+let data_section (m : Builder.module_) output =
   if m.data_count > 0 then (
     let b = Buffer.create 4096 in
     vector b (List.rev m.data) (fun b bytes ->
         byte b 0x01 (* passive *);
-        name b bytes);
-    section output 11 b);
-  (* The name section: function names by index, for stack traces. *)
+        sized b bytes);
+    section output 11 b)
+
+(* Function names by index, for stack traces. *)
+let name_section (m : Builder.module_) output =
   let names =
     Hashtbl.fold (fun index text acc -> (index, text) :: acc) m.names []
     |> List.sort compare
   in
-  if with_names && names <> [] then (
+  if names <> [] then (
     let entries = Buffer.create 1024 in
     vector entries names (fun b (index, text) ->
         unsigned b index;
-        name b text);
-    let body = Buffer.create (Buffer.length entries + 16) in
-    name body "name";
-    byte body 0x01;
-    unsigned body (Buffer.length entries);
-    Buffer.add_buffer body entries;
-    section output 0 body);
+        sized b text);
+    let b = Buffer.create (Buffer.length entries + 16) in
+    sized b "name";
+    section b 1 entries;
+    section output 0 b)
+
+let encode m ~names ~mark_cli_artifact ~start =
+  let output = Buffer.create 4096 in
+  Buffer.add_string output
+    (if mark_cli_artifact then Builder.cli_artifact_header
+     else Builder.module_header);
+  type_section m output;
+  import_section m output;
+  function_section m output;
+  table_section m output;
+  global_section m output;
+  export_section m output;
+  start_section ~start output;
+  element_section m output;
+  data_count_section m output;
+  code_section m output;
+  data_section m output;
+  if names then name_section m output;
   Buffer.contents output
