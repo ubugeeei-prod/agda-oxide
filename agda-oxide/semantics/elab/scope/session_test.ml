@@ -69,6 +69,16 @@ module _ {a} (B : Set a) (b : B) where
       accepts ~bare:true (source "Tag (next (wrap B b refl) b)");
       accepts ~bare:true (source "Tag {T = B → B} (next (wrap B b refl))");
       rejects ~bare:true (source "Tag {T = B} (next (wrap B b refl))") "!=<");
+  it "should read a type that doubles at each step once per step" (fun () ->
+      (* Each inferred type is a function from the previous one to itself.
+         Read as a tree, the last would have 2^48 leaves. *)
+      let chain head =
+        String.concat "" (List.init 48 (fun _ -> head)) ^ "zero\n"
+      in
+      accepts ("id : {A : Set} → A → A\nid x = x\nn : ℕ\nn = " ^ chain "id ");
+      rejects
+        ("id : {A : Set} → A → A\nid x = x\nn : ℕ → ℕ\nn = " ^ chain "id ")
+        "!=<");
   it "should ensure that builtins are bound by the modules that declare them"
     (fun () ->
       (* Literals need NATURAL, which the prelude's import binds. *)

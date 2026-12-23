@@ -194,6 +194,7 @@
   (scope/session_state.agda as session_state.agda)
   (scope/session_context.agda as session_context.agda)
   (scope/session_scope.agda as session_scope.agda)
+  (scope/session_types.agda as session_types.agda)
   (notations/synonym_terms.agda as synonym_terms.agda)
   (notations/synonyms.agda as synonyms.agda)
   (expressions/telescopes.agda as telescopes.agda)

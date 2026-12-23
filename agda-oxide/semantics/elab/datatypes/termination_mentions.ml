@@ -14,10 +14,10 @@ let create state functions =
 
 (* A dependent projection with two universe levels already has five
    arguments. Longer consumers can carry the same proof in several
-   inferred parameters. Bound the look through the application. *)
+   inferred parameters. The look is linear in the application, as is
+   every way to find its members. *)
 let rec completed_application core arity = function
-  | Term.App (fn, _) when arity < 32 ->
-      completed_application core (arity + 1) fn
+  | Term.App (fn, _) -> completed_application core (arity + 1) fn
   | Term.Def id ->
       arity >= 5 && id >= 0 && id < core.Term.scope.completed_globals
   | _ -> false

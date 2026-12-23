@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Read shared types once](history/2026_12_23_shared_types/README.md) checks a chain of 256 polymorphic identities in under 0.01 s, where 31 took more than 20 s.
+
 [Check the ring-theory index in agda-unimath](history/2026_12_23_unimath_ring_theory_index/README.md) brings the additional projects to 6,568 of 9,424.
 
 [Check the univalent-combinatorics index in agda-unimath](history/2026_12_23_unimath_univalent_combinatorics_index/README.md) brings the additional projects to 6,567 of 9,424.
@@ -14,7 +16,7 @@
 
 [Read refined contexts through one table](history/2026_12_23_context_readback/README.md) removes 20% of the instructions of a module that most agda-unimath roots import.
 
-[Extend the settled meta prefix and index call graphs](history/2026_12_23_settled_meta_prefix/README.md) removes 7.2% of CPU time from a 303-file corpus sample.
+[Extend the settled meta prefix and index call graphs](history/2026_12_23_settled_meta_prefix/README.md) removes 0.9% of the instructions of a 76-file corpus sample and most of the cost of large mutual groups.
 
 [Check Locales.LawsonLocale.CompactElementsOfPoint in TypeTopology](history/2026_12_23_type_topology_compact_elements/README.md) brings the additional projects to 6,563 of 9,424.
 

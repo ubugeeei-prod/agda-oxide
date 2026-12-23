@@ -72,6 +72,7 @@
   session_state
   session_context
   session_scope
+  session_types
   session)
  (libraries
   agx-semantics.warnings

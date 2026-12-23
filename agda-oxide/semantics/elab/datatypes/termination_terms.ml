@@ -119,9 +119,11 @@ let raw_references ?(projection = fun _ -> false) mode (core : Term.t)
     | Term.VRigid (_, spine) ->
         leaf ();
         elims spine
-    | Term.VFlex _ ->
+    (* A solution can keep the variables that it was built from. *)
+    | Term.VFlex (meta, spine) ->
         leaf ();
-        raise Possible
+        solved meta;
+        elims spine
     | Term.VDef (id, spine)
     | Term.VField_transport (id, spine)
     | Term.VBlocked (id, spine, _)
@@ -174,22 +176,23 @@ let raw_references ?(projection = fun _ -> false) mode (core : Term.t)
         syntax a;
         syntax b
     | Term.Unknown_levels | Term.Closed_levels _ -> ()
+  and solved meta =
+    match core.Term.metas.(meta).Term.solution with
+    | None -> raise Possible
+    | Some solution ->
+        if not (List.mem meta !read) then (
+          if !left = 0 then raise Possible;
+          (* Reserve capacity on entry, including for nested solutions.
+             Only publish the id after checking its entire image. *)
+          decr left;
+          value solution;
+          read := meta :: !read)
   and syntax term =
     step ();
     match term with
     | Term.Def id ->
         if id >= first_member && not (projection id) then raise Possible
-    | Term.Meta meta -> (
-        match core.Term.metas.(meta).Term.solution with
-        | None -> raise Possible
-        | Some solution ->
-            if not (List.mem meta !read) then (
-              if !left = 0 then raise Possible;
-              (* Reserve capacity on entry, including for nested solutions.
-                 Only publish the id after checking its entire image. *)
-              decr left;
-              value solution;
-              read := meta :: !read))
+    | Term.Meta meta -> solved meta
     | Term.Var _ | Term.Con _ | Term.Lit _
     | Term.Sort
         ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
