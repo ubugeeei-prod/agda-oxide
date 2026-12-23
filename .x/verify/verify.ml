@@ -209,9 +209,7 @@ let check_proofs ?background ~mode progress agda =
 
 let check_toolchain progress =
   phase progress "Check toolchain and licenses" (fun () ->
-      if
-        not
-          (Inputs.contains (run [ "ocamlopt"; "-help" ]) "-extension-universe")
+      if not (Scan.contains (run [ "ocamlopt"; "-help" ]) "-extension-universe")
       then fail "native checks require OxCaml. Run nix run .#x -- setup.";
       let compiler = String.trim (run [ "ocamlopt"; "-version" ]) in
       let packages = Workspace_audit.check_licenses () in

@@ -3,18 +3,10 @@ include Feature_input
 
 type outcome = Accepted | Rejected | Unsupported | Exhausted
 
-let contains text fragment =
-  let length = String.length fragment in
-  let rec search position =
-    position + length <= String.length text
-    && (String.sub text position length = fragment || search (position + 1))
-  in
-  search 0
-
 let classify ~exit ~diagnostics =
   match exit with
   | 0 -> Some Accepted
-  | 1 when contains diagnostics ": unsupported" -> Some Unsupported
+  | 1 when Scan.contains diagnostics ": unsupported" -> Some Unsupported
   | 1 -> Some Rejected
   | 3 -> Some Exhausted
   | _ -> None

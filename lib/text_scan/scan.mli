@@ -18,3 +18,8 @@ val printable_ascii :
 [@@zero_alloc]
 (** Return the first position outside printable ASCII or matching either
     delimiter, within [start, stop). Return [stop] when the range matches. *)
+
+val contains : string @ local -> string -> bool
+[@@zero_alloc]
+(** [contains text fragment]: whether the bytes of [fragment] occur in [text].
+    Every text contains the empty fragment. *)

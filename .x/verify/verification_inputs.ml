@@ -9,26 +9,6 @@ let sorted_entries, files, with_extension, suffix =
 let implementation_roots, implementations, tested =
   Inventory.(implementation_roots, implementations, tested)
 
-let contains text fragment =
-  let length = String.length fragment in
-  if length = 0 then true
-  else
-    let last = String.length text - length in
-    let first = fragment.[0] in
-    let rec matches start offset =
-      offset = length
-      || text.[start + offset] = fragment.[offset]
-         && matches start (offset + 1)
-    in
-    let rec search position =
-      position <= last
-      &&
-      match String.index_from_opt text position first with
-      | Some start when start <= last -> matches start 1 || search (start + 1)
-      | _ -> false
-    in
-    search 0
-
 let fixtures_from_manifest () =
   match Manifest.parse (Manifest.read ()) with
   | Ok fixtures -> fixtures
@@ -81,7 +61,7 @@ let check_fixture gitlinks (fixture : Manifest.fixture) =
             Corpus enumeration independently requires regular source blobs. *)
          if
            (Unix.lstat source).st_kind = Unix.S_REG
-           && contains (read_file source) "SPDX-License-Identifier:"
+           && Scan.contains (read_file source) "SPDX-License-Identifier:"
          then
            if not (List.mem_assoc relative fixture.notices) then
              fail ("unreviewed file-level license: " ^ source))
@@ -174,7 +154,7 @@ let proof_targets () =
   let targets = proof_files sources in
   List.iter
     (fun path ->
-      if not (contains (read_file path) "--safe") then
+      if not (Scan.contains (read_file path) "--safe") then
         fail ("specification does not declare --safe: " ^ path))
     targets;
   targets

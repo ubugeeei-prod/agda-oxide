@@ -1,5 +1,5 @@
 let describe, equal_int, raises = Test.(describe, equal_int, raises)
-let failf = Test.failf
+let failf, require = Test.(failf, require)
 
 let () =
   describe "scan" @@ fun it ->
@@ -169,4 +169,30 @@ let () =
             (fun () ->
               ignore
                 (Scan.printable_ascii "abc" ~start ~stop ~first:'"' ~second:'\\')))
-        [ (-1, 0); (1, 0); (0, 4); (max_int, max_int) ])
+        [ (-1, 0); (1, 0); (0, 4); (max_int, max_int) ]);
+  it "should find a fragment exactly where a naive search does" (fun () ->
+      let naive text fragment =
+        let length = String.length fragment in
+        List.exists
+          (fun start -> String.sub text start length = fragment)
+          (List.init (max 0 (String.length text - length + 1)) Fun.id)
+      in
+      let rec words length =
+        if length = 0 then [ "" ]
+        else
+          List.concat_map
+            (fun word -> [ word ^ "a"; word ^ "b" ])
+            (words (length - 1))
+      in
+      let up_to length =
+        List.concat_map words (List.init (length + 1) Fun.id)
+      in
+      List.iter
+        (fun text ->
+          List.iter
+            (fun fragment ->
+              require
+                (Scan.contains text fragment = naive text fragment)
+                (Printf.sprintf "%S in %S" fragment text))
+            (up_to 4))
+        (up_to 10))

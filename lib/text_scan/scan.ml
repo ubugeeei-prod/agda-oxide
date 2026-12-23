@@ -112,3 +112,22 @@ let[@zero_alloc] printable_ascii (source @ local) ~start ~stop ~first ~second =
     position <- position + 1
   done;
   position
+
+let[@zero_alloc] rec matches (text @ local) fragment start offset =
+  offset = String.length fragment
+  || String.get text (start + offset) = String.get fragment offset
+     && matches text fragment start (offset + 1)
+
+(* Compare the fragment only where its first byte occurs. *)
+let[@zero_alloc] rec search (text @ local) fragment start last =
+  start <= last
+  &&
+  let start =
+    swar text (String.get fragment 0) ~start ~length:(last - start + 1)
+  in
+  start <= last
+  && (matches text fragment start 1 || search text fragment (start + 1) last)
+
+let[@zero_alloc] contains (text @ local) fragment =
+  let length = String.length fragment in
+  length = 0 || search text fragment 0 (String.length text - length)

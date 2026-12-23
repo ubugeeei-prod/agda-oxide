@@ -376,3 +376,43 @@ mark-non-ascii low = refl
 
 ascii-stops-carry : ∀ low → carry-out false low ≡ false
 ascii-stops-carry low = refl
+
+------------------------------------------------------------------------
+-- Searching for a fragment
+
+prefix? : List ℕ → List ℕ → Bool
+prefix? [] bs = true
+prefix? (n ∷ ns) [] = false
+prefix? (n ∷ ns) (b ∷ bs) with b == n
+... | true = prefix? ns bs
+... | false = false
+
+occurs? : List ℕ → List ℕ → Bool
+occurs? ns [] = prefix? ns []
+occurs? ns (b ∷ bs) with prefix? ns (b ∷ bs)
+... | true = true
+... | false = occurs? ns bs
+
+prefix-self : ∀ ns rest → prefix? ns (ns ++ rest) ≡ true
+prefix-self [] rest = refl
+prefix-self (n ∷ ns) rest rewrite ==-refl n = prefix-self ns rest
+
+occurs-here : ∀ ns bs → prefix? ns bs ≡ true → occurs? ns bs ≡ true
+occurs-here ns [] here = here
+occurs-here ns (b ∷ bs) here rewrite here = refl
+
+occurs-later : ∀ ns b bs → occurs? ns bs ≡ true → occurs? ns (b ∷ bs) ≡ true
+occurs-later ns b bs later with prefix? ns (b ∷ bs)
+... | true = refl
+... | false = later
+
+-- Every occurrence is found, whatever surrounds it.
+occurs-found : ∀ pre ns rest → occurs? ns (pre ++ (ns ++ rest)) ≡ true
+occurs-found [] ns rest = occurs-here ns (ns ++ rest) (prefix-self ns rest)
+occurs-found (b ∷ pre) ns rest =
+  occurs-later ns b (pre ++ (ns ++ rest)) (occurs-found pre ns rest)
+
+-- A position whose byte is not the fragment's first can be skipped.
+occurs-skip : ∀ n ns b bs → (b == n) ≡ false →
+  occurs? (n ∷ ns) (b ∷ bs) ≡ occurs? (n ∷ ns) bs
+occurs-skip n ns b bs differs rewrite differs = refl

@@ -201,16 +201,7 @@ let show_rejection expected =
   in
   String.concat " followed by " headers
 
-let error_header line =
-  let marker = "error: [" in
-  let length = String.length marker in
-  let rec search start =
-    match String.index_from_opt line start 'e' with
-    | Some index when index + length <= String.length line ->
-        String.sub line index length = marker || search (index + 1)
-    | _ -> false
-  in
-  search 0
+let error_header line = Scan.contains line "error: ["
 
 let matches_errors ~source ~output expected =
   let headers = String.split_on_char '\n' output |> List.filter error_header in

@@ -25,6 +25,7 @@
   agx-dev.source_audit
   agx-dev.agda_library
   agx-dev.workspace_audit
+  agx-text-scan
   unix))
 
 (library
@@ -81,7 +82,7 @@
  (name proof_stamp)
  (public_name agx-dev.proof_stamp)
  (modules proof_stamp)
- (libraries agx-dev.agda_library))
+ (libraries agx-dev.agda_library agx-text-scan))
 
 (test
  (name proof_stamp_test)
@@ -199,7 +200,8 @@
 (library
  (name upstream_case)
  (public_name agx-dev.upstream_case)
- (modules upstream_case))
+ (modules upstream_case)
+ (libraries agx-text-scan))
 
 (test
  (name upstream_case_test)
@@ -225,7 +227,8 @@
  (name feature_case)
  (public_name agx-dev.feature_case)
  (modules feature_case feature_input)
- (private_modules feature_input))
+ (private_modules feature_input)
+ (libraries agx-text-scan))
 
 (test
  (name feature_case_test)
@@ -236,7 +239,7 @@
  (name cargo)
  (public_name agx-dev.cargo)
  (modules cargo)
- (libraries agx-json))
+ (libraries agx-json agx-text-scan))
 
 (test
  (name cargo_test)

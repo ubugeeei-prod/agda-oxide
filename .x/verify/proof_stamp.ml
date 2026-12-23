@@ -85,18 +85,10 @@ let key ~checker arguments inputs =
        (String.concat "\000"
           (("agx-proof-cache-v1" :: checker :: arguments) @ inputs)))
 
-let contains text fragment =
-  let length = String.length fragment in
-  let rec search position =
-    position + length <= String.length text
-    && (String.sub text position length = fragment || search (position + 1))
-  in
-  search 0
-
 let agda_source path =
   Filename.check_suffix path ".agda"
   || Filename.check_suffix path ".agda-lib"
-  || contains (Filename.basename path) ".lagda"
+  || Scan.contains (Filename.basename path) ".lagda"
 
 (* Each call reads the files again, so a later observation sees edits made
    in between. *)

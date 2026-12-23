@@ -18,18 +18,6 @@ let array = function
 let text value name = string (member value name)
 let registry = "registry+https://github.com/rust-lang/crates.io-index"
 
-let contains haystack needle =
-  let limit = String.length haystack - String.length needle in
-  let rec matches start offset =
-    offset = String.length needle
-    || haystack.[start + offset] = needle.[offset]
-       && matches start (offset + 1)
-  in
-  let rec search start =
-    start <= limit && (matches start 0 || search (start + 1))
-  in
-  search 0
-
 let line_endings source =
   let buffer = Buffer.create (String.length source) in
   String.iteri
@@ -106,7 +94,7 @@ let check_package ~read ~files ~notices ~shared package =
     refuse
       ("license review required: " ^ name ^ " " ^ version ^ " (" ^ license ^ ")");
   let row = Printf.sprintf "| %s | %s | %s |" name version license in
-  if not (contains notices row) then
+  if not (Scan.contains notices row) then
     refuse ("missing dependency inventory: " ^ name ^ " " ^ version);
   let directory = Filename.dirname (text package "manifest_path") in
   let entries = files directory |> List.sort String.compare in
@@ -148,7 +136,7 @@ let check_package ~read ~files ~notices ~shared package =
   List.iter
     (fun grant ->
       let grant = line_endings grant |> String.trim in
-      if grant = "" || not (contains notices grant) then
+      if grant = "" || not (Scan.contains notices grant) then
         refuse
           ("missing retained license or notice text: " ^ name ^ " " ^ version))
     (grants @ additional)

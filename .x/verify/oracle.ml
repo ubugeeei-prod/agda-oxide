@@ -9,8 +9,8 @@ let fail, make_directory, read_file, run =
 let log_directory, excerpt_limit = Logged_command.(log_directory, excerpt_limit)
 let sorted_entries, suffix = Inventory.(sorted_entries, suffix)
 
-let contains, fixtures_from_manifest, upstream_test_root =
-  Inputs.(contains, fixtures_from_manifest, upstream_test_root)
+let fixtures_from_manifest, upstream_test_root =
+  Inputs.(fixtures_from_manifest, upstream_test_root)
 
 (* Upstream Agda accepts each entrypoint of a fixture. *)
 let check_oracle_fixture agda ~version (fixture : Manifest.fixture) =
@@ -142,7 +142,8 @@ let judge_feature (run : feature_run) status =
   let problem =
     match (status, run.case.expectation) with
     | Some (Unix.WEXITED 0), Accept -> None
-    | Some (Unix.WEXITED 42), Reject error when contains output error -> None
+    | Some (Unix.WEXITED 42), Reject error when Scan.contains output error ->
+        None
     | Some (Unix.WEXITED 42), Reject error ->
         Some ("Agda rejected it without the expected error: " ^ error)
     | Some (Unix.WEXITED 0), Reject _ ->
@@ -311,10 +312,10 @@ let check_owned_oracle agda ~version =
       "sized_recursion";
     ];
   let rejected = check_owned ~expected:42 "wrong_type" in
-  if not (contains rejected "Bool !=< Nat") then
+  if not (Scan.contains rejected "Bool !=< Nat") then
     fail "unexpected negative fixture failure";
   let stuck = check_owned ~expected:42 "split_order_stuck" in
-  if not (contains stuck "h x (checked false) != false") then
+  if not (Scan.contains stuck "h x (checked false) != false") then
     fail "unexpected split order fixture failure";
   print_endline
     "oracle: owned identity, naturals, split order, builtin bindings, index \
@@ -342,7 +343,7 @@ let check_owned_oracle agda ~version =
             let output =
               run ~expected:42 [ agda; "--no-libraries"; "-i"; directory; path ]
             in
-            if not (contains output ("error: " ^ error)) then
+            if not (Scan.contains output ("error: " ^ error)) then
               fail (path ^ " was not rejected with " ^ error);
             incr count))
         (sorted_entries directory))
