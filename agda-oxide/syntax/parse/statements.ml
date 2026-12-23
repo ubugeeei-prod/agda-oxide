@@ -81,65 +81,56 @@ let do_statement_after_let ~do_bind ~alternative cursor =
         Cursor.fail_at where "a where block in a do block needs a bind")
   else statement
 
+(* The atoms before [separator], and those after it. *)
+let split_at separator atoms =
+  let rec split before = function
+    | atom :: rest when atom == separator -> (List.rev before, rest)
+    | atom :: rest -> split (atom :: before) rest
+    | [] -> (List.rev before, [])
+  in
+  split [] atoms
+
+let bound_value cursor (separator : Concrete.expr) (rest : Concrete.expr list) =
+  match rest with
+  | [] -> Cursor.fail_at separator.first "a do bind needs an expression"
+  | [ value ] -> value
+  | first :: _ -> Cursor.node cursor first.first (Concrete.Raw_app rest)
+
+(* The pattern that the atoms before an arrow spell. *)
+let bound_pattern cursor (atoms : Concrete.expr list) =
+  match atoms with
+  | [ pattern ] -> pattern
+  | _ ->
+      let first = List.hd atoms in
+      let last = List.nth atoms (List.length atoms - 1) in
+      Cursor.spend cursor;
+      { first = first.first; last = last.last; form = Concrete.Raw_app atoms }
+
 let do_bind ~expression (cursor : Cursor.cursor) =
   let statement : Concrete.expr = expression cursor in
-  let arrow (expr : Concrete.expr) =
+  let is_arrow (expr : Concrete.expr) =
     expr.first = expr.last
     &&
     let tokens = cursor.tokens in
     Lex.matches tokens expr.first "←" || Lex.matches tokens expr.first "<-"
   in
-  let bound_value (separator : Concrete.expr) (rest : Concrete.expr list) =
-    match rest with
-    | [] -> Cursor.fail_at separator.first "a do bind needs an expression"
-    | [ value ] -> value
-    | first :: _ as rest ->
-        Cursor.node cursor first.first (Concrete.Raw_app rest)
+  let bind atoms (separator : Concrete.expr) =
+    let before, rest = split_at separator atoms in
+    let arrow = separator.first in
+    match before with
+    | [] -> Cursor.fail_at arrow "a do bind needs a pattern"
+    | [ { first = name; last; form = Concrete.Ident | Concrete.Underscore } ]
+      when name = last ->
+        let value = bound_value cursor separator rest in
+        Concrete.Do_bind { name; arrow; value }
+    | _ ->
+        let pattern = bound_pattern cursor before in
+        let value = bound_value cursor separator rest in
+        Concrete.Do_match { pattern; arrow; value; alternatives = [] }
   in
   match statement.form with
   | Concrete.Raw_app atoms -> (
-      match List.find_opt arrow atoms with
+      match List.find_opt is_arrow atoms with
       | None -> Concrete.Do_then statement
-      | Some separator -> (
-          match atoms with
-          | {
-              Concrete.first = name;
-              last;
-              form = Concrete.Ident | Concrete.Underscore;
-            }
-            :: delimiter :: rest
-            when name = last && delimiter == separator ->
-              Concrete.Do_bind
-                {
-                  name;
-                  arrow = separator.first;
-                  value = bound_value separator rest;
-                }
-          | first :: _ when first != separator ->
-              let rec split pattern = function
-                | atom :: rest when atom == separator -> (List.rev pattern, rest)
-                | atom :: rest -> split (atom :: pattern) rest
-                | [] -> (List.rev pattern, [])
-              in
-              let pattern, rest = split [] atoms in
-              let pattern =
-                match pattern with
-                | [ pattern ] -> pattern
-                | _ ->
-                    let last = List.nth pattern (List.length pattern - 1) in
-                    Cursor.spend cursor;
-                    {
-                      Concrete.first = first.first;
-                      last = last.last;
-                      form = Concrete.Raw_app pattern;
-                    }
-              in
-              Concrete.Do_match
-                {
-                  pattern;
-                  arrow = separator.first;
-                  value = bound_value separator rest;
-                  alternatives = [];
-                }
-          | _ -> Cursor.fail_at separator.first "a do bind needs a pattern"))
+      | Some separator -> bind atoms separator)
   | _ -> Concrete.Do_then statement

@@ -186,63 +186,61 @@ let decode_string bytes start stop =
     in
     decode escape (escape - start)
 
-(* The character references that JSX decodes in text: a few names, and
-   decimal and hexadecimal code points. Anything else, a lone [&] included,
-   stays as written. *)
+(* The code point that a character reference names: a few names, and decimal
+   and hexadecimal numbers. *)
+let referenced_scalar name =
+  let length = String.length name in
+  match name with
+  | "amp" -> Some 0x26
+  | "lt" -> Some 0x3c
+  | "gt" -> Some 0x3e
+  | "quot" -> Some 0x22
+  | "apos" -> Some 0x27
+  | "nbsp" -> Some 0xa0
+  | _ when length >= 2 && name.[0] = '#' ->
+      let hexadecimal = name.[1] = 'x' || name.[1] = 'X' in
+      let start = if hexadecimal then 2 else 1 in
+      let digits = String.sub name start (length - start) in
+      let digit = function
+        | '0' .. '9' -> true
+        | 'a' .. 'f' | 'A' .. 'F' -> hexadecimal
+        | _ -> false
+      in
+      if digits <> "" && String.for_all digit digits then
+        int_of_string_opt ((if hexadecimal then "0x" else "") ^ digits)
+      else None
+  | _ -> None
+
+(* The scalar of the reference at the [&] at [start], and the offset after
+   its semicolon. *)
+let character_reference text start =
+  match String.index_from_opt text start ';' with
+  | Some stop when stop - start <= 10 -> (
+      match
+        referenced_scalar (String.sub text (start + 1) (stop - start - 1))
+      with
+      | Some scalar when Uchar.is_valid scalar && scalar <> 0 ->
+          Some (Uchar.of_int scalar, stop + 1)
+      | _ -> None)
+  | _ -> None
+
+(* Decode the character references that JSX decodes in text. Anything else, a
+   lone [&] included, stays as written. *)
 let markup_entities text =
   if not (String.contains text '&') then text
   else
     let output = Buffer.create (String.length text) in
-    let length = String.length text in
-    let reference start =
-      match String.index_from_opt text start ';' with
-      | Some stop when stop - start <= 10 -> (
-          let name = String.sub text (start + 1) (stop - start - 1) in
-          let scalar =
-            match name with
-            | "amp" -> Some 0x26
-            | "lt" -> Some 0x3c
-            | "gt" -> Some 0x3e
-            | "quot" -> Some 0x22
-            | "apos" -> Some 0x27
-            | "nbsp" -> Some 0xa0
-            | _ when String.length name >= 2 && name.[0] = '#' ->
-                let digits, prefix =
-                  if name.[1] = 'x' || name.[1] = 'X' then
-                    (String.sub name 2 (String.length name - 2), "0x")
-                  else (String.sub name 1 (String.length name - 1), "")
-                in
-                if
-                  digits <> ""
-                  && String.for_all
-                       (function
-                         | '0' .. '9' -> true
-                         | 'a' .. 'f' | 'A' .. 'F' -> prefix = "0x"
-                         | _ -> false)
-                       digits
-                then int_of_string_opt (prefix ^ digits)
-                else None
-            | _ -> None
-          in
-          match scalar with
-          | Some scalar when Uchar.is_valid scalar && scalar <> 0 ->
-              Some (Uchar.of_int scalar, stop + 1)
-          | _ -> None)
-      | _ -> None
-    in
     let rec copy index =
-      if index < length then
-        if text.[index] = '&' then (
-          match reference index with
-          | Some (scalar, next) ->
-              Buffer.add_utf_8_uchar output scalar;
-              copy next
-          | None ->
-              Buffer.add_char output '&';
-              copy (index + 1))
-        else (
-          Buffer.add_char output text.[index];
-          copy (index + 1))
+      if index < String.length text then
+        match
+          if text.[index] = '&' then character_reference text index else None
+        with
+        | Some (scalar, next) ->
+            Buffer.add_utf_8_uchar output scalar;
+            copy next
+        | None ->
+            Buffer.add_char output text.[index];
+            copy (index + 1)
     in
     copy 0;
     Buffer.contents output

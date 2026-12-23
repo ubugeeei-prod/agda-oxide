@@ -59,25 +59,7 @@ and markup_element ~expression (cursor : Cursor.cursor) =
       | Lex.Name -> Cursor.take cursor
       | _ -> Cursor.fail cursor "expected a tag name after <"
     in
-    let rec attributes reversed =
-      match Cursor.kind cursor with
-      | Lex.Name ->
-          let attribute = Cursor.take cursor in
-          let value =
-            if not (Cursor.accept cursor Lex.Equals) then Concrete.Html_bare
-            else
-              match Cursor.kind cursor with
-              | Lex.String -> Concrete.Html_quoted (Cursor.take cursor)
-              | Lex.Left_brace ->
-                  Concrete.Html_braced (braced_markup ~expression cursor)
-              | _ ->
-                  Cursor.fail cursor
-                    "expected a string or {…} as the value of the attribute"
-          in
-          attributes ({ Concrete.attribute; value } :: reversed)
-      | _ -> List.rev reversed
-    in
-    let attributes = attributes [] in
+    let attributes = markup_attributes ~expression cursor in
     let element children =
       markup_node cursor first
         (Concrete.Html_element { tag; attributes; children })
@@ -86,34 +68,54 @@ and markup_element ~expression (cursor : Cursor.cursor) =
     | Lex.Self_close ->
         ignore (Cursor.take cursor);
         element None
-    | Lex.Tag_close -> (
+    | Lex.Tag_close ->
         ignore (Cursor.take cursor);
         let children = markup_children ~expression cursor in
-        let name = Lex.text cursor.tokens tag in
-        match Cursor.kind cursor with
-        | Lex.End_tag_open ->
-            ignore (Cursor.take cursor);
-            (match Cursor.kind cursor with
-            | Lex.Name ->
-                let closing = Cursor.take cursor in
-                if not (Lex.matches cursor.tokens closing name) then
-                  Cursor.fail_at closing
-                    (Printf.sprintf
-                       "closing tag </%s> does not match <%s> at line %d, \
-                        column %d"
-                       (Lex.text cursor.tokens closing)
-                       name
-                       (Lex.line cursor.tokens tag)
-                       (Lex.column cursor.tokens tag))
-            | _ -> Cursor.fail cursor ("expected " ^ name ^ " after </"));
-            if not (Cursor.accept cursor Lex.Tag_close) then
-              Cursor.fail cursor "expected > to end the closing tag";
-            element (Some children)
-        | _ ->
-            Cursor.fail_at tag
-              (Printf.sprintf "element <%s> is not closed: expected </%s>" name
-                 name))
+        closing_tag cursor tag;
+        element (Some children)
     | _ -> Cursor.fail cursor "expected >, />, or an attribute in the tag"
+
+(* [</name>] for the element that [tag] opened. *)
+and closing_tag (cursor : Cursor.cursor) tag =
+  let name = Lex.text cursor.tokens tag in
+  if not (Cursor.accept cursor Lex.End_tag_open) then
+    Cursor.fail_at tag
+      (Printf.sprintf "element <%s> is not closed: expected </%s>" name name);
+  if Cursor.kind cursor <> Lex.Name then
+    Cursor.fail cursor ("expected " ^ name ^ " after </");
+  let closing = Cursor.take cursor in
+  if not (Lex.matches cursor.tokens closing name) then
+    Cursor.fail_at closing
+      (Printf.sprintf
+         "closing tag </%s> does not match <%s> at line %d, column %d"
+         (Lex.text cursor.tokens closing)
+         name
+         (Lex.line cursor.tokens tag)
+         (Lex.column cursor.tokens tag));
+  if not (Cursor.accept cursor Lex.Tag_close) then
+    Cursor.fail cursor "expected > to end the closing tag"
+
+and markup_attributes ~expression (cursor : Cursor.cursor) =
+  let value () =
+    if not (Cursor.accept cursor Lex.Equals) then Concrete.Html_bare
+    else
+      match Cursor.kind cursor with
+      | Lex.String -> Concrete.Html_quoted (Cursor.take cursor)
+      | Lex.Left_brace ->
+          Concrete.Html_braced (braced_markup ~expression cursor)
+      | _ ->
+          Cursor.fail cursor
+            "expected a string or {…} as the value of the attribute"
+  in
+  let rec gather reversed =
+    match Cursor.kind cursor with
+    | Lex.Name ->
+        let attribute = Cursor.take cursor in
+        let value = value () in
+        gather ({ Concrete.attribute; value } :: reversed)
+    | _ -> List.rev reversed
+  in
+  gather []
 
 (* [<>…</>]: children closed by [</>]. *)
 and markup_fragment ~expression (cursor : Cursor.cursor) first =
