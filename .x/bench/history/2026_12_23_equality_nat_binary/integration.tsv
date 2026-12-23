@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Nat/Binary.agda	1356	123.24	119.08	2945482752	1134903617105
+cached	.x/fixtures/git/equality/src/Nat/Binary.agda	1356	108.34	107.16	2937913344	1134876666039
+native	.x/fixtures/git/equality/src/Nat/Binary.agda	1356	118.14	115.46	2952036352	1135331567818
+projection	.x/fixtures/git/equality/src/Nat/Binary.agda	1356	109.45	108.48	2930130944	1165700753478

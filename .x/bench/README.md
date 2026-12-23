@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Nat.Binary in Equality](history/2026_12_23_equality_nat_binary/README.md) brings the additional projects to 6,545 of 9,424.
+
 [Check Nat.Wrapper in Equality](history/2026_12_23_equality_nat_wrapper/README.md) brings the additional projects to 6,544 of 9,424.
 
 [Check Squash.Erased-matches in Equality](history/2026_12_23_squash_erased_matches/README.md) brings the additional projects to 6,543 of 9,424.
