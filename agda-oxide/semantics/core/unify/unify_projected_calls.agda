@@ -48,3 +48,23 @@ wrapped : ∀ {t} {X R : Set} (expand : X → Spine t)
             wrapper x ≡ build ys
 wrapped expand build wrapper x ys unfolds args
   rewrite unfolds | same-spine args = refl
+
+-- A trial may have solved variables shared by several inputs. Compare
+-- the whole telescope in that one store, including positions skipped
+-- during inference. The result type itself can depend on the inputs.
+module AfterSolve {Store : Set} {t : Telescope}
+                  (left right : Store → Spine t)
+                  (Result : Spine t → Set)
+                  (build : (xs : Spine t) → Result xs) where
+  image : Spine t → Σ (Spine t) Result
+  image xs = xs , build xs
+
+  recheck : (s : Store) → Matches t (left s) (right s) →
+            image (left s) ≡ image (right s)
+  recheck s inputs rewrite same-spine inputs = refl
+
+  -- The equality is usable under any further observation of the result.
+  observe : {A : Set} (use : Σ (Spine t) Result → A) (s : Store) →
+            Matches t (left s) (right s) →
+            use (image (left s)) ≡ use (image (right s))
+  observe use s inputs rewrite recheck s inputs = refl
