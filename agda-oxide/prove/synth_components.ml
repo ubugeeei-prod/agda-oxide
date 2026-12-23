@@ -143,19 +143,9 @@ let rec of_term st names term =
   | _ -> (
       let head, args = Term.spine_view [] term in
       let named head binders args =
-        let rec visible binders args =
-          match (binders, args) with
-          | _, [] -> Some []
-          | Term.Explicit :: binders, arg :: args | ([] as binders), arg :: args
-            -> (
-              match (of_term st names arg, visible binders args) with
-              | Some arg, Some rest -> Some (arg :: rest)
-              | _ -> None)
-          | _ :: binders, _ :: args -> visible binders args
-        in
         Option.map
           (fun visible -> Expr.Apply (Expr.Name head, visible))
-          (visible binders args)
+          (visible_arguments st names binders args)
       in
       match head with
       | Term.Var index -> (
@@ -164,23 +154,28 @@ let rec of_term st names term =
           | _ -> None)
       | Term.Def id | Term.Con id -> (
           match Hashtbl.find_opt st.names id with
-          | Some global when global_usable names global ->
+          | Some global when global_usable names global -> (
               let entry = Term.global st.core id in
-              let skipped =
-                match entry.Term.definition with
-                | Term.Constructor info -> info.Term.parameters
-                | _ -> global.prefix
-              in
-              let args =
-                match entry.Term.definition with
-                | Term.Constructor _ -> args
-                | _ -> drop global.prefix args
-              in
-              named global.name
-                (drop skipped (visibilities entry.Term.type_))
-                args
+              let binders = visibilities entry.Term.type_ in
+              match entry.Term.definition with
+              | Term.Constructor { parameters; _ } ->
+                  named global.name (drop parameters binders) args
+              | _ ->
+                  named global.name
+                    (drop global.prefix binders)
+                    (drop global.prefix args))
           | _ -> None)
       | _ -> None)
+
+(* The arguments at visible binders, and those past the known binders. *)
+and visible_arguments st names binders args =
+  match (binders, args) with
+  | _, [] -> Some []
+  | Term.Explicit :: binders, arg :: args | ([] as binders), arg :: args -> (
+      match (of_term st names arg, visible_arguments st names binders args) with
+      | Some arg, Some rest -> Some (arg :: rest)
+      | _ -> None)
+  | _ :: binders, _ :: args -> visible_arguments st names binders args
 
 (* A component that refines a goal: its core term and type in the goal's
    context, and its rendering as the head of an application. *)
@@ -245,6 +240,40 @@ let in_progress st id =
   | Term.Function { Term.tree = None; constant = None; _ } -> true
   | _ -> false
 
+(* A type's result after the given arguments. *)
+let apply_type st type_ arguments ~error =
+  List.fold_left
+    (fun type_ argument ->
+      match force st type_ with
+      | Term.VPi (_, _, closure) -> instantiate st closure argument
+      | _ -> raise (Term.Internal error))
+    type_ arguments
+
+(* A constructor at its datatype's parameters. A record's constructor without
+   a usable name is written as a record expression. *)
+let constructor_head st ctx (info : Term.datatype) parameters id =
+  let type_ =
+    apply_type st (Term.global st.core id).Term.type_value parameters
+      ~error:"constructor parameters"
+  in
+  let head render =
+    {
+      term = Term.Con id;
+      type_;
+      render;
+      cost = cost_constructor;
+      recursive = false;
+      path = [];
+    }
+  in
+  match Hashtbl.find_opt st.names id with
+  | Some global when global_usable ctx.Context.names global ->
+      Some (head (applied global.name))
+  | _ when info.record ->
+      let fields = List.map (field_name st) (Array.to_list info.projections) in
+      Some (head (record_render fields))
+  | _ -> None
+
 let constructor_heads st ctx goal =
   match goal with
   | Term.VDef (data, spine) -> (
@@ -254,38 +283,7 @@ let constructor_heads st ctx goal =
             Context.take info.parameters (arguments st [] spine)
           in
           Array.to_list info.constructors
-          |> List.filter_map (fun id ->
-                 let type_ =
-                   List.fold_left
-                     (fun type_ argument ->
-                       match force st type_ with
-                       | Term.VPi (_, _, closure) ->
-                           instantiate st closure argument
-                       | _ -> raise (Term.Internal "constructor parameters"))
-                     (Term.global st.core id).Term.type_value parameters
-                 in
-                 let render =
-                   match Hashtbl.find_opt st.names id with
-                   | Some global when global_usable ctx.Context.names global ->
-                       Some (applied global.name)
-                   | _ when info.record ->
-                       Some
-                         (record_render
-                            (List.map (field_name st)
-                               (Array.to_list info.projections)))
-                   | _ -> None
-                 in
-                 Option.map
-                   (fun render ->
-                     {
-                       term = Term.Con id;
-                       type_;
-                       render;
-                       cost = cost_constructor;
-                       recursive = false;
-                       path = [];
-                     })
-                   render)
+          |> List.filter_map (constructor_head st ctx info parameters)
       | _ -> [])
   | _ -> []
 
@@ -322,17 +320,9 @@ let record_of st value =
 
 (* A projection's type at a record's parameters and value. *)
 let field_type st projection parameters record =
-  let type_ =
-    List.fold_left
-      (fun type_ argument ->
-        match force st type_ with
-        | Term.VPi (_, _, closure) -> instantiate st closure argument
-        | _ -> raise (Term.Internal "projection parameters"))
-      (Term.global st.core projection).Term.type_value parameters
-  in
-  match force st type_ with
-  | Term.VPi (_, _, closure) -> instantiate st closure record
-  | _ -> raise (Term.Internal "projection")
+  let type_ = (Term.global st.core projection).Term.type_value in
+  let type_ = apply_type st type_ parameters ~error:"projection parameters" in
+  apply_type st type_ [ record ] ~error:"projection"
 
 (* Mimer's projections of a component: for a value of a record type, each
    field, and the fields of those fields, at most [depth] deep. Each path
@@ -437,64 +427,50 @@ let type_locals st ctx =
 let function_locals st ctx =
   locals_where st ctx (function Term.VPi _ -> true | _ -> false)
 
+let is_projection (global : Term.global) =
+  match global.projection_status with
+  | Term.Projection_at _ -> true
+  | Term.No_projection | Term.Pattern_projection | Term.Projection_candidate ->
+      false
+
+(* A definition as a component of the given cost. Projections apply to locals
+   only, as in Mimer. Without a smaller variable no recursive call can
+   decrease. *)
+let definition_head st ctx cost (global : global) =
+  let named = List.exists (String.equal global.name) in
+  let recursive = in_progress st global.id || named st.recursive in
+  if
+    (not (global_usable ctx.Context.names global))
+    || is_projection (Term.global st.core global.id)
+    || (recursive && st.smaller = [])
+  then None
+  else
+    let cost =
+      if recursive then cost_recursive_call
+      else if named st.hints then min cost cost_global
+      else cost
+    in
+    global_head st ctx global cost
+    |> Option.map (fun head -> { head with recursive })
+
 let heads st ctx goal =
   let key = goal_key goal in
   let locals = local_heads st ctx key in
   let constructors = constructor_heads st ctx goal in
   let table = globals st in
-  let usable cost entries =
-    List.filter_map
-      (fun (global : global) ->
-        if global_usable ctx.Context.names global then
-          let recursive =
-            in_progress st global.id
-            || List.exists (String.equal global.name) st.recursive
-          in
-          let projection =
-            match (Term.global st.core global.id).Term.projection_status with
-            | Term.Projection_at _ -> true
-            | Term.No_projection | Term.Pattern_projection
-            | Term.Projection_candidate ->
-                false
-          in
-          let cost =
-            if recursive then cost_recursive_call
-            else if List.exists (String.equal global.name) st.hints then
-              min cost cost_global
-            else cost
-          in
-          (* Projections apply to locals only, as in Mimer. Without a
-             smaller variable no recursive call can decrease. *)
-          if projection || (recursive && st.smaller = []) then None
-          else
-            Option.map
-              (fun head -> { head with recursive })
-              (global_head st ctx global cost)
-        else None)
-      entries
+  let definitions cost key =
+    Option.value ~default:[] (Hashtbl.find_opt table key)
+    |> List.filter_map (definition_head st ctx cost)
   in
   let keyed =
-    match key with
-    | Some key ->
-        usable cost_global
-          (Option.value ~default:[] (Hashtbl.find_opt table key))
-    | None -> []
+    match key with Some key -> definitions cost_global key | None -> []
   in
-  let polymorphic =
-    usable cost_polymorphic
-      (Option.value ~default:[] (Hashtbl.find_opt table Any))
-  in
-  let rec take count = function
-    | [] -> []
-    | _ when count = 0 -> []
-    | head :: rest -> head :: take (count - 1) rest
-  in
-  let definitions =
-    List.stable_sort
-      (fun (left : head) right -> Int.compare left.cost right.cost)
-      (keyed @ polymorphic)
-  in
-  locals @ constructors @ take st.max_heads definitions
+  let polymorphic = definitions cost_polymorphic Any in
+  locals @ constructors
+  @ (List.stable_sort
+       (fun (left : head) right -> Int.compare left.cost right.cost)
+       (keyed @ polymorphic)
+    |> List.filteri (fun index _ -> index < st.max_heads))
 
 (* A type that is a function's application its clauses do not reduce yet,
    such as [∥ a ∥] at an unsolved [a]. *)

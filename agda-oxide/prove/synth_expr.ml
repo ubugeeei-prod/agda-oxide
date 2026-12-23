@@ -89,17 +89,21 @@ let render ?(limit = 64 * 1024) candidate =
     if String.length text > limit - Build.length build then raise Too_long;
     Build.append build text
   in
+  let enclosed (opening, closing) emit =
+    append opening;
+    emit ();
+    append closing
+  in
+  let parentheses = ("(", ")") in
+  let hidden_brackets = function
+    | Explicit -> None
+    | Implicit -> Some ("{", "}")
+    | Instance -> Some ("⦃ ", " ⦄")
+  in
   let binder visibility name =
-    match visibility with
-    | Explicit -> append name
-    | Implicit ->
-        append "{";
-        append name;
-        append "}"
-    | Instance ->
-        append "⦃ ";
-        append name;
-        append " ⦄"
+    match hidden_brackets visibility with
+    | None -> append name
+    | Some brackets -> enclosed brackets (fun () -> append name)
   in
   let rec expression = function
     | Name name -> append name
@@ -154,25 +158,17 @@ let render ?(limit = 64 * 1024) candidate =
     | Pi (visibility, None, domain, codomain) when visibility = Explicit ->
         (match domain with
         | Pi _ | Lambda _ | Absurd_lambda _ ->
-            append "(";
-            expression domain;
-            append ")"
+            enclosed parentheses (fun () -> expression domain)
         | _ -> expression domain);
         append " → ";
         expression codomain
     | Pi (visibility, name, domain, codomain) ->
-        let name = Option.value name ~default:"_" in
-        (match visibility with
-        | Explicit -> append "("
-        | Implicit -> append "{"
-        | Instance -> append "⦃ ");
-        append name;
-        append " : ";
-        expression domain;
-        (match visibility with
-        | Explicit -> append ")"
-        | Implicit -> append "}"
-        | Instance -> append " ⦄");
+        enclosed
+          (Option.value (hidden_brackets visibility) ~default:parentheses)
+          (fun () ->
+            append (Option.value name ~default:"_");
+            append " : ";
+            expression domain);
         append " → ";
         expression codomain
   (* Further binders of the same lambda, then its body. *)

@@ -38,6 +38,105 @@ let trial st run = ignore (Unify.trial ~commit:false st.env.core run)
 let cost_lambda, cost_absurd, cost_hidden_meta, cost_new_meta =
   Components.(cost_lambda, cost_absurd, cost_hidden_meta, cost_new_meta)
 
+(* A visible argument to solve: where the source writes it, and the
+   metavariable that stands for it with its type. *)
+type subgoal = { index : int; value : Term.value; domain : Term.value }
+
+(* A component applied to fresh metavariables, with the type of the result
+   and what the hidden arguments cost. *)
+type application = {
+  term : Term.term;
+  type_ : Term.value;
+  cost : int;
+  subgoals : subgoal list;  (** The last argument first. *)
+  visible : int;  (** Visible arguments since the last projection. *)
+}
+
+let apply_to term type_ = { term; type_; cost = 0; subgoals = []; visible = 0 }
+
+(* Apply to a metavariable per argument that the type takes, at most 64. *)
+let saturate st ctx application =
+  let core = st.env.core in
+  let rec apply application count =
+    match force st application.type_ with
+    | Term.VPi (binder, domain, closure) when count < 64 ->
+        let meta = Context.fresh_meta core ctx in
+        let value = Context.eval core ctx meta in
+        let applied =
+          {
+            application with
+            term = Term.App (application.term, meta);
+            type_ = instantiate st closure value;
+          }
+        in
+        let applied =
+          if binder.Term.visibility = Term.Explicit then
+            let index = List.length application.subgoals in
+            {
+              applied with
+              subgoals = { index; value; domain } :: application.subgoals;
+              visible = application.visible + 1;
+            }
+          else { applied with cost = application.cost + cost_hidden_meta }
+        in
+        apply applied (count + 1)
+    | type_ -> { application with type_ }
+  in
+  apply application 0
+
+(* Apply the projections of a path in turn. The result also has the name and
+   the number of visible arguments of each. *)
+let project st ctx application path =
+  let step (application, groups) (projection : Components.global) =
+    let term, type_ =
+      Components.project st.env ctx application.term application.type_
+        projection
+    in
+    let projected =
+      saturate st ctx { application with term; type_; visible = 0 }
+    in
+    (projected, (projection.name, projected.visible) :: groups)
+  in
+  let projected, groups = List.fold_left step (application, []) path in
+  (projected, List.rev groups)
+
+let equate_types st (ctx : Context.t) type_ goal =
+  Unify.equate_types st.env.core
+    ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
+    ctx.level type_ goal [@nontail]
+
+(* Visible arguments in source order, except that type arguments come
+   last: the other arguments usually determine them by unification. *)
+let order st subgoals =
+  let types, others =
+    List.partition
+      (fun { domain; _ } ->
+        match force st domain with Term.VSort _ -> true | _ -> false)
+      (List.rev subgoals)
+  in
+  others @ types
+
+(* Whether a call passes a smaller variable as one of its arguments, hidden
+   ones included, after unification solved them. *)
+let rec decreasing st ctx term =
+  match term with
+  | Term.App (head, argument) ->
+      (match force st (Context.eval st.env.core ctx argument) with
+      | Term.VRigid (level, []) -> List.mem level st.env.smaller
+      | _ -> false)
+      || decreasing st ctx head
+  | _ -> false
+
+(* The solved arguments in source order: the first [count], which the
+   component itself takes, and those its solved result type took. *)
+let in_source_order solved ~count =
+  let arguments =
+    List.stable_sort (fun (left, _) (right, _) -> Int.compare left right) solved
+    |> List.mapi (fun index (_, argument) -> (index, argument))
+  in
+  let own, later = List.partition (fun (index, _) -> index < count) arguments in
+  (List.map snd own, List.map snd later)
+
 (* [solve st ctx goal budget k] calls [k expr term remaining] for each
    expression of type [goal] in [ctx] whose cost fits [budget]. *)
 let rec solve st (ctx : Context.t) goal budget k =
@@ -52,10 +151,7 @@ let rec solve st (ctx : Context.t) goal budget k =
             try
               trial st (fun () ->
                   spend st;
-                  Unify.equate_types st.env.core
-                    ~variable_type:(stack_ fun slot ->
-                      Context.slot_type ctx slot)
-                    ctx.Context.level head.type_ goal;
+                  equate_types st ctx head.type_ goal;
                   match head.render [] with
                   | Some expr -> k expr head.term (budget - head.cost)
                   | None -> ())
@@ -77,152 +173,77 @@ let rec solve st (ctx : Context.t) goal budget k =
   | Term.VPi _ | Term.VFlex _ -> ()
   | Term.VSort _ as goal ->
       (* A type argument no other argument determined: a type variable. *)
-      List.iter
-        (fun (head : Components.head) ->
-          if head.cost <= budget then attempt st ctx goal budget k head)
-        (Components.type_locals st.env ctx)
-  | goal ->
-      List.iter
-        (fun (head : Components.head) ->
-          if head.cost <= budget then attempt st ctx goal budget k head)
-        (Components.heads st.env ctx goal)
+      attempt_each st ctx goal budget k (Components.type_locals st.env ctx)
+  | goal -> attempt_each st ctx goal budget k (Components.heads st.env ctx goal)
 
-(* Visible arguments in source order, except that type arguments come
-   last: the other arguments usually determine them by unification. *)
-and order st subgoals =
-  let types, others =
-    List.partition
-      (fun (_, _, domain) ->
-        match force st domain with Term.VSort _ -> true | _ -> false)
-      (List.rev subgoals)
-  in
-  others @ types
-
-(* Whether a call passes a smaller variable as one of its arguments, hidden
-   ones included, after unification solved them. *)
-and decreasing st ctx term =
-  match term with
-  | Term.App (head, argument) ->
-      (match force st (Context.eval st.env.core ctx argument) with
-      | Term.VRigid (level, []) -> List.mem level st.env.smaller
-      | _ -> false)
-      || decreasing st ctx head
-  | _ -> false
+and attempt_each st ctx goal budget k heads =
+  List.iter
+    (fun (head : Components.head) ->
+      if head.cost <= budget then (
+        spend st;
+        try trial st (fun () -> attempt st ctx goal budget k head)
+        with Term.Internal _ | Term.Invalid_function_sort -> ()))
+    heads
 
 (* Apply a component to fresh metavariables, then each projection of its
    path, unify the result with the goal, and solve the visible arguments
    from left to right. *)
 and attempt st ctx goal budget k (head : Components.head) =
-  spend st;
-  let core = st.env.core in
-  try
-    trial st (fun () ->
-        (* The arguments up to the result, the visible ones last first, and
-           how many of them are visible. *)
-        let rec spine term type_ cost subgoals visible count =
-          match force st type_ with
-          | Term.VPi (binder, domain, closure) when count < 64 ->
-              let meta = Context.fresh_meta core ctx in
-              let value = Context.eval core ctx meta in
-              let explicit = binder.Term.visibility = Term.Explicit in
-              spine
-                (Term.App (term, meta))
-                (instantiate st closure value)
-                (if explicit then cost else cost + cost_hidden_meta)
-                (if explicit then
-                   (List.length subgoals, value, domain) :: subgoals
-                 else subgoals)
-                (if explicit then visible + 1 else visible)
-                (count + 1)
-          | result -> (term, result, cost, subgoals, visible)
-        in
-        let term, result, cost, subgoals, visible =
-          spine head.term head.type_ head.cost [] 0 0
-        in
-        let term, result, cost, subgoals, groups =
-          List.fold_left
-            (fun (term, result, cost, subgoals, groups)
-                 (projection : Components.global) ->
-              let term, type_ =
-                Components.project st.env ctx term result projection
-              in
-              let term, result, cost, subgoals, visible =
-                spine term type_ cost subgoals 0 0
-              in
-              ( term,
-                result,
-                cost,
-                subgoals,
-                (projection.name, visible) :: groups ))
-            (term, result, cost, subgoals, [])
-            head.path
-        in
-        let render =
-          Components.render_path head.render visible (List.rev groups)
-        in
-        let count = List.length subgoals in
-        (* Render the arguments in source order: the component's own, then
-           those its solved result type took. *)
-        let complete term done_ budget =
-          let in_order =
-            List.map snd
-              (List.stable_sort
-                 (fun (left, _) (right, _) -> Int.compare left right)
-                 done_)
+  let own =
+    saturate st ctx { (apply_to head.term head.type_) with cost = head.cost }
+  in
+  let applied, groups = project st ctx own head.path in
+  let render = Components.render_path head.render own.visible groups in
+  let count = List.length applied.subgoals in
+  let finish term solved budget =
+    let own, later = in_source_order solved ~count in
+    match render own with
+    | Some expr when (not head.recursive) || decreasing st ctx term ->
+        k (if later = [] then expr else Expr.Apply (expr, later)) term budget
+    | Some _ | None -> ()
+  in
+  (* A visible argument's cost is charged when it is solved. *)
+  let budget = budget - applied.cost in
+  if budget >= 0 then
+    if Components.stuck st.env applied.type_ then
+      (* A result such as [∥ a ∥] that computes only once the arguments are
+         known, perhaps to a function type: solve them first, then apply the
+         term to what the type now takes. *)
+      arguments_of st ctx (order st applied.subgoals) [] budget
+        (fun solved budget ->
+          let extended =
+            saturate st ctx (apply_to applied.term applied.type_)
           in
-          let own = List.filteri (fun index _ -> index < count) in_order
-          and later = List.filteri (fun index _ -> index >= count) in_order in
-          match render own with
-          | Some expr when (not head.recursive) || decreasing st ctx term ->
-              k
-                (if later = [] then expr else Expr.Apply (expr, later))
-                term budget
-          | Some _ | None -> ()
-        in
-        let unify result =
-          Unify.equate_types core
-            ~variable_type:(stack_ fun slot -> Context.slot_type ctx slot)
-            ctx.Context.level result goal [@nontail]
-        in
-        (* A visible argument's cost is charged when it is solved. *)
-        if cost <= budget then
-          if Components.stuck st.env result then
-            (* A result such as [∥ a ∥] that computes only once the
-               arguments are known, perhaps to a function type: solve them
-               first, then apply the term to what the type now takes. *)
-            arguments_of st ctx (order st subgoals) [] (budget - cost)
-              (fun done_ budget ->
-                let term, result, _, more, _ = spine term result 0 [] 0 0 in
-                unify result;
-                arguments_of st ctx
-                  (order st
-                     (List.map
-                        (fun (index, value, domain) ->
-                          (index + count, value, domain))
-                        more))
-                  done_ budget (complete term))
-          else (
-            unify result;
-            arguments_of st ctx (order st subgoals) [] (budget - cost)
-              (complete term)))
-  with Term.Internal _ | Term.Invalid_function_sort -> ()
+          equate_types st ctx extended.type_ goal;
+          let more =
+            List.map
+              (fun subgoal -> { subgoal with index = subgoal.index + count })
+              extended.subgoals
+          in
+          arguments_of st ctx (order st more) solved budget
+            (finish extended.term))
+    else (
+      equate_types st ctx applied.type_ goal;
+      arguments_of st ctx
+        (order st applied.subgoals)
+        [] budget (finish applied.term))
 
 (* Solve the visible arguments in turn, then [finish] with each solution
    (by source position) and the remaining budget. *)
-and arguments_of st ctx subgoals done_ budget finish =
+and arguments_of st ctx subgoals solved budget finish =
   match subgoals with
-  | [] -> finish done_ budget
-  | (index, value, domain) :: rest -> (
-      let solved =
+  | [] -> finish solved budget
+  | { index; value; domain } :: rest -> (
+      let known =
         match force st value with
         | Term.VFlex _ -> None
-        | solved ->
+        | known ->
             Components.of_term st.env ctx.Context.names
-              (Eval.quote st.env.core ctx.level solved)
+              (Eval.quote st.env.core ctx.level known)
       in
-      match solved with
+      match known with
       | Some argument ->
-          arguments_of st ctx rest ((index, argument) :: done_) budget finish
+          arguments_of st ctx rest ((index, argument) :: solved) budget finish
       | None ->
           if budget >= cost_new_meta then
             solve st ctx domain (budget - cost_new_meta)
@@ -232,7 +253,7 @@ and arguments_of st ctx subgoals done_ budget finish =
                       Unify.equate st.env.core ctx.level value
                         (Context.eval st.env.core ctx argument_term);
                       arguments_of st ctx rest
-                        ((index, argument) :: done_)
+                        ((index, argument) :: solved)
                         remaining finish)
                 with Term.Internal _ | Term.Invalid_function_sort -> ()))
 
