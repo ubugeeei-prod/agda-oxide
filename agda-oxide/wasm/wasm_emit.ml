@@ -30,11 +30,23 @@ let import_literals (ctx : Operands.context) texts =
            Builder.Ref_extern))
     texts
 
+let utf16 text =
+  let out = Buffer.create (2 * String.length text) in
+  let length = String.length text in
+  let rec go index =
+    if index < length then (
+      let decoded = String.get_utf_8_uchar text index in
+      Buffer.add_utf_16le_uchar out (Uchar.utf_decode_uchar decoded);
+      go (index + Uchar.utf_decode_length decoded))
+  in
+  go 0;
+  Buffer.contents out
+
 (* Each text is a global that the start function fills with code units. *)
 let store_literals (ctx : Operands.context) texts =
   List.iter
     (fun text ->
-      let units = Assembly.utf16 text in
+      let units = utf16 text in
       let global =
         Builder.global ctx.m (Builder.Ref_null units_type) (fun b ->
             Builder.ref_null b units_type)
@@ -215,7 +227,7 @@ let emit ?(strings = Js_strings) ?(names = false) ?(mark_cli_artifact = false)
     ~exports program =
   try
     let definitions = Erase.definitions program in
-    let found = Assembly.scan definitions in
+    let found = Usage.scan definitions in
     let m = Builder.new_module strings in
     let ctx = Operands.new_context m ~slots:found.slots definitions in
     let js_strings = strings = Js_strings && found.uses_strings in
@@ -225,7 +237,7 @@ let emit ?(strings = Js_strings) ?(names = false) ?(mark_cli_artifact = false)
     let bindings = bind_foreign ctx found.foreign in
     if strings = Owned_strings then store_literals ctx found.texts;
     m.apply <- reserve m [ Builder.Any; Builder.Any ] [ Builder.Any ];
-    (* Closure targets take the first table slots, in the order [scan]
+    (* Closure targets take the first table slots, in the order [Usage.scan]
        numbered them; the runtime's slot functions follow. *)
     let trampolines = List.map (reserve_trampoline m) found.closures in
     let reserved =

@@ -234,6 +234,7 @@ let () =
   Encoding_test.check ();
   Builder_test.check emit;
   Assembly_test.check emit;
+  Usage_test.check emit;
   Foreign_test.check emit;
   let compare ~expected body =
     if not (Lazy.force node_available) then

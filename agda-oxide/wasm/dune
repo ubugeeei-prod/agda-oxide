@@ -23,7 +23,8 @@
   primitives
   lower
   readers
-  assembly)
+  assembly
+  usage)
  (private_modules
   builder
   encoding
@@ -45,7 +46,8 @@
   primitives
   lower
   readers
-  assembly)
+  assembly
+  usage)
  (modes native)
  (libraries agx-erase agx-text.unicode)
  (ocamlopt_flags
@@ -75,7 +77,8 @@
   primitives_test
   lower_test
   readers_test
-  assembly_test)
+  assembly_test
+  usage_test)
  (libraries
   agx-erase
   agx-js.emit
@@ -90,6 +93,7 @@
  (section lib)
  (files
   assembly.agda
+  usage.agda
   builder.agda
   encoding.agda
   types.agda
