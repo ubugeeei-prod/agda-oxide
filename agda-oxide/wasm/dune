@@ -4,6 +4,9 @@
  (modules
   wasm_emit
   builder
+  encoding
+  types
+  instructions
   surrogates
   control
   strings
@@ -21,6 +24,9 @@
   assembly)
  (private_modules
   builder
+  encoding
+  types
+  instructions
   surrogates
   control
   strings
@@ -46,6 +52,9 @@
  (modules
   wasm_emit_test
   builder_test
+  encoding_test
+  types_test
+  instructions_test
   surrogates_test
   control_test
   strings_test
@@ -76,6 +85,9 @@
  (files
   assembly.agda
   builder.agda
+  encoding.agda
+  types.agda
+  instructions.agda
   surrogates.agda
   characters.agda
   control.agda

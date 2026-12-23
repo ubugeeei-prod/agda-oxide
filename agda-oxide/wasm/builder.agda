@@ -2,32 +2,73 @@
 
 module builder where
 
-open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Bool using (Bool; true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
-open import Agda.Builtin.Nat using (Nat; _==_)
-open import wasm_emit using (leb)
+open import Agda.Builtin.Nat using (Nat; zero; suc)
 
--- After the Wasm magic and version, the custom section carries a
--- length-prefixed name. Only a following type section completes the marker.
-custom-section : List Nat → List Nat
-custom-section rest = 0 ∷ 9 ∷ 8 ∷ 97 ∷ 103 ∷ 50 ∷ 111 ∷ 46 ∷ 99 ∷ 108 ∷ 105 ∷ rest
+data Type : Set where
+  any i32 i64 f64 : Type
 
-prefix : List Nat → List Nat → Bool
-prefix [] _ = true
-prefix (_ ∷ _) [] = false
-prefix (x ∷ xs) (y ∷ ys) with x == y
-... | true = prefix xs ys
-... | false = false
+same : Type → Type → Bool
+same any any = true
+same i32 i32 = true
+same i64 i64 = true
+same f64 f64 = true
+same _ _ = false
 
-marked : List Nat → Bool
-marked = prefix (custom-section (1 ∷ []))
+-- [finish] writes a function's locals as groups of a count and a type.
+record Group : Set where
+  constructor _of_
+  field
+    count : Nat
+    type : Type
 
-body-length : leb 9 ≡ 9 ∷ []
-body-length = refl
+group : List Type → List Group
+extend : Type → List Group → List Group
+join : Bool → Type → Nat → Type → List Group → List Group
 
-complete : (rest : List Nat) → marked (custom-section (1 ∷ rest)) ≡ true
-complete rest = refl
+group [] = []
+group (t ∷ ts) = extend t (group ts)
 
-truncated : marked (custom-section []) ≡ false
-truncated = refl
+extend t [] = 1 of t ∷ []
+extend t (n of u ∷ rest) = join (same t u) t n u rest
+
+join true t n _ rest = suc n of t ∷ rest
+join false t n u rest = 1 of t ∷ n of u ∷ rest
+
+repeat : Nat → Type → List Type → List Type
+repeat zero _ ts = ts
+repeat (suc n) t ts = t ∷ repeat n t ts
+
+ungroup : List Group → List Type
+ungroup [] = []
+ungroup (n of t ∷ rest) = repeat n t (ungroup rest)
+
+cong : ∀ {A B : Set} (f : A → B) {x y} → x ≡ y → f x ≡ f y
+cong _ refl = refl
+
+-- A decoder reads back every local in order, so its index stays the one
+-- that [local] handed out.
+extends : ∀ t groups → ungroup (extend t groups) ≡ t ∷ ungroup groups
+extends t [] = refl
+extends any (n of any ∷ rest) = refl
+extends any (n of i32 ∷ rest) = refl
+extends any (n of i64 ∷ rest) = refl
+extends any (n of f64 ∷ rest) = refl
+extends i32 (n of any ∷ rest) = refl
+extends i32 (n of i32 ∷ rest) = refl
+extends i32 (n of i64 ∷ rest) = refl
+extends i32 (n of f64 ∷ rest) = refl
+extends i64 (n of any ∷ rest) = refl
+extends i64 (n of i32 ∷ rest) = refl
+extends i64 (n of i64 ∷ rest) = refl
+extends i64 (n of f64 ∷ rest) = refl
+extends f64 (n of any ∷ rest) = refl
+extends f64 (n of i32 ∷ rest) = refl
+extends f64 (n of i64 ∷ rest) = refl
+extends f64 (n of f64 ∷ rest) = refl
+
+round-trip : ∀ types → ungroup (group types) ≡ types
+round-trip [] = refl
+round-trip (t ∷ ts) rewrite extends t (group ts) = cong (t ∷_) (round-trip ts)

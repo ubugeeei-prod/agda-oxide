@@ -231,7 +231,8 @@ let () =
     let _, program = prepare ~foreign source in
     WasmEmit.emit ~names ~mark_cli_artifact ~exports:[] program
   in
-  Builder_test.check ();
+  Encoding_test.check ();
+  Builder_test.check emit;
   Assembly_test.check emit;
   Foreign_test.check emit;
   let compare ~expected body =
@@ -248,6 +249,8 @@ let () =
                 lines)
         [ WasmEmit.Js_strings; WasmEmit.Owned_strings ]
   in
+  Types_test.check compare;
+  Instructions_test.check compare;
   Surrogates_test.check compare;
   Strings_test.check compare;
   Limbs_test.check compare;
