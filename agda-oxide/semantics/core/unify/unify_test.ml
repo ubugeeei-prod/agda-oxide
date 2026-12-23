@@ -39,6 +39,8 @@ let () =
   Unify_paths_test.register it;
   Unify_interval_test.register it;
   Unify_faces_test.register it;
+  Unify_face_branches_test.register it;
+  Unify_face_restriction_test.register it;
   Unify_projected_calls_test.register it;
   Unify_projected_systems_test.register it;
   Unify_glue_test.register it;

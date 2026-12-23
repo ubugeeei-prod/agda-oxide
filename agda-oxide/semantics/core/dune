@@ -92,6 +92,8 @@
   unify_clause_heads
   unify_clause_results
   unify_conversion
+  unify_face_branches
+  unify_face_restriction
   unify_faces
   unify_flexible
   unify_glue
@@ -254,6 +256,8 @@
   unify_paths_test
   unify_interval_test
   unify_faces_test
+  unify_face_branches_test
+  unify_face_restriction_test
   unify_projected_calls_test
   unify_projected_systems_test
   unify_glue_test
@@ -328,6 +332,8 @@
   unify/unify_clause_results.agda
   unify/unify_conversion.agda
   unify/unify_faces.agda
+  unify/unify_face_branches.agda
+  unify/unify_face_restriction.agda
   unify/unify_flexible.agda
   unify/unify_glue.agda
   unify/unify_inference.agda
