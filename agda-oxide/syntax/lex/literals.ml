@@ -117,9 +117,9 @@ let character bytes start stop =
 
 (* Whether the eight bytes at [position] are ASCII and none is a backslash. *)
 let[@inline] eight_plain bytes position =
-  let word = Agda_scan.load64 bytes position in
+  let word = Runs.load64 bytes position in
   Int64.logand word 0x8080_8080_8080_8080L = 0L
-  && not (Agda_scan.contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
+  && not (Runs.contains_byte word 0x5c5c_5c5c_5c5c_5c5cL)
 
 (* The next backslash of a string body at or after [position], or [stop]. The
    bytes before it are checked to be UTF-8. *)

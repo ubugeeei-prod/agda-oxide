@@ -42,5 +42,5 @@ let source_suffix = Literate.source_suffix
 
 type literal = Literals.literal = Text of string | Scalar of int
 
-let[@zero_alloc] natural tokens index = Agda.natural tokens index
+let[@zero_alloc] natural tokens index = Numerals.natural tokens index
 let literal = Literals.literal

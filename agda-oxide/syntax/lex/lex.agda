@@ -23,7 +23,8 @@ open import tokens public using
    recover-width; read-span-starts; _++ˢ_; tiles-++; widths; +-assoc;
    tiles-sum; slices; slices-cut; tiles-lossless; ==-true; below-unequal;
    ≤-trans; ≤-refl; ≤-+ʳ; module Loop; scan-lossless; _×′_; _,′_;
-   module Classes; byte-at)
+   byte-at)
+open import runs public using (module Classes)
 open import agda_scan public using (module Branches)
 open import literate public using (Op; consume; code; module Layers; layers-lossless)
 open import markup_scan public using

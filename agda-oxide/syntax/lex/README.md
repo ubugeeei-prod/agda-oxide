@@ -6,7 +6,9 @@ The [entry points](lex.ml) choose the scanner for a source.
 [Literals](literals.ml) decode on request, and [markup text](markup_text.ml)
 reads as JSX does. [Token storage](tokens.ml) owns byte ranges, source
 positions and resource limits. [Agda scanning](agda_scan.ml) recognizes
-ordinary tokens and runs the main loop after leading pragmas.
+ordinary tokens and runs the main loop after leading pragmas. It passes over
+[runs of bytes](runs.ml) at once, and asks [words](words.ml) and
+[numerals](numerals.ml) for the kind of a spelling.
 [Markup scanning](markup_scan.ml) handles the optional mode stack and splices.
 Each module has a matching Agda specification and native test suite.
 

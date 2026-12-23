@@ -14,7 +14,8 @@ open import tokens using
   (sym; cong; _≤_; z≤n; s≤s; m≤n⇒m≤1+n;
    +-assoc; ==-true; below-unequal; ≤-trans; ≤-refl; _×′_; _,′_;
    length; concat; Span; span; Tiles; done; next; slices; tiles-lossless;
-   byte-at; module Classes)
+   byte-at)
+open import runs using (module Classes)
 open import agda_scan using (module Branches)
 
 ------------------------------------------------------------------------

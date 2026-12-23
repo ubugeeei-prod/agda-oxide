@@ -5,9 +5,10 @@ module Agda = Agda_scan
 let advance, at_end, starts_with, emit, report =
   Tokens.(advance, at_end, starts_with, emit, report)
 
-let flag, space_flag, control_flag, word_flag, bump =
-  Agda.(flag, space_flag, control_flag, word_flag, bump)
+let flag, space_flag, control_flag, word_flag =
+  Runs.(flag, space_flag, control_flag, word_flag)
 
+let bump = Agda.bump
 let markup_option = "--html-syntax"
 let markup_opening = "html\xe2\x9f\xa6"
 let markup_closing = "\xe2\x9f\xa7"
@@ -17,7 +18,7 @@ let markup_closing = "\xe2\x9f\xa7"
 let enables_markup (tokens : Tokens.t) start length =
   let bytes = tokens.bytes in
   let stop =
-    if length >= 6 && Agda.same bytes (start + length - 3) 3 "#-}" then
+    if length >= 6 && Words.same bytes (start + length - 3) 3 "#-}" then
       start + length - 3
     else start + length
   in

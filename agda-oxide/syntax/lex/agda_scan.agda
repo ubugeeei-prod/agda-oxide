@@ -12,7 +12,8 @@ open import Agda.Builtin.Nat using () renaming (_<_ to _<ᵇ_; _-_ to _∸_)
 open import tokens using
   (sym; trans; cong; _≤_; z≤n; s≤s; m≤n⇒m≤1+n;
    ==-true; ≤-trans; ≤-refl; ≤-+ʳ; _×′_; _,′_;
-   Tiles; module Loop; module Classes)
+   Tiles; module Loop)
+open import runs using (module Classes)
 
 -- The branches over positions. `byte p` reads the source; `decode-width`,
 -- `valid`, `unicode-space` and `literal-space` are what `Utf8.decode`
