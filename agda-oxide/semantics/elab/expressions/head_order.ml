@@ -1,5 +1,5 @@
 module Operands = Head_operands
-include Operands.Plan
+include Head_plan
 
 (* A closed global can use a fresh variable only through an argument.
    Rule out a dependency on a retained call before expanding its image.
@@ -63,8 +63,8 @@ let named_operand = function
    both the type [F ?m] of [a] and the hidden arguments of the result.
    Check that proof before trying to match the still blocked result. *)
 let supplies_indices (e : Session.state) ctx family target = function
-  | Waiting (value, domain, false, false)
-    :: Waiting (proof, relation, false, false)
+  | Waiting (value, domain, Unrestricted)
+    :: Waiting (proof, relation, Unrestricted)
     :: earlier
     when named_operand value.arg_tree
          && List.for_all (function Ready _ -> true | _ -> false) earlier
@@ -195,14 +195,14 @@ let supply_result (e : Session.state) (ctx : Context.t) result operands
          } as arg)
         :: rest )
       when operand arg ->
-        let term = checked (Waiting (arg, domain, false, false)) in
+        let term = checked (Waiting (arg, domain, Unrestricted)) in
         supply
           (Eval.instantiate e.core closure (Session.eval e ctx term))
           (Ready term :: operands) rest
     | _ -> Some (result, args, operands)
   in
   match operands with
-  | (Waiting (_, _, false, false) as input)
+  | (Waiting (_, _, Unrestricted) as input)
     :: (Waiting
           ( {
               arg_tree = Mixfix.Leaf atom;
@@ -212,9 +212,8 @@ let supply_result (e : Session.state) (ctx : Context.t) result operands
               _;
             },
             domain,
-            false,
-            false ) as seed)
-    :: (Waiting (step, Term.VPi _, false, false) :: earlier as rest)
+            Unrestricted ) as seed)
+    :: (Waiting (step, Term.VPi _, Unrestricted) :: earlier as rest)
     when has_clauses step
          && Operands.written_function atom
          && List.for_all (function Ready _ -> true | _ -> false) earlier -> (
@@ -445,8 +444,7 @@ let supplies_relation (e : Session.state) (ctx : Context.t) operands producer =
   | Waiting
       ( { Operators.arg_tree = Mixfix.Leaf { form = Parse.Ident; _ }; _ },
         (Term.VPi ({ Term.visibility = Term.Implicit; _ }, _, _) as consumer),
-        false,
-        false )
+        Unrestricted )
     :: _ ->
       let family = relation Term.Implicit ctx.level consumer in
       family >= 0 && relation Term.Explicit ctx.level producer = family
@@ -466,8 +464,7 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
   | ( Waiting
         ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
           Term.VPi ({ visibility = Term.Explicit; _ }, _, _),
-          false,
-          false )
+          Unrestricted )
       :: _,
       _ )
     when Options.cubical e.options <> `None
@@ -481,8 +478,7 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
   | ( Waiting
         ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
           Term.VPi ({ Term.visibility = Term.Implicit; _ }, hidden, _),
-          false,
-          false )
+          Unrestricted )
       :: _,
       Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ) ->
       (match arg_tree with
@@ -496,8 +492,7 @@ let supplies_input (e : Session.state) (ctx : Context.t) operands producer
   | ( Waiting
         ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },
           Term.VPi ({ visibility = Term.Explicit; _ }, hidden, _),
-          false,
-          false )
+          Unrestricted )
       :: _,
       input )
     when Operands.partial_mapper e arg_tree ->
@@ -651,8 +646,12 @@ let transport (e : Session.state) ctx token domain closure family proof
   let y, next = endpoint next in
   match Eval.force e.core next with
   | Term.VPi (binder, input, body) when binder.visibility = Term.Explicit ->
-      let q = checked (Waiting (proof, input, false, false)) in
-      let motive = checked (Constrained (family, domain, placeholder, false)) in
+      let q = checked (Waiting (proof, input, Unrestricted)) in
+      let motive =
+        checked
+          (Constrained
+             { argument = family; domain; placeholder; erased = false })
+      in
       let result = Eval.instantiate e.core body (Session.eval e ctx q) in
       (motive, x, y, q, result)
   | _ -> raise (Term.Internal "missing equality argument")

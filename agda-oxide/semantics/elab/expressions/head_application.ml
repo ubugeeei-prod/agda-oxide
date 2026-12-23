@@ -1,4 +1,4 @@
-include Head_operands.Plan
+include Head_plan
 
 (* Only dependent operands need typed placeholders to wait for the target. *)
 let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
@@ -8,13 +8,13 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
   let module Operands = Head_operands in
   let module Elimination = Head_elimination in
   let indexed = Head_records.indexed_macro e ctx arguments in
-  let checked operand =
-    match operand with
+  let checked = function
     | Ready argument -> argument
-    | Erased_instance (token, binder, domain, meta) ->
-        ignore (Instances.resolve_binder ~meta e ctx token binder domain);
-        Term.App (Term.Def Term.erased, meta)
-    | Waiting (argument, domain, true, erased) ->
+    | Erased_instance { token; binder; domain; evidence } ->
+        ignore
+          (Instances.resolve_binder ~meta:evidence e ctx token binder domain);
+        Term.App (Term.Def Term.erased, evidence)
+    | Waiting (argument, domain, Irrelevant { erased }) ->
         e.erasing <- e.erasing + 1;
         let proof =
           Session.erased_position e erased (fun () ->
@@ -22,10 +22,10 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         in
         e.erasing <- e.erasing - 1;
         Term.App (Term.Def Term.erased, proof)
-    | Waiting (argument, domain, false, erased) ->
-        Session.erased_position e erased (fun () ->
+    | Waiting (argument, domain, ((Unrestricted | Erased) as usage)) ->
+        Session.erased_position e (usage = Erased) (fun () ->
             Operands.check_waiting check e ctx term arguments argument domain)
-    | Constrained (argument, domain, placeholder, erased) -> (
+    | Constrained { argument; domain; placeholder; erased } -> (
         let term =
           Session.erased_position e erased (fun () ->
               check e ctx argument domain)
@@ -114,13 +114,13 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
     (* In [map f g x], let x supply the two unresolved domains before
        a partial function specializes either domain from the goal. *)
     | (Waiting
-         (_, Term.VDef (source, Term.EApp b :: Term.EApp a :: _), false, false)
+         (_, Term.VDef (source, Term.EApp b :: Term.EApp a :: _), Unrestricted)
        as last)
       :: (Waiting
-            (_, Term.VPi ({ visibility = Term.Explicit; _ }, y, _), false, false)
+            (_, Term.VPi ({ visibility = Term.Explicit; _ }, y, _), Unrestricted)
           as second)
       :: (Waiting
-            (_, Term.VPi ({ visibility = Term.Explicit; _ }, x, _), false, false)
+            (_, Term.VPi ({ visibility = Term.Explicit; _ }, x, _), Unrestricted)
           as first)
       :: earlier
       when (match Eval.force e.core expected with
@@ -141,8 +141,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         let right = checked second in
         Term.App (Term.App (Term.App (term, left), right), arg)
     | [] -> term
-    | (Waiting (_, _, false, false) as tail)
-      :: (Waiting (argument, _, false, false) as step)
+    | (Waiting (_, _, Unrestricted) as tail)
+      :: (Waiting (argument, _, Unrestricted) as step)
       :: earlier
       when chain
            && (earlier = []
@@ -328,8 +328,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
         plan term applied_family defer_functions
           (Eval.instantiate e.core closure (Term.VDef (Term.erased, [])))
           rest
-          (Waiting (argument, domain, binder.irrelevant, binder.erased)
-          :: operands)
+          (Waiting (argument, domain, usage binder) :: operands)
     | ( Term.VPi (binder, domain, closure),
         ({
            Operators.arg_visibility = Term.Explicit;
@@ -438,7 +437,8 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           in
           let result = Eval.instantiate e.core closure placeholder in
           let operands =
-            Constrained (argument, domain, placeholder, binder.erased)
+            Constrained
+              { argument; domain; placeholder; erased = binder.erased }
             :: operands
           in
           match kind with
@@ -490,7 +490,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
           (Eval.instantiate e.core closure
              (Session.eval e ctx (Term.App (Term.Def Term.erased, evidence))))
           arguments
-          (Erased_instance (token, binder, domain, evidence) :: operands)
+          (Erased_instance { token; binder; domain; evidence } :: operands)
     | Term.VPi ({ visibility = Term.Instance; _ }, _, _), [ first; proof; last ]
       when InstanceOrder.proof_chain e ctx expected first proof last ->
         let term, next =
@@ -508,7 +508,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
               expected
         | Independent (domain, result) ->
             plan term applied_family defer_functions result []
-              [ Waiting (last, domain, false, false) ]
+              [ Waiting (last, domain, Unrestricted) ]
         | In_order -> in_order term [] next [ last ])
     | ( Term.VPi (binder, domain, closure),
         ({ Operators.arg_visibility = Term.Explicit; _ } as argument) :: rest )
@@ -543,7 +543,7 @@ let check_application ~check ~apply (e : Session.state) (ctx : Context.t) token
            && List.exists (function Waiting _ -> true | _ -> false) operands
            && List.for_all
                 (function
-                  | Waiting (_, domain, _, _) -> (
+                  | Waiting (_, domain, _) -> (
                       match Eval.force e.core domain with
                       | Term.VBlocked _ | Term.VFlex _ -> false
                       | _ -> true)

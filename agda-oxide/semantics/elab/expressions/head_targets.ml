@@ -191,7 +191,7 @@ let section_proof (e : Session.state) ctx expected operands argument =
     | _ -> false
   in
   match (operands, argument.Operators.arg_tree) with
-  | ( Head_operands.Plan.Waiting
+  | ( Head_plan.Waiting
         ( {
             Operators.arg_tree = Mixfix.Apply (_, [ section ]);
             arg_checker = None;
@@ -199,8 +199,7 @@ let section_proof (e : Session.state) ctx expected operands argument =
             _;
           },
           Term.VPi _,
-          false,
-          false )
+          Unrestricted )
       :: _,
       Mixfix.Apply (_, args) )
     when e.core.operand_capture = None
@@ -214,7 +213,7 @@ let section_proof (e : Session.state) ctx expected operands argument =
 
 let proof (e : Session.state) ctx expected operands argument =
   match operands with
-  | Head_operands.Plan.Waiting (_, Term.VPi _, false, false) :: _ ->
+  | Head_plan.Waiting (_, Term.VPi _, Unrestricted) :: _ ->
       e.core.call_inference = Term.Lossy
       && Head_operands.clausal_operand argument.Operators.arg_tree
       && Option.is_some (Session.path_type e expected)
@@ -226,14 +225,14 @@ let proof (e : Session.state) ctx expected operands argument =
 let projection_target (e : Session.state) (ctx : Context.t) operands result
     expected =
   match operands with
-  | Head_operands.Plan.Waiting (proof, _, false, false) :: earlier
+  | Head_plan.Waiting (proof, _, Unrestricted) :: earlier
     when section_proof e ctx expected earlier proof -> (
       match Eval.force e.core result with
       | Term.VFlex _ ->
           ignore (Unify.try_equate e.core ctx.level result expected)
       | _ -> ())
-  | Head_operands.Plan.Waiting (proof, input, false, false)
-    :: Head_operands.Plan.Waiting (_, record, false, false)
+  | Head_plan.Waiting (proof, input, Unrestricted)
+    :: Head_plan.Waiting (_, record, Unrestricted)
     :: _
     when pending_endpoint proof.arg_tree -> (
       match (Eval.force e.core result, Eval.force e.core record) with

@@ -76,6 +76,7 @@
   (expressions/head_names.agda as head_names.agda)
   (expressions/head_operands.agda as head_operands.agda)
   (expressions/head_order.agda as head_order.agda)
+  (expressions/head_plan.agda as head_plan.agda)
   (expressions/head_records.agda as head_records.agda)
   (expressions/head_targets.agda as head_targets.agda)
   (expressions/heads.agda as heads.agda)

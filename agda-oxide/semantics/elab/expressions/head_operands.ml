@@ -1,44 +1,11 @@
-module Plan = struct
-  (* An operand has a term or waits for its domain. *)
-  type operand =
-    | Ready of Term.term
-    | Waiting of Operators.argument * Term.value * bool * bool
-        (** the domain, irrelevance, and erasure *)
-    | Constrained of Operators.argument * Term.value * Term.value * bool
-        (** the domain, placeholder and erasure *)
-    | Erased_instance of int * Term.binder * Term.value * Term.term
-        (** the call site, instance domain, and evidence metavariable *)
+include Head_plan
 
-  type prepared_operands =
-    | End
-    | Prepared of {
-        operand : operand @@ global;
-        mutable delayed : bool;
-        mutable checked : Term.term or_null;
-        rest : prepared_operands;
-      }
-
-  (* The planner records operands in reverse order. Build the forward chain in
-     the caller's region, where it lives across both checking phases. *)
-  let[@zero_alloc strict] rec prepare_operands reversed (prepared @ local)
-      = exclave_
-    match reversed with
-    | [] -> prepared
-    | operand :: rest ->
-        prepare_operands rest
-          (stack_
-            Prepared
-              { operand; delayed = false; checked = Null; rest = prepared })
-
-  (* The entire expected type can constrain the variables of a clause. *)
-  let rec clause_lambda (expr : Parse.expr) =
-    match expr.form with
-    | Parse.Ext_lambda _ | Parse.Absurd_lambda _ -> true
-    | Parse.Paren inner -> clause_lambda inner
-    | _ -> false
-end
-
-include Plan
+(* The entire expected type can constrain the variables of a clause. *)
+let rec clause_lambda (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Ext_lambda _ | Parse.Absurd_lambda _ -> true
+  | Parse.Paren inner -> clause_lambda inner
+  | _ -> false
 
 (* In [λ v → v refl], later arguments can reveal a hidden binder of [v]. *)
 let rec unknown_domain (e : Session.state) level type_ =
@@ -383,7 +350,7 @@ let check_operand check (e : Session.state) ctx fn arg domain =
 (* A delayed proof can inspect its domain once the preceding operands
    are available and both endpoints have been constrained. *)
 let check_delayed check checked e ctx term = function
-  | Waiting (argument, domain, false, false) ->
+  | Waiting (argument, domain, Unrestricted) ->
       check_operand check e ctx term argument domain
   | operand -> checked operand
 
@@ -496,7 +463,7 @@ let rec implicit_function (atom : Parse.expr) =
 
 (* The result can supply hidden binders to sections and lambdas. *)
 let waits (e : Session.state) (ctx : Context.t) expected = function
-  | Waiting (arg, domain, false, false)
+  | Waiting (arg, domain, Unrestricted)
     when Head_names.pair_pattern e arg domain ->
       true
   | Waiting
@@ -507,8 +474,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
           _;
         },
         domain,
-        false,
-        false )
+        Unrestricted )
     when implicit_function atom
          &&
          match (Eval.force e.core domain, Eval.force e.core expected) with
@@ -518,26 +484,23 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
   | Waiting
       ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
         Term.VPi ({ Term.visibility = Term.Implicit; _ }, _, _),
-        false,
-        false )
+        Unrestricted )
     when macro_consumer e ctx arg_tree ->
       true
   | Waiting
       ( { Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ },
         domain,
-        false,
-        false )
+        Unrestricted )
     when wrapped_function e domain ->
       true
   | Waiting
       ( ({ Operators.arg_tree = Mixfix.Operator _; arg_checker = None; _ } as arg),
         domain,
-        false,
-        false )
+        Unrestricted )
     when Session.Ids.length e.session.macros > 0
          && proof_operand e ctx arg && equality_goal e domain ->
       true
-  | Waiting (argument, domain, _, _)
+  | Waiting (argument, domain, _)
     when macro_operand e ctx argument
          && (indexed_proof e domain || Option.is_some (open_relation e domain))
     ->
@@ -549,8 +512,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
   | Waiting
       ( { Operators.arg_checker = None; _ },
         Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, body),
-        false,
-        false )
+        Unrestricted )
     when Sizes.active e
          && (match Eval.force e.core expected with
             | Term.VPi _ -> true
@@ -569,8 +531,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
   | Waiting
       ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
         domain,
-        false,
-        false )
+        Unrestricted )
     when partial_mapper e arg_tree ->
       unknown_domain e ctx.level domain
   | Waiting
@@ -583,7 +544,6 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
           _;
         },
         domain,
-        _,
         _ )
     when unknown_domain e ctx.Context.level domain
          && operand_kind e ctx tree = `Section ->
@@ -591,12 +551,11 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
   | Waiting
       ( { Operators.arg_tree; arg_binders = []; arg_checker = None; _ },
         domain,
-        _,
         _ )
     when delayed_base e ctx expected arg_tree domain ->
       true
   | Waiting
-      ({ Operators.arg_tree = Mixfix.Leaf atom; arg_checker; _ }, domain, _, _)
+      ({ Operators.arg_tree = Mixfix.Leaf atom; arg_checker; _ }, domain, _)
     when arg_checker = None || clause_lambda atom ->
       (* Reflected clauses also need the result before matching an index.
          In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
@@ -628,11 +587,11 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
       || contains_clause atom
          && unknown_result e ~through_explicit:true ctx.level domain
       || (absurd_function atom && has_meta (Session.quote e ctx domain))
-  | Waiting ({ Operators.arg_tree; arg_checker = None; _ }, domain, _, _) ->
+  | Waiting ({ Operators.arg_tree; arg_checker = None; _ }, domain, _) ->
       clausal_operand arg_tree
       && unknown_result e ~through_explicit:true ctx.level domain
   | Waiting
-      ({ Operators.arg_binders = _ :: _; arg_checker = Some _; _ }, domain, _, _)
+      ({ Operators.arg_binders = _ :: _; arg_checker = Some _; _ }, domain, _)
     ->
       unknown_domain e ctx.level domain
   | _ -> false
@@ -645,8 +604,7 @@ let singleton_lambda (e : Session.state) (ctx : Context.t) = function
   | Waiting
       ( { Operators.arg_tree = Mixfix.Leaf atom; arg_checker = None; _ },
         domain,
-        false,
-        false )
+        Unrestricted )
     when written_function atom -> (
       match Eval.force e.core domain with
       | Term.VPi ({ Term.visibility = Term.Explicit; _ }, input, _) ->
@@ -661,6 +619,6 @@ let rec has_delayed_clauses (operands @ local) =
       (entry.delayed
       &&
       match entry.operand with
-      | Waiting (argument, _, _, _) -> clausal_operand argument.arg_tree
+      | Waiting (argument, _, _) -> clausal_operand argument.arg_tree
       | _ -> false)
       || has_delayed_clauses entry.rest

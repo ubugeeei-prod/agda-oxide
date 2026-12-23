@@ -129,7 +129,7 @@ let prioritize_input (e : Session.state) ctx operands domain argument =
   Order.supplies_input e ctx operands domain argument
   ||
   match operands with
-  | Order.Waiting (first, witness, false, false) :: earlier
+  | Order.Waiting (first, witness, Unrestricted) :: earlier
     when first.arg_binders = [] && first.arg_checker = None
          && (match first.arg_tree with
             | Mixfix.Leaf { form = Parse.Paren _; _ } ->
