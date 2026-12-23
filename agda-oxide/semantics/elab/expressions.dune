@@ -359,6 +359,7 @@
   expression_codomain
   expression_arguments
   expression_heads
+  expression_equivalences
   expression_relations
   expression_trees
   expression_records)

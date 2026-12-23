@@ -82,6 +82,7 @@
   (expressions/expression_context.agda as expression_context.agda)
   (expressions/expression_heads.agda as expression_heads.agda)
   (expressions/expression_records.agda as expression_records.agda)
+  (expressions/expression_equivalences.agda as expression_equivalences.agda)
   (expressions/expression_relations.agda as expression_relations.agda)
   (expressions/expression_subject.agda as expression_subject.agda)
   (expressions/inferred_types.agda as inferred_types.agda)

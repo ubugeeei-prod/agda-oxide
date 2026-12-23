@@ -215,6 +215,7 @@
   expression_subject_test
   expression_waiting_test
   expression_systems_test
+  expression_equivalences_test
   expression_relations_test
   expression_erasure_and_conversion_test
   expression_conversion_test

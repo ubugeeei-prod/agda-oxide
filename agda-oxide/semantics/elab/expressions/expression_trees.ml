@@ -617,7 +617,8 @@ and check_application_head rules (e : Session.state) ctx tree token head
         with_known_carrier e ctx token term type_ arguments expected
       in
       let #(term, type_, arguments, prepared) =
-        Relations.prepare_equivalence rules e ctx term type_ arguments
+        Expression_equivalences.prepare_equivalence rules e ctx term type_
+          arguments
       in
       let arguments =
         match prepared with

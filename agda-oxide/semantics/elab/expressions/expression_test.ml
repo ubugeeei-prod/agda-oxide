@@ -4,6 +4,7 @@ let () =
   Expression_subject_test.register it;
   Expression_waiting_test.register it;
   Expression_systems_test.register it;
+  Expression_equivalences_test.register it;
   Expression_relations_test.register it;
   Expression_erasure_and_conversion_test.register it;
   Expression_binders_and_do_test.register it;
