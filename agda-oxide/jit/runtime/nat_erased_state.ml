@@ -197,19 +197,23 @@ let branch st test on_zero build =
 
 let empty = [||]
 
+(* Select between two arms that [branch] built. *)
+let split st test (zero_steps, zero) (successor_steps, successor) =
+  assign st (fun dst ->
+      Plan.Split
+        {
+          dst;
+          test;
+          zero = { steps = zero_steps; output = zero };
+          successor = { steps = successor_steps; output = successor };
+        })
+
 (* When both arms return records, the first split carries the arms'
    instructions. Each word then selects between registers the chosen arm
    already wrote, with empty arms. *)
 let rec merge st test (zero_steps, zero) (successor_steps, successor) =
-  let split zero_output successor_output =
-    assign st (fun dst ->
-        Plan.Split
-          {
-            dst;
-            test;
-            zero = { steps = zero_steps; output = zero_output };
-            successor = { steps = successor_steps; output = successor_output };
-          })
+  let split zero successor =
+    split st test (zero_steps, zero) (successor_steps, successor)
   in
   let quiet = zero_steps = empty && successor_steps = empty in
   match (zero, successor) with
@@ -374,7 +378,7 @@ let bind env local value = { env with locals = (local, value) :: env.locals }
    mod-helper k m n j = r mod (m + 1). Otherwise they return k and k + n.
    With j = m the first is k + n / (m + 1). With k = 0 as well, the
    second is n mod (m + 1). This is the HIR front end's lowering. *)
-let divide st quotient k m n j =
+let divide st ~quotient k m n j =
   let by x =
     match m with
     | Plan.Literal m when m = max_int -> if quotient then Plan.Literal 0 else x
@@ -395,23 +399,14 @@ let divide st quotient k m n j =
   | _ ->
       (* A quotient of r is at most r, so its successor fits. *)
       let t = emit st Minus n j in
-      let zero_steps, zero_output =
-        branch st t true (fun () -> if quotient then k else add k n)
-      in
-      let successor_steps, successor_output =
+      let zero = branch st t true (fun () -> if quotient then k else add k n) in
+      let successor =
         branch st t false (fun () ->
             let r = emit st Difference t (Plan.Literal 1) in
             if quotient then add k (emit st Index_sum (by r) (Plan.Literal 1))
             else by r)
       in
-      assign st (fun dst ->
-          Plan.Split
-            {
-              dst;
-              test = t;
-              zero = { steps = zero_steps; output = zero_output };
-              successor = { steps = successor_steps; output = successor_output };
-            })
+      split st t zero successor
 
 let changed name =
   name

@@ -14,8 +14,8 @@ type front_end = NatJit.front_end
 let refuse, visit, assign, emit, finish, unreachable =
   State.(refuse, visit, assign, emit, finish, unreachable)
 
-let word, flatten, same_shape, branch, merge, empty =
-  State.(word, flatten, same_shape, branch, merge, empty)
+let word, flatten, same_shape, branch, split, merge, empty =
+  State.(word, flatten, same_shape, branch, split, merge, empty)
 
 let take_calls, assemble, calls_itself =
   State.(take_calls, assemble, calls_itself)
@@ -25,6 +25,20 @@ let natural, primitive_name, lookup, bind, divide =
 
 let changed, update, in_order, empty_env =
   State.(changed, update, in_order, empty_env)
+
+(* The tag of a constructor is an odd word itself, or the header of a cell
+   when some constructor has fields. *)
+let constructor_tag (st : State.state) value arms =
+  if List.for_all (fun (a : Erase.arm) -> a.binds = []) arms then value
+  else (
+    st.heap <- true;
+    let odd = emit st Bit_and value (Plan.Literal 1) in
+    let header =
+      branch st odd true (fun () ->
+          assign st (fun dst -> Plan.Load { dst; cell = value; index = 0 }))
+    in
+    let word = branch st odd false (fun () -> value) in
+    split st odd header word)
 
 let rec expression (st : State.state) (env : State.env) (e : Erase.expr) :
     State.value =
@@ -114,7 +128,8 @@ and primitive st env (op : Erase.primitive) args =
   | Nat_less -> binary Less
   | Nat_div_helper | Nat_mod_helper -> (
       match words () with
-      | [ k; m; n; j ] -> State.Word (divide st (op = Nat_div_helper) k m n j)
+      | [ k; m; n; j ] ->
+          State.Word (divide st ~quotient:(op = Nat_div_helper) k m n j)
       | _ -> refuse ("a partial application of " ^ primitive_name op))
   | _ -> refuse (primitive_name op ^ " are not lowered to native code")
 
@@ -164,6 +179,23 @@ and recur st env (r : State.recurrence) id args =
   in
   let mismatch () = refuse (changed name) in
   if List.length args <> Array.length r.expected then mismatch ();
+  let holds local value = List.assoc_opt local env.State.locals = Some value in
+  let unchanged expected (arg : Erase.expr) =
+    match (arg, expected) with
+    | ( (Construct (Boolean_constructor b, []) | Literal (Boolean b)),
+        State.Word w ) ->
+        let bit = Bool.to_int b in
+        w = Plan.Literal bit || List.assoc_opt w env.known = Some bit
+    | Local local, _ -> holds local expected
+    | _ -> false
+  in
+  let moved wanted step expected arg =
+    let fixed local =
+      if holds local (State.Word step) then Some step else None
+    in
+    let local, stride = update ~spend:(fun () -> visit st) name fixed arg in
+    stride = wanted && holds local expected
+  in
   let answer = ref r.answer in
   List.iteri
     (fun i (arg : Erase.expr) ->
@@ -171,44 +203,18 @@ and recur st env (r : State.recurrence) id args =
       let expected = r.expected.(i) in
       match (r.strides.(i), arg, r.recent) with
       | State.Unchanged, Local local, Some (position, index, recent)
-        when i = position
-             && List.assoc_opt local env.locals = Some (State.Word index) ->
+        when i = position && holds local (State.Word index) ->
           answer := State.Word recent
       | ( State.Unchanged,
           Construct (Natural_suc, [ Local local ]),
           Some (position, _, recent) )
-        when i = position && List.assoc_opt local env.locals = Some expected ->
+        when i = position && holds local expected ->
           visit st;
           answer := State.Word recent
-      | _ -> (
-          match (r.strides.(i), arg) with
-          | ((State.Increase step | State.Decrease step) as wanted), _ ->
-              let fixed local =
-                match List.assoc_opt local env.locals with
-                | Some (State.Word operand) when operand = step -> Some step
-                | _ -> None
-              in
-              let local, stride =
-                update ~spend:(fun () -> visit st) name fixed arg
-              in
-              if
-                stride <> wanted
-                || List.assoc_opt local env.locals <> Some expected
-              then mismatch ()
-          | ( State.Unchanged,
-              (Construct (Boolean_constructor b, []) | Literal (Boolean b)) )
-            -> (
-              let word = if b then 1 else 0 in
-              match expected with
-              | State.Word (Plan.Literal w) when w = word -> ()
-              | State.Word operand
-                when List.assoc_opt operand env.known = Some word ->
-                  ()
-              | _ -> mismatch ())
-          | State.Unchanged, Local local ->
-              if List.assoc_opt local env.locals <> Some expected then
-                mismatch ()
-          | State.Unchanged, _ -> mismatch ()))
+      | State.Unchanged, _, _ ->
+          if not (unchanged expected arg) then mismatch ()
+      | ((State.Increase step | State.Decrease step) as wanted), _, _ ->
+          if not (moved wanted step expected arg) then mismatch ())
     args;
   !answer
 
@@ -305,57 +311,39 @@ and switch st loop env scrutinee (kind : Erase.switch_kind) arms default =
           statement st loop env a.body
       | _ -> refuse "expected a split of a record value")
   | Tagged_switch ->
-      (* The tag is an odd word itself, or the header of a cell. Test each
-         present arm's tag in turn. Without another default, the last arm
-         takes every remaining tag, since absurd arms never occur. An arm
-         with fields loads them from the cell, in order. *)
-      let value = word scrutinee in
-      let cells = List.exists (fun (a : Erase.arm) -> a.binds <> []) arms in
-      let tag =
-        if not cells then value
-        else (
-          st.heap <- true;
-          let odd = emit st Bit_and value (Plan.Literal 1) in
-          let header_steps, header =
-            branch st odd true (fun () ->
-                assign st (fun dst ->
-                    Plan.Load { dst; cell = value; index = 0 }))
+      tagged_switch st loop env (word scrutinee) arms ~fallback
+        ~exhaustive:
+          (match default with
+          | None | Some Unreachable -> true
+          | Some _ -> false)
+
+(* Test each present arm's tag in turn. When the arms are exhaustive, the
+   last takes every remaining tag, since absurd arms never occur. An arm with
+   fields loads them from the cell, in order. *)
+and tagged_switch st loop env value arms ~fallback ~exhaustive =
+  let tag = constructor_tag st value arms in
+  let enter (a : Erase.arm) () =
+    let env, _ =
+      List.fold_left
+        (fun (env, index) (local, _) ->
+          let field =
+            assign st (fun dst -> Plan.Load { dst; cell = value; index })
           in
-          let word_steps, word = branch st odd false (fun () -> value) in
-          assign st (fun dst ->
-              Plan.Split
-                {
-                  dst;
-                  test = odd;
-                  zero = { steps = header_steps; output = header };
-                  successor = { steps = word_steps; output = word };
-                }))
-      in
-      let open_default =
-        match default with None | Some Unreachable -> false | Some _ -> true
-      in
-      let fields (a : Erase.arm) () =
-        let env, _ =
-          List.fold_left
-            (fun (env, index) (local, _) ->
-              let field =
-                assign st (fun dst -> Plan.Load { dst; cell = value; index })
-              in
-              (bind env local (State.Word field), index + 1))
-            (env, 1) a.binds
-        in
-        statement st loop env a.body
-      in
-      let rec chain = function
-        | [] -> fallback ()
-        | [ a ] when not open_default -> fields a ()
-        | (a : Erase.arm) :: rest ->
-            let test = emit st Equal tag (Plan.Literal ((2 * a.tag) + 1)) in
-            let zero = branch st test true (fun () -> chain rest) in
-            let successor = branch st test false (fields a) in
-            merge st test zero successor
-      in
-      chain arms
+          (bind env local (State.Word field), index + 1))
+        (env, 1) a.binds
+    in
+    statement st loop env a.body
+  in
+  let rec chain = function
+    | [] -> fallback ()
+    | [ arm ] when exhaustive -> enter arm ()
+    | (arm : Erase.arm) :: rest ->
+        let test = emit st Equal tag (Plan.Literal ((2 * arm.tag) + 1)) in
+        let zero = branch st test true (fun () -> chain rest) in
+        let successor = branch st test false (enter arm) in
+        merge st test zero successor
+  in
+  chain arms
 
 let entry_name checked ~entry =
   let full = Check.Hir.global_name checked entry in
