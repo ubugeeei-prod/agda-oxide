@@ -50,58 +50,56 @@ let plain_hover (symbol : Navigation.symbol) =
   optional "\n\n" (Option.bind symbol.site Navigation.documentation);
   Buffer.contents buffer
 
+(* The first 8 distinct characters of a name that are not ASCII. *)
+let special_characters name =
+  let rec scalars offset found =
+    if offset >= String.length name || List.length found >= 8 then
+      List.rev found
+    else
+      let width =
+        min (Wire.character_width name.[offset]) (String.length name - offset)
+      in
+      let scalar = String.sub name offset width in
+      scalars (offset + width)
+        (if width = 1 || List.mem scalar found then found else scalar :: found)
+  in
+  scalars 0 []
+
+(* The first of the shortest keys whose candidates [accepts]. *)
+let shortest_key entries (accepts @ local) =
+  let rec search best = function
+    | [] -> best
+    | (key, candidates) :: rest ->
+        let shorter =
+          match best with
+          | Some known -> String.length key < String.length known
+          | None -> true
+        in
+        search (if shorter && accepts candidates then Some key else best) rest
+  in
+  search None entries [@nontail]
+
 (* How to type each character of a name that is not ASCII, from Agda's
    input table: the shortest key whose default is the character, else the
-   shortest that offers it. At most 8 characters. *)
+   shortest that offers it. *)
 let input_keys name =
-  let characters =
-    let rec scalars offset acc =
-      if offset >= String.length name || List.length acc >= 8 then List.rev acc
-      else
-        let byte = Char.code name.[offset] in
-        let width =
-          if byte < 0x80 then 1
-          else if byte < 0xe0 then 2
-          else if byte < 0xf0 then 3
-          else 4
+  match special_characters name with
+  | [] -> []
+  | characters ->
+      let entries = Input.entries () in
+      let key character =
+        let default = function
+          | first :: _ -> String.equal first character
+          | [] -> false
         in
-        let width = min width (String.length name - offset) in
-        let scalar = String.sub name offset width in
-        scalars (offset + width)
-          (if width = 1 || List.mem scalar acc then acc else scalar :: acc)
-    in
-    scalars 0 []
-  in
-  if characters = [] then []
-  else
-    let entries = Input.entries () in
-    let shortest (pick @ local) =
-      let rec search best = function
-        | [] -> best
-        | (key, candidates) :: rest ->
-            let best =
-              if pick candidates then
-                match best with
-                | Some known when String.length known <= String.length key ->
-                    best
-                | _ -> Some key
-              else best
-            in
-            search best rest
+        match shortest_key entries default with
+        | Some key -> Some key
+        | None -> shortest_key entries (fun keys -> List.mem character keys)
       in
-      search None entries [@nontail]
-    in
-    List.filter_map
-      (fun character ->
-        let key =
-          match
-            shortest (function first :: _ -> first = character | [] -> false)
-          with
-          | Some key -> Some key
-          | None -> shortest (fun candidates -> List.mem character candidates)
-        in
-        Option.map (fun key -> (character, key)) key)
-      characters
+      List.filter_map
+        (fun character ->
+          Option.map (fun key -> (character, key)) (key character))
+        characters
 
 (* Where a declaration is, as a Markdown link a client opens. *)
 let definition_link (location : Json.t) =

@@ -178,15 +178,7 @@ let label ~length text =
   let rec after offset count =
     if offset >= String.length text then None
     else if count = 0 then Some offset
-    else
-      let byte = Char.code text.[offset] in
-      let width =
-        if byte < 0x80 then 1
-        else if byte < 0xe0 then 2
-        else if byte < 0xf0 then 3
-        else 4
-      in
-      after (offset + width) (count - 1)
+    else after (offset + Wire.character_width text.[offset]) (count - 1)
   in
   match after 0 length with
   | None -> (text, None)
@@ -362,7 +354,8 @@ let code_lenses document ~published ~goals =
     let failed =
       List.exists
         (fun diagnostic ->
-          severity diagnostic = 1 && Option.exists within (line diagnostic))
+          severity diagnostic = 1
+          && Option.fold ~none:false ~some:within (line diagnostic))
         published
     in
     let holes = List.length (List.filter within goal_lines) in

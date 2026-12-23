@@ -66,6 +66,9 @@ val range : Workspace.document -> int -> int -> Json.t
 (** The range of [length] bytes from byte [start] of the document, in positions
     of the document's text. *)
 
+val character_width : char -> int
+(** The bytes of the UTF-8 character that starts with this byte. *)
+
 val utf16_offsets : string -> int array
 (** The UTF-16 offset of each byte offset of a text that starts a scalar, and of
     its end. *)

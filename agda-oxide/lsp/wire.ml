@@ -127,6 +127,13 @@ let command_target workspace arguments =
     raise Workspace.Stale_version;
   (value, document)
 
+let character_width lead =
+  let byte = Char.code lead in
+  if byte < 0x80 then 1
+  else if byte < 0xe0 then 2
+  else if byte < 0xf0 then 3
+  else 4
+
 let utf16_offsets text =
   let length = String.length text in
   let offsets = Array.make (length + 1) 0 in

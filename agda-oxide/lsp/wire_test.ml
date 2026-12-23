@@ -111,4 +111,10 @@ let () =
       require (found == opened) "another document was found";
       assert_eq ~show:Json.render ~expected:(Json.string uri)
         (Wire.required identifier "uri");
-      rejected (-32602) (fun () -> Wire.document workspace []))
+      rejected (-32602) (fun () -> Wire.document workspace []));
+  it "should tell a character's width from its first byte" (fun () ->
+      List.iter
+        (fun character ->
+          equal_int ~expected:(String.length character)
+            (Wire.character_width character.[0]))
+        [ "\000"; "x"; "\x7f"; "λ"; "→"; "𝟘" ])
