@@ -5,6 +5,7 @@ let () =
   describe "session" @@ fun it ->
   Session_state_test.register it;
   Session_scope_test.register it;
+  Session_seals_test.register it;
   Session_context_test.register it;
   Session_types_test.register it;
   it "should ensure that builtins are bound by the modules that declare them"
