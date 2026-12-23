@@ -578,4 +578,34 @@ test : {f g : P → B} → f ≡ g → (u : Q) → {p : P} → f p ≡ g p
 test h u {p} = cong (λ x → x u) h
 |}
         )
-        "!=<")
+        "!=<");
+  it "should transport a function whose levels precede a local binder"
+    (fun () ->
+      let source image =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Primitive using (Level; _⊔_)
+open import Agda.Primitive.Cubical using (I; i0; i1; primTransp)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+open import Agda.Builtin.Sigma using (Σ; fst)
+
+variable
+  ℓ ℓ′ : Level
+
+subst : {A : Set ℓ} (B : A → Set ℓ′) {x y : A} → x ≡ y → B x → B y
+subst B p = primTransp (λ i → B (p i)) i0
+⟨_⟩ : {S : Set ℓ → Set ℓ′} → Σ (Set ℓ) S → Set ℓ
+⟨ X ⟩ = fst X
+
+module _ {S : Set ℓ → Set ℓ′} (R : Σ (Set ℓ) S) {A B : Σ (Set ℓ) S}
+         (p : A ≡ B) (f : ⟨ R ⟩ → ⟨ A ⟩) where
+  image : ⟨ R ⟩ → ⟨ B ⟩
+  image x = subst ⟨_⟩ p (f (primTransp (λ _ → ⟨ R ⟩) i0 x))
+  test : subst (λ X → ⟨ R ⟩ → ⟨ X ⟩) p f ≡ image
+  test i x = %s
+|}
+          image
+      in
+      accepts ~bare:true (source "image x");
+      rejects ~bare:true (source "subst ⟨_⟩ p (f x)") "!=")

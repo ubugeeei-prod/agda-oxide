@@ -74,7 +74,8 @@ and function_binder e depth count binder domain_sort codomain_sort =
                 | None -> false)
             (* A level inferred from a hidden argument can be waiting
                for its type obligation. Only copy its identity substitution
-               on this outer context, never an application to the Pi input. *)
+               on this context, or on the part of it that preceded the
+               binders since entered, never an application to the Pi input. *)
             | Term.VFlex (id, (_ :: _ as spine))
               when depth < e.core.max_depth
                    && (not (Term.meta_frozen e.core id))
@@ -83,7 +84,9 @@ and function_binder e depth count binder domain_sort codomain_sort =
                    | Some g -> id >= g.Session.mark
                    | None -> true ->
                 Term.charge e.core depth;
-                Rename.full_context depth (Eval.observed_spine e.core spine)
+                let spine = Eval.observed_spine e.core spine in
+                let size = List.length spine in
+                size <= depth && Rename.full_context size spine
             | _ -> false
           in
           let available = function
