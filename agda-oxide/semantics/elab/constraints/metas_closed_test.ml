@@ -1,5 +1,36 @@
 let register it =
   let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should check the scope and captures of each field sharing a body"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        let hole = Term.fresh_meta st in
+        let cell operand_raw = { Term.operand_raw } in
+        let binder = Term.explicit "x" in
+        let rec duplicate n =
+          if n = 0 then Term.Var 1
+          else
+            let child = duplicate (n - 1) in
+            Term.App (child, child)
+        in
+        let body = duplicate 14 in
+        let field env = cell (Term.VLam (binder, { Term.body; env })) in
+        let good = field [ cell (Term.VRigid (0, [])) ] in
+        let pending = field [ cell (Term.VFlex (hole, [])) ] in
+        let check_last last =
+          let record = Term.VCon (0, [ good; good; last ]) in
+          Metas.Dependencies.closed_record st ~block:(-1) (( = ) hole) record
+        in
+        Test.assert_eq ~expected:true (check_last good);
+        Test.assert_eq ~expected:false (check_last (field []));
+        Test.assert_eq ~expected:false (check_last pending);
+        Unify.set_solution st hole Term.set_zero;
+        Test.assert_eq ~expected:true (check_last pending);
+        Term.retract st [ (hole, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:false (check_last pending)
+      in
+      List.iter check modes);
   it "should certify only complete dependency trees of local record fields"
     (fun () ->
       let check eval_mode =
