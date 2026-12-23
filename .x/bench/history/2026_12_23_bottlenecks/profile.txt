@@ -1,0 +1,101 @@
+283 files 1744.801603206413 cpu s
+%total %perfile symbol
+ 13.75  11.61 oldify_one
+  0.13  12.61 fill_hashtable.constprop.0
+  6.42   4.34 Eval.eval
+  5.93   3.24 Eval.eval_application_from
+  4.13   2.80 do_some_marking
+  3.23   2.96 Eval.Eval_application.apply_resuming
+  3.05   2.73 Eval.Eval_application.eval_meta_slice
+  2.02   1.72 Eval.Eval_application.force
+  1.60   1.71 oldify_mopup
+  1.96   1.15 pool_sweep
+  1.90   1.19 Term.lookup
+  1.59   1.29 Eval.Eval_application.apply_body
+  1.32   1.17 Eval.Eval_operands.variable_run
+  1.81   0.68 Termination.Termination_terms.go
+  0.80   1.52 Scope.find_opt
+  0.81   0.97 compare_val
+  1.00   0.72 Unify.Unify_conversion.unify
+  0.80   0.75 Eval.Eval_application.force_solution
+  0.95   0.56 Eval.Eval_clauses.run
+  0.96   0.45 Eval.Eval_operands.drop_variables
+  0.74   0.64 Termination.Termination_terms.syntax
+  0.86   0.52 caml_hash_exn
+  0.77   0.47 Eval.Eval_operands.bind_call
+  0.68   0.55 Eval.Eval_application.eval_variable_call
+  0.73   0.47 Eval.Eval_quotation.quote_shared
+  0.82   0.38 Eval.Eval_deferred.local
+  0.83   0.23 Eval.Eval_readback.value
+  0.56   0.43 Eval.Eval_application.apply_from
+  0.47   0.52 Term.Term_occurrences.free_in
+  0.43   0.49 caml_modify
+  0.70   0.19 Session.shows
+  0.33   0.53 Interface.find_opt
+  0.67   0.17 Eval.Eval_readback.term
+  0.52   0.30 Eval.Eval_operands.unique_retains
+  0.47   0.35 caml_shared_try_alloc
+  0.60   0.21 Size_change.Matrix.compose_dense
+  0.43   0.37 Eval.Eval_operands.slice_spine_dps
+  0.52   0.25 Eval.Eval_operands.unfolds_without_matching
+  0.43   0.33 Eval.Eval_sealed.retain_unique
+  0.42   0.31 Eval.Eval_deferred.demand_spine
+  0.58   0.15 Eval.Eval_quotation.probe
+  0.41   0.31 caml_initialize
+  0.38   0.34 caml_apply3
+  0.48   0.24 Eval.Eval_quotation.quote_elims_inner
+  0.20   0.51 Options.value
+  0.26   0.43 Term.visit
+  0.53   0.15 Eval.Eval_readback.spine
+  0.36   0.32 Eval.Eval_application.apply_spine
+  0.40   0.27 Eval.Eval_clauses.case_body
+  0.54   0.12 Eval.Eval_readback.same
+  0.39   0.26 Eval.Eval_operands.bind_slice_dps
+  0.20   0.43 caml_string_equal
+  0.16   0.47 Lex.Tokens.text
+  0.39   0.23 Eval.Eval_sealed.defers_call
+  0.36   0.24 Eval.Eval_quotation.read_back
+  0.35   0.22 Eval.Eval_levels.level_maximum
+  0.39   0.18 Eval.Eval_deferred.demand_operand
+  0.22   0.33 caml_c_call
+  0.33   0.21 Eval.Eval_projection.project
+  0.33   0.21 Rename.rename_spine
+  0.01   0.52 frametable_iter_next
+  0.31   0.20 Rename.rename_with
+  0.22   0.28 Metas.Metas_solutions.settle_obligations
+  0.32   0.18 Unify.unify_spine
+  0.32   0.17 visit.isra.0
+  0.23   0.26 Stdlib.Map.fold
+  0.18   0.31 Scope.add
+  0.26   0.22 Termination.Termination_terms.step
+  0.25   0.22 Eval.Eval_observation.observed_spine
+  0.26   0.20 Rename.read
+slowest:
+59.25 .x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md
+58.85 .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Vec.agda
+slowest:
+59.25 .x/fixtures/git/agda_unimath/src/linear-algebra/real-inner-product-spaces-are-normed.lagda.md
+58.85 .x/fixtures/git/graded_type_theory/Definition/Typed/Consequences/Admissible/Vec.agda
+52.54 .x/fixtures/git/graded_type_theory/Graded/Reduction/Necessary.agda
+49.33 .x/fixtures/git/agda_unimath/src/real-numbers/cauchy-completeness-dedekind-real-numbers.lagda.md
+46.25 .x/fixtures/git/agda_categories/src/Categories/Category/Complete/Properties.agda
+45.11 .x/fixtures/git/graded_type_theory/Definition/Typechecking/Deterministic.agda
+44.75 .x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Assumptions.agda
+44.40 .x/fixtures/git/agda_unimath/src/real-numbers/apartness-real-numbers.lagda.md
+42.85 .x/fixtures/git/agda_unimath/src/real-numbers/maximum-finite-families-nonnegative-real-numbers.lagda.md
+39.79 .x/fixtures/git/equality/src/Tree-sort/Partial.agda
+37.65 .x/fixtures/git/agda_unimath/src/elementary-number-theory/floor-nonnegative-integer-fractions.lagda.md
+36.86 .x/fixtures/git/agda_unimath/src/elementary-number-theory/decidable-total-order-rational-numbers.lagda.md
+36.61 .x/fixtures/git/graded_type_theory/Graded/Modality/Instances/Linearity/Examples/Good/Nr.agda
+35.54 .x/fixtures/git/agda_unimath/src/metric-spaces/closure-subsets-metric-spaces.lagda.md
+34.88 .x/fixtures/git/agda_unimath/src/real-numbers/real-numbers-from-upper-dedekind-real-numbers.lagda.md
+32.58 .x/fixtures/git/mech_type_theories/src/NonCumulative/Unascribed/Properties/NbE/Soundness.agda
+31.31 .x/fixtures/git/agda_unimath/src/commutative-algebra/poset-of-ideals-commutative-rings.lagda.md
+31.25 .x/fixtures/git/agda_unimath/src/commutative-algebra/full-ideals-commutative-rings.lagda.md
+31.05 .x/fixtures/git/agda_unimath/src/species/hasse-weil-species.lagda.md
+30.85 .x/fixtures/git/agda_unimath/src/ring-theory/category-of-rings.lagda.md
+30.07 .x/fixtures/git/equality/src/Modality/Has-choice.agda
+29.54 .x/fixtures/git/agda_unimath/src/finite-algebra/homomorphisms-finite-rings.lagda.md
+29.46 .x/fixtures/git/agda_unimath/src/linear-algebra/dependent-products-left-modules-rings.lagda.md
+28.68 .x/fixtures/git/agda_unimath/src/linear-algebra/linear-maps-left-modules-rings.lagda.md
+28.22 .x/fixtures/git/agda_unimath/src/elementary-number-theory/powers-integers.lagda.md

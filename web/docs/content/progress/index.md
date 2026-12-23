@@ -29,6 +29,92 @@ the rate is 69.75%.
 For the additional projects, we count a file once if it passes with any of three Cubical
 versions. The linked report gives results for each version.
 
+## What is left {#bottlenecks}
+
+On 2026-12-23, 392 modules were left. We checked each of them again to see where it
+stops.
+
+<table aria-label="Where the remaining modules stop">
+  <thead>
+    <tr>
+      <th scope="col">Modules left</th>
+      <th scope="col">Out of time or budget</th>
+      <th scope="col">Diagnostic</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">Cubical upstream</th>
+      <td>186 of 191</td>
+      <td>5</td>
+    </tr>
+    <tr>
+      <th scope="row">agda-categories</th>
+      <td>12 of 12</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <th scope="row">47 additional projects</th>
+      <td>77 of 189</td>
+      <td>112</td>
+    </tr>
+  </tbody>
+</table>
+
+Most of them stop on the cost of checking, so speed decides much of the remaining
+coverage. Among the diagnostics, the largest known causes are cohesion in agda-unimath
+(23 files), one endpoint in Cubical v0.9 (18) and reflection in the standard library's
+metaprogramming package (17). The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_bottlenecks/README.md#coverage) lists every file.
+
+## Performance {#performance}
+
+Median CPU seconds to check a module and its imports from source, on an AMD EPYC
+machine:
+
+<table aria-label="CPU seconds to check from source">
+  <thead>
+    <tr>
+      <th scope="col">Module</th>
+      <th scope="col">ag2o</th>
+      <th scope="col">Agda 2.8.0</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row"><code>Data.Nat.Properties</code></th>
+      <td>0.28</td>
+      <td>22.98</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>Data.Fin.Properties</code></th>
+      <td>0.35</td>
+      <td>30.07</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>Data.Nat.DivMod</code></th>
+      <td>0.39</td>
+      <td>31.82</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>Data.List.Properties</code></th>
+      <td>0.49</td>
+      <td>39.03</td>
+    </tr>
+    <tr>
+      <th scope="row"><code>Categories.Morphism</code></th>
+      <td>0.12</td>
+      <td>9.58</td>
+    </tr>
+  </tbody>
+</table>
+
+Agda ignored its interface files here. When it can reuse them, it is much faster.
+
+Across a sample of 283 files, evaluation takes at least 39% of CPU time and garbage
+collection at least 23%. A few shapes of input still grow faster than their size, such as
+shared terms that expand to a tree. The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_bottlenecks/README.md#time) has the profile and the
+growth measurements.
+
 ## Cubical v0.9 {#cubical}
 
 <details>

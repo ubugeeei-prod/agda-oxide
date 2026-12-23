@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[What limits coverage and speed](history/2026_12_23_bottlenecks/README.md) finds that 275 of the 392 modules left stop on time or budget, and compares with Agda 2.8.0 again.
+
 [Check the group-theory index in agda-unimath](history/2026_12_23_unimath_group_theory_index/README.md) brings the additional projects to 6,573 of 9,424.
 
 [Check abelianization of groups in agda-unimath](history/2026_12_23_unimath_abelianization/README.md) brings the additional projects to 6,572 of 9,424.

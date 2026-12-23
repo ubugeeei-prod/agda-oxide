@@ -86,19 +86,33 @@ This shows agreement with Agda, not that the OCaml implementation refines the sp
 ## Performance
 
 Median CPU seconds to check a module and its imports from source
-(Apple M5 Pro, three fresh processes after a warmup).
+(AMD EPYC, three fresh processes after a warmup, 2026-12-23).
 
-| Module | Ag2O `e8da3c978` | Agda 2.8.0 |
+| Module | Ag2O `0a3736fde` | Agda 2.8.0 |
 | --- | ---: | ---: |
-| `Data.Nat.Properties` | 0.30 | 43.98 |
-| `Data.Fin.Properties` | 0.36 | 49.82 |
-| `Data.Nat.DivMod` | 0.41 | 50.21 |
-| `Data.List.Properties` | 0.50 | 61.01 |
-| `Categories.Morphism` | 0.11 | 13.61 |
+| `Data.Nat.Properties` | 0.28 | 22.98 |
+| `Data.Fin.Properties` | 0.35 | 30.07 |
+| `Data.Nat.DivMod` | 0.39 | 31.82 |
+| `Data.List.Properties` | 0.49 | 39.03 |
+| `Categories.Morphism` | 0.12 | 9.58 |
 
 Both checkers accept all five. Fresh checks only; reusing Agda interfaces changes the picture substantially.
-[Commands, raw samples and limitations](.x/bench/history/2026_12_15_fresh_sources/README.md)
+[Method, memory and samples](.x/bench/history/2026_12_23_bottlenecks/README.md#agda-280)
 · [Library lookup costs](.x/bench/history/2026_12_15_library_directory_reads/README.md)
+
+## Bottlenecks
+
+What stops the 392 modules that were left on 2026-12-23
+([every file and method](.x/bench/history/2026_12_23_bottlenecks/README.md)):
+
+| Modules left | Out of time or budget | Diagnostic |
+| --- | ---: | ---: |
+| Cubical upstream | 186 / 191 | 5 |
+| agda-categories | 12 / 12 | 0 |
+| 47 additional projects | 77 / 189 | 112 |
+
+Most of the remaining coverage waits on speed. Evaluation takes at least 39% of
+CPU time and garbage collection at least 23%.
 
 ## Editors
 
