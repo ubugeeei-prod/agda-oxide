@@ -2,7 +2,7 @@
 
 module unify_spines where
 
-open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
+open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; just; nothing)
@@ -206,6 +206,23 @@ module SpineReplay (State : Set) where
   ... | retry = retry
   ... | finished true k = bounded k yes
   ... | finished false k = bounded k no
+
+  -- Extending a completed inspection leaves the entire increment unused.
+  -- This holds for either answer and does not turn a mismatch into success.
+  extend : ∀ n w b k extra → bounded n w ≡ finished b k →
+           bounded (n + extra) w ≡ finished b (k + extra)
+  extend zero w b k extra ()
+  extend (suc n) (done b) .b .n extra refl = refl
+  extend (suc n) (query f) b k extra ()
+  extend (suc n) (branch c yes no) b k extra ok with bounded n c in seen
+  ... | retry = impossible ok
+    where
+    impossible : ∀ {b k} {A : Set} → retry ≡ finished b k → A
+    impossible ()
+  ... | finished true r rewrite extend n c true r extra seen =
+    extend r yes b k extra ok
+  ... | finished false r rewrite extend n c false r extra seen =
+    extend r no b k extra ok
 
   finished-inspection : ∀ n w b k →
     bounded n w ≡ finished b k → inspect w ≡ just b
