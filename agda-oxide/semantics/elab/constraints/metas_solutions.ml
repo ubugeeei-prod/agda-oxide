@@ -21,7 +21,7 @@ let inherit_local_levels (e : Session.state) mark =
                   Unify.convertible st ctx.level solution other.obligation_meta
                   && Unify.try_equate st ctx.level level known
               | Term.VPi _ when Term.meta_solved st id ->
-                  Metas_checks.family_level e ctx solution level
+                  Metas_families.family_level e ctx solution level
                     other.obligation_meta expected
               | _ -> false)
           | _ -> false
@@ -58,8 +58,8 @@ let covered_metas (e : Session.state) pending =
   let covered = Hashtbl.create 16 in
   let cover obligation =
     match obligation.Session.obligation_meta with
-    | Term.VFlex (id, spine) when Metas_checks.rigid_for_index e.core id spine
-      ->
+    | Term.VFlex (id, spine)
+      when Metas_rigid_solutions.rigid_for_index e.core id spine ->
         ()
     | value -> (
         match Eval.force e.core value with
@@ -154,7 +154,7 @@ let settle_pass settlement (e : Session.state) =
     with
     | Term.VFlex (found, _), Term.VFlex (original, _)
       when Int.equal found original
-           || Metas_checks.pruned_unit e original found
+           || Metas_units.pruned_unit e original found
                 obligation.obligation_type ->
         Metas_records.expand_eta e found obligation;
         e.obligations <- obligation :: e.obligations

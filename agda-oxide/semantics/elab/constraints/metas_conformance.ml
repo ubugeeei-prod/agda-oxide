@@ -74,7 +74,7 @@ let rec conform ?(owner = -1) ?(unused_domain_sort = false) e ctx token solution
                 (Eval.instantiate e.core closure variable))
       | expected -> conform_path e ctx token solution expected)
   | Term.VFlex (found, _) as value
-    when Metas_checks.solve_pruned_body e ctx owner found value expected ->
+    when Metas_units.solve_pruned_body e ctx owner found value expected ->
       true
   | _ when Option.is_some (Sizes.size_type e expected) ->
       (* A size has a size type; the bound of [Size< u] is a size

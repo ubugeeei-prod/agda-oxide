@@ -41,7 +41,7 @@ let join_rigid_summands core level outer =
    scope; it is equated with one that cannot mention it. *)
 let strengthen_codomain e ctx codomain level =
   let core = e.Session.core in
-  let outer = Metas_checks.fresh_universe_level e ctx in
+  let outer = Metas_creation.fresh_universe_level e ctx in
   inherit_open_sort e level outer;
   let result = join_rigid_summands core level outer in
   let depth = Term.depth core in

@@ -416,45 +416,6 @@ pipe = flip app
       (* A family that is never given a type stays unsolved instead of looping. *)
       rejects "f : ∀ {A : Set} {B} (a : A) (b : B a) → A\nf a b = a\n"
         "unsolved metavariable");
-  it "should require checked evidence for an irrelevant underscore" (fun () ->
-      rejects
-        {|
-data Evidence : ℕ → Set where
-  step : (n : ℕ) → Evidence (suc n)
-
-probe : (n : ℕ) → .(Evidence n) → ℕ
-probe zero _ = zero
-probe (suc n) _ = n
-
-bad : (n : ℕ) → ℕ
-bad n = probe n _
-|}
-        "unsolved metavariable");
-  it "should infer a whole irrelevant function from checked evidence" (fun () ->
-      let declarations =
-        {|
-Proof : ℕ → Set
-Proof n = ∀ {k} → k ≡ n → k ≡ n
-
-hide : (n : ℕ) → .(Proof n) → ℕ
-hide zero _ = zero
-hide (suc n) _ = n
-
-id : (n : ℕ) → Proof n
-id n p = p
-
-known : (n : ℕ) → ℕ
-known n = hide n (id n)
-|}
-      in
-      accepts (declarations ^ "ok : ∀ n → known n ≡ hide n _\nok n = refl\n");
-      rejects
-        (declarations ^ "bad : ∀ n → hide n _ ≡ hide n _\nbad n = refl\n")
-        "unsolved metavariable";
-      rejects
-        (declarations
-       ^ "bad : ∀ n → hide n (id (suc n)) ≡ hide n _\nbad n = refl\n")
-        "!=<");
   it "should solve a sum that returns its variable addend" (fun () ->
       (* Only zero leaves [m] unchanged. *)
       accepts "x : ∀ m → _ + m ≡ m\nx m = refl\n";

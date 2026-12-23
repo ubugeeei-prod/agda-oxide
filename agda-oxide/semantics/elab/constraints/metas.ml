@@ -1,5 +1,10 @@
 include Metas_checked_fields
 include Metas_readback
+include Metas_pending_motives
+include Metas_creation
+include Metas_families
+include Metas_units
+include Metas_rigid_solutions
 include Metas_checks
 include Metas_conformance
 include Metas_records

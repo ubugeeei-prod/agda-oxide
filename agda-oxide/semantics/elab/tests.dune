@@ -93,6 +93,11 @@
   metas_test
   metas_readback_test
   metas_closed_test
+  metas_creation_test
+  metas_families_test
+  metas_pending_motives_test
+  metas_rigid_solutions_test
+  metas_units_test
   metas_checked_fields_test
   metas_dependencies_test
   metas_map_test

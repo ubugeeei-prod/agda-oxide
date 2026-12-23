@@ -28,10 +28,10 @@ let record_value e obligation inner (info : Term.datatype) spine =
       binder.Term.erased || obligation.obligation_mode = Session.Compile_time
     in
     if binder.irrelevant then
-      Metas_checks.irrelevant_meta e inner token ~erased domain
+      Metas_creation.irrelevant_meta e inner token ~erased domain
     else
       Session.erased_position e erased (fun () ->
-          Metas_checks.typed_meta e inner token domain)
+          Metas_creation.typed_meta e inner token domain)
   in
   let rec apply left term type_ =
     if left = 0 then term
@@ -97,7 +97,7 @@ let expand_eta ?(applied = false) e meta obligation =
     match Eval.force core obligation.obligation_type with
     | Term.VDef _ as type_ -> (
         match eta_record e type_ with
-        | Some (info, _) when Metas_checks.solve_unit e meta info obligation ->
+        | Some (info, _) when Metas_units.solve_unit e meta info obligation ->
             ()
         | Some (info, spine) ->
             equate (record_value e obligation ctx info spine)

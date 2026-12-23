@@ -163,12 +163,6 @@ test = p _
       rejects ~options
         (declarations ^ "F X = wrap X\n")
         "[UnsolvedConstraints] Cannot solve erasure constraint");
-  it "should require evidence for an inferred monomorphic universe" (fun () ->
-      let options = "{-# OPTIONS --no-universe-polymorphism #-}\n" in
-      accepts ~options ~bare:true "higher : ∀ X → Set₁\nhigher X = X\n";
-      rejects ~options ~bare:true "id : ∀ {A} → A → A\nid x = x\n"
-        "unsolved metavariable";
-      accepts ~options ~bare:true "id : {A : Set} → A → A\nid x = x\n");
   it "should type a header parameter from the module body" (fun () ->
       (* [{ℓ}] has no type; its use as a level in the body gives it one. *)
       accepts ~bare:true

@@ -140,6 +140,11 @@
   metas_dependencies
   metas_checked_fields
   metas_readback
+  metas_pending_motives
+  metas_creation
+  metas_families
+  metas_units
+  metas_rigid_solutions
   metas_checks
   metas_refinement
   metas_conformance
