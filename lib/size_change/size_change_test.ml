@@ -576,6 +576,21 @@ let () =
         ~matches:(function
           | Size_change.Resource_exhausted -> true | _ -> false)
         (fun () -> record (-10_000)));
+  it "should close a long ring of mutual calls" (fun () ->
+      let size = 64 in
+      let ring relation =
+        let graph = Size_change.create () in
+        for caller = 0 to size - 1 do
+          Size_change.add graph ~caller
+            ~callee:((caller + 1) mod size)
+            (of_rows [ [ relation caller ] ])
+        done;
+        Size_change.check graph
+      in
+      assert_eq ~expected:None
+        (ring (fun caller ->
+             if caller = size - 1 then Size_change.lt else Size_change.le));
+      assert_eq ~expected:(Some 0) (ring (fun _ -> Size_change.le)));
   it "should bound the compositions of the closure" (fun () ->
       (* One self-call: the first round composes it with itself, finds
          nothing new, and stops after one composition. *)

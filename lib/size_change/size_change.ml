@@ -272,11 +272,6 @@ let union left right visit =
           (List.sort_uniq Int.compare !known)
   done
 
-let not_worse_matrix left right =
-  let result = ref true in
-  union left right (fun a b -> if not (not_worse a b) then result := false);
-  !result
-
 type comparison = Less | Less_equal | Equal | Greater_equal | Greater | Any
 
 (* Agda's [comparable] on two orders. *)
@@ -315,12 +310,42 @@ let sequence left right =
   | Greater, (Greater | Greater_equal) | Greater_equal, Greater -> Greater
   | _ -> Any
 
+let same_dimensions left right =
+  left.rows = right.rows && left.columns = right.columns
+
+(* Combine the cells in which two matrices differ, until none can compare.
+   Equal eight-byte words of dense matrices hold four equal cells. *)
+let[@inline always] compare_cells left right compare =
+  match (left.cells, right.cells) with
+  | Dense a, Dense b when same_dimensions left right ->
+      let size = String.length a in
+      let rec scan offset found =
+        if offset >= size || found = Any then found
+        else if
+          offset + 8 <= size
+          && Int64.equal
+               (String.get_int64_ne a offset)
+               (String.get_int64_ne b offset)
+        then scan (offset + 8) found
+        else
+          let x = String.get_uint16_le a offset in
+          let y = String.get_uint16_le b offset in
+          scan (offset + 2)
+            (if x = y then found else sequence found (compare x y))
+      in
+      scan 0 Equal
+  | _ ->
+      let found = ref Equal in
+      union left right (fun x y -> found := sequence !found (compare x y));
+      !found
+
 let compare_information left right =
-  if left.rows <> right.rows || left.columns <> right.columns then Any
-  else
-    let result = ref Equal in
-    union left right (fun a b -> result := sequence !result (compare_order a b));
-    !result
+  if same_dimensions left right then compare_cells left right compare_order
+  else Any
+
+let not_worse_matrix left right =
+  compare_cells left right (fun x y -> if not_worse x y then Equal else Any)
+  = Equal
 
 let idempotent ~cutoff matrix =
   not_worse_matrix (compose ~cutoff ~first:matrix ~second:matrix) matrix
@@ -369,59 +394,26 @@ let compare_favorites fresh old =
   loop [] old fresh
 
 (* Calls by caller and callee, in increasing order of the pair, as Agda's
-   graph maps iterate. A component has few functions. *)
+   graph maps iterate. A closure can relate every pair in its component. *)
 module Pairs = struct
-  type 'a t = ((int * int) * 'a) list
+  include Map.MakePortable (struct
+    type t = int * int
 
-  let compare (a, b) (c, d) =
-    match Int.compare a c with 0 -> Int.compare b d | order -> order
+    let compare (a, b) (c, d) =
+      match Int.compare a c with 0 -> Int.compare b d | order -> order
+  end)
 
-  let find_opt key pairs =
-    Option.map snd
-      (List.find_opt (fun (other, _) -> compare other key = 0) pairs)
+  module Callers = Map.MakePortable (Int)
 
-  let rec update key change = function
-    | [] -> (
-        match change None with Some value -> [ (key, value) ] | None -> [])
-    | ((other, value) as pair) :: rest -> (
-        match compare key other with
-        | 0 -> (
-            match change (Some value) with
-            | Some value -> (key, value) :: rest
-            | None -> rest)
-        | order when order < 0 -> (
-            match change None with
-            | Some value -> (key, value) :: pair :: rest
-            | None -> pair :: rest)
-        | _ -> pair :: update key change rest)
-
-  let add key value pairs = update key (fun _ -> Some value) pairs
-
-  let fold visit pairs initial =
-    List.fold_left
-      (fun found (key, value) -> visit key value found)
-      initial pairs
-
-  let rec merge combine left right =
-    match (left, right) with
-    | [], [] -> []
-    | (key, value) :: rest, [] ->
-        keep combine key (Some value) None (merge combine rest [])
-    | [], (key, value) :: rest ->
-        keep combine key None (Some value) (merge combine [] rest)
-    | (a, x) :: left_rest, (b, y) :: right_rest -> (
-        match compare a b with
-        | 0 ->
-            keep combine a (Some x) (Some y)
-              (merge combine left_rest right_rest)
-        | order when order < 0 ->
-            keep combine a (Some x) None (merge combine left_rest right)
-        | _ -> keep combine b None (Some y) (merge combine left right_rest))
-
-  and keep combine key left right rest =
-    match combine key left right with
-    | Some value -> (key, value) :: rest
-    | None -> rest
+  (* The entries of each caller, in callee order. *)
+  let by_caller pairs =
+    fold
+      (fun (caller, callee) value callers ->
+        Callers.update caller
+          (fun rest -> Some ((callee, value) :: Option.value rest ~default:[]))
+          callers)
+      pairs (Callers.of_list [])
+    |> Callers.map List.rev
 end
 
 type t = {
@@ -444,7 +436,7 @@ let create ?(cutoff = 0) ?(max_edges = 20_000) ?(max_compositions = 1_000_000)
     cutoff;
     max_edges;
     max_compositions;
-    calls = [];
+    calls = Pairs.of_list [];
     count = 0;
     compositions = 0;
   }
@@ -566,7 +558,7 @@ let strict_cycles ~first ~spend graph =
   let calls = graph.calls in
   try
     if first < 0 || graph.count > 512 then raise Limit;
-    prove false calls;
+    prove false (Pairs.bindings calls);
     calls == graph.calls
   with Limit | Blocked -> false
 
@@ -597,32 +589,32 @@ let complete graph =
        then the found calls from that callee in callee order. Products for
        the same pair are joined with [Fav.union], the later into the
        earlier. *)
+    let callers = Pairs.by_caller found in
     let composed =
       Pairs.fold
         (fun (caller, middle) firsts composed ->
-          Pairs.fold
-            (fun (from, callee) seconds composed ->
-              if from <> middle then composed
-              else
-                let products =
-                  List.fold_left
-                    (fun products first ->
-                      List.fold_left
-                        (fun products second ->
-                          graph.compositions <- graph.compositions + 1;
-                          if graph.compositions > graph.max_compositions then
-                            raise Resource_exhausted;
-                          insert (compose ~cutoff ~first ~second) products)
-                        products seconds)
-                    [] firsts
-                in
-                Pairs.update (caller, callee)
-                  (function
-                    | None -> Some products
-                    | Some earlier -> Some (union products earlier))
-                  composed)
-            found composed)
-        original []
+          List.fold_left
+            (fun composed (callee, seconds) ->
+              let products =
+                List.fold_left
+                  (fun products first ->
+                    List.fold_left
+                      (fun products second ->
+                        graph.compositions <- graph.compositions + 1;
+                        if graph.compositions > graph.max_compositions then
+                          raise Resource_exhausted;
+                        insert (compose ~cutoff ~first ~second) products)
+                      products seconds)
+                  [] firsts
+              in
+              Pairs.update (caller, callee)
+                (function
+                  | None -> Some products
+                  | Some earlier -> Some (union products earlier))
+                composed)
+            composed
+            (Option.value (Pairs.Callers.find_opt middle callers) ~default:[]))
+        original (Pairs.of_list [])
     in
     let fresh = ref false in
     let found =
