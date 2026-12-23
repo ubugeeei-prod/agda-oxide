@@ -1,4 +1,12 @@
+include Generalized_names
+include Generalized_terms
 include Generalized_dependencies
+include Generalized_variables
+module Constraints = Generalized_constraints
+module Independence = Generalized_independence
+module Projections = Generalized_projections
+module Results = Generalized_results
+module Written = Generalized_written
 
 let binder_for g meta name =
   match List.assoc_opt meta g.Session.annotated_variables with
@@ -34,7 +42,9 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
      variable's level. Resolve those before replacing metas by binders. *)
   Metas.settle e;
   inherit_open_metas e g.outer g;
-  let variables = order_variables e g.outer g.token (open_variables e g) in
+  let variables =
+    Generalized_order.order_variables e g.outer g.token (open_variables e g)
+  in
   let metas = List.map (fun (meta, _, _) -> meta) variables in
   let close_type type_ =
     Context.close_above g.outer.level ctx type_
@@ -70,82 +80,6 @@ let signature_scope e (ctx : Session.ctx) (g : Session.generalization) =
 let capture_signature e ctx g body =
   let abstract, close_type, arguments = signature_scope e ctx g in
   (abstract 0 body, close_type, arguments)
-
-(* An instance made for the type of another variable is named [q.K]. *)
-let is_dependency name = String.contains name '.'
-
-(* A variable written in the signature can be solved to the instance
-   made for another variable's type, as [K] to [q.K] when [q : K ⇨ K′]
-   comes first. The argument keeps the written name, as in Agda, so that
-   [{K = K}] still names it. *)
-let written_name (e : Session.state) ctx (g : Session.generalization)
-    ((meta, name, type_) as variable) =
-  let stands_for_meta (other, written, _) =
-    (not (is_dependency written))
-    && Term.meta_solved e.core other
-    &&
-    match
-      Eval.force e.core (Session.eval e ctx (Context.meta_term ctx other))
-    with
-    | Term.VFlex (found, _) -> Int.equal found meta
-    | _ -> false
-  in
-  if not (is_dependency name) then variable
-  else
-    match List.find_opt stands_for_meta g.created with
-    | Some (_, written, _) -> (meta, written, type_)
-    | None -> variable
-
-let applies_context (core : Term.t) (ctx : Session.ctx) spine =
-  Rename.full_context ctx.level (Eval.observed_spine core spine)
-
-(* A written family P must remain a parameter. In [p : P a]
-   compared with [f x], solving [P] to [λ _ → f.P x] would
-   silently replace a family by one fixed fibre. Inspect only a
-   direct application at an outer argument. An eta expansion
-   [λ a → f.P a] still passes its own bound variable. *)
-let is_fixed_fibre (core : Term.t) (ctx : Session.ctx) closure =
-  let argument = Term.VRigid (ctx.level, []) in
-  match Eval.force core (Eval.instantiate core closure argument) with
-  | Term.VFlex (family, Term.EApp index :: spine)
-    when core.metas.(family).kept && applies_context core ctx spine -> (
-      match Eval.force core (Eval.force_operand core index) with
-      | Term.VFlex (index, spine) ->
-          core.metas.(index).kept && applies_context core ctx spine
-      | _ -> false)
-  | _ -> false
-
-(* A written variable may be assigned to an implicit dependency.
-   Two different written variables cannot use the same generalized
-   argument. Check only assignments after settling the signature. *)
-let check_assignments (e : Session.state) ctx (g : Session.generalization) =
-  let core = e.core in
-  let refuse_shared index meta (other, value, _) =
-    Term.tick core;
-    if index <> other then
-      match Eval.force core value with
-      | Term.VFlex (found, spine)
-        when meta = found && applies_context core ctx spine ->
-          Session.fail e g.token
-            "distinct generalized variables cannot be identified"
-      | _ -> ()
-  in
-  List.iter
-    (fun (index, value, _) ->
-      Term.tick core;
-      match value with
-      | Term.VFlex (assigned, _) when Term.meta_solved core assigned -> (
-          match Eval.force core value with
-          | Term.VFlex (meta, spine) when applies_context core ctx spine ->
-              List.iter (refuse_shared index meta) g.instances
-          | Term.VLam (binder, closure)
-            when (not (binder.erased || binder.irrelevant))
-                 && is_fixed_fibre core ctx closure ->
-              Session.fail e g.token
-                "a generalized family cannot be fixed at a single index"
-          | _ -> ())
-      | _ -> ())
-    g.instances
 
 (* A relevant instance argument that waited for the variables is
    searched for now that they stand for bound ones, before the other
@@ -191,10 +125,10 @@ let resolve_waiting_instances (e : Session.state) (g : Session.generalization)
    after the variables its type mentions. *)
 let generalize_variables (e : Session.state) (ctx : Session.ctx)
     (g : Session.generalization) term =
-  Generalized_constraints.projected_records e g;
-  Generalized_constraints.projected_levels e ctx g;
-  Generalized_constraints.inherited_families e ctx g;
-  match List.map (written_name e ctx g) (open_variables e g) with
+  Projections.projected_records e g;
+  Projections.projected_levels e ctx g;
+  Projections.inherited_families e ctx g;
+  match List.map (Written.written_name e ctx g) (open_variables e g) with
   | [] -> (term, 0)
   | variables ->
       (* As upstream's [computeGeneralization], a metavariable made for a
@@ -203,8 +137,7 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
          the equation may solve it, as [pr.xs := xs] from
          [fresh _ R pr.x pr.xs = fresh _ R x xs]. *)
       let held, variables =
-        Generalized_constraints.partition e ctx ~dependency:is_dependency
-          variables
+        Constraints.partition e ctx ~dependency:Written.is_dependency variables
       in
       let freeze (meta, _, _) = Term.freeze_meta e.core meta in
       (* These metavariables now stand for universally quantified arguments.
@@ -212,21 +145,23 @@ let generalize_variables (e : Session.state) (ctx : Session.ctx)
          metavariables are moved into the generalized telescope. *)
       List.iter freeze variables;
       let pending = Term.postponed e.core <> [] in
-      let wait =
-        pending && Generalized_constraints.wait_for_levels e g.mark held
-      in
+      let wait = pending && Constraints.wait_for_levels e g.mark held in
       let retry () =
         Metas.finish_declaration ~defer:true e (Term.meta_count e.core)
       in
       if wait then Metas.retry_equations e else if pending then retry ();
-      let deferred, held = Generalized_constraints.remaining e ctx g held in
+      let deferred, held = Constraints.remaining e ctx g held in
       List.iter freeze held;
       if wait then retry ();
-      check_assignments e ctx g;
-      let variables = order_variables e ctx g.token (variables @ held) in
+      Written.check_assignments e ctx g;
+      let variables =
+        Generalized_order.order_variables e ctx g.token (variables @ held)
+      in
       resolve_waiting_instances e g variables;
       let metas = List.map (fun (meta, _, _) -> meta) variables in
-      let term = rescope e ctx ~mark:g.mark ~deferred metas term in
+      let term =
+        Generalized_holes.rescope e ctx ~mark:g.mark ~deferred metas term
+      in
       (telescope e ctx g variables metas term, List.length variables)
 
 (* Retry the goals created in this signature or telescope once its
@@ -250,97 +185,6 @@ let generalize e ctx g term =
   inherit_open_metas e ctx g;
   generalize_variables e ctx g term
 
-let variable_parameters e (g : Session.generalization) mark name term =
-  (* A level that the type leaves open, as in [Whatever : Set _], is
-     generalized with the variable. *)
-  List.iter
-    (fun obligation ->
-      match open_level e g.outer mark obligation with
-      | Some (meta, arity)
-        when not
-               (List.exists
-                  (fun (other, _, _) -> Int.equal other meta)
-                  g.created) ->
-          let type_ = Term.VDef (Term.level_type, []) in
-          Session.keep_meta_type e meta ~level:g.outer.level ~arity type_;
-          Session.Ids.replace e.session.meta_names meta (name ^ ".ℓ");
-          g.created <- (meta, name ^ ".ℓ", type_) :: g.created
-      | _ -> ())
-    (List.rev e.obligations);
-  (* In [variable v : V _ _], insert the open parameters before
-     [v] and before any independent variable encountered later. *)
-  if Term.meta_count e.core > mark then
-    inherit_dependencies e g.outer g name (open_metas e (zonk e g.outer term))
-
-let variable_spelling aliases index variable =
-  Option.value (List.assoc_opt index aliases) ~default:variable.Session.variable
-
-(* The metavariable that stands for a generalizable variable in the
-   signature being elaborated. The variables its type mentions are made for
-   it alone, and named after it. *)
-let instance e index =
-  match e.Session.generalizing with
-  | None -> raise (Term.Internal "no signature is being generalized")
-  | Some g -> (
-      match
-        List.find_opt
-          (fun (other, _, _) -> Int.equal other index)
-          g.Session.instances
-      with
-      | Some (_, meta, type_) -> (meta, type_)
-      | None ->
-          let variable = e.session.generalizables.(index) in
-          let name =
-            if g.owner = "" then
-              variable_spelling g.telescope_aliases index variable
-            else g.owner ^ "." ^ variable.Session.variable
-          in
-          let instances = g.instances and owner = g.owner in
-          g.instances <- [];
-          g.owner <- name;
-          let mark = Term.meta_count e.core in
-          (* Settle only what the variable's type leaves. An implicit
-             argument made earlier in the signature may be solved by this
-             variable; expanding it first would solve the variable to a
-             record of unrelated field metavariables. *)
-          let outer_obligations = e.obligations in
-          e.obligations <- [];
-          let term =
-            in_source e variable (fun origin ->
-                let captured = captured_context origin variable g.outer in
-                fst
-                  (Expression.check_type origin captured variable.variable_type))
-          in
-          g.instances <- instances;
-          g.owner <- owner;
-          (* Keep the open parameters of [x : D _] before settling its
-             obligations. The record index may still unify with a written
-             variable [c] in [T {c} x]. Eta expansion would replace [c]
-             with independent field arguments and lose its binder name. *)
-          variable_parameters e g mark name term;
-          Metas.settle e;
-          e.obligations <- e.obligations @ outer_obligations;
-          let type_ = Session.eval e g.outer term in
-          Term.set_origin e.core g.token;
-          let meta =
-            Session.eval e g.outer (Metas.typed_meta e g.outer g.token type_)
-          in
-          (match meta with
-          | Term.VFlex (id, spine) ->
-              Session.keep_meta_type e id ~level:g.outer.level
-                ~arity:(List.length spine) type_;
-              Session.Ids.replace e.session.meta_names id name;
-              g.created <- (id, name, type_) :: g.created;
-              let binder = variable.variable_binder in
-              if
-                binder.Term.erased || binder.irrelevant
-                || binder.visibility = Term.Instance
-              then
-                g.annotated_variables <- (id, binder) :: g.annotated_variables
-          | _ -> raise (Term.Internal "a generalizable variable's metavariable"));
-          g.instances <- (index, meta, type_) :: g.instances;
-          (meta, type_))
-
 let new_scope ?(telescope_aliases = []) ~mark outer token =
   {
     Session.outer;
@@ -354,305 +198,91 @@ let new_scope ?(telescope_aliases = []) ~mark outer token =
     Session.captured_references = None;
   }
 
-let written_variable e (g : Session.generalization) meta =
-  List.exists
-    (fun (_, value, _) ->
-      Term.tick e.Session.core;
-      match Eval.force e.core value with
-      | Term.VFlex (written, _) -> meta = written
-      | _ -> false)
-    g.instances
+(* Elaborate a type, whose sort is wanted when [sorts]. *)
+let check_signature_type (e : Session.state) (ctx : Session.ctx) ~sorts
+    ~variable (type_ : Parse.expr) =
+  match type_.form with
+  | Parse.Underscore
+    when (not sorts) && ctx.level = 0 && Option.is_none variable ->
+      (* The whole signature can be inferred at Setω. Its sort
+         is discarded, just as for an omitted binder domain. *)
+      Term.set_origin e.core type_.first;
+      let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+      let term =
+        Metas.typed_meta ~unused_domain_sort:true e ctx type_.first
+          (Term.VSort sort)
+      in
+      (term, sort)
+  | _ -> Expression.check_type e ctx type_
 
-(* A constructor result can determine a dependency of a variable's type.
-   In [c : D A] with [A : Set ℓ], the omitted parameter of [D] fixes
-   [A.ℓ] before it becomes a separate field. A variable written in the
-   signature stays rigid here, including when solved to a dependency.
-   The complete result check still runs after generalization. *)
-let constrain_constructor (e : Session.state) (ctx : Session.ctx)
-    (g : Session.generalization) id term =
-  let dependency meta =
-    List.exists
-      (fun (other, _, _) ->
-        Term.tick e.core;
-        other = meta)
-      g.created
-    && not (written_variable e g meta)
-  in
-  (* A record parameter may have expanded to a constructor before
-     generalization. Its fields can include both inherited indices and
-     ordinary implicits. Do not solve the fields of a written variable. *)
-  let inferred_record level head value =
-    match
-      Session.datatype_of e (Session.constructor_of e head).Term.datatype
-    with
-    | Some { Term.record = true; eta = true; defined = true; _ } ->
-        let fields = open_metas e (Eval.quote e.core level value) in
-        let written (_, variable, _) =
-          Term.tick e.core;
-          match Eval.force e.core variable with
-          | Term.VFlex (meta, _) -> Unify.contains e.core meta fields
-          | Term.VCon _ as record ->
-              List.exists
-                (fun h -> Unify.contains e.core h fields)
-                (open_metas e (Session.quote e ctx record))
-          | _ -> false
-        in
-        List.exists dependency fields && not (List.exists written g.instances)
-    | _ -> false
-  in
-  (* An implicit result parameter may have been created under a local
-     binder and then weakened under more fields. Its original arguments
-     are still variables, with gaps for inaccessible binders. *)
-  let weakened spine =
-    List.compare_length_with spine ctx.level > 0
-    && List.for_all
-         (function
-           | Term.EApp { operand_raw = Term.VRigid (_, []); _ } ->
-               Term.tick e.core;
-               true
-           | _ -> false)
-         (Eval.observed_spine e.core spine)
-  in
-  (* Even without local fields an omitted parameter can block a family
-     such as [T (allowed ?v)]. Fix it before the index in a generalized
-     witness [p : T _] becomes a separate rigid field. *)
-  let fresh_parameter meta spine =
-    Term.postponed e.core <> []
-    && Term.meta_birth e.core meta >= g.mark
-    && (Rename.full_context ctx.level (Eval.observed_spine e.core spine)
-       || weakened spine)
-    && not (written_variable e g meta)
-  in
-  let rec result level value =
-    Term.tick e.core;
-    match Eval.force e.core value with
-    | Term.VPi (_, _, body) ->
-        result (level + 1)
-          (Eval.instantiate e.core body (Term.VRigid (level, [])))
-    | Term.VDef (target, spine) when target = id ->
-        List.iteri
-          (fun slot argument ->
-            if slot < ctx.level then
-              let inferred =
-                match Eval.force e.core argument with
-                | Term.VFlex (meta, spine) ->
-                    dependency meta || fresh_parameter meta spine
-                | Term.VCon (head, _) as record ->
-                    inferred_record level head record
-                | _ -> false
-              in
-              if inferred then
-                ignore
-                  (Unify.try_equate e.core level argument
-                     (Context.slot_value e.core ctx slot)))
-          (Session.arguments_of_spine e spine)
-    | _ -> ()
-  in
-  (* Each named instance contributed one entry. Only dependencies can
-     have contributed any more. *)
-  if ctx.level > 0 && List.compare_lengths g.created g.instances > 0 then
-    result ctx.level (Session.eval e ctx term)
-
-(* Overloaded points and untyped endpoint fields can both leave the
-   carrier of a path constructor open. Use the declared parameters to
-   constrain a fresh carrier. Datatypes still checks the full
-   result, endpoints and positivity after generalization. *)
-let constrain_path_carrier e (ctx : Session.ctx) g first id term =
-  let rec result level value =
-    Term.tick e.Session.core;
-    match Eval.force e.core value with
-    | Term.VPi (_, _, closure) ->
-        result (level + 1)
-          (Eval.instantiate e.core closure (Term.VRigid (level, [])))
-    | other -> (
-        match Session.path_type e other with
-        | None -> ()
-        | Some (_, family, _, _) -> (
-            match
-              Eval.force e.core
-                (Eval.apply e.core family (Term.VRigid (level, [])))
-            with
-            | Term.VFlex (meta, _) as carrier
-              when meta >= first && not (written_variable e g meta) ->
-                let target =
-                  Term.VDef (id, List.map (fun cell -> Term.EApp cell) ctx.env)
-                in
-                ignore (Unify.try_equate e.core (level + 1) carrier target)
-            | nested when Option.is_some (Session.path_type e nested) ->
-                (* An overloaded line inside a square waits for the
-                   innermost path's carrier, under both coordinates. *)
-                result (level + 1) nested
-            | _ -> ()))
-  in
-  match Session.datatype_of e id with
-  | Some info when info.Term.indices = 0 && info.parameters = ctx.level ->
-      result ctx.level (Session.eval e ctx term)
-  | _ -> ()
-
-(* Elaborate a signature in the section context and return its type over that
-   context. The generalizable variables it mentions are metavariables while
-   it is elaborated; those that are left become hidden arguments. *)
-(* A type signature is checked in compile-time mode, except, without K, the
-   type of a constructor or a field ([compile_time] false). *)
-let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
-    (e : Session.state) (ctx : Session.ctx) (type_ : Parse.expr) =
-  let enclosing = e.generalizing in
-  let g = new_scope ~mark:(Term.meta_count e.core) ctx type_.first in
-  e.generalizing <- Some g;
-  (* [sorts]: the sort of the type is wanted, as for a record's field. *)
-  let unused = e.sorts_unused in
-  e.sorts_unused <- not sorts;
-  let constructors = e.constructor_obligations in
-  let instances = e.instance_obligations in
-  let first = Term.meta_count e.core in
-  let term, sort =
-    Session.erased_position e compile_time (fun () ->
-        match type_.form with
-        | Parse.Underscore
-          when (not sorts) && ctx.level = 0 && Option.is_none variable ->
-            (* The whole signature can be inferred at Setω. Its sort
-               is discarded, just as for an omitted binder domain. *)
-            Term.set_origin e.core type_.first;
-            let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
-            let term =
-              Metas.typed_meta ~unused_domain_sort:true e ctx type_.first
-                (Term.VSort sort)
-            in
-            (term, sort)
-        | _ -> Expression.check_type e ctx type_)
-  in
-  e.sorts_unused <- unused;
+(* Settle a signature while its generalizable variables are still
+   metavariables. [constructors] and [instances] are the obligations from
+   before it. *)
+let settle_signature (e : Session.state) ctx (g : Session.generalization)
+    ~constructor ~constructors ~instances term =
+  let has_postponed () = Term.postponed e.core <> [] in
   (* An inferred record index may be equal to a written variable once
      its projections have a common instance receiver. Retry before eta
      expansion replaces the variable by unrelated field arguments. *)
-  if g.created <> [] && Term.postponed e.core <> [] then Metas.retry_equations e;
+  if g.created <> [] && has_postponed () then Metas.retry_equations e;
   if e.constructor_obligations == constructors then Metas.settle e;
   (match constructor with
   | Some id
-    when Term.meta_count e.core > first && Options.cubical e.options = `Full ->
-      constrain_path_carrier e ctx g first id term
+    when Term.meta_count e.core > g.mark && Options.cubical e.options = `Full ->
+      Results.constrain_path_carrier e ctx g g.mark id term
   | _ -> ());
   (* A later argument may have removed a dependency that made an earlier
      equation wait. Retry it while the generalized metas are still writable. *)
   if
     e.constructor_obligations != constructors
     || e.instance_obligations != instances
-    || Term.postponed e.core <> []
+    || has_postponed ()
   then Metas.finish_declaration ~defer:true e (Term.meta_count e.core);
   (* Agda searches for an instance argument that still waits once the
      generalizable variables are bound, as [computeGeneralization] runs
      under [postponeInstanceConstraints]. *)
-  defer_instances e first;
+  defer_instances e g.mark
+
+(* Let the result of a constructor determine what its variables leave
+   open. *)
+let constrain_constructor (e : Session.state) ctx g term id =
+  let solved = Term.solved_count e.core in
+  Results.constrain_constructor e ctx g id term;
+  if Term.solved_count e.core > solved && Term.postponed e.core <> [] then
+    Metas.finish_declaration ~defer:true e (Term.meta_count e.core)
+
+(* Elaborate a signature in the section context and return its type over that
+   context. The generalizable variables it mentions are metavariables while
+   it is elaborated; those that are left become hidden arguments.
+
+   A type signature is checked in compile-time mode, except, without K, the
+   type of a constructor or a field ([compile_time] false). [sorts]: the sort
+   of the type is wanted, as for a record's field. *)
+let signature ?(sorts = false) ?(compile_time = true) ?variable ?constructor
+    (e : Session.state) (ctx : Session.ctx) (type_ : Parse.expr) =
+  let enclosing = e.generalizing in
+  let g = new_scope ~mark:(Term.meta_count e.core) ctx type_.first in
+  e.generalizing <- Some g;
+  let unused = e.sorts_unused in
+  e.sorts_unused <- not sorts;
+  let constructors = e.constructor_obligations in
+  let instances = e.instance_obligations in
+  let term, sort =
+    Session.erased_position e compile_time (fun () ->
+        check_signature_type e ctx ~sorts ~variable type_)
+  in
+  e.sorts_unused <- unused;
+  settle_signature e ctx g ~constructor ~constructors ~instances term;
   e.generalizing <- enclosing;
-  Option.iter (fun name -> variable_parameters e g first name term) variable;
-  (* A pending [?F Γ z = ?F Γ x] can force independence from
-     the fresh [z] in a level cycle or an inferred codomain. *)
-  let st = e.core in
-  (if
-     g.created <> []
-     && Term.postponed st <> []
-     && st.operand_capture = None
-     && not (Eval.rewriting_active st)
-   then
-     let outer value =
-       match Eval.force st value with
-       | Term.VFlex (m, args)
-         when Rename.full_context ctx.level (Eval.observed_spine st args) ->
-           Some m
-       | _ -> None
-     in
-     let kept_type h =
-       if h < first || not st.metas.(h).kept then None
-       else
-         match Session.Ids.find_opt e.session.kept_types h with
-         | Some { kept_level; kept_type = type_; _ } when kept_level = ctx.level
-           ->
-             Some (Eval.force st type_)
-         | _ -> None
-     in
-     let cycle m endpoint =
-       match kept_type endpoint with
-       | Some (Term.VFlex (carrier, args))
-         when Rename.full_context ctx.level (Eval.observed_spine st args) -> (
-           match kept_type carrier with
-           | Some (Term.VSort (Term.VUniverse level)) -> (
-               match Eval.force st level with
-               | Term.VFlex (h, Term.EApp arg :: rest)
-                 when h = m
-                      && Rename.full_context ctx.level
-                           (Eval.observed_spine st rest) ->
-                   let arg = Eval.force_operand e.core arg in
-                   outer arg = Some endpoint
-               | _ -> false)
-           | _ -> false)
-       | _ -> false
-     in
-     (* A solved dependency may stand for a written variable, but two
-       different written variables must still be independent. *)
-     let rec distinct seen = function
-       | [] -> true
-       | (_, value, _) :: rest -> (
-           Term.tick st;
-           match outer value with
-           | Some h when not (Unify.contains st h seen) ->
-               distinct (h :: seen) rest
-           | _ -> false)
-     in
-     let restrict m x y =
-       match (Eval.force st x, outer y) with
-       | Term.VRigid (z, []), Some endpoint
-         when z >= ctx.level && distinct [] g.instances ->
-           Generalized_constraints.constant_codomain e ctx g m endpoint
-           || cycle m endpoint
-              && List.exists
-                   (fun o ->
-                     Term.tick st;
-                     match o.Session.obligation_meta with
-                     | Term.VFlex (h, spine)
-                       when h = m
-                            && o.obligation_ctx.level = ctx.level + 1
-                            && Rename.full_context (ctx.level + 1)
-                                 (Eval.observed_spine st spine) ->
-                         Option.is_some (open_level e ctx first o)
-                     | _ -> false)
-                   e.obligations
-       | _ -> false
-     in
-     let resolve (q : Term.postponed) =
-       Term.tick st;
-       (not q.guarded)
-       &&
-       match (Eval.force st q.left, Eval.force st q.right) with
-       | Term.VFlex (m, Term.EApp x :: xs), Term.VFlex (n, Term.EApp y :: ys)
-         when m = n && m >= first
-              && Term.meta_birth st m >= first
-              && (not (st.metas.(m).kept || Term.meta_frozen st m))
-              && (not (Unify.contains st m st.preserved_meta_scopes))
-              && Rename.full_context ctx.level (Eval.observed_spine st xs)
-              && Rename.full_context ctx.level (Eval.observed_spine st ys) ->
-           let x = Eval.force_operand e.core x in
-           let y = Eval.force_operand e.core y in
-           restrict m x y || restrict m y x
-       | _ -> false
-     in
-     if
-       List.fold_left
-         (fun changed q -> resolve q || changed)
-         false (Term.postponed st)
-     then Metas.finish_declaration ~defer:true e (Term.meta_count st));
+  Option.iter (fun name -> variable_parameters e g g.mark name term) variable;
+  Independence.resolve e ctx g;
   (* A solved dependency can expose a fresh index. In [W (lam t)] the
      type of [t] fixes its length to [suc ?n]. Inherit [?n] before the
      constructor target fixes it to the parameter of [W]. *)
-  Generalized_constraints.projected_carrier e ctx g;
+  Projections.projected_carrier e ctx g;
   if g.created <> [] then inherit_open_metas e ctx g;
-  Option.iter
-    (fun id ->
-      let solved = Term.solved_count st in
-      constrain_constructor e ctx g id term;
-      if Term.solved_count st > solved && Term.postponed st <> [] then
-        Metas.finish_declaration ~defer:true e (Term.meta_count st))
-    constructor;
-  check_written_variables e ~constructor:(Option.is_some constructor) g;
+  Option.iter (constrain_constructor e ctx g term) constructor;
+  Written.check_written_variables e ~constructor:(Option.is_some constructor) g;
   match g.created with
   | [] -> (term, sort, 0)
   | _ ->

@@ -123,6 +123,18 @@
   (expressions/empty_implicits.agda as empty_implicits.agda)
   (expressions/delayed_terms.agda as delayed_terms.agda)
   (expressions/expression_waiting.agda as expression_waiting.agda)
+  (constraints/generalized_constraints.agda as generalized_constraints.agda)
+  (constraints/generalized_holes.agda as generalized_holes.agda)
+  (constraints/generalized_independence.agda
+   as
+   generalized_independence.agda)
+  (constraints/generalized_names.agda as generalized_names.agda)
+  (constraints/generalized_order.agda as generalized_order.agda)
+  (constraints/generalized_projections.agda as generalized_projections.agda)
+  (constraints/generalized_results.agda as generalized_results.agda)
+  (constraints/generalized_terms.agda as generalized_terms.agda)
+  (constraints/generalized_variables.agda as generalized_variables.agda)
+  (constraints/generalized_written.agda as generalized_written.agda)
   (constraints/generalized_dependencies.agda
    as
    generalized_dependencies.agda)

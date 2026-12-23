@@ -554,8 +554,8 @@
 (library
  (name generalization)
  (public_name agx-semantics.generalization)
- (modules generalization generalized_dependencies generalized_constraints)
- (private_modules generalized_dependencies generalized_constraints)
+ (modules generalization generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_constraints)
+ (private_modules generalized_names generalized_terms generalized_holes generalized_order generalized_dependencies generalized_written generalized_variables generalized_results generalized_independence generalized_projections generalized_constraints)
  (libraries
   agx-mixfix
   agx-syntax.lex

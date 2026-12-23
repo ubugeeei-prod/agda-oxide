@@ -5,6 +5,15 @@ let () =
   describe "generalization" @@ fun it ->
   Generalized_constraints_test.register it;
   Generalized_dependencies_test.register it;
+  Generalized_terms_test.register it;
+  Generalized_names_test.register it;
+  Generalized_holes_test.register it;
+  Generalized_order_test.register it;
+  Generalized_written_test.register it;
+  Generalized_variables_test.register it;
+  Generalized_results_test.register it;
+  Generalized_independence_test.register it;
+  Generalized_projections_test.register it;
   it "should inherit a pruned index across a split and a later binder"
     (fun () ->
       let use =
@@ -174,25 +183,6 @@ f true = g where
 f false = false
 |}
         "!=< Bool");
-  it "should keep the written name of a variable solved to a dependency"
-    (fun () ->
-      (* [q] comes first, so [m] is solved to the [m] made for [q]'s type;
-         the argument is still named [m]. *)
-      accepts
-        {|
-data Arrow : ℕ → ℕ → Set where
-  arrow : ∀ m n → Arrow m n
-
-variable
-  m n : ℕ
-  q : Arrow m n
-
-pick : q ≡ arrow m n → ℕ
-pick {m = m} _ = m
-
-t : pick {q = arrow 2 3} refl ≡ 2
-t = refl
-|});
   it "should ensure that the variables in a variable's type are its own"
     the_variables_in_a_variable's_type_are_its_own;
   it
@@ -202,25 +192,6 @@ t = refl
   (* A level that a variable's type leaves open below its own binders is
      generalized over the outer context, so each use chooses it. Pinned
      Agda 2.8.0 accepts the module and rejects the mismatch. *)
-  it "should generalize a level left open below a variable's binders" (fun () ->
-      accepts
-        {|
-variable
-  P : (n : ℕ) → Set _
-  Q : (A : Set) → A → Set _
-f : P 0 → P 0
-f x = x
-g : {A : Set} {a : A} → Q A a → Q A a
-g x = x
-small : (R : ℕ → Set) → R 0 → R 0
-small R = f {P = R}
-large : (R : ℕ → Set₁) → R 0 → R 0
-large R = f {P = R}
-larger : (R : (A : Set) → A → Set₂) → R ℕ 0 → R ℕ 0
-larger R = g {Q = R}
-|};
-      rejects "variable P : (n : ℕ) → Set _\nf : P 0 → P 1\nf x = x\n"
-        "P 0 !=< P 1");
   it "should generalize a proposition of a generalized level" (fun () ->
       (* Pinned Agda 2.8.0 accepts this module. *)
       accepts ~options:"{-# OPTIONS --prop #-}\n"
@@ -291,24 +262,6 @@ module _ {A : Set a} {R : Rel A r} (P : A → Set p) where
       in
       accepts (program "  fresh a (cons x xs _) = R a x × fresh a xs");
       rejects (program "  fresh a (cons x xs _) = R a x") "generalization");
-  it "should move a later dependency before the variable that needs it"
-    (fun () ->
-      accepts
-        {|
-data Cell (n : ℕ) : Set where
-  box : Cell n
-
-variable
-  A : Set
-  x : A
-  n : ℕ
-
-swap : x ≡ box {n = n} → box {n = n} ≡ x
-swap refl = refl
-
-use : box {n = 0} ≡ box {n = 0}
-use = swap {0} {box} refl
-|});
   it
     "should ensure that a variable's type means what it meant where it was \
      declared"
@@ -338,36 +291,6 @@ c = axiom
 |};
       (* Outside a signature a variable is no value. *)
       rejects "variable\n  A : Set\nf : ℕ\nf = A\n" "generalizable variable");
-  it "should capture the variable's declaring module parameters" (fun () ->
-      accepts
-        {|
-module M (X : Set) where
-  variable
-    u : X
-
-  module N (X : Set) where
-    keep : (x : X) → u ≡ u
-    keep x = refl
-
-fromNat : M.N.keep ℕ Bool {u = 0} true ≡ refl
-fromNat = refl
-|};
-      rejects
-        {|
-module M (X : Set) where
-  variable
-    u : X
-
-  witness : X → X
-  witness x = x
-
-module N (X : Set) where
-  open M ℕ using (u)
-
-  proof : u ≡ u
-  proof = refl
-|}
-        "a generalizable variable from a different module context");
   it "should generalize a record as one implicit argument" (fun () ->
       accepts
         {|
@@ -451,70 +374,6 @@ flip = map λ e → sym e
   where
   sym : ∀ {A : Set} {x y : A} → x ≡ y → y ≡ x
   sym refl = refl
-|});
-  it "should generalize variables mentioned only inside do notation" (fun () ->
-      accepts
-        {|
-data Maybe (A : Set) : Set where
-  nothing : Maybe A
-  just : A → Maybe A
-_>>=_ : {A B : Set} → Maybe A → (A → Maybe B) → Maybe B
-nothing >>= f = nothing
-just x >>= f = f x
-_>>_ : {A B : Set} → Maybe A → Maybe B → Maybe B
-m >> n = m >>= λ _ → n
-variable
-  m n : ℕ
-bound : (do x ← just m ; just 1) ≡ just 1
-bound = refl
-sequenced : (do just n ; just 1) ≡ just 1
-sequenced = refl
-matched : (do (suc k) ← just (suc m) where zero → just 0
-              just 1) ≡ just 1
-matched = refl
-lets : (do let k = 1
-           just k) ≡ just 1
-lets = refl
-bound₃ : (do x ← just 3 ; just 1) ≡ just 1
-bound₃ = bound {m = 3}
-sequenced₂ : (do just 2 ; just 1) ≡ just 1
-sequenced₂ = sequenced {n = 2}
-matched₁ : (do (suc k) ← just 2 where zero → just 0
-               just 1) ≡ just 1
-matched₁ = matched {m = 1}
-|});
-  it "should generalize datatype parameters whose types use do notation"
-    (fun () ->
-      accepts
-        {|
-data Maybe (A : Set) : Set where
-  nothing : Maybe A
-  just : A → Maybe A
-_>>=_ : {A B : Set} → Maybe A → (A → Maybe B) → Maybe B
-nothing >>= f = nothing
-just x >>= f = f x
-_>>_ : {A B : Set} → Maybe A → Maybe B → Maybe B
-m >> n = m >>= λ _ → n
-variable
-  m n : ℕ
-data Bound (e : (do x ← just m ; just 1) ≡ just 1) : Set where
-  mk : Bound e
-data Then (e : (do just n ; just 1) ≡ just 1) : Set where
-  mk : Then e
-data Match (e : (do (suc k) ← just (suc m) where zero → just 0
-                    just 1) ≡ just 1) : Set where
-  mk : Match e
-data Let (e : (do let k = m
-                  just k) ≡ just m) : Set where
-  mk : Let e
-b : Bound {m = 2} refl
-b = mk
-t : Then {n = 2} refl
-t = mk
-c : Match {m = 2} refl
-c = mk
-l : Let {m = 2} refl
-l = mk
 |})
 
 (* Generated declarations over generalized variables, compared with pinned

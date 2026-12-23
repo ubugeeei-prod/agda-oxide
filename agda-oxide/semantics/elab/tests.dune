@@ -375,6 +375,15 @@
  (modules
   generalization_test
   generalized_dependencies_test
+  generalized_terms_test
+  generalized_names_test
+  generalized_holes_test
+  generalized_order_test
+  generalized_written_test
+  generalized_variables_test
+  generalized_results_test
+  generalized_independence_test
+  generalized_projections_test
   generalized_constraints_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 

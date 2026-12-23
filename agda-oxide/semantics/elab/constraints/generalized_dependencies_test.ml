@@ -261,43 +261,6 @@ test : |}
         (source
            "(b : Level) → cong {_} {b} f xy ≡ cong {_} {b} f xy\ntest u = refl")
         "unsolved metavariable");
-  it "should restrict a local level shared by a binder and an outer endpoint"
-    (fun () ->
-      let options = "{-# OPTIONS --safe --without-K #-}\n" in
-      let law ?(sort = "Set a") lhs endpoint clause =
-        {|
-open import Agda.Primitive using (Level)
-variable
-  a b : Level
-  A : |}
-        ^ sort
-        ^ {|
-  x y : A
-  xy : x ≡ y
-id : A → A
-id t = t
-sym : x ≡ y → y ≡ x
-sym refl = refl
-subst : (P : A → Set b) → x ≡ y → P x → P y
-subst P refl z = z
-opaque
-  law : |}
-        ^ lhs ^ " ≡ subst (λ z → x ≡ z → z ≡ " ^ endpoint ^ ") xy id xy\n  law "
-        ^ clause ^ " = refl\n"
-      in
-      let pattern = "{xy = refl}" in
-      accepts ~options (law "sym xy" "x" pattern);
-      rejects ~options (law "sym xy" "x" "") "!=<";
-      rejects ~options (law "xy" "x" pattern) "without K";
-      accepts (law "xy" "x" pattern);
-      accepts ~options (law ~sort:"Set" "sym xy" "x" pattern);
-      rejects ~options
-        (law ~sort:"Set" "sym xy" "y" pattern)
-        "distinct generalized variables cannot be identified";
-      Test.require
-        (Result.is_error
-           (Source_cases.check ~options (law "sym xy" "y" pattern)))
-        "distinct written endpoints were identified");
   it
     "should keep different written variables distinct when solving dependencies"
     (fun () ->
@@ -375,86 +338,6 @@ opaque
 |}
         )
         "Missing type signature for opaque definition bad.");
-  it "should order inherited indices by creation before abstracting a product"
-    (fun () ->
-      let check_order order =
-        {|
-module Inherited
-  (O : Set) (pair pow : O → O → O) (Hom : O → O → Set)
-  (ev : {b a : O} → Hom (pair (pow b a) a) b)
-  (curry : {c a b : O} → Hom (pair c a) b → Hom c (pow b a))
-  (ident : {a : O} → Hom a a)
-  (tensor : {a b c d : O} → Hom a b → Hom c d → Hom (pair a c) (pair b d))
-  (compose : {a b c : O} → Hom b c → Hom a b → Hom a c) where
-  data Rel {a b : O} (x y : Hom a b) : Set where
-    witness : Rel x y
-
-  variable
-    X Y : O
-    f : Hom X Y
-
-  proof : Rel (compose ev (tensor (curry f) ident)) f
-  proof = witness
-
-  ordered : (x y z : O) (g : Hom (pair x y) z) →
-            Rel (compose ev (tensor (curry g) ident)) g
-  ordered x y z g = proof |}
-        ^ order ^ " {g}\n"
-      in
-      accepts (check_order "{z} {y} {x}");
-      rejects (check_order "{z} {x} {y}") "!=<");
-  it "should move a late dependency before its user without moving a sibling"
-    (fun () ->
-      let header =
-        {|
-data T (m : ℕ) : Set where
-data R (v : ℕ) {A : Set} {m : ℕ} (f : A → T m) (u : ℕ) : Set where
-  done : R v f u
-variable
-  u v : ℕ
-  U V : Set
-  k : U → V
-test : R v k u
-|}
-      in
-      accepts (header ^ "test {v = v} {k = k} {u = u} = done\n");
-      rejects
-        (header ^ "test {v = v} {u = u} {k = k} = done\n")
-        "unexpected hidden argument pattern";
-      let applied arguments =
-        header ^ "test = done\nuse : (g : ℕ → T 3) → R 9 g 11\nuse g = test "
-        ^ arguments ^ "\n"
-      in
-      accepts (applied "{9} {ℕ} {3} {g} {11}");
-      rejects (applied "{9} {ℕ} {11} {3} {g}") "!=<");
-  it "should fix a generalized field's level from the constructor target"
-    (fun () ->
-      let header =
-        {|
-open import Agda.Primitive using (Level; lsuc)
-variable
-  a k : Level
-  A : Set a
-Ty : ∀ ℓ → Set (lsuc (lsuc ℓ))
-Ty ℓ = Set ℓ → ℕ → Set (lsuc ℓ)
-data D {ℓ} : Ty ℓ where
-|}
-      in
-      let body =
-        header
-        ^ {|
-  mk : ∀ n → A → D A n
-sample : D ℕ 7
-sample = mk {A = ℕ} 7 1
-|}
-      in
-      accepts ~options:"{-# OPTIONS --safe --with-K #-}\n" body;
-      accepts ~options:"{-# OPTIONS --safe --without-K #-}\n" body;
-      (* Even when k aliases A's level, the signature names it explicitly. *)
-      rejects (header ^ "  mk : ∀ n → A → D {k} A n\n") "declared parameters";
-      rejects
-        (header ^ "  mk : ∀ n → D {lsuc ℓ} (Set ℓ) n\n")
-        "declared parameters");
   it "should constrain an index inherited through a solved dependency"
     (fun () ->
       let header =
@@ -562,19 +445,6 @@ variable
       in
       accepts ~options (nested "x");
       rejects ~options (nested "y") "!=< Later");
-  it "should keep a forward signature's holes in their original telescope"
-    (fun () ->
-      let group =
-        {|
-variable A : Set
-f : _ → A
-g : ∀ x → f {A = A} x ≡ f {A = A} x
-f x = x
-g x = refl
-|}
-      in
-      accepts (group ^ "ok : f true ≡ true\nok = refl\n");
-      rejects (group ^ "bad : ℕ\nbad = f true\n") "Bool !=< Nat");
   it "should infer the family index before checking an erased use" (fun () ->
       let options = "{-# OPTIONS --cubical-compatible --erasure #-}\n" in
       let signature =
@@ -595,54 +465,15 @@ postulate
         (signature
        ^ "use : {@0 x : A} ({q} p : P x) (r : Q p q) → Set\nuse = F\n")
         "unsolved metavariable");
-  let indexed =
-    {|
-postulate
-  V : (A : Set) → ℕ → Set
-  P : ∀ {A n} → V A n → Set
-variable
-  v : V _ _
-  n : ℕ
-|}
-  in
   it "should check unused variable types before putting them in scope"
     (fun () ->
       rejects "variable .bad : Missing\n" "not in scope: Missing";
       rejects "variable {{bad}} : zero\n" "not a sort";
       rejects "variable bad : ?\n" "unsolved goal";
-      accepts indexed);
-  it "should generalize instance variables as instance arguments" (fun () ->
-      let signature = "variable {{x}} : ℕ\np : x ≡ x → ℕ\n" in
-      accepts (signature ^ "p {{x}} _ = x\n");
-      rejects (signature ^ "p {x} _ = x\n") "unexpected hidden");
+      accepts Generalized_variables_test.indexed);
   it "should check relevance before and after generalizing a variable"
     (fun () ->
       let declaration = "postulate T : .ℕ → Set\nvariable .x : ℕ\n" in
       accepts (declaration ^ "p : T x → T x\np a = a\n");
       rejects (declaration ^ "p : x ≡ x\np = refl\n") "DefinitionIsIrrelevant";
-      rejects (declaration ^ "p : T x → ℕ\np {x} _ = x\n") "x is irrelevant");
-  it "should insert unnamed dependencies before their owner" (fun () ->
-      let use args =
-        indexed
-        ^ "postulate thm : P v → V ℕ n\n\
-           used : (w : V ℕ 3) → P w → V ℕ 4\n\
-           used w = thm " ^ args ^ "\n"
-      in
-      accepts (use "{ℕ} {3} {w} {4}");
-      accepts (use "{v = w} {4}");
-      rejects (use "{4} {ℕ} {3} {w}") "Nat !=< Set";
-      rejects (use "{ℕ} {2} {w} {4}") "V Nat 3 !=< V Nat 2");
-  it "should generalize only the parameters left open by the variable"
-    (fun () ->
-      accepts
-        (indexed
-       ^ "postulate Q : V ℕ 2 → Set\n\
-          postulate thm : Q v\n\
-          used : (w : V ℕ 2) → Q w\n\
-          used w = thm {w}\n");
-      rejects
-        (indexed ^ "postulate thm : P v → V ℕ _\n")
-        "unsolved metavariable";
-      rejects
-        (indexed ^ "variable x : V _ ?\npostulate thm : P x\n")
-        "unsolved goal")
+      rejects (declaration ^ "p : T x → ℕ\np {x} _ = x\n") "x is irrelevant")
