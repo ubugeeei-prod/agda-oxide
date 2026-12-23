@@ -38,13 +38,13 @@ type comparison =
       mutable weakened : Unify_weakening.read or_null;
     }
 
-let[@inline] inspect_with ~stop_on_replay st @ local =
+let[@inline] inspect_with ?(limit = 16384) ~stop_on_replay st @ local =
   if st.Term.operand_capture = None && not (Eval.rewriting_active st) then
     exclave_
     Inspect
       {
         replay = false;
-        stop_at = (if stop_on_replay then max 0 (st.fuel - 16384) else -1);
+        stop_at = (if stop_on_replay then max 0 (st.fuel - limit) else -1);
         spine_delay = 0;
         spine_shift = 0;
         after = st.fuel - 4096;

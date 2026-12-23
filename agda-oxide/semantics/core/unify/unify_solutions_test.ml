@@ -106,12 +106,27 @@ let register it =
           in
           (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
         in
+        let wide depth last =
+          let make arg = call (Unify_fixture_test.rigid_tree depth) arg in
+          let left, l = make last and right, r = make (eta f) in
+          let start = st.fuel in
+          let same =
+            Unify.check_spine st Unify.Solve 2 (Term.spine_of [ left ])
+              (Term.spine_of [ right ])
+          in
+          require (start - st.fuel >= 16_384) "missed the ordinary cutoff";
+          (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
+        in
         Eval.with_record_lines st (fun () ->
             assert_eq ~expected:(true, false, false) (compare a f false);
             assert_eq ~expected:(true, false, false) (compare a f true);
             assert_eq ~expected:(false, true, true) (compare a g false);
             assert_eq ~expected:(true, true, true)
               (compare (Term.VFlex (meta, [])) f false);
+            assert_eq ~expected:(true, false, false) (wide 15 f);
+            assert_eq ~expected:(false, true, true) (wide 15 g);
+            assert_eq ~expected:(true, true, true) (wide 20 f);
+            assert_eq ~expected:(false, true, true) (wide 20 g);
             assert_eq ~expected:false (Term.meta_solved st meta);
             assert_eq ~expected:[] st.postponed;
             assert_eq ~expected:0 st.depth)

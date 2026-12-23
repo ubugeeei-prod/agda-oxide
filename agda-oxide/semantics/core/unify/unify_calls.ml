@@ -502,10 +502,8 @@ let inspect_lossy st id xs left right =
       && x = Term.rigid && y = x
   | _ -> false
 
-(* After a solve the conversion can no longer reuse earlier openings.
-   A deferred call with a large telescope may duplicate the same input
-   throughout its image. Compare the original arguments in the bounded
-   inspector before demanding either image. *)
+(* After a solve the conversion cannot reuse earlier openings. A deferred
+   call with a large telescope may duplicate its inputs in every field. *)
 let deferred_copies st id xs ys x y =
   match (x, y) with
   | Term.VPending a, Term.VPending b ->
@@ -516,10 +514,8 @@ let deferred_copies st id xs ys x y =
       && List.compare_length_with ys 32 <= 0
   | _ -> false
 
-(* A record builder may duplicate its parameters in every field. Inspect
-   the arguments of a completed call once before forcing either image.
-   A mismatch says nothing about a non-injective function. A request to
-   replay solving also falls back to the images, never to argument solving. *)
+(* On mismatch or replay, compare the images. Never solve the arguments
+   of a non-injective function on the strength of this comparison. *)
 let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
     right =
   match (mode, left, right) with
@@ -534,9 +530,13 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
       Term.tick st;
       let depth = st.depth in
       Term.enter st;
-      (* Only a replay-free inspection can discharge this comparison.
-         Replay or a long probe returns to the ordinary solving walk. *)
-      let read = Unify_spines.inspect_with ~stop_on_replay:true st in
+      (* Reserve the larger probe for shallow calls with fuel to spare. *)
+      let limit =
+        if depth < 4 && st.fuel >= 2_097_152 && deferred_copies st i xs ys x y
+        then 262144
+        else 16384
+      in
+      let read = Unify_spines.inspect_with ~limit ~stop_on_replay:true st in
       let equal =
         try engine.compare_partial_spine st read level xs ys
         with Unify_spines.Replay_required -> false
