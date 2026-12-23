@@ -160,6 +160,21 @@ let function_record = function
            fields
   | _ -> false
 
+(* A structure argument and a parameter can be shared by every method.
+   Count only the bounded run of lambdas in reverse field order. *)
+let shared_structure (core : Term.t) fields =
+  let rec methods n = function
+    | { Term.operand_raw = Term.VLam _ } :: rest when n < 16 ->
+        methods (n + 1) rest
+    | [
+        { Term.operand_raw = Term.VRigid _ };
+        { Term.operand_raw = Term.VCall (id, _, _) };
+      ] ->
+        n >= 4 && id >= 0 && id < core.scope.completed_globals
+    | _ -> false
+  in
+  methods 0 fields
+
 let closed_record (core : Term.t) ~block pending solution =
   if
     core.call_inference = Term.Unique
@@ -186,6 +201,11 @@ let closed_record (core : Term.t) ~block pending solution =
         && id < core.scope.completed_globals
         && plain_file core ~block
         && Metas_closed.settled_store core pending
+    | Term.VCon (_, ({ Term.operand_raw = Term.VLam _ } :: _ as fields))
+      when core.call_inference = Term.Unique
+           && core.retain_calls && plain_file core ~block
+           && shared_structure core fields ->
+        Metas_closed.settled_store core pending
     | _ ->
         distinct_blocked core ~block solution
         && closed ~observed:true core pending solution

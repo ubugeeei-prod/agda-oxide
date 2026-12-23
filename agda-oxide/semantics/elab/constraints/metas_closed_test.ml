@@ -50,6 +50,46 @@ let register it =
         Test.assert_eq ~expected:false (closed ())
       in
       List.iter check modes);
+  it "should check the store before opening methods over a shared structure"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let id =
+          Term.add_global st ~name:"structure"
+            ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
+            Term.Axiom
+        in
+        let hole = Term.fresh_meta st in
+        let cell operand_raw = { Term.operand_raw } in
+        let fn =
+          cell
+            (Term.VLam (Term.explicit "x", { body = Term.Meta hole; env = [] }))
+        in
+        let parameter = Term.VRigid (0, []) in
+        let call =
+          cell (Term.VCall (id, Term.spine_of [ parameter ], parameter))
+        in
+        let fields = List.init 8 (fun _ -> fn) @ [ cell parameter; call ] in
+        let closed () =
+          Metas.Dependencies.closed_record st ~block:(-1) (( = ) hole)
+            (Term.VCon (0, fields))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        Test.assert_eq ~expected:false (closed ());
+        Unify.set_solution st hole Term.set_zero;
+        Test.assert_eq ~expected:true (closed ());
+        st.scope.completed_globals <- id;
+        Test.assert_eq ~expected:false (closed ());
+        st.scope.completed_globals <- Term.global_count st;
+        st.scope.reading_endpoint <- true;
+        Test.assert_eq ~expected:false (closed ());
+        st.scope.reading_endpoint <- false;
+        Term.retract st [ (hole, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:false (closed ())
+      in
+      List.iter check modes);
   it "should finish a large record scan only with enough fuel for every field"
     (fun () ->
       let check eval_mode =
