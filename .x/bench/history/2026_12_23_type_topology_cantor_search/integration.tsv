@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/CantorSearch.lagda	84	8.35	1.95	203440128	15720149536
+cached	.x/fixtures/git/type_topology/source/TypeTopology/CantorSearch.lagda	84	2.08	1.98	203030528	15699107943
+native	.x/fixtures/git/type_topology/source/TypeTopology/CantorSearch.lagda	84	2.01	1.94	203522048	15698339447
+projection	.x/fixtures/git/type_topology/source/TypeTopology/CantorSearch.lagda	84	4.50	2.07	202899456	15737259930

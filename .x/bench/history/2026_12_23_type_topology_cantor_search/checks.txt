@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/TypeTopology/CantorSearch.lagda (84 definitions)

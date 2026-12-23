@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check CantorSearch in TypeTopology](history/2026_12_23_type_topology_cantor_search/README.md) brings the additional projects to 6,546 of 9,424.
+
 [Check Nat.Binary in Equality](history/2026_12_23_equality_nat_binary/README.md) brings the additional projects to 6,545 of 9,424.
 
 [Check Nat.Wrapper in Equality](history/2026_12_23_equality_nat_wrapper/README.md) brings the additional projects to 6,544 of 9,424.
