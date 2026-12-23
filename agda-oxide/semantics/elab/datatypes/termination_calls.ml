@@ -1,431 +1,450 @@
+module Compare = Termination_compare
 module Group = Termination_group
-module Terms = Termination_terms
+module Reduction = Termination_reduction
+module Shape = Termination_shape
+module Visited = Termination_terms.Visited
 
-let create ?(captures = []) (e : Session.state) (group : Group.t)
-    (matrix : Termination_compare.matrix) (shapes : Termination_shape.t)
-    (reduction : Termination_reduction.t) =
-  let core = e.core in
-  let group_member = Terms.group_member in
-  let functions, copatterns, leaves, guarded_group, corner =
-    ( group.functions,
-      group.copatterns,
-      group.leaves,
-      group.guarded_group,
-      group.corner )
+let group_member = Termination_terms.group_member
+
+(* Where a term stands in a clause of [caller], whose parameter patterns are
+   [parameters] as values. The term is open over [env], which has [size]
+   variables. [guarded] is false in an argument of a function or a
+   variable. *)
+type site = {
+  caller : int;
+  parameters : Term.value list Lazy.t;
+  env : Term.operand list;
+  size : int;
+  guarded : bool;
+}
+
+(* One expansion of a metavariable fixes the caller and its parameter
+   patterns. Repeated occurrences add the same edges only in the same
+   environment and guarding position. *)
+type expansion = {
+  expanded_env : Term.operand list;
+  guarded_visits : Visited.t;
+  unguarded_visits : Visited.t;
+}
+
+type t = {
+  state : Session.state;
+  captures : (int * Term.value option Iarray.t) list;
+  group : Group.t;
+  matrix : Compare.matrix;
+  shapes : Shape.t;
+  reduction : Reduction.t;
+  mutable expansion : expansion option;
+}
+
+let create ?(captures = []) state group matrix shapes reduction =
+  { state; captures; group; matrix; shapes; reduction; expansion = None }
+
+let unguarded site =
+  if site.guarded then { site with guarded = false } else site
+
+let under_binder site =
+  let variable = Term.VRigid (site.size, []) in
+  {
+    site with
+    env = { Term.operand_raw = variable } :: site.env;
+    size = site.size + 1;
+  }
+
+(* A term read back from a value is open over plain variables. *)
+let read_back t site = { site with env = t.shapes.identity site.size }
+let has_paths t = t.state.core.faces.path >= 0
+
+let is_path_apply t id =
+  has_paths t
+  && (Term.global t.state.core id).Term.definition
+     = Term.Primitive Term.Path_apply
+
+(* Record a call from the caller of [site], with the shapes of the call's
+   arguments. *)
+let record t site ~corner callee shapes =
+  t.matrix.record ~corner site.caller
+    (Lazy.force site.parameters)
+    site.size callee shapes
+
+let record_call t site ~projections callee arguments =
+  let corner = t.group.corner ~guarded:site.guarded site.caller projections in
+  let shapes = List.map (t.shapes.shape site.env) arguments in
+  List.iter
+    (fun leaf -> record t site ~corner leaf shapes)
+    (t.group.leaves callee)
+
+(* A with-clause can refine a record index to a projection of another
+   capture. When a call immediately splits that reconstructed record
+   again, compare the fields passed to the generated helper. The parent
+   call still visits every argument. Never look through a computed field
+   or omit a call in a local definition or a with-expression. *)
+let record_through_split t site callee arguments =
+  let { state = e; group; _ } = t in
+  let core = e.core and opaque = t.matrix.opaque in
+  let shape = t.shapes.shape site.env in
+  let shape_of_variable = function
+    | Term.Var index as argument ->
+        Term.charge core index;
+        shape argument
+    | _ -> opaque
   in
-  let record = matrix.record in
-  let ( identity,
-        expand_meta,
-        expansion_size,
-        canonical_projection,
-        shape,
-        inlined ) =
-    ( shapes.identity,
-      shapes.expand_meta,
-      shapes.expansion_size,
-      shapes.canonical_projection,
-      shapes.shape,
-      shapes.inlined )
+  let splits_record data branches =
+    Iarray.length branches = 1
+    && Session.Ids.mem e.session.inductive_records data
+    && not (Term.eta_record core data)
   in
-  let guarding, view, path_call, field_call, reduce_away, forward =
-    ( reduction.guarding,
-      reduction.view,
-      reduction.path_call,
-      reduction.field_call,
-      reduction.reduce_away,
-      reduction.forward )
+  let is_projection field =
+    match field.Term.operand_raw with
+    | Term.VRigid (_, [ Term.EProj _ ]) -> true
+    | _ -> false
   in
-  (* A with-clause can refine a record index to a projection of another
-     capture. When a call immediately splits that reconstructed record
-     again, compare the fields passed to the generated helper. The parent
-     call still visits every argument. Never look through a computed field
-     or omit a call in a local definition or a with-expression. *)
-  let forward_record caller parameters env size callee arguments =
-    let opaque = matrix.opaque in
-    let rec select split count values tree args =
-      Term.tick core;
-      match (tree, args) with
-      | Term.Bind rest, arg :: args ->
-          let value =
-            match arg with
-            | Term.Var i ->
-                Term.charge core i;
-                shape env arg
-            | _ -> opaque
-          in
-          select split (count + 1) (value :: values) rest args
-      | Term.Bound (term, rest), _
-        when split && not (group.recursive callee count term) ->
-          select split (count + 1) (opaque :: values) rest args
-      | Term.Split { slot; data; branches; index_refinements = None }, _
-        when (not split)
-             && slot = count - 1
-             && Iarray.length branches = 1
-             && Session.Ids.mem e.session.inductive_records data
-             && not (Term.eta_record core data) -> (
-          match (values, Iarray.get branches 0) with
-          | Term.VCon (id, fields) :: _, Some (arity, rest)
-            when (Term.constructor_info core id).Term.datatype = data
-                 && List.compare_length_with fields arity = 0
-                 && List.exists
-                      (fun cell ->
-                        match cell.Term.operand_raw with
-                        | Term.VRigid (_, [ Term.EProj _ ]) -> true
-                        | _ -> false)
-                      fields ->
-              Term.charge core arity;
-              let field cell =
-                match cell.Term.operand_raw with
-                | Term.VRigid (_, []) as value -> value
-                | _ -> opaque
-              in
-              select true (count + arity)
-                (List.map field fields @ values)
-                rest args
-          | _ -> false)
-      | Term.Body body, _ when split -> (
-          match Term.spine_view [] body with
-          | Term.Def helper, inputs
-            when Session.Ids.find_opt e.with_parents helper = Some callee
-                 && Hashtbl.find_opt group.component helper
-                    = Hashtbl.find_opt group.component caller
-                 && not (List.exists (group.recursive callee count) inputs) ->
-              let argument = function
-                | Term.Var i ->
-                    Term.charge core i;
-                    List.nth values i
-                | _ -> opaque
-              in
-              record
-                ~corner:(corner ~guarded:false caller 0)
-                caller (Lazy.force parameters) size helper
-                (List.map argument inputs @ List.map (shape env) args);
-              true
-          | _ -> false)
-      | _ -> false
+  let bare_variable field =
+    match field.Term.operand_raw with
+    | Term.VRigid (_, []) as value -> value
+    | _ -> opaque
+  in
+  let record_helper count values body arguments =
+    match Term.spine_view [] body with
+    | Term.Def helper, inputs
+      when Session.Ids.find_opt e.with_parents helper = Some callee
+           && Hashtbl.find_opt group.component helper
+              = Hashtbl.find_opt group.component site.caller
+           && not (List.exists (group.recursive callee count) inputs) ->
+        let passed = function
+          | Term.Var index ->
+              Term.charge core index;
+              List.nth values index
+          | _ -> opaque
+        in
+        record t site
+          ~corner:(group.corner ~guarded:false site.caller 0)
+          helper
+          (List.map passed inputs @ List.map shape arguments);
+        true
+    | _ -> false
+  in
+  (* [values] are the [count] values bound so far, newest first. *)
+  let rec after_split count values tree arguments =
+    Term.tick core;
+    match (tree, arguments) with
+    | Term.Bind rest, argument :: arguments ->
+        let values = shape_of_variable argument :: values in
+        after_split (count + 1) values rest arguments
+    | Term.Bound (term, rest), _ when not (group.recursive callee count term) ->
+        after_split (count + 1) (opaque :: values) rest arguments
+    | Term.Body body, _ -> record_helper count values body arguments
+    | _ -> false
+  in
+  let rec before_split count values tree arguments =
+    Term.tick core;
+    match (tree, arguments, values) with
+    | Term.Bind rest, argument :: arguments, _ ->
+        let values = shape_of_variable argument :: values in
+        before_split (count + 1) values rest arguments
+    | ( Term.Split { slot; data; branches; index_refinements = None },
+        _,
+        Term.VCon (id, fields) :: _ )
+      when slot = count - 1 && splits_record data branches -> (
+        match Iarray.get branches 0 with
+        | Some (arity, rest)
+          when (Term.constructor_info core id).Term.datatype = data
+               && List.compare_length_with fields arity = 0
+               && List.exists is_projection fields ->
+            Term.charge core arity;
+            after_split (count + arity)
+              (List.map bare_variable fields @ values)
+              rest arguments
+        | _ -> false)
+    | _ -> false
+  in
+  List.mem_assoc site.caller t.captures
+  && Session.Ids.length e.with_parents > 0
+  && List.exists
+       (fun (id, _, _, tree) ->
+         Term.tick core;
+         id = callee && before_split 0 [] tree arguments)
+       group.functions
+
+(* The metavariable [term] as the term that solved it, over plain variables.
+   A pending expansion is read elsewhere. *)
+let expand_meta t site term =
+  match t.shapes.expand_meta site.size site.env term with
+  | Null -> None
+  | This expanded -> (
+      match t.shapes.expansion_size expanded with
+      | `Pending -> None
+      | (`Small | `Large) as extent -> Some (expanded, extent))
+
+let applied_arguments eliminations =
+  List.filter_map
+    (function Group.Apply argument -> Some argument | Group.Project _ -> None)
+    eliminations
+
+let is_application = function Group.Apply _ -> true | Group.Project _ -> false
+
+let is_constructor term =
+  match Term.spine_view [] term with Term.Con _, _ -> true | _ -> false
+
+(* Record every call to the group in [term]. *)
+let rec inspect t site term =
+  match (t.expansion, term) with
+  | Some expansion, Term.App _ when site.env == expansion.expanded_env ->
+      let seen =
+        if site.guarded then expansion.guarded_visits
+        else expansion.unguarded_visits
+      in
+      Visited.visit t.state.core seen term ~hit:() (fun () ->
+          inspect_term t site term)
+      [@nontail]
+  | _ -> inspect_term t site term
+
+and inspect_all t site terms = List.iter (inspect t site) terms
+
+and inspect_term t site term =
+  match t.reduction.field_call term with
+  | Group.Field (callee, arguments, paths, rest) ->
+      inspect_field_call t (unguarded site) ~guarded:site.guarded callee
+        arguments paths rest
+  | Group.Ordinary ->
+      let unfolded =
+        match term with
+        | Term.App _ | Term.Def _ | Term.Meta _ -> unfold t site term
+        | _ -> term
+      in
+      if unfolded != term then inspect t site unfolded
+      else inspect_structure t site term
+
+(* A call to the function of a field, which the interval applications [paths]
+   can eliminate as well. *)
+and inspect_field_call t site ~guarded callee arguments paths rest =
+  List.iter
+    (fun (level, family, left, right) ->
+      inspect_endpoint t site right;
+      inspect_endpoint t site left;
+      inspect t site family;
+      inspect t site level)
+    paths;
+  (* An interval application can select a non-recursive clause, just as an
+     ordinary application does. Still inspect every argument and both
+     endpoints for recursive calls. *)
+  let discharged =
+    paths <> [] && rest = []
+    && Hashtbl.length t.group.copatterns = 0
+    && Option.is_some
+         (t.reduction.reduce_away site.caller callee site.env arguments)
+  in
+  if not discharged then
+    record_call t { site with guarded } ~projections:0 callee arguments;
+  inspect_all t site arguments;
+  inspect_all t site (applied_arguments rest)
+
+(* The endpoint of a path is implicit in its application: look through the
+   constructors and helpers that inference put around it. *)
+and inspect_endpoint t site term =
+  Term.tick t.state.core;
+  match Term.spine_view [] term with
+  | Term.Con _, arguments -> List.iter (inspect_endpoint t site) arguments
+  | Term.Meta _, _ -> (
+      match t.shapes.expand_meta site.size site.env term with
+      | Null -> ()
+      | This expanded when t.shapes.expansion_size expanded <> `Pending ->
+          inspect_endpoint t (read_back t site) expanded
+      | This _ -> inspect t site term)
+  | _ -> (
+      match
+        t.reduction.forward site.caller site.parameters site.env site.size term
+      with
+      | Some arguments -> inspect_all t site arguments
+      | None -> inspect t site term)
+
+(* Inlining a congruence can drop its motive, which itself contains recursive
+   calls. Inspect those calls under any missing binders before substituting
+   the actual path into the body. *)
+and unfold t site term =
+  let inlined = t.shapes.inlined and { env; size; _ } = site in
+  let site = unguarded site in
+  if t.group.guarded_group then inlined env size term
+  else if not (has_paths t) then
+    let visit_result family = inspect t (read_back t site) family in
+    inlined ~visit_result env size term
+  else
+    let visit_unused depth argument =
+      let rec extend remaining site =
+        if remaining = 0 then inspect t site argument
+        else extend (remaining - 1) (under_binder site)
+      in
+      extend depth site
     in
-    List.mem_assoc caller captures
-    && Session.Ids.length e.with_parents > 0
-    && List.exists
-         (fun (id, _, _, tree) ->
-           Term.tick core;
-           id = callee && select false 0 [] tree arguments)
-         functions
-  in
-  (* [parameters] are the caller's parameter patterns as values. [guarded]
-     is false in an argument of a function or a variable. One expansion
-     fixes the caller and its parameter patterns. Repeated occurrences add
-     the same edges only in the same environment and guarding position. *)
-  let expansion = ref None in
-  let rec calls ~guarded caller parameters env size term =
-    match (!expansion, term) with
-    | Some (scope, positive, negative), Term.App _ when env == scope ->
-        let seen = if guarded then positive else negative in
-        Terms.Visited.visit core seen term ~hit:() (fun () ->
-            inspect ~guarded caller parameters env size term)
-        [@nontail]
-    | _ -> inspect ~guarded caller parameters env size term
-  and inspect ~guarded caller parameters env size term =
-    match field_call term with
-    | Group.Field (callee, arguments, extra, rest) ->
-        let visit = calls ~guarded:false caller parameters env size in
-        let endpoint = boundary_calls caller parameters env size in
+    inlined ~visit_unused env size term
+
+and inspect_structure t site term =
+  match term with
+  | Term.App _ | Term.Def _ | Term.Meta _ ->
+      if t.group.guarded_group then inspect_eliminations t site term
+      else inspect_application t site term
+  | Term.Proj (receiver, _, projection) ->
+      if t.group.guarded_group then inspect_eliminations t site term
+      else inspect_receiver t site projection receiver
+  | Term.Lam (_, body) -> inspect t (under_binder site) body
+  | Term.Pi (_, domain, body) ->
+      inspect t site domain;
+      inspect t (under_binder site) body
+  | Term.Sort (Term.Universe level | Term.Proposition level | Term.Strict level)
+    ->
+      inspect t (unguarded site) level
+  | Term.Var _ | Term.Con _ | Term.Lit _
+  | Term.Sort
+      ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+      | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
+      ()
+
+(* In a guarded group, a call counts the projections that eliminate it. *)
+and inspect_eliminations t site term =
+  let is_member callee = group_member callee t.group.functions in
+  let outside = unguarded site in
+  let head, eliminations = t.reduction.view term in
+  let head, eliminations =
+    match t.reduction.path_call head eliminations [] with
+    | (Term.Def callee as path), spine, (_ :: _ as paths) when is_member callee
+      ->
+        (* An interval application eliminates the path even when its clauses
+           are ordinary patterns rather than fields. The implicit terms stay
+           outside the guarded position. *)
         List.iter
           (fun (level, family, left, right) ->
-            endpoint right;
-            endpoint left;
-            visit family;
-            visit level)
-          extra;
-        (* An interval application can select a non-recursive clause,
-           just as an ordinary application does. Still inspect every
-           argument and both endpoints for recursive calls. *)
-        let discharged =
-          extra <> [] && rest = []
-          && Hashtbl.length copatterns = 0
-          && Option.is_some (reduce_away caller callee env arguments)
-        in
-        (if not discharged then
-           let corner = corner ~guarded caller 0 in
-           List.iter
-             (fun leaf ->
-               record ~corner caller (Lazy.force parameters) size leaf
-                 (List.map (shape env) arguments))
-             (leaves callee));
-        List.iter (calls ~guarded:false caller parameters env size) arguments;
-        List.iter
-          (function
-            | Group.Apply argument ->
-                calls ~guarded:false caller parameters env size argument
-            | Group.Project _ -> ())
-          rest
-    | Group.Ordinary -> ordinary_calls ~guarded caller parameters env size term
-  and boundary_calls caller parameters env size term =
-    Term.tick core;
-    let visit = calls ~guarded:false caller parameters env size in
-    match Term.spine_view [] term with
-    | Term.Con _, args ->
-        List.iter (boundary_calls caller parameters env size) args
-    | Term.Meta _, _ -> (
-        match expand_meta size env term with
-        | Null -> ()
-        | This expanded when expansion_size expanded <> `Pending ->
-            boundary_calls caller parameters (identity size) size expanded
-        | This _ -> visit term)
-    | _ -> (
-        match forward caller parameters env size term with
-        | Some args -> List.iter visit args
-        | None -> visit term)
-  and ordinary_calls ~guarded caller parameters env size term =
-    (* Inlining a congruence can drop its motive, which itself
-       contains recursive calls. Inspect those calls under any missing
-       binders before substituting the actual path into the body. *)
-    let expand term =
-      if guarded_group then inlined env size term
-      else if core.faces.path < 0 then
-        let visit_result family =
-          calls ~guarded:false caller parameters (identity size) size family
-        in
-        inlined ~visit_result env size term
-      else
-        let visit_unused depth argument =
-          let rec extend n env =
-            if n = depth then
-              calls ~guarded:false caller parameters env (size + n) argument
-            else
-              extend (n + 1)
-                ({ Term.operand_raw = Term.VRigid (size + n, []) } :: env)
-          in
-          extend 0 env
-        in
-        inlined ~visit_unused env size term
-    in
-    let unfolded =
-      match term with
-      | Term.App _ | Term.Def _ | Term.Meta _ -> expand term
-      | _ -> term
-    in
-    let projected_receiver projection receiver =
-      let fallback () = calls ~guarded caller parameters env size receiver in
-      match Session.Ids.find_opt e.session.fields projection with
-      | Some field when (not guarded_group) && Hashtbl.length copatterns > 0
-        -> (
-          let selected callee args =
-            group_member callee functions
-            && Option.is_some
-                 (reduce_away ~field:(field, parameters, size) caller callee env
-                    args)
-          in
-          let visit = calls ~guarded:false caller parameters env size in
-          match Term.spine_view [] receiver with
-          | Term.Def callee, args when selected callee args ->
-              List.iter visit args
-          | Term.Def id, [ level; family; left; right; path; point ]
-            when core.faces.path >= 0
-                 && (Term.global core id).Term.definition
-                    = Term.Primitive Term.Path_apply -> (
-              (* The interval belongs to the receiver. Check its implicit
-                 arguments just as for an unprojected path application. *)
-              match Term.spine_view [] path with
-              | Term.Def callee, args when selected callee (args @ [ point ]) ->
-                  let endpoint = boundary_calls caller parameters env size in
-                  visit level;
-                  visit family;
-                  endpoint left;
-                  endpoint right;
-                  List.iter visit args;
-                  visit point
-              | _ -> fallback ())
-          | _ -> fallback ())
-      | _ -> fallback ()
-    in
-    let reduction = ref None in
-    let reduced callee arguments =
-      reduction := reduce_away caller callee env arguments;
-      Option.is_some !reduction
-    in
-    match term with
-    | _ when unfolded != term ->
-        calls ~guarded caller parameters env size unfolded
-    | (Term.App _ | Term.Def _ | Term.Meta _ | Term.Proj _) when guarded_group
-      -> (
-        let head, eliminations = view term in
-        let head, eliminations =
-          match path_call head eliminations [] with
-          | (Term.Def callee as path), spine, (_ :: _ as extra)
-            when group_member callee functions ->
-              (* An interval application eliminates the path even when
-                 its clauses are ordinary patterns rather than fields.
-                 The implicit terms stay outside the guarded position. *)
-              let visit = calls ~guarded:false caller parameters env size in
-              List.iter
-                (fun (level, family, left, right) ->
-                  visit level;
-                  visit family;
-                  visit left;
-                  visit right)
-                extra;
-              (path, spine)
-          | _ -> (head, eliminations)
-        in
-        let arguments =
-          List.filter_map
-            (function
-              | Group.Apply argument -> Some argument | Group.Project _ -> None)
-            eliminations
-        in
-        match head with
-        | Term.Def callee
-          when group_member callee functions
-               && List.for_all
-                    (function
-                      | Group.Apply _ -> true | Group.Project _ -> false)
-                    eliminations
-               && reduced callee arguments ->
-            List.iter
-              (fun (argument, _) ->
-                calls ~guarded:false caller parameters env size argument)
-              (Option.get !reduction)
-        | Term.Def callee when group_member callee functions ->
-            let projections =
-              List.fold_left
-                (fun count -> function
-                  | Group.Project (record, field) when guarding record field ->
-                      count + 1
-                  | _ -> count)
-                0 eliminations
-            in
-            let corner = corner ~guarded caller projections in
-            let shaped = List.map (shape env) arguments in
-            List.iter
-              (fun leaf ->
-                record ~corner caller (Lazy.force parameters) size leaf shaped)
-              (leaves callee);
-            List.iter
-              (calls ~guarded:false caller parameters env size)
-              arguments
-        | Term.Meta _ -> (
-            match expand_meta size env term with
-            | Null -> ()
-            | This expanded when expansion_size expanded = `Pending -> ()
-            | This expanded ->
-                calls ~guarded caller parameters (identity size) size expanded)
-        | Term.Con _ ->
-            List.iter (calls ~guarded caller parameters env size) arguments
-        | Term.Def _ | Term.Var _ ->
-            List.iter
-              (calls ~guarded:false caller parameters env size)
-              arguments
-        | _ ->
-            calls ~guarded:false caller parameters env size head;
-            List.iter
-              (calls ~guarded:false caller parameters env size)
-              arguments)
-    | Term.App _ | Term.Def _ | Term.Meta _ -> (
-        (* Agda's guardedness: a constructor keeps it for its arguments, the
-           record of a projection keeps it, and any other argument loses
-           it. *)
-        let head, arguments = Term.spine_view [] term in
-        match head with
-        | Term.Def callee
-          when group_member callee functions && reduced callee arguments ->
-            List.iter
-              (fun (argument, direct) ->
-                calls ~guarded:(guarded && direct) caller parameters env size
-                  argument)
-              (Option.get !reduction)
-        | Term.Def callee
-          when group_member callee functions
-               && forward_record caller parameters env size callee arguments ->
-            List.iter
-              (calls ~guarded:false caller parameters env size)
-              arguments
-        | Term.Def callee when group_member callee functions ->
-            let corner = corner ~guarded caller 0 in
-            List.iter
-              (fun leaf ->
-                record ~corner caller (Lazy.force parameters) size leaf
-                  (List.map (shape env) arguments))
-              (leaves callee);
-            List.iter
-              (calls ~guarded:false caller parameters env size)
-              arguments
-        | Term.Meta _ -> (
-            (* A solved metavariable may hide calls: inspect its value,
-                   which is a term over the variables in scope. *)
-            match expand_meta size env term with
-            | Null -> ()
-            | This expanded ->
-                let extent = expansion_size expanded in
-                (* Composition can infer a constructor around the endpoint
-                 of a local path in a with-clause. Its readback has
-                 already reduced the interval application. *)
-                if extent = `Pending then ()
-                else if
-                  core.faces.path >= 0
-                  && Session.Ids.mem e.with_parents caller
-                  &&
-                  match Term.spine_view [] expanded with
-                  | Term.Con _, _ -> true
-                  | _ -> false
-                then
-                  boundary_calls caller parameters (identity size) size expanded
-                else if
-                  extent = `Small || core.faces.path >= 0
-                  || Eval.rewriting_active core
-                then
-                  calls ~guarded caller parameters (identity size) size expanded
-                else
-                  let env = identity size in
-                  let old = !expansion in
-                  expansion :=
-                    Some (env, Terms.Visited.create (), Terms.Visited.create ());
-                  Fun.protect
-                    ~finally:(fun () -> expansion := old)
-                    (fun () ->
-                      calls ~guarded caller parameters env size expanded))
-        | Term.Def id ->
-            let path =
-              core.faces.path >= 0
-              && (Term.global core id).Term.definition
-                 = Term.Primitive Term.Path_apply
-            in
-            let receiver =
-              match canonical_projection id with
-              | Some (parameters, _) -> parameters
-              | None -> -1
-            in
-            List.iteri
-              (fun index argument ->
-                if path && (index = 2 || index = 3) then
-                  boundary_calls caller parameters env size argument
-                else if index = receiver then projected_receiver id argument
-                else calls ~guarded:false caller parameters env size argument)
-              arguments
-        | Term.Con _ ->
-            List.iter (calls ~guarded caller parameters env size) arguments
-        | _ ->
-            calls ~guarded:false caller parameters env size head;
-            List.iter
-              (calls ~guarded:false caller parameters env size)
-              arguments)
-    | Term.Lam (_, body) ->
-        calls ~guarded caller parameters
-          ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
-          (size + 1) body
-    | Term.Pi (_, domain, body) ->
-        calls ~guarded caller parameters env size domain;
-        calls ~guarded caller parameters
-          ({ Term.operand_raw = Term.VRigid (size, []) } :: env)
-          (size + 1) body
-    | Term.Proj (record, _, id) -> projected_receiver id record
-    | Term.Sort
-        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
-        calls ~guarded:false caller parameters env size level
-    | Term.Var _ | Term.Con _ | Term.Lit _
-    | Term.Sort
-        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-        | Term.Interval_universe | Term.Level_universe | Term.Size_universe ) ->
-        ()
+            inspect_all t outside [ level; family; left; right ])
+          paths;
+        (path, spine)
+    | _ -> (head, eliminations)
   in
-  calls
+  let arguments = applied_arguments eliminations in
+  match head with
+  | Term.Def callee when is_member callee -> (
+      let reduced =
+        if List.for_all is_application eliminations then
+          t.reduction.reduce_away site.caller callee site.env arguments
+        else None
+      in
+      match reduced with
+      | Some kept ->
+          List.iter (fun (argument, _) -> inspect t outside argument) kept
+      | None ->
+          let guards = function
+            | Group.Project (record, field) -> t.reduction.guarding record field
+            | Group.Apply _ -> false
+          in
+          let projections = List.length (List.filter guards eliminations) in
+          record_call t site ~projections callee arguments;
+          inspect_all t outside arguments)
+  | Term.Meta _ ->
+      Option.iter
+        (fun (expanded, _) -> inspect t (read_back t site) expanded)
+        (expand_meta t site term)
+  | Term.Con _ -> inspect_all t site arguments
+  | Term.Def _ | Term.Var _ -> inspect_all t outside arguments
+  | _ ->
+      inspect t outside head;
+      inspect_all t outside arguments
+
+(* Agda's guardedness: a constructor keeps it for its arguments, the record of
+   a projection keeps it, and any other argument loses it. *)
+and inspect_application t site term =
+  let outside = unguarded site in
+  let head, arguments = Term.spine_view [] term in
+  match head with
+  | Term.Def callee when group_member callee t.group.functions -> (
+      match t.reduction.reduce_away site.caller callee site.env arguments with
+      | Some kept ->
+          List.iter
+            (fun (argument, direct) ->
+              inspect t (if direct then site else outside) argument)
+            kept
+      | None ->
+          if not (record_through_split t site callee arguments) then
+            record_call t site ~projections:0 callee arguments;
+          inspect_all t outside arguments)
+  | Term.Meta _ -> inspect_solution t site term
+  | Term.Def id ->
+      let applies_path = is_path_apply t id in
+      let receiver =
+        match t.shapes.canonical_projection id with
+        | Some (parameters, _) -> parameters
+        | None -> -1
+      in
+      List.iteri
+        (fun index argument ->
+          if applies_path && (index = 2 || index = 3) then
+            inspect_endpoint t outside argument
+          else if index = receiver then inspect_receiver t site id argument
+          else inspect t outside argument)
+        arguments
+  | Term.Con _ -> inspect_all t site arguments
+  | _ ->
+      inspect t outside head;
+      inspect_all t outside arguments
+
+(* A solved metavariable may hide calls: inspect its value, which is a term
+   over the variables in scope. *)
+and inspect_solution t site term =
+  let e = t.state in
+  match expand_meta t site term with
+  | None -> ()
+  (* Composition can infer a constructor around the endpoint of a local path
+     in a with-clause. Its readback has already reduced the interval
+     application. *)
+  | Some (expanded, _)
+    when has_paths t
+         && Session.Ids.mem e.with_parents site.caller
+         && is_constructor expanded ->
+      inspect_endpoint t (unguarded (read_back t site)) expanded
+  | Some (expanded, extent)
+    when extent = `Small || has_paths t || Eval.rewriting_active e.core ->
+      inspect t (read_back t site) expanded
+  | Some (expanded, _) ->
+      let site = read_back t site and enclosing = t.expansion in
+      t.expansion <-
+        Some
+          {
+            expanded_env = site.env;
+            guarded_visits = Visited.create ();
+            unguarded_visits = Visited.create ();
+          };
+      Fun.protect
+        ~finally:(fun () -> t.expansion <- enclosing)
+        (fun () -> inspect t site expanded)
+
+(* The record that [projection] projects. A call that only selects the field
+   of a copattern definition leaves just its arguments. *)
+and inspect_receiver t site projection receiver =
+  let outside = unguarded site in
+  let selects field callee arguments =
+    group_member callee t.group.functions
+    && Option.is_some
+         (t.reduction.reduce_away
+            ~field:(field, site.parameters, site.size)
+            site.caller callee site.env arguments)
+  in
+  let field =
+    if t.group.guarded_group || Hashtbl.length t.group.copatterns = 0 then None
+    else Session.Ids.find_opt t.state.session.fields projection
+  in
+  match (field, Term.spine_view [] receiver) with
+  | Some field, (Term.Def callee, arguments) when selects field callee arguments
+    ->
+      inspect_all t outside arguments
+  | Some field, (Term.Def id, [ level; family; left; right; path; point ])
+    when is_path_apply t id -> (
+      (* The interval belongs to the receiver. Check its implicit arguments
+         just as for an unprojected path application. *)
+      match Term.spine_view [] path with
+      | Term.Def callee, arguments
+        when selects field callee (arguments @ [ point ]) ->
+          inspect t outside level;
+          inspect t outside family;
+          inspect_endpoint t outside left;
+          inspect_endpoint t outside right;
+          inspect_all t outside arguments;
+          inspect t outside point
+      | _ -> inspect t site receiver)
+  | _ -> inspect t site receiver

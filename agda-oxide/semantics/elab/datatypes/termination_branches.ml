@@ -1,6 +1,6 @@
 let create (e : Session.state) captures (group : Termination_group.t)
     (matrix : Termination_compare.matrix) (shapes : Termination_shape.t)
-    (reduction : Termination_reduction.t) calls =
+    (reduction : Termination_reduction.t) (calls : Termination_calls.t) =
   let core = e.core in
   let may_call, environment_slots, refresh_environment =
     Termination_terms.(may_call, environment_slots, refresh_environment)
@@ -411,17 +411,26 @@ let create (e : Session.state) captures (group : Termination_group.t)
                   else used)
                 [] lets
             in
+            let site =
+              {
+                Termination_calls.caller;
+                parameters;
+                env;
+                size;
+                guarded = true;
+              }
+            in
             List.iter
               (fun (bound, level) ->
                 if may_call functions bound then
                   (* Agda substitutes the definition where it is used, maybe
                      in an argument, so its calls are not taken as guarded. *)
-                  calls ~guarded:false caller parameters
-                    (Context.drop (size - level) env)
-                    size (found_instances bound))
+                  let env = Context.drop (size - level) env in
+                  Termination_calls.inspect calls
+                    { site with env; guarded = false }
+                    (found_instances bound))
               used;
-            calls ~guarded:true caller parameters env size
-              (found_instances term);
+            Termination_calls.inspect calls site (found_instances term);
             current := no_leaf)
     | Term.Split_literal { cases; fallback; _ } ->
         (* Strings and characters have no constructor fields to descend into. *)
