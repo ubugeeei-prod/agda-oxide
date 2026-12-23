@@ -123,16 +123,7 @@ bad : N.D Bool
 bad = M.con true
 |}
         "is abstract");
-  it "should check a constructor universe after a mutual field alias is known"
-    (fun () ->
-      let source field =
-        "mutual\n  data Outer : Set where\n    wrap : Inner → Outer\n  Inner = "
-        ^ field ^ "\n"
-      in
-      accepts (source "ℕ" ^ "witness : Outer\nwitness = wrap zero\n");
-      rejects (source "Set") "does not fit in the universe";
-      rejects (source "_") "unsolved";
-      rejects (source "ℕ" ^ "witness : Outer\nwitness = wrap true\n") "!=<");
+  Datatype_constructors_test.register it;
   let constructors_must_fit_the_datatype's_universe () =
     rejects "data D : Set where\n  c : Set → D\n"
       "does not fit in the universe of its datatype";
@@ -209,35 +200,7 @@ data Bad : ℕ → Set ℓ where
   bad : Bad {ℓ = ℓ} 0
 |}
         "the sort of a datatype cannot depend on its indices");
-  it "should check the target, parameters, and sort after generalization"
-    (fun () ->
-      rejects
-        {|
-variable n : ℕ
-data Bad (m : ℕ) : ℕ → Set where
-  pack : Bad n 0
-|}
-        "declared parameters";
-      rejects {|
-variable T : Set
-data Small : Set where
-  pack : T → Small
-|}
-        "does not fit in the universe of its datatype";
-      rejects
-        {|
-variable n : ℕ
-data Other : ℕ → Set where
-data Bad : ℕ → Set where
-  pack : Other n
-|}
-        "a constructor must build Bad, not");
-  it "should ensure that a constructor must build its datatype" (fun () ->
-      rejects "data D : Set where\n  c : ℕ\n" "a constructor must build D, not";
-      rejects "data D : Set where\n  c : D → ℕ\n"
-        "a constructor must build D, not";
-      rejects "data D : Set where\n  c : D\n  c : D\n" "duplicate constructor c";
-      rejects "data D : Set where\n  c = 0\n" "only constructor signatures");
+  Datatype_targets_test.register it;
   it "should ensure that a datatype lives in a sort" (fun () ->
       rejects "data D : ℕ where\n  c : D\n" "is not a sort";
       rejects "data D : ℕ → ℕ where\n" "is not a sort";

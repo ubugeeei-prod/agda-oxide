@@ -360,6 +360,8 @@
  (name datatypes_test)
  (modules
   datatypes_test
+  datatype_constructors_test
+  datatype_targets_test
   datatype_paths_test
   datatype_faces_test
   datatype_cubes_test
