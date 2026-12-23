@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves/Complete.agda (56 definitions)

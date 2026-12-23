@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check completeness of presheaf categories](history/2026_12_23_categories_presheaf_completeness/README.md) brings agda-categories to 496 of 502.
+
 [Opening modules by joining their names](history/2026_12_23_joined_names/README.md) needs 1.05% fewer instructions on real files and a quarter of the time for a chain of 1,000 re-exports.
 
 [Check the presheaf property re-exports](history/2026_12_23_categories_presheaf_properties/README.md) brings agda-categories to 495 of 502.

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves/Complete.agda	56	220.69	130.31	4441718784	916098976678
+cached	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves/Complete.agda	56	295.66	130.70	4442832896	917238048884
+native	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves/Complete.agda	56	528.54	186.49	3584737280	983763689197
+projection	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/Properties/Presheaves/Complete.agda	56	154.48	130.34	4379623424	944798306192
