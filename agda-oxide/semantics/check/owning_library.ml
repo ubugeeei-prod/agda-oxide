@@ -109,32 +109,40 @@ let known_libraries libraries directory =
 let includes (file, (library : AgdaLib.t)) =
   List.map (Filename.concat (Filename.dirname file)) library.includes
 
+(* The include directories of the libraries that [parsed], the contents of
+   [owner], depends on. The catalogue holds only the libraries beside the
+   owner. Agda may find the others in its libraries file, so they are left to
+   [--include]. *)
+let dependency_includes libraries (owner : AgdaLib.owner) (parsed : AgdaLib.t) =
+  match parsed.depends with
+  | [] -> Ok []
+  | _ -> (
+      let known = known_libraries libraries (Filename.dirname owner.file) in
+      match AgdaLib.dependencies ~known parsed with
+      | Ok (found, _missing) -> Ok (List.concat_map includes found)
+      | Error error -> Error (AgdaLib.resolve_error_message error))
+
+let resolve_owned libraries ~module_name (owner : AgdaLib.owner) =
+  let ( let* ) = Result.bind in
+  let* () =
+    match AgdaLib.too_far_down owner ~module_name with
+    | Some message -> Error message
+    | None -> Ok ()
+  in
+  let* parsed =
+    Result.map_error (( ^ ) "[LibraryError] ")
+      (library_file libraries owner.file)
+  in
+  let* inherited = dependency_includes libraries owner parsed in
+  Ok
+    ( Check.Library { file = owner.file; flags = parsed.flags },
+      includes (owner.file, parsed) @ inherited )
+
 let resolve libraries ~module_name path : Check.library * string list =
   match library_owner libraries (Filename.dirname path) with
   | Error message -> (Library_error ("[LibraryError] " ^ message), [])
   | Ok None -> (No_library, [])
   | Ok (Some owner) -> (
-      match AgdaLib.too_far_down owner ~module_name with
-      | Some message -> (Library_error message, [])
-      | None -> (
-          match library_file libraries owner.file with
-          | Error message -> (Library_error ("[LibraryError] " ^ message), [])
-          | Ok parsed -> (
-              let library =
-                Check.Library { file = owner.file; flags = parsed.flags }
-              in
-              let own = includes (owner.file, parsed) in
-              match parsed.depends with
-              | [] -> (library, own)
-              | _ -> (
-                  let directory = Filename.dirname owner.file in
-                  let known = known_libraries libraries directory in
-                  (* The catalogue holds only the libraries beside this one.
-                     Agda may find the others in its libraries file, so they
-                     are left to [--include]. *)
-                  match AgdaLib.dependencies ~known parsed with
-                  | Ok (found, _missing) ->
-                      (library, own @ List.concat_map includes found)
-                  | Error error ->
-                      (Library_error (AgdaLib.resolve_error_message error), []))
-              )))
+      match resolve_owned libraries ~module_name owner with
+      | Ok resolved -> resolved
+      | Error message -> (Library_error message, []))
