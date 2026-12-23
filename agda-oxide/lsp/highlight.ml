@@ -120,29 +120,36 @@ let frontier (highlights : Navigation.highlight list) =
       max last (highlight.offset + highlight.width))
     0 highlights
 
-let carry ~previous:(old_source, old_highlights) ~source
-    (highlights : Navigation.highlight list) =
-  let old_bytes = Source.bytes old_source and bytes = Source.bytes source in
-  let old_length = String.length old_bytes and length = String.length bytes in
-  let limit = min old_length length in
+(* The lengths of the common prefix of two texts, and of the common suffix of
+   what follows it. *)
+let common_ends before after =
+  let before_length = String.length before
+  and after_length = String.length after in
+  let limit = min before_length after_length in
   let rec prefix index =
-    if index < limit && old_bytes.[index] = bytes.[index] then prefix (index + 1)
+    if index < limit && before.[index] = after.[index] then prefix (index + 1)
     else index
   in
   let prefix = prefix 0 in
   let rec suffix count =
     if
       count < limit - prefix
-      && old_bytes.[old_length - 1 - count] = bytes.[length - 1 - count]
+      && before.[before_length - 1 - count] = after.[after_length - 1 - count]
     then suffix (count + 1)
     else count
   in
-  let suffix = suffix 0 in
-  let shift = length - old_length in
+  (prefix, suffix 0)
+
+let carry ~previous:(old_source, old_highlights) ~source
+    (highlights : Navigation.highlight list) =
+  let prefix, suffix =
+    common_ends (Source.bytes old_source) (Source.bytes source)
+  in
+  let old_length = Source.length old_source in
+  let shift = Source.length source - old_length in
   let edge = frontier highlights in
   let moved (highlight : Navigation.highlight) =
-    let stop = highlight.offset + highlight.width in
-    if stop <= prefix then Some highlight
+    if highlight.offset + highlight.width <= prefix then Some highlight
     else if highlight.offset >= old_length - suffix then
       Some { highlight with offset = highlight.offset + shift }
     else None
@@ -229,6 +236,13 @@ let spelled_role spelled spelling =
         (fun role -> (role, if from_library then library else 0))
         (checked role))
 
+(* The highlights from the first that ends after the byte [start]. *)
+let rec ending_after start = function
+  | (highlight : Navigation.highlight) :: rest
+    when highlight.offset + highlight.width <= start ->
+      ending_after start rest
+  | highlights -> highlights
+
 (* Each token's role, in source order: a resolved name takes the checker's
    kind; another token keeps what lexing says. A qualified name lends its
    kind to every name token within it. *)
@@ -237,42 +251,40 @@ let classify tokens ~first ~past (highlights : Navigation.highlight list)
   let edge = frontier highlights in
   let markup = markup_roles tokens ~first ~past in
   let spelled = lazy (spelling_roles tokens highlights) in
+  let name_role token ~start ~stop highlights =
+    let resolved =
+      match highlights with
+      | (highlight : Navigation.highlight) :: _
+        when highlight.offset <= start
+             && stop <= highlight.offset + highlight.width ->
+          resolved_role highlight
+      | _ -> None
+    in
+    if Option.is_none resolved && start >= edge then
+      spelled_role (Lazy.force spelled) (Lex.text tokens token)
+    else resolved
+  in
+  let role token ~start ~stop highlights =
+    let plain role = (role, 0) in
+    match markup token with
+    | Some role -> Some (plain role)
+    | None ->
+        let semantic =
+          if Lex.kind tokens token = Lex.Name then
+            name_role token ~start ~stop highlights
+          else None
+        in
+        if Option.is_some semantic then semantic
+        else Option.map plain (lexical tokens token)
+  in
   let rec walk token highlights =
     if token < past then (
       let position = Lex.token tokens token in
-      let start = position.#start
-      and stop = position.#start + position.#length in
-      let rec current = function
-        | (highlight : Navigation.highlight) :: rest
-          when highlight.offset + highlight.width <= start ->
-            current rest
-        | highlights -> highlights
-      in
-      let highlights = current highlights in
-      let semantic =
-        match highlights with
-        | highlight :: _
-          when highlight.offset <= start
-               && stop <= highlight.offset + highlight.width
-               && position.#kind = Lex.Name ->
-            resolved_role highlight
-        | _ -> None
-      in
-      let semantic =
-        match semantic with
-        | None when position.#kind = Lex.Name && start >= edge ->
-            spelled_role (Lazy.force spelled) (Lex.text tokens token)
-        | _ -> semantic
-      in
-      let role =
-        match (markup token, semantic) with
-        | Some role, _ -> Some (role, 0)
-        | None, Some _ -> semantic
-        | None, None ->
-            Option.map (fun role -> (role, 0)) (lexical tokens token)
-      in
-      (match role with
-      | Some (role, modifiers) when position.#length > 0 ->
+      let start = position.#start in
+      let stop = start + position.#length in
+      let highlights = ending_after start highlights in
+      (match role token ~start ~stop highlights with
+      | Some (role, modifiers) when stop > start ->
           emit start stop role modifiers
       | Some _ | None -> ());
       walk (token + 1) highlights)
