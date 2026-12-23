@@ -12,55 +12,60 @@ type config = {
 let invalid message = Error ("ag2o.suggest: " ^ message)
 let ( let* ) = Result.bind
 
+(* A provider's program and arguments; none when no command is given. *)
+let parse_command member =
+  match member "command" with
+  | Some (Json.Array (_ :: _ as words)) ->
+      List.fold_right
+        (fun word words ->
+          match (word, words) with
+          | Json.String text, Ok words when text <> "" -> Ok (text :: words)
+          | _, (Error _ as failure) -> failure
+          | _ -> invalid "command must hold nonempty strings")
+        words (Ok [])
+  | None | Some Json.Null -> Ok []
+  | Some _ -> invalid "command must be a nonempty array of strings"
+
+let parse_text member name =
+  match member name with
+  | None | Some Json.Null -> Ok None
+  | Some (Json.String text) when text <> "" -> Ok (Some text)
+  | Some _ -> invalid (name ^ " must be a nonempty string")
+
+let parse_flag member name ~default =
+  match member name with
+  | None -> Ok default
+  | Some (Json.Bool value) -> Ok value
+  | Some _ -> invalid (name ^ " must be a Boolean")
+
+let parse_bounded member name ~default ~low ~high =
+  match member name with
+  | None -> Ok default
+  | Some value -> (
+      match Json.integer value with
+      | Some number when number >= low && number <= high -> Ok number
+      | _ ->
+          invalid
+            (Printf.sprintf "%s must be an integer from %d to %d" name low high)
+      )
+
 let parse_config value =
   match value with
   | None | Some Json.Null -> Ok None
   | Some (Json.Object fields) -> (
       let member name = Json.object_member fields name in
-      let text name =
-        match member name with
-        | None | Some Json.Null -> Ok None
-        | Some (Json.String text) when text <> "" -> Ok (Some text)
-        | Some _ -> invalid (name ^ " must be a nonempty string")
+      let* command = parse_command member in
+      let* model = parse_text member "model" in
+      let* send_context = parse_flag member "sendContext" ~default:true in
+      let* send_source = parse_flag member "sendSource" ~default:false in
+      let* source_lines =
+        parse_bounded member "sourceLines" ~default:5 ~low:0 ~high:40
       in
-      let flag name ~default =
-        match member name with
-        | None -> Ok default
-        | Some (Json.Bool value) -> Ok value
-        | Some _ -> invalid (name ^ " must be a Boolean")
+      let* timeout =
+        parse_bounded member "timeoutSeconds" ~default:20 ~low:1 ~high:60
       in
-      let bounded name ~default ~low ~high =
-        match member name with
-        | None -> Ok default
-        | Some value -> (
-            match Json.integer value with
-            | Some number when number >= low && number <= high -> Ok number
-            | _ ->
-                invalid
-                  (Printf.sprintf "%s must be an integer from %d to %d" name low
-                     high))
-      in
-      let* command =
-        match member "command" with
-        | Some (Json.Array (_ :: _ as words)) ->
-            List.fold_right
-              (fun word words ->
-                match (word, words) with
-                | Json.String text, Ok words when text <> "" ->
-                    Ok (text :: words)
-                | _, (Error _ as failure) -> failure
-                | _ -> invalid "command must hold nonempty strings")
-              words (Ok [])
-        | None | Some Json.Null -> Ok []
-        | Some _ -> invalid "command must be a nonempty array of strings"
-      in
-      let* model = text "model" in
-      let* send_context = flag "sendContext" ~default:true in
-      let* send_source = flag "sendSource" ~default:false in
-      let* source_lines = bounded "sourceLines" ~default:5 ~low:0 ~high:40 in
-      let* timeout = bounded "timeoutSeconds" ~default:20 ~low:1 ~high:60 in
       let* max_suggestions =
-        bounded "maxSuggestions" ~default:5 ~low:1 ~high:16
+        parse_bounded member "maxSuggestions" ~default:5 ~low:1 ~high:16
       in
       match command with
       | [] -> Ok None
