@@ -12,6 +12,63 @@ module Operands = Eval_operands
 module Rewriting = Eval_rewriting
 module SplitCompositions = Eval_split_compositions
 
+(* At a higher inductive split, observe the point of a transported
+   or composed path. Keep ordinary path applications lazy. *)
+let path_value (engine : Operands.engine) st operand =
+  match Operands.force_operand st operand with
+  | Term.VCall _ as path -> engine.force st path
+  | path -> path
+
+(* A composition in a path type. *)
+let composed_path (engine : Operands.engine) st head = function
+  | [ Term.EApp _; Term.EApp _; Term.EApp _; Term.EApp carrier; Term.EApp _ ]
+    when head = st.Term.faces.hcomp && st.faces.union >= 0 -> (
+      match engine.force st (Operands.force_operand st carrier) with
+      | Term.VDef (p, [ _; _; _; _ ]) -> p = st.faces.path
+      | _ -> false)
+  | _ -> false
+
+let computed_path (engine : Operands.engine) st data branches ~size ~slot path =
+  match path_value engine st path with
+  | Term.VDef (head, spine) ->
+      head >= 0
+      && (head = st.Term.faces.transport || head = st.faces.hcomp)
+      && size = slot + 1
+      && (not (Term.global st data).Term.sealed)
+      && st.operand_capture = None
+      && (not (Operands.rewriting_active st))
+      && SplitCompositions.has_path_branch st
+           (Term.datatype_info st data).Term.constructors branches 0
+      && (Interval.path_transport engine st head spine
+         || composed_path engine st head spine)
+  | _ -> false
+
+(* A polymorphic hcomp can retain a solved implicit argument or
+   the computed image of a type family. Inspect only the carrier
+   before selecting the datatype's composition clause. Keep the
+   original stuck call. *)
+let matching_carrier (engine : Operands.engine) st data comp carrier =
+  let inspects_images () =
+    comp >= 0 && comp = st.Term.faces.hcomp && st.operand_capture = None
+    && not (Operands.rewriting_active st)
+  in
+  match carrier with
+  | Term.VDef (head, _) -> head = data
+  | Term.VCall (_, _, Term.VDef (head, _)) when inspects_images () ->
+      head = data
+  | Term.VFlex (meta, _) when inspects_images () && Term.meta_solved st meta
+    -> (
+      Term.tick st;
+      match engine.force st carrier with
+      | Term.VDef (head, _) -> head = data
+      | _ -> false)
+  | _ -> false
+
+(* The original call, blocked on a metavariable or for good. *)
+let blocked_call engine st id all blocker =
+  Rewriting.stuck_run engine st id all
+    (Term.VBlocked (id, Term.spine_of all, blocker))
+
 (* A higher inductive split can occur in the first field of a tagged
    pair. The generated composition clause transports the remaining
    telescope backwards. Keep the second field fixed only when this
@@ -255,8 +312,7 @@ and run (engine : Operands.engine) st id tree env size arguments all =
         ({ Term.operand_raw = engine.eval st env term } :: env)
         (size + 1) arguments all
   | Term.Unreachable | Term.Copattern _ ->
-      Rewriting.stuck_run engine st id all
-        (Term.VBlocked (id, Term.spine_of all, Term.rigid))
+      blocked_call engine st id all Term.rigid
   | Term.Split_literal { slot; cases; fallback } ->
       run_literal engine st id slot cases fallback env size arguments all
   | Term.Split { slot; data; branches; _ } -> (
@@ -270,49 +326,14 @@ and run (engine : Operands.engine) st id tree env size arguments all =
         when input != scrutinee && Limits.can_reuse_opening st ->
           st.scope.flexible_scrutinee <- This input
       | _ -> ());
-      (* At a higher inductive split, observe the point of a transported
-         or composed path. Keep ordinary path applications lazy. *)
-      let path_value operand =
-        match Operands.force_operand st operand with
-        | Term.VCall _ as path -> engine.force st path
-        | path -> path
-      in
-      let composed head = function
-        | [
-            Term.EApp _;
-            Term.EApp _;
-            Term.EApp _;
-            Term.EApp carrier;
-            Term.EApp _;
-          ]
-          when head = st.faces.hcomp && st.faces.union >= 0 -> (
-            match engine.force st (Operands.force_operand st carrier) with
-            | Term.VDef (p, [ _; _; _; _ ]) -> p = st.faces.path
-            | _ -> false)
-        | _ -> false
-      in
       let scrutinee =
         match scrutinee with
         | Term.VDef (elim, [ Term.EApp point; Term.EApp path; _; _; _; _ ])
           when elim >= 0
                && elim = st.Term.faces.path_elim
-               &&
-               match path_value path with
-               | Term.VDef (head, spine) ->
-                   head >= 0
-                   && (head = st.faces.transport || head = st.faces.hcomp)
-                   && size = slot + 1
-                   && (not (Term.global st data).Term.sealed)
-                   && st.operand_capture = None
-                   && (not (Operands.rewriting_active st))
-                   && SplitCompositions.has_path_branch st
-                        (Term.datatype_info st data).Term.constructors branches
-                        0
-                   && (Interval.path_transport engine st head spine
-                      || composed head spine)
-               | _ -> false ->
+               && computed_path engine st data branches ~size ~slot path ->
             let point = Operands.force_operand st point in
-            let path = path_value path in
+            let path = path_value engine st path in
             Term.enter st;
             let result = engine.force st (engine.apply st path point) in
             st.depth <- st.depth - 1;
@@ -358,29 +379,7 @@ and run (engine : Operands.engine) st id tree env size arguments all =
             run engine st id subtree
               (Operands.push_fields fields env)
               (size + count) arguments all
-        | None ->
-            Rewriting.stuck_run engine st id all
-              (Term.VBlocked (id, Term.spine_of all, Term.rigid))
-      in
-      (* A polymorphic hcomp can retain a solved implicit argument or
-         the computed image of a type family. Inspect only the carrier
-         before selecting the datatype's composition clause. Keep the
-         original stuck call. *)
-      let matching_carrier comp = function
-        | Term.VDef (head, _) -> head = data
-        | Term.VCall (_, _, Term.VDef (head, _))
-          when comp >= 0 && comp = st.faces.hcomp && st.operand_capture = None
-               && not (Operands.rewriting_active st) ->
-            head = data
-        | Term.VFlex (meta, _) as carrier
-          when comp >= 0 && comp = st.faces.hcomp && st.operand_capture = None
-               && (not (Operands.rewriting_active st))
-               && Term.meta_solved st meta -> (
-            Term.tick st;
-            match engine.force st carrier with
-            | Term.VDef (head, _) -> head = data
-            | _ -> false)
-        | _ -> false
+        | None -> blocked_call engine st id all Term.rigid
       in
       match scrutinee with
       | Term.VCon (constructor, fields) ->
@@ -407,9 +406,7 @@ and run (engine : Operands.engine) st id tree env size arguments all =
                 :: !fields)
             info.Term.projections;
           branch 0 !fields
-      | Term.VFlex (meta, _) ->
-          Rewriting.stuck_run engine st id all
-            (Term.VBlocked (id, Term.spine_of all, meta))
+      | Term.VFlex (meta, _) -> blocked_call engine st id all meta
       | (Term.VDef (head, _) | Term.VBlocked (head, _, _))
         when st.faces.transport >= 0
              && size = slot + 1
@@ -424,9 +421,7 @@ and run (engine : Operands.engine) st id tree env size arguments all =
             Identity.split_index_transport engine st id data slot env arguments
           with
           | This result -> result
-          | Null ->
-              Rewriting.stuck_run engine st id all
-                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
+          | Null -> blocked_call engine st id all Term.rigid)
       | (Term.VBlocked _ | Term.VDef _) as v
         when st.faces.transport >= 0 && id >= 0 && slot < 64
              && size = slot + 1
@@ -435,12 +430,8 @@ and run (engine : Operands.engine) st id tree env size arguments all =
              && Tag.candidate st data v -> (
           match Identity.observed_tag engine st id data slot v with
           | This result -> result
-          | Null ->
-              Rewriting.stuck_run engine st id all
-                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
-      | Term.VBlocked (_, _, blocker) ->
-          Rewriting.stuck_run engine st id all
-            (Term.VBlocked (id, Term.spine_of all, blocker))
+          | Null -> blocked_call engine st id all Term.rigid)
+      | Term.VBlocked (_, _, blocker) -> blocked_call engine st id all blocker
       | Term.VDef
           ( comp,
             [
@@ -458,7 +449,7 @@ and run (engine : Operands.engine) st id tree env size arguments all =
                 && st.call_inference = Term.Unique
                 && (not (Operands.rewriting_active st))
                 && List.compare_length_with all (slot - 2) = 0)
-             && matching_carrier comp carrier -> (
+             && matching_carrier engine st data comp carrier -> (
           let base = Operands.force_operand st base in
           let sides = Operands.force_operand st sides in
           let face = Operands.force_operand st face in
@@ -470,20 +461,14 @@ and run (engine : Operands.engine) st id tree env size arguments all =
                 sides base arguments slot env None
           with
           | This value -> value
-          | Null ->
-              Rewriting.stuck_run engine st id all
-                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
+          | Null -> blocked_call engine st id all Term.rigid)
       | Term.VDef _ -> (
           match Application.path_constructor engine st scrutinee with
           | Some (constructor, fields, _)
             when (Term.constructor_info st constructor).Term.datatype = data ->
               branch (Term.constructor_info st constructor).Term.ordinal fields
-          | _ ->
-              Rewriting.stuck_run engine st id all
-                (Term.VBlocked (id, Term.spine_of all, Term.rigid)))
-      | Term.VRigid _ ->
-          Rewriting.stuck_run engine st id all
-            (Term.VBlocked (id, Term.spine_of all, Term.rigid))
+          | _ -> blocked_call engine st id all Term.rigid)
+      | Term.VRigid _ -> blocked_call engine st id all Term.rigid
       | _ -> raise (Term.Internal "split on a non-data value"))
 
 (* A leaf of a function with demand sites looks for demand heads while it
@@ -521,13 +506,7 @@ and[@inline never] run_literal (engine : Operands.engine) st id slot cases
           (Iarray.length cases)
       in
       run engine st id branch env size arguments all
-  | Term.VFlex (meta, _) ->
-      Rewriting.stuck_run engine st id all
-        (Term.VBlocked (id, Term.spine_of all, meta))
-  | Term.VBlocked (_, _, blocker) ->
-      Rewriting.stuck_run engine st id all
-        (Term.VBlocked (id, Term.spine_of all, blocker))
-  | Term.VRigid _ | Term.VDef _ ->
-      Rewriting.stuck_run engine st id all
-        (Term.VBlocked (id, Term.spine_of all, Term.rigid))
+  | Term.VFlex (meta, _) -> blocked_call engine st id all meta
+  | Term.VBlocked (_, _, blocker) -> blocked_call engine st id all blocker
+  | Term.VRigid _ | Term.VDef _ -> blocked_call engine st id all Term.rigid
   | _ -> raise (Term.Internal "split on a non-literal value")
