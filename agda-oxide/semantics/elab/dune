@@ -36,6 +36,8 @@
   (clauses/clauses_literals.agda as clauses_literals.agda)
   (clauses/clauses_proof_elimination.agda as clauses_proof_elimination.agda)
   (clauses/point_endpoints.agda as point_endpoints.agda)
+  (clauses/clauses_checked_bodies.agda as clauses_checked_bodies.agda)
+  (clauses/clauses_boundaries.agda as clauses_boundaries.agda)
   (clauses/clauses_reachable_rows.agda as clauses_reachable_rows.agda)
   (scope/context.agda as context.agda)
   (scope/context_quantities.agda as context_quantities.agda)

@@ -6,6 +6,8 @@ let () =
   Clauses_coverage_test.register it;
   Clauses_split_test.register it;
   Point_endpoints_test.register it;
+  Clauses_boundaries_test.register it;
+  Clauses_checked_bodies_test.register it;
   Clauses_reachable_rows_test.register it;
   Clauses_proof_elimination_test.register it
 

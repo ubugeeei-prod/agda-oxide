@@ -454,6 +454,8 @@
   clauses_branches
   clauses_split
   point_endpoints
+  clauses_boundaries
+  clauses_checked_bodies
   clauses_reachable_rows)
  (libraries
   agx-bitset

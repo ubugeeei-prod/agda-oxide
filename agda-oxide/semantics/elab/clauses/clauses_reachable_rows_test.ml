@@ -1,72 +1,6 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
-  it "should check a family at every leaf of a reused clause" (fun () ->
-      let source rhs =
-        {|{-# OPTIONS --safe --lossy-unification #-}
-open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Equality using (_≡_; refl)
-
-choose : Bool → Bool → Bool
-choose true y = y
-choose false _ = false
-
-law : (x y : Bool) → choose x y ≡ |}
-        ^ rhs
-        ^ {|
-law true true = refl
-law x y = refl
-
-test : law false true ≡ refl
-test = refl
-|}
-      in
-      accepts ~bare:true (source "choose x y");
-      rejects ~bare:true (source "y") "!=<");
-  it "should infer the path body before specializing its integer index"
-    (fun () ->
-      let source left right =
-        Printf.sprintf
-          {|{-# OPTIONS --safe --cubical #-}
-open import Agda.Builtin.Nat using (Nat; zero; suc)
-open import Agda.Builtin.Int using (Int; pos; negsuc)
-open import Agda.Builtin.Cubical.Path using (_≡_)
-
-data Line : Set where
-  point : Nat → Line
-  join : (p q : Line) → p ≡ q
-
-F : Int → Set
-F (pos zero) = Int
-F (pos (suc m)) = Nat
-F (negsuc m) = Nat
-
-module Test (connect : {m : Int} → (x y : F m) → x ≡ y) where
-  map : (m : Int) → Line → F m
-  map (pos zero) (point n) = pos n
-  map (pos (suc m)) (point n) = n
-  map (negsuc m) (point n) = n
-  map m (join p q i) = connect (map m %s) (map m %s) i
-|}
-          left right
-      in
-      accepts ~bare:true (source "p" "q");
-      rejects ~bare:true (source "p" "p") "at the endpoint i1";
-      rejects ~bare:true (source "q" "q") "at the endpoint i0");
-  it "should compare partial arguments only on the endpoint face" (fun () ->
-      let options = "{-# OPTIONS --safe --erased-cubical #-}\n" in
-      let source extension point =
-        {|open import Agda.Primitive.Cubical using (I; i0; Partial)
-open import Agda.Builtin.Cubical.Sub using (Sub; primSubOut)
-open import Agda.Builtin.Cubical.Path using (_≡_)
-law : {A : Set} (x y : A) (ex ey : (i : I) (p : Partial i A) → Sub A i p)
-    → primSubOut (ex i0 (λ _ → y)) ≡ x
-law x y ex ey i = primSubOut (|}
-        ^ extension ^ " i (λ _ → " ^ point ^ "))\n"
-      in
-      accepts ~bare:true ~options (source "ex" "x");
-      rejects ~bare:true ~options (source "ey" "x") "at the endpoint i0";
-      rejects ~bare:true ~options (source "ex" "y") "at the endpoint i1");
   it "should ensure that an empty record pattern leaves every field open"
     (fun () ->
       let pair =
@@ -239,60 +173,6 @@ a : f 0 5 ≡ 5
 a = refl
 b : f 3 5 ≡ 2
 b = refl
-|});
-  it "should forward arguments to a shorter clause after a split" (fun () ->
-      accepts
-        {|
-combine : ℕ → ℕ → ℕ
-combine x zero = x
-combine = λ x y → x + (y + y)
-
-combine-zero : combine 3 0 ≡ 3
-combine-zero = refl
-combine-next : combine 3 4 ≡ 11
-combine-next = refl
-
-choose : ℕ → {A : Set} → Bool → A → A
-choose n false x = x
-choose n = λ b x → x
-
-choose-true : choose 3 true 5 ≡ 5
-choose-true = refl
-|};
-      rejects {|
-bad : ℕ → ℕ → ℕ
-bad n zero = n
-bad n = 0
-|} "!=<");
-  it "should keep local declarations at the shorter clause's result type"
-    (fun () ->
-      accepts
-        {|
-with-result : Bool → ℕ → ℕ
-with-result b zero = 1
-with-result b with b
-... | true = λ n → n + 8
-... | false = λ n → n + 9
-
-with-result-value : with-result true 2 ≡ 10
-with-result-value = refl
-
-where-result : ℕ → ℕ → ℕ
-where-result n zero = 0
-where-result n = add
-  where
-  add : ℕ → ℕ
-  add m = n + m
-
-where-result-value : where-result 3 5 ≡ 8
-where-result-value = refl
-
-rewrite-result : ℕ → ℕ → ℕ
-rewrite-result n zero = n
-rewrite-result n rewrite refl {x = n} = λ m → n + m
-
-rewrite-result-value : rewrite-result 3 5 ≡ 8
-rewrite-result-value = refl
 |});
   it "should match hidden constructor fields when the result is irrelevant"
     (fun () ->
