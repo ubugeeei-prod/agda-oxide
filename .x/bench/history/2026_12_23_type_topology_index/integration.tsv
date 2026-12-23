@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/TypeTopology/index.lagda	0	123.95	82.69	1600159744	713175524256
+cached	.x/fixtures/git/type_topology/source/TypeTopology/index.lagda	0	80.97	72.33	1607942144	714428308385
+native	.x/fixtures/git/type_topology/source/TypeTopology/index.lagda	0	108.07	82.28	1600126976	713632635931
+projection	.x/fixtures/git/type_topology/source/TypeTopology/index.lagda	0	89.17	78.38	1591836672	724402675637

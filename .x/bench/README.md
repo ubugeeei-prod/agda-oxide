@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check TypeTopology.index in TypeTopology](history/2026_12_23_type_topology_index/README.md) brings the additional projects to 6,559 of 9,424.
+
 [Check CompactTotallySeparatedTypesExtendedAbstract in TypeTopology](history/2026_12_23_type_topology_compact_abstract/README.md) brings the additional projects to 6,558 of 9,424.
 
 [Check CompactTotallySeparatedTypesArticle in TypeTopology](history/2026_12_23_type_topology_compact_article/README.md) brings the additional projects to 6,557 of 9,424.
