@@ -148,6 +148,28 @@ let rigid_outside st level mentioned value =
 let pruning_variables st level spine value =
   let quote =
     match (spine, value) with
+    (* Two mapped inputs can reappear under a different map in a
+       blocked binary operation. Its proof may duplicate both images.
+       Keeping their arguments can only enlarge the support. *)
+    | ( Term.EApp { operand_raw = Term.VCall (i, _ :: _, _) }
+        :: Term.EApp { operand_raw = Term.VCall (j, _ :: _, _) }
+        :: _,
+        Term.VBlocked
+          ( head,
+            Term.EApp { operand_raw = Term.VCall (a, _ :: _, _) }
+            :: Term.EApp { operand_raw = Term.VCall (b, _ :: _, _) }
+            :: _,
+            _ ) )
+      when i = j && a = b && i >= 0 && a >= 0 && head >= 0
+           && i < st.Term.scope.completed_globals
+           && a < st.scope.completed_globals
+           && head < st.scope.completed_globals
+           && st.call_inference = Term.Lossy
+           && st.faces.path < 0 && st.retain_calls
+           && (not (st.scope.reading_line || st.scope.reading_endpoint))
+           && st.operand_capture = None
+           && not (Eval.rewriting_active st) ->
+        Eval.quote_signature
     (* A retained map can occur both as a non-variable input and
        as the last index of the target. Keep its original arguments
        when computing support, even if its body drops some of them. *)
