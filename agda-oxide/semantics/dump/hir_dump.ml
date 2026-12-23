@@ -206,6 +206,13 @@ let arm out (definition @ shared) ordinal =
       add out "[";
       attribute out "ordinal" int ordinal
 
+(* A block whose rows [write] prints one level further in. *)
+let braced out indent write =
+  add out "{";
+  write ();
+  line out indent;
+  add out "}"
+
 let rec tree (out : Output.output) depth indent (node @ shared) =
   visit out depth;
   line out indent;
@@ -223,49 +230,40 @@ let rec tree (out : Output.output) depth indent (node @ shared) =
   | Split_literal { slot; cases; fallback } ->
       add out "split_literal ";
       numbered out "$" slot;
-      add out " {";
-      for index = 0 to Iarray.length cases - 1 do
-        visit out (depth + 1);
-        let key, branch = Iarray.get cases index in
-        line out (indent + 1);
-        add out "| ";
-        literal out key;
-        add out " → {";
-        tree out (depth + 2) (indent + 2) branch;
-        line out (indent + 1);
-        add out "}"
-      done;
-      line out (indent + 1);
-      add out "| _ → {";
-      tree out (depth + 2) (indent + 2) fallback;
-      line out (indent + 1);
-      add out "}";
-      line out indent;
-      add out "}"
+      add out " ";
+      braced out indent (fun () ->
+          for index = 0 to Iarray.length cases - 1 do
+            visit out (depth + 1);
+            let key, body = Iarray.get cases index in
+            line out (indent + 1);
+            add out "| ";
+            literal out key;
+            branch out depth indent body
+          done;
+          line out (indent + 1);
+          add out "| _";
+          branch out depth indent fallback)
   | Split { slot; data; branches; _ } ->
       add out "split ";
       numbered out "$" slot;
       add out " : ";
       def out data;
-      add out " {";
+      add out " ";
       let _, datatype = Check.Hir.definition out.checked data in
-      for ordinal = 0 to Iarray.length branches - 1 do
-        visit out (depth + 1);
-        line out (indent + 1);
-        add out "| ";
-        arm out datatype ordinal;
-        match Iarray.get branches ordinal with
-        | None -> add out "] → missing"
-        | Some (fields, body) ->
-            add out ", ";
-            attribute out "fields" int fields;
-            add out "] → {";
-            tree out (depth + 2) (indent + 2) body;
+      braced out indent (fun () ->
+          for ordinal = 0 to Iarray.length branches - 1 do
+            visit out (depth + 1);
             line out (indent + 1);
-            add out "}"
-      done;
-      line out indent;
-      add out "}"
+            add out "| ";
+            arm out datatype ordinal;
+            match Iarray.get branches ordinal with
+            | None -> add out "] → missing"
+            | Some (fields, body) ->
+                add out ", ";
+                attribute out "fields" int fields;
+                add out "]";
+                branch out depth indent body
+          done)
   | Unreachable -> add out "unreachable"
   | Copattern { record; fields } ->
       add out "copattern ";
@@ -278,6 +276,11 @@ let rec tree (out : Output.output) depth indent (node @ shared) =
         fields;
       add out "]"
 
+(* The tree that one arm of the split at [depth] and [indent] runs. *)
+and branch out depth indent (body @ shared) =
+  add out " → ";
+  braced out (indent + 1) (fun () -> tree out (depth + 2) (indent + 2) body)
+
 let builtin (node : Term.builtin) =
   match node with
   | Nat_plus -> "nat-plus"
@@ -288,7 +291,106 @@ let builtin (node : Term.builtin) =
   | Nat_div_helper -> "nat-div-helper"
   | Nat_mod_helper -> "nat-mod-helper"
 
+let float_function_name : Term.float_function -> string = function
+  | Exp -> "float-exp"
+  | Log -> "float-log"
+  | Sin -> "float-sin"
+  | Cos -> "float-cos"
+  | Tan -> "float-tan"
+  | Asin -> "float-asin"
+  | Acos -> "float-acos"
+  | Atan -> "float-atan"
+  | Sinh -> "float-sinh"
+  | Cosh -> "float-cosh"
+  | Tanh -> "float-tanh"
+  | Asinh -> "float-asinh"
+  | Acosh -> "float-acosh"
+  | Atanh -> "float-atanh"
+
+let float_name : Term.float_operation -> string = function
+  | Float_equal -> "float-equality"
+  | Float_le -> "float-inequality"
+  | Float_less -> "float-less"
+  | Float_infinite -> "float-is-infinite"
+  | Float_nan -> "float-is-nan"
+  | Float_negative_zero -> "float-is-negative-zero"
+  | Float_safe_integer -> "float-is-safe-integer"
+  | Float_add -> "float-plus"
+  | Float_sub -> "float-minus"
+  | Float_mul -> "float-times"
+  | Float_div -> "float-div"
+  | Float_negate -> "float-negate"
+  | Float_sqrt -> "float-sqrt"
+  | Float_function operation -> float_function_name operation
+  | Float_binary Pow -> "float-pow"
+  | Float_binary Atan2 -> "float-atan2"
+  | Float_from_nat -> "nat-to-float"
+  | Float_from_int _ -> "int-to-float"
+  | Float_to_word _ -> "float-to-word64"
+  | Float_round (Nearest_even, _, _) -> "float-round"
+  | Float_round (Floor, _, _) -> "float-floor"
+  | Float_round (Ceiling, _, _) -> "float-ceiling"
+  | Float_decode _ -> "float-decode"
+  | Float_encode _ -> "float-encode"
+  | Float_to_ratio _ -> "float-to-ratio"
+
+let conversion_name : Term.injective_conversion -> string = function
+  | Word_to_nat_injective -> "word64-to-nat-injective"
+  | Char_to_nat_injective -> "char-to-nat-injective"
+  | String_to_list_injective -> "string-to-list-injective"
+  | String_from_list_injective -> "string-from-list-injective"
+  | Float_to_word_injective -> "float-to-word64-injective"
+  | Meta_to_nat_injective -> "meta-to-nat-injective"
+  | Name_to_words_injective -> "name-to-word64s-injective"
+
+let character_property_name : Term.character_property -> string = function
+  | Lower -> "char-is-lower"
+  | Digit -> "char-is-digit"
+  | Alpha -> "char-is-alpha"
+  | Space -> "char-is-space"
+  | Ascii -> "char-is-ascii"
+  | Latin1 -> "char-is-latin1"
+  | Print -> "char-is-print"
+  | Hex_digit -> "char-is-hex-digit"
+
+let text_operation out (operation : Term.text_operation) =
+  match operation with
+  | Char_to_nat -> add out "char-to-nat"
+  | Nat_to_char -> add out "nat-to-char"
+  | Char_equal -> add out "char-equal"
+  | Char_property property -> add out (character_property_name property)
+  | Char_upper -> add out "char-to-upper"
+  | Char_lower -> add out "char-to-lower"
+  | Show_char -> add out "show-char"
+  | Show_string -> add out "show-string"
+  | String_to_list _ -> add out "string-to-list"
+  | String_from_list _ -> add out "string-from-list"
+  | String_uncons _ -> add out "string-uncons"
+  | String_append -> add out "string-append"
+  | String_equal -> add out "string-equal"
+  | Show_nat -> add out "show-nat"
+  | Show_int { positive; negative } ->
+      enclosed out "show-int[" "]" (fun () ->
+          con out positive;
+          add out ",";
+          con out negative)
+
+let kan_name : Term.kan_operation -> string = function
+  | Transport -> "transport"
+  | Homogeneous_composition -> "homogeneous-composition"
+  | Composition _ -> "composition"
+  | Glue_universe _ -> "glue-universe"
+  | Unglue_universe _ -> "unglue-universe"
+  | Face_forall -> "face-forall"
+  | Glue_type _ -> "glue-type"
+  | Glue _ -> "glue"
+  | Unglue _ -> "unglue"
+
 let primitive out (node : Term.primitive) =
+  let at_constructor name id =
+    add out name;
+    enclosed out "[" "]" (fun () -> con out id)
+  in
   match node with
   | Level_type -> add out "level-type"
   | Level_zero -> add out "level-zero"
@@ -299,100 +401,13 @@ let primitive out (node : Term.primitive) =
   | Word_type -> add out "word64-type"
   | Word_operation Word_to_nat -> add out "word64-to-nat"
   | Word_operation Word_from_nat -> add out "word64-from-nat"
-  | Float_operation operation ->
-      add out
-        (match operation with
-        | Float_equal -> "float-equality"
-        | Float_le -> "float-inequality"
-        | Float_less -> "float-less"
-        | Float_infinite -> "float-is-infinite"
-        | Float_nan -> "float-is-nan"
-        | Float_negative_zero -> "float-is-negative-zero"
-        | Float_safe_integer -> "float-is-safe-integer"
-        | Float_add -> "float-plus"
-        | Float_sub -> "float-minus"
-        | Float_mul -> "float-times"
-        | Float_div -> "float-div"
-        | Float_negate -> "float-negate"
-        | Float_sqrt -> "float-sqrt"
-        | Float_function f -> (
-            match f with
-            | Exp -> "float-exp"
-            | Log -> "float-log"
-            | Sin -> "float-sin"
-            | Cos -> "float-cos"
-            | Tan -> "float-tan"
-            | Asin -> "float-asin"
-            | Acos -> "float-acos"
-            | Atan -> "float-atan"
-            | Sinh -> "float-sinh"
-            | Cosh -> "float-cosh"
-            | Tanh -> "float-tanh"
-            | Asinh -> "float-asinh"
-            | Acosh -> "float-acosh"
-            | Atanh -> "float-atanh")
-        | Float_binary Pow -> "float-pow"
-        | Float_binary Atan2 -> "float-atan2"
-        | Float_from_nat -> "nat-to-float"
-        | Float_from_int _ -> "int-to-float"
-        | Float_to_word _ -> "float-to-word64"
-        | Float_round (Nearest_even, _, _) -> "float-round"
-        | Float_round (Floor, _, _) -> "float-floor"
-        | Float_round (Ceiling, _, _) -> "float-ceiling"
-        | Float_decode _ -> "float-decode"
-        | Float_encode _ -> "float-encode"
-        | Float_to_ratio _ -> "float-to-ratio")
-  | Erase_equality refl ->
-      add out "erase-equality[";
-      con out refl;
-      add out "]"
+  | Float_operation operation -> add out (float_name operation)
+  | Erase_equality refl -> at_constructor "erase-equality" refl
   | Conversion_injective (conversion, refl) ->
-      add out
-        (match conversion with
-        | Word_to_nat_injective -> "word64-to-nat-injective["
-        | Char_to_nat_injective -> "char-to-nat-injective["
-        | String_to_list_injective -> "string-to-list-injective["
-        | String_from_list_injective -> "string-from-list-injective["
-        | Float_to_word_injective -> "float-to-word64-injective["
-        | Meta_to_nat_injective -> "meta-to-nat-injective["
-        | Name_to_words_injective -> "name-to-word64s-injective[");
-      con out refl;
-      add out "]"
-  | Text_operation Char_to_nat -> add out "char-to-nat"
-  | Text_operation Nat_to_char -> add out "nat-to-char"
-  | Text_operation Char_equal -> add out "char-equal"
-  | Text_operation (Char_property property) ->
-      add out
-        (match property with
-        | Lower -> "char-is-lower"
-        | Digit -> "char-is-digit"
-        | Alpha -> "char-is-alpha"
-        | Space -> "char-is-space"
-        | Ascii -> "char-is-ascii"
-        | Latin1 -> "char-is-latin1"
-        | Print -> "char-is-print"
-        | Hex_digit -> "char-is-hex-digit")
-  | Text_operation Char_upper -> add out "char-to-upper"
-  | Text_operation Char_lower -> add out "char-to-lower"
-  | Text_operation Show_char -> add out "show-char"
-  | Text_operation Show_string -> add out "show-string"
-  | Text_operation (String_to_list _) -> add out "string-to-list"
-  | Text_operation (String_from_list _) -> add out "string-from-list"
-  | Text_operation (String_uncons _) -> add out "string-uncons"
-  | Text_operation String_append -> add out "string-append"
-  | Text_operation String_equal -> add out "string-equal"
-  | Text_operation Show_nat -> add out "show-nat"
-  | Text_operation (Show_int { positive; negative }) ->
-      add out "show-int[";
-      con out positive;
-      add out ",";
-      con out negative;
-      add out "]"
+      at_constructor (conversion_name conversion) refl
+  | Text_operation operation -> text_operation out operation
   | Strict Force -> add out "force"
-  | Strict (Force_lemma id) ->
-      add out "force-lemma[";
-      con out id;
-      add out "]"
+  | Strict (Force_lemma id) -> at_constructor "force-lemma" id
   | Interval_type -> add out "interval"
   | Interval_zero -> add out "interval-zero"
   | Interval_one -> add out "interval-one"
@@ -407,15 +422,7 @@ let primitive out (node : Term.primitive) =
      repeated projections without evaluating the name conversion. *)
   | Unevaluated | Name_to_words -> add out "unevaluated"
   | Partial_union _ -> add out "partial-union"
-  | Kan (Transport, _) -> add out "transport"
-  | Kan (Homogeneous_composition, _) -> add out "homogeneous-composition"
-  | Kan (Composition _, _) -> add out "composition"
-  | Kan (Glue_universe _, _) -> add out "glue-universe"
-  | Kan (Unglue_universe _, _) -> add out "unglue-universe"
-  | Kan (Face_forall, _) -> add out "face-forall"
-  | Kan (Glue_type _, _) -> add out "glue-type"
-  | Kan (Glue _, _) -> add out "glue"
-  | Kan (Unglue _, _) -> add out "unglue"
+  | Kan (operation, _) -> add out (kan_name operation)
   | Path_apply -> add out "path-apply"
   | Sub_out _ -> add out "sub-out"
 
