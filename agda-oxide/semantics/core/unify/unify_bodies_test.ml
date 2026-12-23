@@ -97,6 +97,51 @@ let register it =
         verify 1 0 1 0
       in
       List.iter check modes);
+  it "should count a solved family's index without expanding its image"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        let set, define = Unify_fixture_test.(set, function_of) in
+        let arrow a b = Term.Pi (Term.explicit "x", a, b) in
+        let family_type = arrow (arrow set set) (arrow set set) in
+        let ident =
+          define st "ident" (arrow set set) (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let rec large n =
+          if n = 0 then Term.Var 128
+          else
+            arrow
+              (Term.App (Term.Def ident, Term.Var (128 - n)))
+              (large (n - 1))
+        in
+        let family =
+          define st "family" family_type
+            (Term.Bind
+               (Term.Bind (Term.Body (Term.App (Term.Var 1, large 128)))))
+        in
+        let apply head = Term.App (Term.App (head, Term.Var 1), Term.Var 0) in
+        let meta = Term.fresh_meta st in
+        Unify.set_solution st meta
+          (eval st [] (abstract 2 (apply (Term.Def family))));
+        let arg = apply (Term.Meta meta) in
+        let rec image n =
+          if n = 0 then Term.Var 128
+          else arrow (Term.Var (128 - n)) (image (n - 1))
+        in
+        let expanded = Term.App (Term.Var 1, image 128) in
+        st.scope.completed_globals <- Term.global_count st;
+        assert_eq ~expected:expanded (Unify.instantiate_solved st 2 arg);
+        let body = Term.App (Term.Var 1, arg) in
+        let owner =
+          define st "owner" family_type (Term.Bind (Term.Bind (Term.Body body)))
+        in
+        let before = st.fuel in
+        equal_int ~expected:0 (Unify.nonvariant_arguments st owner);
+        require (before - st.fuel < 128) "expanded the solved family";
+        equal_int ~expected:0 (Term.depth st)
+      in
+      List.iter check modes);
   it "should discharge copied bodies inside a captured lambda after a solve"
     (fun () ->
       let check eval_mode =

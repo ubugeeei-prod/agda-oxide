@@ -29,7 +29,40 @@ let covered_solution st slots mask term =
         | _ -> false)
     | _ -> false
   in
-  spine 0 slots term
+  (* Once every clause slot is used, even a non-identity application
+     cannot add another use. Keep the same bound on the telescope. *)
+  let rec full left = function
+    | [] -> true
+    | slot :: rest ->
+        left > 0 && slot land lnot mask = 0 && full (left - 1) rest
+  in
+  (st.Term.call_inference = Term.Lossy && st.faces.path < 0 && full 32 slots)
+  || spine 0 slots term
+
+(* During a polarity walk the checked arguments of a completed
+   family include all the inputs to its neutral result. Count their
+   uses without unfolding the proof inside the index. Ordinary
+   solution instantiation still reads back the result. *)
+let read_solution ~polarity (st : Term.t) size term =
+  let env =
+    List.init size (fun index ->
+        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
+  in
+  let value = Eval.eval st env term in
+  match value with
+  | Term.VCall
+      (id, Term.EApp _ :: _, (Term.VRigid (_, _ :: _) | Term.VDef (_, _ :: _)))
+    when polarity
+         && st.call_inference = Term.Lossy
+         && st.faces.path < 0 && st.operand_capture = None
+         && (not
+               (st.scope.reading_line || st.scope.reading_endpoint
+              || Eval.rewriting_active st))
+         && id >= 0
+         && id < st.scope.completed_globals
+         && not (Term.global st id).sealed ->
+      Eval.quote_signature st size value
+  | _ -> Eval.quote st size value
 
 (* A sufficient test for identical syntax under the same substitution.
    Projection names, binder quantities, tactics and transport levels are

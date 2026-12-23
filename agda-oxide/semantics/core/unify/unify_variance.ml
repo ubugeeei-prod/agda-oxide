@@ -8,11 +8,7 @@ let rec application_head = function
   | head -> head
 
 let read_solution st size term =
-  let env =
-    List.init size (fun index ->
-        { Term.operand_raw = Term.VRigid (size - 1 - index, []) })
-  in
-  Eval.quote st size (Eval.eval st env term)
+  Unify_bodies.read_solution ~polarity:false st size term
 
 (* [term] under [size] variables, with each solved metavariable replaced by
    its solution. Every prefix of a call has the same head, so inspect it
@@ -274,7 +270,11 @@ let rec compute_nonvariant ~calls st id =
         then mask
         else
           mentions slots depth mask
-            (read_solution st (List.length slots + depth) term)
+            (Unify_bodies.read_solution
+               ~polarity:(mask <> 0 && depth = 0)
+               st
+               (List.length slots + depth)
+               term)
       and forwarded slots depth mask unused = function
         | [] -> mask
         | argument :: rest ->
