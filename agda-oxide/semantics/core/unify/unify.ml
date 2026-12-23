@@ -267,15 +267,16 @@ and compare_stuck st (mode @ local) level id left right trial =
             let position = go left_rest right_rest in
             (* A call trial with an unrecoverable delay must roll back.
                Avoid speculative work on the remaining arguments. *)
-            if
-              trial && st.postponed != before
-              && (not (Trials.retryable st level before))
-              && not (Trials.paired_endpoints st level before)
-            then raise Term.Mismatch;
+            if trial && Trials.unrecoverable st level before then
+              raise Term.Mismatch;
             (if
                position >= max_polarity_arguments
                || nonvariant land (1 lsl position) = 0
-             then unify_argument st mode level left right
+             then
+               if trial then
+                 Transport.trial_argument engine st level id position before
+                   left right
+               else unify_argument st mode level left right
              else
                match (left, right) with
                | Term.VDef (left, left_spine), Term.VDef (right, right_spine)

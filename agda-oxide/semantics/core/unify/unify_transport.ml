@@ -1,6 +1,7 @@
 module Faces = Unify_faces
 module Snapshots = Unify_snapshots
 module Spines = Unify_spines
+module Trials = Unify_trials
 
 (* Different equations in one retry pass may expose the same transport
    underneath separate read-only inspections. Keep no evidence from an
@@ -107,11 +108,17 @@ let with_call_checks st (check @ local) =
   else
     let scope = st.scope in
     let saved = scope.call_checks in
+    let delays = scope.delayed_trials in
+    scope.delayed_trials <- [];
     scope.call_checks <- This [];
+    let restore () =
+      scope.delayed_trials <- delays;
+      scope.call_checks <- saved
+    in
     match check () with
-    | () -> scope.call_checks <- saved
+    | () -> restore ()
     | exception error ->
-        scope.call_checks <- saved;
+        restore ();
         raise error
 
 let completed st level left right limit =
@@ -129,6 +136,76 @@ let completed st level left right limit =
     base_window = limit;
     base_budget = probe_budget;
   }
+
+(* A trial must roll back when one argument leaves a delay that neither
+   retry rule can discharge. Keep these failures separate from evidence
+   of equality. A hit returns control to ordinary image conversion. *)
+let trial_window = 16
+let trial_budget = 1024
+
+let delayed st level id position left right =
+  let start = st.Term.fuel in
+  let rec find = function
+    | [] -> false
+    | trial :: rest ->
+        let input = trial.Term.trial_input in
+        let remaining = trial_budget - (start - st.fuel) in
+        remaining > 0
+        && (trial.trial_callee = id
+            && trial.trial_position = position
+            && trial.trial_depth = st.depth
+            && input.base_level = level && same_context st input
+            && trial.trial_arguments = Trials.observed_arguments st
+            && Spines.matching_equations st remaining input.base_left
+                 input.base_right left right
+           || find rest)
+  in
+  find st.scope.delayed_trials
+
+let trial_argument (engine : Spines.engine) st level id position before left
+    right =
+  let eligible () =
+    st.Term.call_inference = Term.Lossy
+    && st.retain_calls && st.faces.path < 0 && st.operand_capture = None
+    && st.scope.opening_at >= 0
+    && st.scope.call_checks <> Null
+    && id >= 0
+    && id < st.scope.completed_globals
+    && st.scope.flexible_scrutinee = Null
+    && not
+         (st.scope.reading_line || st.scope.reading_endpoint
+        || Eval.rewriting_active st)
+  in
+  match (left, right) with
+  | Term.VCon (a, _ :: _ :: _ :: _), Term.VCon (b, _ :: _ :: _ :: _)
+    when a = b && before == st.Term.postponed && eligible () ->
+      if delayed st level id position left right then (
+        Term.tick st;
+        raise Term.Mismatch);
+      let snapshot = Snapshots.take st in
+      engine.unify_argument st Spines.Solve level left right;
+      if
+        st.postponed != before
+        && Snapshots.cost st snapshot >= trial_budget
+        && Snapshots.unsolved st snapshot
+        && st.meta_count = snapshot.#Snapshots.metas
+        && st.retractions = snapshot.#Snapshots.epoch
+        && eligible ()
+        && Trials.unrecoverable st level before
+      then
+        let input = completed st level left right trial_window in
+        let trial =
+          {
+            Term.trial_input = { input with base_pending = before };
+            trial_depth = st.depth;
+            trial_arguments = Trials.observed_arguments st;
+            trial_callee = id;
+            trial_position = position;
+          }
+        in
+        st.scope.delayed_trials <-
+          trial :: List.take (trial_window - 1) st.scope.delayed_trials
+  | _ -> engine.unify_argument st Spines.Solve level left right
 
 let call_capacity = 8
 

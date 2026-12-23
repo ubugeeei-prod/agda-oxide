@@ -79,6 +79,10 @@ let paired_endpoints st level before =
       && ((i = ends.zero && j = ends.one) || (i = ends.one && j = ends.zero))
   | _ -> false
 
+let unrecoverable st level before =
+  st.Term.postponed != before
+  && not (retryable st level before || paired_endpoints st level before)
+
 (* The state that a trial starts from. A trial may run inside another; what
    an inner trial commits is undone with the outer one, whose solutions so
    far are in [outer]. *)

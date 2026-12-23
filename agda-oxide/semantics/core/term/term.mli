@@ -248,6 +248,14 @@ type transport_read = {
   mutable base_budget : int;
 }
 
+type delayed_trial = {
+  trial_input : transport_read;
+  trial_callee : int;
+  trial_position : int;
+  trial_depth : int;
+  trial_arguments : int;
+}
+
 type evaluation_scope = {
   mutable completed_globals : int;
   mutable completed_metas : int;
@@ -281,6 +289,7 @@ type evaluation_scope = {
   mutable depth_bound : int;
   mutable transport_reads : transport_read list or_null;
   mutable call_checks : transport_read list or_null;
+  mutable delayed_trials : delayed_trial list;
 }
 
 type projection_source = Argument of int | Constructor_field of int

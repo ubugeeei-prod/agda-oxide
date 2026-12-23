@@ -6,6 +6,75 @@ let mismatch = Unify_fixture_test.mismatch
 let selection = Unify_fixture_test.selection
 
 let register it =
+  it "should reuse a failed argument trial only in its original state"
+    (fun () ->
+      let module Transport = Unify.Transport in
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let module F = Unify_fixture_test in
+        let pi a b = Term.Pi (Term.explicit "x", a, b) in
+        let field name = (name, false, fun _ -> F.set) in
+        let data, make =
+          F.record_fixture st ~name:"Triple" ~parameters:0 F.set
+            (fun data -> pi F.set (pi F.set (pi F.set (Term.Def data))))
+            [ field "fst"; field "snd"; field "third" ]
+        in
+        let id =
+          F.function_of st "copy"
+            (pi (Term.Def data) (Term.Def data))
+            (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        st.scope.completed_globals <- Term.global_count st;
+        let meta = Term.fresh_meta st in
+        let x = variable 0 and y = variable 1 in
+        let group v = Term.VCon (make, F.cells [ v; x; y ]) in
+        let left = group (Term.VFlex (meta, [])) in
+        let compare st (mode @ local) level a b =
+          Term.charge st 2048;
+          Unify.engine.postpone st mode level a b
+        in
+        let engine = { Unify.engine with unify_argument = compare } in
+        let run position v =
+          let start = Term.remaining_steps st in
+          let result =
+            Unify.trial ~commit:true st (fun () ->
+                Transport.trial_argument engine st 2 id position st.postponed
+                  left (group v))
+          in
+          assert_eq ~expected:[] st.postponed;
+          require (result <> Unify.Fits) "a delay discharged the call";
+          start - Term.remaining_steps st
+        in
+        let fresh cost = require (cost >= 2048) "reused an unrelated delay" in
+        let repeat () =
+          fresh (run 3 x);
+          require (run 3 x < 128) "repeated a failed trial"
+        in
+        Eval.with_record_lines st (fun () ->
+            Transport.with_call_checks st (fun () ->
+                repeat ();
+                fresh (run 4 x);
+                fresh (run 3 y);
+                st.argument_depth <- 1;
+                repeat ();
+                st.argument_depth <- 0;
+                let probe () =
+                  Unify.set_solution st meta set_value;
+                  repeat ()
+                in
+                assert_eq ~expected:Unify.Fits
+                  (Unify.trial ~commit:false st probe);
+                assert_eq ~expected:Unify.Fits
+                  (Unify.trial ~commit:false st probe);
+                repeat ());
+            Transport.with_call_checks st repeat);
+        assert_eq ~expected:false (Term.meta_solved st meta);
+        assert_eq ~expected:[] st.scope.delayed_trials
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should retry both applications of a delayed universe join" (fun () ->
       let check eval_mode reverse agrees =
         let module F = Unify_fixture_test in

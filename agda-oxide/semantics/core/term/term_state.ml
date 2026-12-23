@@ -319,6 +319,14 @@ type transport_read = {
   mutable base_budget : int;
 }
 
+type delayed_trial = {
+  trial_input : transport_read;
+  trial_callee : int;
+  trial_position : int;
+  trial_depth : int;
+  trial_arguments : int;
+}
+
 (* Active during a single conversion or operand evaluation. A transport
    outside either scope can borrow the subtree bounds alone. *)
 type evaluation_scope = {
@@ -368,6 +376,7 @@ type evaluation_scope = {
   mutable depth_bound : int;
   mutable transport_reads : transport_read list or_null;
   mutable call_checks : transport_read list or_null;
+  mutable delayed_trials : delayed_trial list;
 }
 
 type projection_source = Argument of int | Constructor_field of int
@@ -440,6 +449,7 @@ let evaluation_scope () =
     depth_bound = 255;
     transport_reads = Null;
     call_checks = Null;
+    delayed_trials = [];
   }
 
 let fresh_evaluation_cache = function
