@@ -1,91 +1,10 @@
+(* Runs a computation of the type checking monad. Operations that only give a
+   value are in [Tc_operations]; the ones here run another computation. *)
+
 module Values = Reflection_values
-module Terms = Reflected_terms
 module Declarations = Reflection_declarations
 module Queries = Reflection_queries
 module Trials = Reflection_trials
-
-(* Check new solutions and lambdas whose domains they settled. Agda
-   checks both at once, inside [catchTC]; agx defers them. The obligations
-   from before the computation, [earlier] and [constructors], are left for
-   later. *)
-let settle_new (r : Tc_run.t) earlier constructors =
-  let e = r.e in
-  (* New obligations are put in front of the earlier ones. *)
-  let rec fresh earlier = function
-    | obligations when obligations == earlier -> []
-    | obligation :: rest -> obligation :: fresh earlier rest
-    | [] -> []
-  in
-  e.Session.obligations <- fresh earlier e.obligations;
-  Fun.protect
-    ~finally:(fun () -> e.obligations <- e.obligations @ earlier)
-    (fun () -> Metas.settle e);
-  e.constructor_obligations <- fresh constructors e.constructor_obligations;
-  Fun.protect
-    ~finally:(fun () ->
-      e.constructor_obligations <- e.constructor_obligations @ constructors)
-    (fun () -> ignore (Metas.settle_constructors e))
-
-(* Retry only the instance goals introduced by this branch. A delayed
-   instance mismatch must not turn into a successful fallback. *)
-let settle_branch_instances (r : Tc_run.t) first earlier =
-  let e = r.e in
-  let rec collect acc = function
-    | (goal : Session.instance_obligation) :: rest
-      when goal.instance_token = r.token
-           && goal.instance_path == e.path
-           && Metas.instance_meta goal >= first ->
-        Term.tick e.core;
-        collect (goal :: acc) rest
-    | tail when tail == earlier ->
-        e.instance_obligations <- [];
-        Fun.protect ~finally:(fun () ->
-            e.instance_obligations <- e.instance_obligations @ earlier)
-        @@ fun () ->
-        let attempt = Instances.attempt ~record_from:first in
-        List.iter
-          (fun goal ->
-            if not (Instances.run_obligation attempt e ~final:false goal) then
-              e.instance_obligations <- goal :: e.instance_obligations)
-          acc
-    | _ -> ()
-  in
-  let unresolved () =
-    Session.unsupported e r.token
-      "catchTC of a computation that leaves constraints"
-  in
-  try
-    collect [] e.instance_obligations;
-    match Unify.retry e.core with None -> () | Some _ -> unresolved ()
-  with
-  | Term.Mismatch -> unresolved ()
-  | Session.Error d when not (Quotation.refused d) -> unresolved ()
-
-(* The equations that a branch put in front of those from [before]. *)
-let added_equations (r : Tc_run.t) ~before =
-  let core = r.e.core in
-  let rec collect added pending =
-    if pending == before then List.rev added
-    else
-      match pending with
-      | [] ->
-          Session.unsupported r.e r.token
-            "catchTC across a changed constraint queue"
-      | equation :: rest ->
-          Term.tick core;
-          collect (equation :: added) rest
-  in
-  collect [] core.postponed
-
-let is_level_bound (e : Session.state) (equation : Term.postponed) =
-  Term.tick e.core;
-  (not equation.guarded)
-  &&
-  match (Eval.force e.core equation.left, Eval.force e.core equation.right) with
-  | Term.VLevel _, (Term.VFlex _ | Term.VRigid _ | Term.VLevel _)
-  | (Term.VFlex _ | Term.VRigid _), Term.VLevel _ ->
-      true
-  | _ -> false
 
 (* An extension leaves strict mode active under the binder. Its
    own obligations must also settle before noConstraints returns. *)
@@ -284,32 +203,22 @@ and settled operation (r : Tc_run.t) ctx computation =
     Session.unsupported e r.token (operation ^ " with pending obligations")
   in
   let outer = core.postponed and first = Term.meta_count core in
-  let obligations = e.obligations
-  and constructors = e.constructor_obligations
-  and instances = e.instance_obligations
-  and sizes = !(e.size_constraints)
-  and domains = !(e.size_domain_checks) in
+  let before = Pending_checks.current e in
   core.postponed <- [];
   Fun.protect
     ~finally:(fun () -> core.postponed <- outer)
     (fun () ->
       let result = run r ctx computation Tc_run.Done in
       let discard =
-        Trials.discarded_holes r first operation result obligations
+        Trials.discarded_holes r first operation result before.obligations
       in
-      settle_new r obligations constructors;
+      Pending_checks.settle r before;
       if Option.is_some (Unify.retry core) || core.postponed <> [] then
         unsupported ();
-      if
-        e.obligations != obligations
-        || e.constructor_obligations != constructors
-        || e.instance_obligations != instances
-        || !(e.size_constraints) != sizes
-        || !(e.size_domain_checks) != domains
-      then unsupported ();
-      for i = first to Term.meta_count core - 1 do
+      if not (Pending_checks.unchanged e before) then unsupported ();
+      for meta = first to Term.meta_count core - 1 do
         Term.tick core;
-        if not (discard i || Term.meta_solved core i) then unsupported ()
+        if not (discard meta || Term.meta_solved core meta) then unsupported ()
       done;
       result)
 
@@ -348,9 +257,7 @@ and catch (r : Tc_run.t) ctx first handler =
      equations from the enclosing declaration outside the outermost trial. *)
   let outer = e.Session.core.postponed in
   let saved = if !(r.catching) = 0 then [] else outer in
-  let obligations = e.obligations
-  and constructor_obligations = e.constructor_obligations in
-  let previous_instances = e.instance_obligations in
+  let before = Pending_checks.current e in
   let mark = Term.meta_count e.core in
   let within, restore = Tc_run.checkpoint r in
   match
@@ -360,19 +267,20 @@ and catch (r : Tc_run.t) ctx first handler =
         try
           result :=
             Some (evaluate publish (Tc_run.caught r) ctx first Tc_run.Done);
-          settle_new r obligations constructor_obligations;
-          e.core.postponed <- added_equations r ~before:saved;
+          Pending_checks.settle r before;
+          e.core.postponed <- Pending_checks.added_equations r ~before:saved;
           match Unify.retry e.core with
           | Some _ -> raise Term.Mismatch
           | None ->
               if
                 r.owns_trials && e.core.postponed <> []
-                && e.instance_obligations != previous_instances
-              then settle_branch_instances r mark previous_instances;
+                && e.instance_obligations != before.instances
+              then Pending_checks.settle_instances r mark before.instances;
               (* A bound such as [a = a ⊔ b] can be settled by a later
                  [unify]. Preserve the exact queue tail required by the
                  trial, then return the bounds to its caller on success. *)
-              if List.for_all (is_level_bound e) e.core.postponed then (
+              if List.for_all (Pending_checks.is_level_bound e) e.core.postponed
+              then (
                 pending := e.core.postponed;
                 e.core.postponed <- outer)
         with

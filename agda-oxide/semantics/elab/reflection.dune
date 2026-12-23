@@ -66,6 +66,7 @@
   hole_runs
   macros
   tc_interpreter
+  pending_checks
   tc_operations)
  (private_modules
   reflection_values
@@ -118,6 +119,7 @@
   hole_runs
   macros
   tc_interpreter
+  pending_checks
   tc_operations)
  (libraries
   agx-mixfix
