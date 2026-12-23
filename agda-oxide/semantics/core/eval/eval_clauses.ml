@@ -3,6 +3,7 @@ module Deferred = Eval_deferred
 module Faces = Eval_faces
 module Fields = Eval_fields
 module Identity = Eval_identity
+module IndexTags = Eval_index_tags
 module Interval = Eval_interval
 module Limits = Eval_limits
 module Literals = Eval_literals
@@ -11,6 +12,7 @@ module NaturalDemand = Eval_natural_demand
 module Operands = Eval_operands
 module Rewriting = Eval_rewriting
 module SplitCompositions = Eval_split_compositions
+module Tags = Eval_tags
 
 (* At a higher inductive split, observe the point of a transported
    or composed path. Keep ordinary path applications lazy. *)
@@ -292,7 +294,6 @@ and field_parameters (engine : Operands.engine) st env = function
   | _ -> ()
 
 and run (engine : Operands.engine) st id tree env size arguments all =
-  let module Tag = Operands.Constructor_tag in
   match tree with
   | Term.Body body -> leaf_body engine st id body env arguments
   | Term.Bind rest -> (
@@ -427,8 +428,8 @@ and run (engine : Operands.engine) st id tree env size arguments all =
              && size = slot + 1
              && arguments = [] && st.operand_capture = None
              && (not (Operands.rewriting_active st))
-             && Tag.candidate st data v -> (
-          match Identity.observed_tag engine st id data slot v with
+             && Tags.candidate st data v -> (
+          match IndexTags.observed_tag engine st id data slot v with
           | This result -> result
           | Null -> blocked_call engine st id all Term.rigid)
       | Term.VBlocked (_, _, blocker) -> blocked_call engine st id all blocker

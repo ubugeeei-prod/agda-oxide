@@ -41,12 +41,15 @@ module Projection = Eval_projection
 module Quotation = Eval_quotation
 module Readback = Eval_readback
 module Compositions = Eval_compositions
+module IdentityIndex = Eval_identity_index
+module IndexTags = Eval_index_tags
 module Lines = Eval_lines
 module Repeats = Eval_repeats
 module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
 module Specialization = Eval_specialization
 module SplitCompositions = Eval_split_compositions
+module Tags = Eval_tags
 module Transport = Eval_transport
 module TransportedFields = Eval_transported_fields
 module Unglue = Eval_unglue
@@ -449,33 +452,7 @@ let glue_forward st field projection base e =
 let glue_centre st kit transported final =
   Glue.glue_centre engine st kit transported final
 
-let identity_split st data fn = Identity.identity_split engine st data fn
-
-let identity_line st names level carrier base kind =
-  Identity.identity_line engine st names level carrier base kind
-
-let same_endpoint st u v = Identity.same_endpoint engine st u v
-
-let identity_index st names data con endpoint proof =
-  Identity.identity_index engine st names data con endpoint proof
-
-let observed_tag st id data slot scrutinee =
-  Identity.observed_tag engine st id data slot scrutinee
-
-let split_index_transport st fn data slot env args =
-  Identity.split_index_transport engine st fn data slot env args
-
-let eliminate_type_index st names slot branch result codomain carrier x index
-    args =
-  Identity.eliminate_type_index engine st names slot branch result codomain
-    carrier x index args
-
 let closed_point st v = Identity.closed_point engine st v
-
-let eliminate_index st root fn slot a env args branch result codomain names make
-    x index base depth =
-  Identity.eliminate_index engine st root fn slot a env args branch result
-    codomain names make x index base depth
 
 let erase_endpoints st left right =
   Interval.erase_endpoints engine st left right

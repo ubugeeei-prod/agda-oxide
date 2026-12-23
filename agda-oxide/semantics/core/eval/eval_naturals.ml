@@ -1,4 +1,5 @@
 module Operands = Eval_operands
+module Tags = Eval_tags
 
 (* A checked NATPLUS can recurse on either argument. Only the presentation
    splitting on its first argument exposes successors of a literal prefix
@@ -367,7 +368,6 @@ let builtin_nat (engine : Operands.engine) st id builtin arguments =
    Trace checked binary calls to a point, then read the selected branch.
    No partial constructor or placeholder field escapes this traversal. *)
 and observe_binary_call (engine : Operands.engine) st observer producer x y =
-  let module Tag = Operands.Constructor_tag in
   (* The third argument is the result of the with-expression. Prefix
      bindings can reconstruct patterns but cannot select a branch. *)
   let observe fn =
@@ -377,16 +377,16 @@ and observe_binary_call (engine : Operands.engine) st observer producer x y =
           Term.tick st;
           skip (n - 1) t
       | Term.Split { slot = 2; data; branches; _ } ->
-          ignore (Tag.ordinary st data);
+          ignore (Tags.ordinary st data);
           (data, branches)
-      | _ -> raise Tag.Unknown
+      | _ -> raise Tags.Unknown
     in
-    match Tag.root st fn with
+    match Tags.root st fn with
     | Term.Bind (Term.Bind (Term.Bind t)) -> skip 16 t
-    | _ -> raise Tag.Unknown
+    | _ -> raise Tags.Unknown
   in
   let rec walk depth result env size args t =
-    if depth = 0 then raise Tag.Unknown;
+    if depth = 0 then raise Tags.Unknown;
     Term.tick st;
     let next = walk (depth - 1) result in
     match (t, args) with
@@ -408,8 +408,8 @@ and observe_binary_call (engine : Operands.engine) st observer producer x y =
                    && n <= 8
                    && List.compare_length_with fields n = 0 ->
                 next (Operands.push_fields fields env) (size + n) args t
-            | _ -> raise Tag.Unknown)
-        | _ -> raise Tag.Unknown)
+            | _ -> raise Tags.Unknown)
+        | _ -> raise Tags.Unknown)
     | Term.Body (Term.App (Term.Con c, _)), []
       when (Term.constructor_info st c).Term.datatype = result
            && (Term.constructor_info st c).Term.fields = 1
@@ -425,9 +425,9 @@ and observe_binary_call (engine : Operands.engine) st observer producer x y =
         let c =
           walk (depth - 1) data [] 0
             [ Operands.read_cell st env a; Operands.read_cell st env b ]
-            (Tag.root st fn)
+            (Tags.root st fn)
         in
-        Tag.select ~through_apply:true st data branches c 0 result
+        Tags.select ~through_apply:true st data branches c 0 result
     (* Preserve the evaluation order of two explicit decisions. Both
        are real values. A blocked decision leaves normal reduction in charge. *)
     | ( Term.Body
@@ -447,18 +447,18 @@ and observe_binary_call (engine : Operands.engine) st observer producer x y =
             left;
             right;
           ]
-          (Tag.root st fn)
-    | _ -> raise Tag.Unknown
+          (Tags.root st fn)
+    | _ -> raise Tags.Unknown
   in
   try
     let data, branches = observe observer in
-    match Tag.target st 3 (Term.global st observer).Term.type_ with
+    match Tags.target st 3 (Term.global st observer).Term.type_ with
     | Term.Def d ->
-        let output = Tag.ordinary st d in
-        Tag.require (output.Term.parameters = 0 && output.indices = 0);
-        let c = walk 48 data [] 0 [ x; y ] (Tag.root st producer) in
-        let result = Tag.select st data branches c 0 d in
-        Tag.require ((Term.constructor_info st result).Term.fields = 0);
+        let output = Tags.ordinary st d in
+        Tags.require (output.Term.parameters = 0 && output.indices = 0);
+        let c = walk 48 data [] 0 [ x; y ] (Tags.root st producer) in
+        let result = Tags.select st data branches c 0 d in
+        Tags.require ((Term.constructor_info st result).Term.fields = 0);
         This (engine.eval st [] (Term.Con result))
     | _ -> Null
-  with Tag.Unknown -> Null
+  with Tags.Unknown -> Null

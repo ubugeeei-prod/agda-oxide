@@ -27,6 +27,9 @@ let () =
   Eval_quotation_test.register it;
   Eval_interval_test.register it;
   Eval_identity_test.register it;
+  Eval_identity_index_test.register it;
+  Eval_index_tags_test.register it;
+  Eval_tags_test.register it;
   Eval_faces_test.register it;
   Eval_specialization_test.register it;
   Eval_product_compositions_test.register it;

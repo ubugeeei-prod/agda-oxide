@@ -6,6 +6,7 @@ module Operands = Eval_operands
 module Readback = Eval_readback
 module SplitCompositions = Eval_split_compositions
 module Compositions = Eval_compositions
+module IdentityIndex = Eval_identity_index
 module TransportedFields = Eval_transported_fields
 
 (* Observe one or two fields immediately after applying a projected
@@ -89,18 +90,23 @@ and project_identity_cast (engine : Operands.engine) st fn prefix con family
   let data = (Term.constructor_info st con).Term.datatype in
   let info = Term.datatype_info st data in
   let cast () =
-    match Identity.identity_split engine st data fn with
+    match IdentityIndex.identity_split engine st data fn with
     | Some
-        ( n,
-          x,
-          `Term _,
-          Term.Pi
-            ( b,
-              Term.App (Term.Var 3, Term.Var 2),
-              Term.App (Term.Var 4, Term.Var 2) ),
-          _,
-          Term.Bind (Term.Body (Term.Var 0)) ) ->
-        n = prefix + 3 && x = n - 2 && not (b.Term.erased || b.irrelevant)
+        {
+          slot;
+          start;
+          carrier = `Term _;
+          codomain =
+            Term.Pi
+              ( b,
+                Term.App (Term.Var 3, Term.Var 2),
+                Term.App (Term.Var 4, Term.Var 2) );
+          result = _;
+          branch = Term.Bind (Term.Body (Term.Var 0));
+        } ->
+        slot = prefix + 3
+        && start = slot - 2
+        && not (b.Term.erased || b.irrelevant)
     | _ -> false
   in
   let fixed_parameters () =

@@ -28,6 +28,8 @@
   eval_function
   eval_glue
   eval_identity
+  eval_identity_index
+  eval_index_tags
   eval_interval
   eval_levels
   eval_limits
@@ -53,6 +55,7 @@
   eval_split_compositions
   eval_transported_fields
   eval_unglue
+  eval_tags
   eval_transport)
  (libraries
   agx-word-select
@@ -197,6 +200,9 @@
   eval_quotation_test
   eval_interval_test
   eval_identity_test
+  eval_identity_index_test
+  eval_index_tags_test
+  eval_tags_test
   eval_faces_test
   eval_specialization_test
   eval_product_compositions_test
