@@ -179,7 +179,7 @@ let open_product (r : Tc_run.t) (ctx : Session.ctx) source value =
           let scoped = function
             | Tc_run.Original_context -> Tc_run.at_origin r ctx
             | Tc_run.Product_component _ as origin ->
-                Reflection_holes.check_scope r ctx origin;
+                Hole_scopes.check r ctx origin;
                 true
             | _ -> false
           in

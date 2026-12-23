@@ -103,7 +103,7 @@ let field_type (r : Tc_run.t) (ctx : Session.ctx) id ~receiver ~parameters
       (Session.eval e ctx actual)
   in
   let receiver_type =
-    Reflection_holes.receiver_type core ~level:ctx.level ~rigid:(rigid core ctx)
+    Declared_types.receiver_type core ~level:ctx.level ~rigid:(rigid core ctx)
       receiver
   in
   match (Session.Ids.find_opt e.session.fields id, receiver_type) with

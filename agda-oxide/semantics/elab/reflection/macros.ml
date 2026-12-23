@@ -301,7 +301,7 @@ let macro (e : Session.state) (ctx : Context.t) token entity trees expected =
       (Session.eval e ctx (Quotation.tactic_type e token))
   in
   let tactic =
-    Reflection_holes.inferred_argument e ctx token arguments tactic
+    Inferred_arguments.inferred_argument e ctx token arguments tactic
   in
   if fresh then settle_arguments e arguments;
   match (expected, rest) with

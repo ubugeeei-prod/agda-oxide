@@ -112,7 +112,7 @@ let out_of_scope () =
 let withheld_term (r : Tc_run.t) (ctx : Session.ctx) key expected =
   let e = r.e in
   let term, type_, level, origin = Hashtbl.find r.stand_ins key in
-  Reflection_holes.check_scope r ctx origin;
+  Hole_scopes.check r ctx origin;
   let at term =
     if
       level > ctx.level && Term.free_in_range ctx.level (level - ctx.level) term
@@ -183,7 +183,7 @@ let hole_term (r : Tc_run.t) ctx value ~meta ~spine expected =
         | Some saved
           when Reflection_holes.matches r ctx value meta arguments saved ->
             Some saved
-        | Some saved -> Reflection_holes.generated r ctx value meta saved
+        | Some saved -> Replayed_holes.replay r ctx value meta saved
         | None -> None)
     | _ -> None
   in
