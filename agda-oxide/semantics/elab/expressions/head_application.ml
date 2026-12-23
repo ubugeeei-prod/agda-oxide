@@ -252,6 +252,16 @@ let check_target_first { application; _ } plan ~index env =
   | _ -> ());
   Build.in_order application term [] plan.type_ plan.arguments
 
+(* See [Targets.equal_records]. *)
+let check_records_first planner plan domain ~index env argument =
+  let { application; _ } = planner in
+  let { Build.state = e; ctx; expected; _ } = application in
+  let term = Build.build application plan.term plan.operands in
+  let family = Eval.eval e.core env (Term.Var (index - 1)) in
+  if Targets.equal_records e ctx family expected then
+    Term.App (term, Build.check application argument domain)
+  else in_order planner { plan with term; operands = [] }
+
 (* Compare the result type once every argument has an operand. *)
 let check_result { application; first_meta; _ } plan forced =
   let { Build.state = e; ctx; token; expected; _ } = application in
@@ -425,7 +435,14 @@ and check_open_domain planner plan binder domain closure
     | `Clauses | `Other -> check_plan planner next)
   else if (not binder.erased) && Motives.congruence e expected closure rest then
     check_plan planner (check_next planner plan domain closure argument rest)
-  else in_order planner plan
+  else
+    match (closure.body, Eval.force e.core expected) with
+    | Term.App (Term.Var index, Term.Var 0), Term.VDef (id, _)
+      when index > 0 && partial && (not binder.erased) && id = e.core.faces.path
+           && e.core.operand_capture = None
+           && not (Eval.rewriting_active e.core) ->
+        check_records_first planner plan domain ~index closure.env argument
+    | _ -> in_order planner plan
 
 (* Rules for the binders that the application omits. *)
 and check_hidden planner plan forced =

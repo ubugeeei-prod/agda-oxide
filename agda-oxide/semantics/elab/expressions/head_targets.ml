@@ -384,3 +384,63 @@ let retry_section (e : Session.state) inferred expected =
           Metas.retry_equations e
       | _ -> ())
   | _ -> ()
+
+(* In [hom≡ $ p : f ≡ g] with [p : f .fst ≡ g .fst], the target determines
+   the omitted records [f] and [g]. Checking [p] first would split both into
+   fields, and comparing the fields that [p] does not mention can evaluate
+   a large proof. Compare the result of the type family [family] with the
+   target at a fresh argument. That argument is out of scope for every
+   metavariable and for the target, so success holds for each argument and
+   the result needs no second comparison. *)
+let equal_records (e : Session.state) ctx family expected =
+  let st = e.core in
+  let level = ctx.Context.level in
+  let variable level = Term.VRigid (level, []) in
+  (* The whole outer context, and so not the fresh argument. Assigning at
+     [level] then keeps the target's record as it is written. *)
+  let unknown operand =
+    match Eval.force_operand st operand with
+    | Term.VFlex (_, spine) ->
+        Rename.full_context level (Eval.observed_spine st spine)
+    | _ -> false
+  in
+  let line carrier =
+    Eval.apply st (Eval.force_operand st carrier) (variable (level + 1))
+  in
+  let record carrier =
+    match Eval.force st (line carrier) with
+    | Term.VDef (data, _) -> (
+        match Session.datatype_of e data with
+        | Some { record; eta; defined; _ } -> record && eta && defined
+        | None -> false)
+    | _ -> false
+  in
+  let path value =
+    match Eval.force st value with
+    | Term.VDef
+        (id, [ Term.EApp y; Term.EApp x; Term.EApp carrier; Term.EApp sort ])
+      when id = st.faces.path ->
+        Some (sort, carrier, x, y)
+    | _ -> None
+  in
+  match Eval.force st family with
+  | Term.VLam (_, body) -> (
+      let result = Eval.instantiate st body (variable level) in
+      match (path result, path expected) with
+      | Some (sort, carrier, f, g), Some (sort', carrier', f', g')
+        when unknown f && unknown g && record carrier -> (
+          let equate level a b =
+            Unify.equate st level (Eval.force_operand st a)
+              (Eval.force_operand st b)
+          in
+          match
+            Unify.undo_on_error st (fun () ->
+                equate (level + 1) sort sort';
+                Unify.equate st (level + 2) (line carrier) (line carrier');
+                equate level f f';
+                equate level g g')
+          with
+          | () -> true
+          | exception Term.Mismatch -> false)
+      | _ -> false)
+  | _ -> false

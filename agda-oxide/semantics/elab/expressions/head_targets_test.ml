@@ -303,4 +303,51 @@ module _ {a : Level} (x : O a) (p : x ≡ box x) where
           let error = Result.get_error (check "(F x x) (F (F x x))") in
           Test.assert_eq ~expected:Check.Typing error.kind;
           Test.require (Test.contains error.message "!=<") error.message)
-        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ])
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should take omitted records from the target before their proof" (fun () ->
+      let source target proof =
+        Printf.sprintf
+          {|{-# OPTIONS --safe --cubical #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Cubical.Path using (_≡_)
+
+_$_ : {A : Set} {B : A → Set} → ((a : A) → B a) → (a : A) → B a
+f $ a = f a
+data Tree : Set where
+  leaf : Tree
+  fork : Tree → Tree → Tree
+grow : Nat → Tree
+grow zero = leaf
+grow (suc n) = fork (grow n) (grow n)
+
+record Marked : Set where
+  field
+    value : Nat
+    mark : Tree
+open Marked
+large : Nat → Marked
+large n .value = n
+large n .mark = grow 12
+
+module _ (same : {f g : Marked} → value f ≡ value g → f ≡ g) where
+  test : (n : Nat) → large n ≡ large %s
+  test n = same $ %s
+|}
+          target proof
+      in
+      List.iter
+        (fun eval_mode ->
+          let check target proof =
+            Check.run ~eval_mode ~max_steps:5_000 ~path:"Demo.agda"
+              (Source.of_string (source target proof))
+          in
+          Test.require (Result.is_ok (check "n" "λ i → n")) "compared the marks";
+          let reject target proof why =
+            let error = Result.get_error (check target proof) in
+            Test.require (Test.contains error.message why) error.message
+          in
+          (* The mismatch names the endpoint that the target asks for. *)
+          reject "(suc n)" "λ i → n" "n != suc n of type Nat";
+          reject "n" "_" "unsolved")
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ])
