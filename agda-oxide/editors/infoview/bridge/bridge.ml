@@ -93,6 +93,9 @@ let append_string value name =
       Json.array (items @ [ Json.string name ])
   | other -> other
 
+let to_editor message = To_editor (Lsp.encode message)
+let to_page page message = To_page (page, Lsp.encode message)
+
 let to_pages t message =
   let body = Lsp.encode message in
   List.rev_map (fun page -> To_page (page, body)) t.pages
@@ -127,80 +130,74 @@ let note_client_capabilities t params =
 
 (* {1 Routing the session's messages} *)
 
+(* The session's response to a page's request, under the page's own id. *)
+let answer_page t key message =
+  let page, original = Hashtbl.find t.pending key in
+  Hashtbl.remove t.pending key;
+  if List.mem page t.pages then
+    [ to_page page (with_member message "id" original) ]
+  else []
+
+(* The session's response to the editor's initialization, which the pages
+   learn the capabilities from. *)
+let answer_initialize t message =
+  t.initialize_id <- None;
+  match Json.member message "result" with
+  | None -> [ to_editor message ]
+  | Some result ->
+      let message =
+        with_member message "result" (initialized_result t result)
+      in
+      let capabilities = Option.value t.capabilities ~default:Json.null in
+      to_editor message
+      :: to_pages t
+           (Json_rpc.notification ~method_:"infoview/capabilities"
+              (Json.object_ [ ("capabilities", capabilities) ]))
+
+let route_message t message =
+  let id = Json.member message "id" in
+  let method_ = Json.member message "method" in
+  match (id, method_) with
+  | Some (Json.String key), None when Hashtbl.mem t.pending key ->
+      answer_page t key message
+  | Some id, None when Some id = t.initialize_id -> answer_initialize t message
+  | _, Some (Json.String ("textDocument/publishDiagnostics" | "ag2o/didCheck"))
+    ->
+      to_editor message :: to_pages t message
+  | _ -> [ to_editor message ]
+
 let route t (step : Lsp.step) =
-  let messages =
-    List.concat_map
-      (fun message ->
-        let id = Json.member message "id" in
-        let is_response = Json.member message "method" = None in
-        match (id, is_response) with
-        | Some (Json.String key), true when Hashtbl.mem t.pending key ->
-            let page, original = Hashtbl.find t.pending key in
-            Hashtbl.remove t.pending key;
-            if List.mem page t.pages then
-              [ To_page (page, Lsp.encode (with_member message "id" original)) ]
-            else []
-        | Some id, true when Some id = t.initialize_id -> (
-            t.initialize_id <- None;
-            match Json.member message "result" with
-            | Some result ->
-                let message =
-                  with_member message "result" (initialized_result t result)
-                in
-                To_editor (Lsp.encode message)
-                :: to_pages t
-                     (Json_rpc.notification ~method_:"infoview/capabilities"
-                        (Json.object_
-                           [
-                             ( "capabilities",
-                               Option.value t.capabilities ~default:Json.null );
-                           ]))
-            | None -> [ To_editor (Lsp.encode message) ])
-        | _ -> (
-            let out = [ To_editor (Lsp.encode message) ] in
-            match text (Json.member message "method") with
-            | Some ("textDocument/publishDiagnostics" | "ag2o/didCheck") ->
-                out @ to_pages t message
-            | _ -> out))
-      step.messages
-  in
+  let messages = List.concat_map (route_message t) step.messages in
   match step.exit_code with
   | Some code -> messages @ [ Exit code ]
   | None -> messages
 
 (* {1 Opening the page} *)
 
+let show_document t fields =
+  to_editor
+    (Json_rpc.call
+       ~id:(Json.string (fresh_id t))
+       ~method_:"window/showDocument" (Json.object_ fields))
+
 let show_url t url =
   if t.show_document then
-    [
-      To_editor
-        (Lsp.encode
-           (Json_rpc.call
-              ~id:(Json.string (fresh_id t))
-              ~method_:"window/showDocument"
-              (Json.object_
-                 [ ("uri", Json.string url); ("external", Json.bool true) ])));
-    ]
+    show_document t [ ("uri", Json.string url); ("external", Json.bool true) ]
   else
-    [
-      To_editor
-        (Lsp.encode
-           (Json_rpc.notification ~method_:"window/showMessage"
-              (Json.object_
-                 [
-                   ("type", Json.int 3);
-                   ("message", Json.string ("Ag2O infoview: " ^ url));
-                 ])));
-    ]
+    to_editor
+      (Json_rpc.notification ~method_:"window/showMessage"
+         (Json.object_
+            [
+              ("type", Json.int 3);
+              ("message", Json.string ("Ag2O infoview: " ^ url));
+            ]))
 
 let answer_open id url =
-  To_editor
-    (Lsp.encode
-       (Json_rpc.response ~id (Json.object_ [ ("url", Json.string url) ])))
+  to_editor (Json_rpc.response ~id (Json.object_ [ ("url", Json.string url) ]))
 
 let request_open t id =
   match t.url with
-  | Some url -> show_url t url @ [ answer_open id url ]
+  | Some url -> [ show_url t url; answer_open id url ]
   | None ->
       t.waiting <- id :: t.waiting;
       if t.listen_requested then []
@@ -212,30 +209,28 @@ let listening t ~url =
   t.url <- Some url;
   let waiting = List.rev t.waiting in
   t.waiting <- [];
-  show_url t url @ List.map (fun id -> answer_open id url) waiting
+  show_url t url :: List.map (fun id -> answer_open id url) waiting
 
 (* {1 Inputs} *)
 
-let command_name params =
-  match member params "command" with
-  | Some (Json.String name) -> Some name
-  | _ -> None
+let command_name params = text (member params "command")
+
+let cursor_moved t message =
+  if not (Cursor.observe t.cursor message) then []
+  else
+    match Cursor.current t.cursor with
+    | Some cursor ->
+        to_pages t
+          (Json_rpc.notification ~method_:"infoview/cursor"
+             (Cursor.to_json cursor))
+    | None -> []
 
 let from_editor ?(files @ local) ?(provider @ local) ?defer t body =
   match Json.parse body with
   | exception (Json.Error _ | Json.Resource_exhausted) ->
       route t (Lsp.receive ?files ?provider t.session body)
   | message -> (
-      let moved =
-        if Cursor.observe t.cursor message then
-          match Cursor.current t.cursor with
-          | Some cursor ->
-              to_pages t
-                (Json_rpc.notification ~method_:"infoview/cursor"
-                   (Cursor.to_json cursor))
-          | None -> []
-        else []
-      in
+      let moved = cursor_moved t message in
       let method_ = text (Json.member message "method") in
       let params = Json.member message "params" in
       let id = Json.member message "id" in
@@ -298,22 +293,13 @@ let reveal t params =
           Option.value (member params "takeFocus") ~default:(Json.bool true)
         in
         [
-          To_editor
-            (Lsp.encode
-               (Json_rpc.call
-                  ~id:(Json.string (fresh_id t))
-                  ~method_:"window/showDocument"
-                  (Json.object_
-                     [
-                       ("uri", uri);
-                       ("selection", range);
-                       ("takeFocus", take_focus);
-                     ])));
+          show_document t
+            [ ("uri", uri); ("selection", range); ("takeFocus", take_focus) ];
         ]
     | _ -> []
 
 let from_page ?(files @ local) ?(provider @ local) t page body =
-  let reply message = [ To_page (page, Lsp.encode message) ] in
+  let reply message = [ to_page page message ] in
   match Json.parse ~max_bytes:Routes.max_body body with
   | exception (Json.Error _ | Json.Resource_exhausted) ->
       reply (Json_rpc.error ~id:Json.null ~code:(-32700) "invalid JSON")
@@ -348,12 +334,9 @@ let step ?(files @ local) ?(provider @ local) ?defer t input =
     | Opened page ->
         t.pages <- page :: List.filter (( <> ) page) t.pages;
         [
-          To_page
-            ( page,
-              Lsp.encode
-                (Json_rpc.notification ~method_:"infoview/hello"
-                   (Json.object_
-                      [ ("client", Json.string (string_of_int page)) ])) );
+          to_page page
+            (Json_rpc.notification ~method_:"infoview/hello"
+               (Json.object_ [ ("client", Json.string (string_of_int page)) ]));
         ]
     | Closed page ->
         t.pages <- List.filter (( <> ) page) t.pages;
@@ -366,10 +349,7 @@ let step ?(files @ local) ?(provider @ local) ?defer t input =
     | Editor body -> route t (Lsp.receive ?files ?provider t.session body)
     | Page (page, _) ->
         [
-          To_page
-            ( page,
-              Lsp.encode
-                (Json_rpc.error ~id:Json.null ~code:(-32600) "invalid request")
-            );
+          to_page page
+            (Json_rpc.error ~id:Json.null ~code:(-32600) "invalid request");
         ]
     | Opened _ | Closed _ -> [])
