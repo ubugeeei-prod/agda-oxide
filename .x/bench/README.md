@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check abelianization of groups in agda-unimath](history/2026_12_23_unimath_abelianization/README.md) brings the additional projects to 6,572 of 9,424.
+
 [Check the metric-spaces index in agda-unimath](history/2026_12_23_unimath_metric_spaces_index/README.md) brings the additional projects to 6,571 of 9,424.
 
 [Check metric quotients in agda-unimath](history/2026_12_23_unimath_metric_quotients/README.md) brings the additional projects to 6,570 of 9,424.

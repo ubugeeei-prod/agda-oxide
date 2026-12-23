@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/group-theory/abelianization-groups.lagda.md	46	73.53	33.18	841416704	298762017203
+cached	.x/fixtures/git/agda_unimath/src/group-theory/abelianization-groups.lagda.md	46	47.91	33.01	846381056	299016305918
+native	.x/fixtures/git/agda_unimath/src/group-theory/abelianization-groups.lagda.md	46	86.97	32.94	847626240	299017988273
+projection	.x/fixtures/git/agda_unimath/src/group-theory/abelianization-groups.lagda.md	46	78.33	34.41	852967424	309751835530
