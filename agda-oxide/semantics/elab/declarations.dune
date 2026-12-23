@@ -161,6 +161,10 @@
  (public_name agx-semantics.pragmas)
  (modules
   pragmas
+  pragma_text
+  file_options
+  usage_warnings
+  inline_pragmas
   display_forms
   signature_terms
   builtin_request
@@ -185,6 +189,10 @@
   reflection_builtins
   builtin_bindings)
  (private_modules
+  pragma_text
+  file_options
+  usage_warnings
+  inline_pragmas
   display_forms
   signature_terms
   builtin_request

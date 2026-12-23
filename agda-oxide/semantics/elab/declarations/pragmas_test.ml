@@ -10,6 +10,7 @@ let () =
   Injectivity_primitives_test.register it;
   Equality_primitives_test.register it;
   Display_forms_test.register it;
+  Inline_pragmas_test.register it;
   Pragmas_guardedness_and_warnings_test.register it;
   Reflection_builtins_test.register it;
   Pragmas_float_conversion_test.register it

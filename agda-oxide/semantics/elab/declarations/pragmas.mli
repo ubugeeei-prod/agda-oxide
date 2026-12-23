@@ -33,24 +33,12 @@ val bind_kan : Session.state -> int -> string -> int -> unit
 
 (** {1 Pragmas} *)
 
-(** Apply file flags in source order and handle declaration pragmas. *)
-
-val refuse_unsupported : Session.state -> int -> unit
 val file_options : Session.state -> library:Session.library -> Parse.t -> unit
-val unsafe_pragma : string -> string option
-val pragma_token : Lex.t -> int -> int
-val warning_message : Session.state -> int -> string -> Lex.t -> int -> string
-val import_warning : Session.state -> int -> string -> unit
+(** Apply the library's flags and then the file's leading OPTIONS pragmas. *)
 
-val pragma_name :
-  Session.state -> int -> string -> Lex.t -> string list * string * int
+val pragma : Session.state -> Context.t -> int -> unit
+(** Check the declaration pragma at a token. *)
 
-val usage_warning : Session.state -> Context.t -> int -> string -> unit
-
-val injective_for_inference :
-  Session.state -> Context.t -> int -> string -> unit
-
-val not_projection_like : Session.state -> Context.t -> int -> String.t -> unit
 val is_catchall : Session.state -> int -> bool
 
 val non_terminating_signature : Session.state -> int -> string list -> bool
@@ -66,4 +54,3 @@ val terminating_allowed : Session.state -> bool
     the pragma diagnostic reports it. *)
 
 val invalid_catchall : Session.state -> int -> unit
-val pragma : Session.state -> Context.t -> int -> unit

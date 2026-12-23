@@ -398,6 +398,7 @@
   injectivity_primitives_test
   equality_primitives_test
   display_forms_test
+  inline_pragmas_test
   pragmas_guardedness_and_warnings_test
   reflection_builtins_test
   pragmas_float_conversion_test

@@ -1,7 +1,3 @@
-let rec pragma_token tokens index =
-  if Lex.is_trivia (Lex.kind tokens index) then pragma_token tokens (index + 1)
-  else index
-
 exception Other
 
 let require condition = if not condition then raise Other
@@ -13,13 +9,13 @@ let kind c = Lex.kind c.tokens c.index
 let take c expected =
   require (kind c = expected);
   let text = Lex.text c.tokens c.index in
-  c.index <- pragma_token c.tokens (c.index + 1);
+  c.index <- Pragma_text.after c.tokens c.index;
   text
 
 let start body =
-  let tokens = Lex.scan (Source.of_string body) in
+  let tokens = Pragma_text.scan body in
   require (not (Lex.has_errors tokens));
-  let c = { tokens; index = pragma_token tokens 0 } in
+  let c = { tokens; index = Pragma_text.significant tokens 0 } in
   require (take c Lex.Name = "DISPLAY");
   c
 
