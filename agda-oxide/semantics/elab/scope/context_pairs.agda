@@ -29,6 +29,22 @@ module Middle {A B C D : Set} (whole : A × (B × C) → D) (middle : B) where
            from-ends (fst pair) (snd (snd pair)) ≡ whole pair
   agrees pair refl = refl
 
+-- In an inversion result the remaining evidence can depend on both
+-- indices. Move it along the equality fixing the second index.
+module DependentMiddle {A D : Set} {B : A → Set} {C : (a : A) → B a → Set}
+                       (whole : Σ A (λ a → Σ (B a) (C a)) → D)
+                       (middle : (a : A) → B a) where
+
+  from-ends : (a : A) → C a (middle a) → D
+  from-ends a tail = whole (a , (middle a , tail))
+
+  move : (a : A) (b : B a) → b ≡ middle a → C a b → C a (middle a)
+  move a .(middle a) refl tail = tail
+
+  agrees : (a : A) (b : B a) (tail : C a b) (eq : b ≡ middle a) →
+           from-ends a (move a b eq tail) ≡ whole (a , (b , tail))
+  agrees a .(middle a) tail refl = refl
+
 -- Both indices of a nested pair can be fixed.
 module Indices {A B C D : Set} (whole : A × (B × C) → D)
                (first : A) (second : B) where
