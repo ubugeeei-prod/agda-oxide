@@ -29,7 +29,14 @@ let open_erasure_body ?(sharing = false) core table level closure =
         | Null -> Null
         | This (saved, at, bound, body) ->
             if
-              saved == closure && at = level
+              at = level
+              && (saved == closure
+                 (* Reopening a binder can rebuild a prefix of bare
+                    variables. Require the same code, every rigid level
+                    and the identical remainder of the environment. *)
+                 || sharing
+                    && saved.Term.body == closure.Term.body
+                    && Eval.Recent.same_variables 24 saved.env closure.env)
               && bound <= core.max_depth - core.depth - 256
             then (
               Term.tick core;

@@ -61,6 +61,41 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should distinguish the captured variables of reopened erasure bodies"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode () in
+        let table = ref [||] in
+        let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+        let type_ = Term.Pi (Term.explicit "x", set, set) in
+        let identity =
+          Term.add_global core ~name:"id" ~type_
+            ~type_value:(Eval.eval core [] type_)
+            (Term.Function
+               {
+                 tree = Some (Term.Bind (Term.Body (Term.Var 0)));
+                 constant = None;
+                 builtin = None;
+               })
+        in
+        let body = Term.App (Term.Def identity, Term.Var 1) in
+        let[@inline never] read level slot =
+          let env = [ { Term.operand_raw = Term.VRigid (slot, []) } ] in
+          let closure : Term.closure = { env; body } in
+          let result =
+            Metas.open_erasure_body ~sharing:true core table level closure
+          in
+          Test.assert_eq ~expected:(Term.VRigid (slot, [])) result;
+          result
+        in
+        let first = read 2 0 in
+        Test.require (first == read 2 0) "lost a shared opening";
+        ignore (read 2 1);
+        Test.require (first != read 3 0) "shared at another depth";
+        Test.equal_int ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should recover field quantities before the record parameters are known"
     (fun () ->
       let source live =
