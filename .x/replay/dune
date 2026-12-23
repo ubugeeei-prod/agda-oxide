@@ -9,12 +9,14 @@
  (libraries agx-exec agx-sexp agx-test unix)
  (deps
   replay_run.exe
-  ../../agda-oxide/semantics/elab/tests.dune
+  (:test_rules
+   ../../agda-oxide/semantics/elab/tests.dune
+   (glob_files ../../agda-oxide/semantics/elab/*_tests.dune))
   ../../agda-oxide/semantics/elab/rewriting_test.exe
   (:test_sources
    (glob_files_rec ../../agda-oxide/semantics/elab/*_test.ml)))
  (action
-  (run %{test} %{dep:replay_run.exe} %{test_sources})))
+  (run %{test} %{dep:replay_run.exe} %{test_rules} %{test_sources})))
 
 (install
  (section lib)

@@ -3,7 +3,7 @@ let replay = ref ""
 
 (* A dump may be written by a helper linked into the test executable.
    Read the owner from the same explicit module lists that Dune builds. *)
-let test_owners text =
+let test_owners ~entry text =
   let field key fields =
     List.find_map
       (function
@@ -12,25 +12,45 @@ let test_owners text =
       fields
   in
   let owners = Hashtbl.create 128 in
+  let add names modules =
+    List.iter
+      (function
+        | Sexp.Atom stem ->
+            let file = String.uncapitalize_ascii stem ^ ".ml" in
+            if Hashtbl.mem owners file then
+              Test.failf "multiple test stanzas own %s" file;
+            Hashtbl.add owners file names
+        | _ -> Test.fail "expected explicit test modules")
+      modules
+  in
   Sexp.parse_many text
   |> List.iter (function
        | Sexp.Group (Sexp.Atom "test" :: fields) -> (
            match (field "name" fields, field "modules" fields) with
-           | Some [ Sexp.Atom name ], Some modules ->
-               List.iter
-                 (function
-                   | Sexp.Atom stem ->
-                       let file = String.uncapitalize_ascii stem ^ ".ml" in
-                       if Hashtbl.mem owners file then
-                         Test.failf "multiple test executables own %s" file;
-                       Hashtbl.add owners file (name ^ ".exe")
-                   | _ -> Test.failf "expected explicit modules for %s" name)
-                 modules
+           | Some [ Sexp.Atom name ], Some modules -> add [ name ] modules
            | _ -> Test.fail "expected a named test with explicit modules")
+       | Sexp.Group (Sexp.Atom "tests" :: fields) -> (
+           match (field "names" fields, field "modules" fields) with
+           | Some names, Some modules ->
+               let name = function
+                 | Sexp.Atom stem -> stem
+                 | _ -> Test.fail "expected explicit test names"
+               in
+               add (List.map name names) modules
+           | _ -> Test.fail "expected named tests with explicit modules")
        | _ -> ());
   fun file ->
     match Hashtbl.find_opt owners file with
-    | Some executable -> executable
+    | Some [ name ] -> name ^ ".exe"
+    | Some names -> (
+        (* In a grouped stanza a helper is shared. Find the one entry
+           point that actually invokes the generator. *)
+        let stem = Filename.remove_extension file in
+        let call = String.capitalize_ascii stem ^ ".run" in
+        let invokes name = name = stem || contains (entry name) call in
+        match List.filter invokes names with
+        | [ name ] -> name ^ ".exe"
+        | _ -> Test.failf "expected one test entry point for %s" file)
     | None -> Test.failf "no test executable owns dump in %s" file
 
 (* This executable also stands in for a generator and for Agda. As the
@@ -125,7 +145,20 @@ let () =
   it "should map a generator helper to its executable regardless of its name"
     (fun () ->
       let owner =
-        test_owners "(test (modules shared_cases suite) (name suite))"
+        test_owners
+          ~entry:(fun _ -> assert false)
+          "(test (modules shared_cases suite) (name suite))"
+      in
+      Test.assert_eq ~expected:"suite.exe" (owner "shared_cases.ml"));
+  it "should resolve a shared generator through the entry that runs it"
+    (fun () ->
+      let entry = function
+        | "suite" -> "let () = Shared_cases.run ()"
+        | _ -> "let () = Other.run ()"
+      in
+      let owner =
+        test_owners ~entry
+          "(tests (names first suite) (modules first shared_cases suite))"
       in
       Test.assert_eq ~expected:"suite.exe" (owner "shared_cases.ml"));
   it "should list a generator for every dump in the elaboration tests"
@@ -138,18 +171,24 @@ let () =
                    Some (Filename.basename executable, prefix)
                | _ -> None)
       in
-      let directory = "../../agda-oxide/semantics/elab" in
-      let owner =
-        In_channel.with_open_bin
-          (Filename.concat directory "tests.dune")
-          In_channel.input_all
-        |> test_owners
-      in
-      let dumped =
+      let rules, files =
         Array.sub Sys.argv 2 (Array.length Sys.argv - 2)
         |> Array.to_list
+        |> List.partition (String.ends_with ~suffix:".dune")
+      in
+      let read file = In_channel.with_open_bin file In_channel.input_all in
+      let entry name =
+        files
+        |> List.find (fun path -> Filename.basename path = name ^ ".ml")
+        |> read
+      in
+      let owner =
+        List.map read rules |> String.concat "\n" |> test_owners ~entry
+      in
+      let dumped =
+        files
         |> List.concat_map (fun file ->
-               let text = In_channel.with_open_bin file In_channel.input_all in
+               let text = read file in
                (* Each generator reads its directory with
                   [Sys.getenv_opt "AGX_<PREFIX>_DUMP"]. *)
                let marker = "getenv_opt \"AGX_" in
