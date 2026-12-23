@@ -421,6 +421,9 @@
   cubical_signatures_test
   injectivity_primitives_test
   equality_primitives_test
+  display_reader_test
+  display_targets_test
+  display_helpers_test
   display_forms_test
   pragma_text_test
   file_options_test

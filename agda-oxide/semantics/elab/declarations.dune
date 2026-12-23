@@ -181,6 +181,9 @@
   file_options
   usage_warnings
   inline_pragmas
+  display_reader
+  display_targets
+  display_helpers
   display_forms
   signature_terms
   builtin_request
@@ -209,6 +212,9 @@
   file_options
   usage_warnings
   inline_pragmas
+  display_reader
+  display_targets
+  display_helpers
   display_forms
   signature_terms
   builtin_request

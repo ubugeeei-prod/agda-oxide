@@ -9,6 +9,9 @@ let () =
   Cubical_signatures_test.register it;
   Injectivity_primitives_test.register it;
   Equality_primitives_test.register it;
+  Display_reader_test.register it;
+  Display_targets_test.register it;
+  Display_helpers_test.register it;
   Display_forms_test.register it;
   Pragma_text_test.register it;
   File_options_test.register it;
