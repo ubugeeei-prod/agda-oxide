@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the presheaf property re-exports](history/2026_12_23_categories_presheaf_properties/README.md) brings agda-categories to 495 of 502.
+
 [Termination of long rings of functions](history/2026_12_23_termination_rings/README.md) takes 0.06 s for 1,200 mutually recursive functions, where 600 used to exhaust the budget.
 
 [Check the functor category re-exports](history/2026_12_23_categories_functor_properties/README.md) brings agda-categories to 494 of 502.
