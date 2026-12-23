@@ -102,9 +102,6 @@ let checked = function
   | Navigation.Macro -> Some Macro
   | Navigation.Literal -> None
 
-(* Each token's role, in source order: a resolved name takes the checker's
-   kind; another token keeps what lexing says. A qualified name lends its
-   kind to every name token within it. *)
 (* A check that stops at an error resolves nothing after it. Two sources
    keep the rest of the document colored there, past the frontier: the last
    resolved byte of the current check.
@@ -214,6 +211,27 @@ let markup_roles tokens ~first ~past =
      done);
   fun token -> if Array.length roles = 0 then None else roles.(token - first)
 
+(* The role and modifiers that the checker's highlight gives a name. *)
+let resolved_role (highlight : Navigation.highlight) =
+  Option.map
+    (fun role ->
+      let modifiers =
+        (if highlight.declaration then declaration else 0)
+        lor if highlight.library then library else 0
+      in
+      (role, modifiers))
+    (checked highlight.role)
+
+(* The role and modifiers of a spelling that has one global role. *)
+let spelled_role spelled spelling =
+  Option.bind (spelled spelling) (fun (role, from_library) ->
+      Option.map
+        (fun role -> (role, if from_library then library else 0))
+        (checked role))
+
+(* Each token's role, in source order: a resolved name takes the checker's
+   kind; another token keeps what lexing says. A qualified name lends its
+   kind to every name token within it. *)
 let classify tokens ~first ~past (highlights : Navigation.highlight list)
     ~(emit @ local) =
   let edge = frontier highlights in
@@ -237,25 +255,13 @@ let classify tokens ~first ~past (highlights : Navigation.highlight list)
           when highlight.offset <= start
                && stop <= highlight.offset + highlight.width
                && position.#kind = Lex.Name ->
-            Option.map
-              (fun role ->
-                let modifiers =
-                  (if highlight.declaration then declaration else 0)
-                  lor if highlight.library then library else 0
-                in
-                (role, modifiers))
-              (checked highlight.role)
+            resolved_role highlight
         | _ -> None
       in
       let semantic =
         match semantic with
         | None when position.#kind = Lex.Name && start >= edge ->
-            Option.bind
-              (Lazy.force spelled (Lex.text tokens token))
-              (fun (role, from_library) ->
-                Option.map
-                  (fun role -> (role, if from_library then library else 0))
-                  (checked role))
+            spelled_role (Lazy.force spelled) (Lex.text tokens token)
         | _ -> semantic
       in
       let role =
