@@ -104,6 +104,27 @@
   agx-text-source
   agx-test))
 
+(library
+ (name jit_trial)
+ (public_name agx-dev.jit_trial)
+ (modules jit_trial)
+ (libraries
+  agx-bench
+  agx-jit.runtime
+  agx-semantics.check
+  agx-semantics.term
+  agx-semantics.eval
+  agx-semantics.elab
+  agx-semantics.library
+  agx-text-source)
+ (ocamlopt_flags
+  (:standard -g -O3 -zero-alloc-check all)))
+
+(test
+ (name jit_trial_test)
+ (modules jit_trial_test)
+ (libraries agx-dev.jit_trial agx-test))
+
 (executable
  (name bench)
  (modules bench)
@@ -113,14 +134,7 @@
   agx-dev.stages
   agx-dev.measure
   agx-dev.solve
-  agx-bench
-  agx-jit.runtime
-  agx-semantics.check
-  agx-semantics.term
-  agx-semantics.eval
-  agx-semantics.elab
-  agx-semantics.library
-  agx-text-source
+  agx-dev.jit_trial
   agx-dev.dashboard
   agx-dev.corpus
   agx-dev.lsp_io
