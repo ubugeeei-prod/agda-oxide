@@ -83,49 +83,6 @@ test X x Y p = p , refl
       in
       accepts ~options ~bare:true (claim "R X x y");
       rejects ~options ~bare:true (claim "R X y x") "!=<");
-  it "should solve a parent result before the component tactic reads its type"
-    (fun () ->
-      let source carrier =
-        {|
-open import Agda.Builtin.Bool
-open import Agda.Builtin.List
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Unit
-open import Agda.Builtin.Sigma
-inspect : Set → Term → TC ⊤
-inspect A hole = bindTC (bindTC (quoteTC A) reduce) λ where
-  (def (quote Bool) []) → bindTC (quoteTC tt) (unify hole)
-  (meta m _) → blockOnMeta m
-  _ → typeError (strErr "expected Bool" ∷ [])
-record Class (A : Set) : Set where
-  constructor witness
-  field value : ⊤
-instance
-  derive : {A : Set} → {@(tactic inspect A) x : ⊤} → Class A
-  derive {x = x} = witness x
-  {-# OVERLAPS derive #-}
-  pair : {A : Set} {B : A → Set} → ⦃ Class A ⦄ → Class (Σ A B)
-  pair = witness tt
-  {-# OVERLAPPABLE pair #-}
-record Flag : Set where
-  constructor flag
-  field bit : Bool
-open Flag ⦃ ... ⦄
-instance
-  yes : Flag
-  yes = flag true
-family : Bool → Set → Set
-family true A = A → A
-family false A = Bool
-postulate use : {A : Set} (b : Bool) → ⦃ Class A ⦄ → family b A
-P = Σ |}
-        ^ carrier ^ {| (λ _ → Bool)
-goal : P → P
-goal = use bit
-|}
-      in
-      accepts ~bare:true (source "Bool");
-      rejects ~bare:true (source "⊤") "expected Bool");
   it "should expose completed let instances to later bindings only" (fun () ->
       let source members =
         {|

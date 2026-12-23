@@ -56,7 +56,7 @@ let expands_record (e : Session.state) ~depth record ~eta =
 (* Whether an open type can be passed over instead of waiting for it. *)
 let has_no_fields { e; ctx; index_only; _ } ~depth carrier meta spine =
   is_bound_variable e meta
-  || Instances_levels.frozen_field e meta spine
+  || Instances_frozen_parameters.frozen_field e meta spine
   (* A signature goal may acquire its carrier from the body after
      generalization. A frozen type variable has no instance fields. *)
   || (spine = []

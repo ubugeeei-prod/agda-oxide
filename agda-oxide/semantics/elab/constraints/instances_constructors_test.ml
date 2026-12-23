@@ -18,7 +18,7 @@ let register it =
       let check expected right =
         let test left right =
           Test.assert_eq ~expected
-            (Instances.Levels.result_conflict st { q with left; right })
+            (Instances.Blockers.result_conflict st { q with left; right })
         in
         test relation right;
         test right relation

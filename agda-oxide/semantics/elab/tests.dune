@@ -579,6 +579,16 @@
   instances_test
   instances_indexed_search_test
   instances_candidates_test
+  instances_arguments_test
+  instances_blockers_test
+  instances_bound_slots_test
+  instances_conflicts_test
+  instances_frozen_parameters_test
+  instances_specificity_test
+  instances_ranking_test
+  instances_records_test
+  instances_resolution_test
+  instances_search_test
   instances_constructors_test
   instances_witness_test
   instances_order_test

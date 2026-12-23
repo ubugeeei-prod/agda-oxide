@@ -456,44 +456,6 @@ postulate
       rejects
         (prefix ^ "{{c d : C A}} → P (List A)\n")
         "Failed to solve the following constraints");
-  it "should wait with backtracking for a class argument not yet known"
-    (fun () ->
-      accepts ~options:"{-# OPTIONS --backtracking-instance-search #-}\n"
-        {|
-record C (A : Set) : Set where
-  field c : A → ℕ
-open C {{...}}
-
-instance
-  cList : {A : Set} {{_ : C A}} → C (List A)
-  cList = record { c = λ _ → 1 }
-
-record S : Set₁ where
-  field
-    Carrier : Set
-    {{eqC}} : C Carrier
-open S
-
-variable
-  s : S
-
-postulate
-  q : (z : Carrier s) → c z ≡ c z
-
-record Ix (n : ℕ) : Set where
-  field ix : ℕ
-open Ix {{...}}
-
-instance
-  ixSuc : {n : ℕ} → Ix (suc n)
-  ixSuc = record { ix = 1 }
-
-r : (n : ℕ) → ℕ
-r n = ix {n = suc n}
-
-t : {X : Set} {{_ : C X}} → X → ℕ
-t x = c x
-|});
   it "should infer a constructor field through a nested instance" (fun () ->
       let options = "{-# OPTIONS --backtracking-instance-search #-}\n" in
       let source goal =

@@ -1,4 +1,5 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
+let numbers = Instances_resolution_test.numbers
 
 let register it =
   it "should exclude a rigid family that contradicts the expected result"
@@ -35,13 +36,6 @@ module _ {{@0 g : Global}} where
       rejects ~bare:true (source family) "No instance";
       rejects ~bare:true (source (local ^ local ^ family)) "candidates _, _";
       rejects ~bare:true (source (local ^ "S α → t (F α x) → N")) "No instance");
-  let numbers =
-    {|
-instance
-  numbers : Number Nat
-  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → n }
-|}
-  in
   let indexed instance_ =
     {|
 open import Agda.Builtin.Nat
@@ -138,43 +132,6 @@ test n = use (λ _ → indexed |}
       rejects ~bare:true ~options
         (source "(2 + n)" "alternative")
         "is not a function type");
-  it "should resolve a numeral instance before projecting its indexed result"
-    (fun () ->
-      let source ?(other = "") instance_ n =
-        {|
-open import Agda.Builtin.Nat
-open import Agda.Builtin.FromNat
-open import Agda.Builtin.Unit
-open import Agda.Builtin.Sigma
-|}
-        ^ instance_
-        ^ {|
-Family : Nat → Set
-Family zero = Σ Nat (λ _ → Nat → Nat)
-Family (suc n) = Nat
-value : (n : Nat) → Family n
-value zero = zero , suc
-value (suc n) = n
-|}
-        ^ other ^ "\ntest : Nat\ntest = value " ^ n ^ " .snd zero\n"
-      in
-      let other = {|
-record Other : Set where
-  field snd : Nat
-open Other
-|} in
-      let shifted =
-        {|
-instance
-  numbers : Number Nat
-  numbers = record { Constraint = λ _ → ⊤ ; fromNat = λ n → suc n }
-|}
-      in
-      accepts ~bare:true (source numbers "0");
-      accepts ~bare:true (source ~other numbers "0");
-      rejects ~bare:true (source numbers "1") "snd is not a field of Nat";
-      rejects ~bare:true (source shifted "0") "snd is not a field of Nat";
-      rejects ~bare:true (source "" "0") "No instance of type");
   it "should resolve a numeral instance before applying its indexed result"
     (fun () ->
       let source instance_ n =

@@ -8,7 +8,7 @@ open import Agda.Builtin.Unit using (⊤)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import instances_candidates using (module InstanceChoice; module InstanceExamples) public
-open import instances_trials using (module OverlapInsertion; module OverlapExamples) public
+open import instances_specificity using (module OverlapInsertion; module OverlapExamples) public
 
 record Ready (n : ℕ) : Set where
   field
