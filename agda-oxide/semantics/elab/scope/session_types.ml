@@ -43,6 +43,33 @@ let keep_meta_type e meta ~level ~arity type_ =
   Ids.replace e.session.kept_types meta
     { kept_level = level; kept_arity = arity; kept_type = type_ }
 
+let literal_builtin = function
+  | Term.Nat _ | Term.Wide_nat _ -> "NATURAL"
+  | Term.Text _ -> "STRING"
+  | Term.Character _ -> "CHAR"
+  | Term.Word _ -> "WORD64"
+  | Term.Float _ -> "FLOAT"
+  | Term.Name _ -> "QNAME"
+  | Term.Metavariable _ -> "AGDAMETA"
+
+(* The type of a field of the record value [head]: the domain of the
+   constructor's type once the earlier fields have replaced their variables. *)
+let field_type e (info : Term.datatype) spine head field =
+  let parameters = Context.take info.parameters (arguments_of_spine e spine) in
+  let constructor =
+    ref
+      (List.fold_left (instantiate_pi e)
+         (Term.global e.core info.constructors.(0)).Term.type_value parameters)
+  in
+  for index = 0 to field - 1 do
+    constructor :=
+      instantiate_pi e !constructor
+        (Eval.project e.core head index info.projections.(index))
+  done;
+  match Eval.force e.core !constructor with
+  | Term.VPi (_, domain, _) -> Some domain
+  | _ -> None
+
 (* The domains to remember while reading one type. *)
 let reads = 8
 
@@ -75,20 +102,10 @@ and typed read e ctx value =
         (List.rev spine)
   | Term.VSort sort -> Some (Term.VSort (Unify.successor_sort e.core sort))
   | Term.VLevel _ -> Some (Term.VDef (Term.level_type, []))
-  | Term.VLit (Term.Nat _ | Term.Wide_nat _) ->
-      Option.map (fun nat -> Term.VDef (nat, [])) (builtin e "NATURAL")
-  | Term.VLit (Term.Text _) ->
-      Option.map (fun id -> Term.VDef (id, [])) (builtin e "STRING")
-  | Term.VLit (Term.Character _) ->
-      Option.map (fun id -> Term.VDef (id, [])) (builtin e "CHAR")
-  | Term.VLit (Term.Word _) ->
-      Option.map (fun id -> Term.VDef (id, [])) (builtin e "WORD64")
-  | Term.VLit (Term.Float _) ->
-      Option.map (fun id -> Term.VDef (id, [])) (builtin e "FLOAT")
-  | Term.VLit (Term.Name _) ->
-      Option.map (fun id -> Term.VDef (id, [])) (builtin e "QNAME")
-  | Term.VLit (Term.Metavariable _) ->
-      Option.map (fun id -> Term.VDef (id, [])) (builtin e "AGDAMETA")
+  | Term.VLit literal ->
+      Option.map
+        (fun id -> Term.VDef (id, []))
+        (builtin e (literal_builtin literal))
   | Term.VPi (binder, domain, closure) -> (
       let domain_type, read = component_type read e ctx domain in
       match domain_type with
@@ -150,26 +167,12 @@ and spine_type ?(pending = []) e type_ head = function
       | Term.VDef (data, spine) -> (
           match datatype_of e data with
           | Some ({ Term.record = true; _ } as info) -> (
-              let parameters =
-                Context.take info.Term.parameters (arguments_of_spine e spine)
-              in
-              let constructor =
-                ref
-                  (List.fold_left (instantiate_pi e)
-                     (Term.global e.core info.constructors.(0)).Term.type_value
-                     parameters)
-              in
-              for index = 0 to field - 1 do
-                constructor :=
-                  instantiate_pi e !constructor
-                    (Eval.project e.core head index info.projections.(index))
-              done;
-              match Eval.force e.core !constructor with
-              | Term.VPi (_, domain, _) ->
+              match field_type e info spine head field with
+              | Some domain ->
                   spine_type e domain
                     (Eval.project e.core head field projection)
                     rest
-              | _ -> None)
+              | None -> None)
           | _ -> None)
       | _ -> None)
 
