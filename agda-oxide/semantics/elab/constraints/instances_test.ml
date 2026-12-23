@@ -657,6 +657,7 @@ use A = request A (R A)
       rejects ~bare:true source "candidates evidence, alt");
   Instances_indexed_search_test.register it;
   Instances_candidates_test.register it;
+  Instances_sources_test.register it;
   Instances_constructors_test.register it;
   Instances_trials_test.register it;
   Instances_registered_fields_test.register it;

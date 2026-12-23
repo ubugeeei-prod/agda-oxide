@@ -2,6 +2,8 @@ include Instances_candidates
 include Instances_trials
 module Witness = Instances_witness
 
+let collect, index_candidates = Instances_sources.(collect, index_candidates)
+
 type outcome = Found of Term.term | Waiting of string
 
 exception Depth_exhausted of string

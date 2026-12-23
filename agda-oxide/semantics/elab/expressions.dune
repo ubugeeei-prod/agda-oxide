@@ -162,7 +162,7 @@
 (library
  (name instances)
  (public_name agx-semantics.instances)
- (modules instances instances_candidates instances_constructors instances_levels instances_trials instances_witness)
+ (modules instances instances_candidates instances_constructors instances_levels instances_sources instances_trials instances_witness)
  (libraries
   agx-semantics.interface
   agx-semantics.term

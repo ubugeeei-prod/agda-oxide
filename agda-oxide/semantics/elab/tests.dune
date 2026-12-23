@@ -549,6 +549,7 @@
   instances_witness_test
   instances_order_test
   instances_levels_test
+  instances_sources_test
   instances_trials_test
   instances_registered_fields_test
   instances_generalized_search_test

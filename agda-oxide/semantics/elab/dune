@@ -109,6 +109,7 @@
   (constraints/index_equations.agda as index_equations.agda)
   (constraints/indices.agda as indices.agda)
   (constraints/instances.agda as instances.agda)
+  (constraints/instances_sources.agda as instances_sources.agda)
   (scope/interface.agda as interface.agda)
   (constraints/kernel.agda as kernel.agda)
   (constraints/metas.agda as metas.agda)
