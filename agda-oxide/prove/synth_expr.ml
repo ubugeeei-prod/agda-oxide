@@ -47,19 +47,17 @@ let rec mentions name = function
       mentions name domain || mentions name codomain
   | Record fields -> List.exists (fun (_, value) -> mentions name value) fields
 
+let rec split_last = function
+  | [] -> None
+  | [ last ] -> Some ([], last)
+  | first :: rest ->
+      Option.map (fun (init, last) -> (first :: init, last)) (split_last rest)
+
 (* Also drops empty applications and flattens nested ones, so that
    [λ x → f x] contracts whatever way the body was built. *)
 let rec eta = function
   | Lambda (visibility, name, body) -> (
       let body = eta body in
-      let rec split_last = function
-        | [] -> None
-        | [ last ] -> Some ([], last)
-        | first :: rest ->
-            Option.map
-              (fun (init, last) -> (first :: init, last))
-              (split_last rest)
-      in
       match (visibility, body) with
       | Explicit, Apply (head, arguments) -> (
           match split_last arguments with
@@ -109,42 +107,18 @@ let render ?(limit = 64 * 1024) candidate =
     | Name name -> append name
     | Natural value -> append (string_of_int value)
     | Apply (head, []) -> expression head
-    | Apply (Name name, arguments)
-      when Option.is_some (operator name (List.length arguments)) ->
-        let parts = Option.get (operator name (List.length arguments)) in
-        (* The name parts and the arguments in turn, separated by spaces. *)
-        let started = ref false in
-        let token emit =
-          if !started then append " ";
-          started := true;
-          emit ()
-        in
-        let rec mixfix parts arguments =
-          match (parts, arguments) with
-          | part :: parts, value :: rest ->
-              if part <> "" then token (fun () -> append part);
-              token (fun () -> hole value);
-              mixfix parts rest
-          | [ part ], [] -> if part <> "" then token (fun () -> append part)
-          | _ -> ()
-        in
-        mixfix parts arguments
-    | Apply (head, arguments) ->
-        argument head;
-        List.iter
-          (fun value ->
-            append " ";
-            argument value)
-          arguments
+    | Apply (Name name, arguments) -> (
+        match operator name (List.length arguments) with
+        | Some parts -> mixfix parts arguments
+        | None -> application (Name name) arguments)
+    | Apply (head, arguments) -> application head arguments
     | Lambda (visibility, name, body) ->
         append "λ ";
         binder visibility name;
         lambdas body
-    | Absurd_lambda visibility -> (
-        match visibility with
-        | Explicit -> append "λ ()"
-        | Implicit -> append "λ {}"
-        | Instance -> append "λ ⦃⦄")
+    | Absurd_lambda Explicit -> append "λ ()"
+    | Absurd_lambda Implicit -> append "λ {}"
+    | Absurd_lambda Instance -> append "λ ⦃⦄"
     | Record fields ->
         append "record {";
         List.iteri
@@ -155,7 +129,7 @@ let render ?(limit = 64 * 1024) candidate =
             expression value)
           fields;
         append " }"
-    | Pi (visibility, None, domain, codomain) when visibility = Explicit ->
+    | Pi (Explicit, None, domain, codomain) ->
         (match domain with
         | Pi _ | Lambda _ | Absurd_lambda _ ->
             enclosed parentheses (fun () -> expression domain)
@@ -171,6 +145,33 @@ let render ?(limit = 64 * 1024) candidate =
             expression domain);
         append " → ";
         expression codomain
+  and application head arguments =
+    argument head;
+    List.iter
+      (fun value ->
+        append " ";
+        argument value)
+      arguments
+  (* An operator's name parts and its arguments in turn, separated by
+     spaces. *)
+  and mixfix parts arguments =
+    let started = ref false in
+    let token emit =
+      if !started then append " ";
+      started := true;
+      emit ()
+    in
+    let name_part part = if part <> "" then token (fun () -> append part) in
+    let rec interleave parts arguments =
+      match (parts, arguments) with
+      | part :: parts, value :: rest ->
+          name_part part;
+          token (fun () -> hole value);
+          interleave parts rest
+      | [ part ], [] -> name_part part
+      | _ -> ()
+    in
+    interleave parts arguments
   (* Further binders of the same lambda, then its body. *)
   and lambdas = function
     | Lambda (visibility, name, body) ->
@@ -181,18 +182,14 @@ let render ?(limit = 64 * 1024) candidate =
         append " → ";
         expression body
   (* An operator's hole: an application binds tighter than any operator. *)
-  and hole value =
-    match value with
-    | Apply (Name name, arguments)
-      when arguments <> [] && operator name (List.length arguments) = None ->
+  and hole = function
+    | Apply (Name name, (_ :: _ as arguments)) as value
+      when operator name (List.length arguments) = None ->
         expression value
-    | _ -> argument value
+    | value -> argument value
   and argument value =
     if atomic value then expression value
-    else (
-      append "(";
-      expression value;
-      append ")")
+    else enclosed parentheses (fun () -> expression value)
   in
   expression candidate;
   Build.contents build
