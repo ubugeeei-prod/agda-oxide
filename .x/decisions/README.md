@@ -24,7 +24,7 @@ work in progress, and two lanes renumbering at once can collide again.
 
 ## Numbers that two records share
 
-Parallel lanes pushed these pairs before the rule above was written down.
+Parallel lanes have occasionally published records with the same number.
 Both records of each pair stay where they are. When you cite one of these
 numbers, name the file.
 
@@ -51,3 +51,4 @@ numbers, name the file.
 | 0506 | [`0506_generalize_record_telescopes`](0506_generalize_record_telescopes.md), [`0506_large_heap_space_overhead`](0506_large_heap_space_overhead.md) |
 | 0526 | [`0526_quantity_soundness`](0526_quantity_soundness.md), [`0526_warning_on_usage`](0526_warning_on_usage.md) |
 | 2322 | [`2322_agda_examples_sweep`](2322_agda_examples_sweep.md), [`2322_declaration_checkpoints`](2322_declaration_checkpoints.md) |
+| 3801 | [`3801_categories_upstream_checks`](3801_categories_upstream_checks.md), [`3801_termination_rings`](3801_termination_rings.md) |
