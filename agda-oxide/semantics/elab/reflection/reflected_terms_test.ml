@@ -580,35 +580,4 @@ _ = refl
 _ : quoteTerm (unquote (give (con (quote suc) (vArg (lit (nat 1)) ∷ []))))
     ≡ con (quote suc) (vArg (lit (nat 1)) ∷ [])
 _ = refl
-|});
-  it "should keep reflected Nat constructors apart from literals" (fun () ->
-      (* Unquoting [suc] applied to a constructor or a literal keeps the
-         constructor form, so quoting it back does not give a literal.
-         Pinned Agda 2.8.0 rejects both modules; agx used to accept the
-         first. *)
-      let module_ claim =
-        {|
-module test where
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Equality
-open import Agda.Builtin.Nat
-open import Agda.Builtin.List
-open import Agda.Builtin.Unit
-
-give : Term → Term → TC ⊤
-give t hole = unify hole t
-
-vArg : {A : Set} → A → Arg A
-vArg = arg (arg-info visible (modality relevant quantity-ω))
-
-_ : quoteTerm (unquote (give |}
-        ^ claim ^ {|)) ≡ lit (nat 2)
-_ = refl
-|}
-      in
-      rejects ~bare:true (module_ "(quoteTerm (suc (suc zero)))") "lit (nat 2)";
-      rejects ~bare:true
-        (module_ "(con (quote suc) (vArg (lit (nat 1)) ∷ []))")
-        "lit (nat 2)")
-(* Agda 2.8.0 accepts the same file, warning that the tactic of
-     [explicit] is ignored. *)
+|})

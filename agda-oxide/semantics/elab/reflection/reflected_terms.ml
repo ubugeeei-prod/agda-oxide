@@ -1,209 +1,29 @@
-module Values = Reflection_values
+(* Reflected syntax as checked terms: the elaborator checks what a metaprogram
+   built as it checks written terms. *)
 
-let telescope_names = Reflected_clauses.telescope_names
+module Values = Reflection_values
+module Leaves = Reflected_leaves
 
 (* A dot in a freshName hint does not change its enclosing module. *)
 let free_parameters (r : Tc_run.t) (ctx : Session.ctx) id =
-  let n = r.origin.level in
+  let count = r.origin.level in
   if
-    n > 0 && ctx.level >= n && Lazy.is_val r.generation
+    count > 0 && ctx.level >= count && Lazy.is_val r.generation
     && Hashtbl.mem (Lazy.force r.generation).definable id
-    && Session.Ids.find_opt r.e.session.module_parameters id = Some n
-  then n
+    && Session.Ids.find_opt r.e.session.module_parameters id = Some count
+  then count
   else Quotation.free_parameters r.e { r.kit with outer = ctx.level } id
 
-let restricted_path (r : Tc_run.t) ctx term type_ =
-  let e = r.e in
-  let term = Quotation.path_domain ~builtin:true e ctx term in
-  match Term.spine_view [] term with
-  | Term.Def id, [ _; _; _; _ ] when Session.builtin e "PATHP" = Some id ->
-      Option.map (Session.eval e ctx)
-        (Quotation.reflect_tc_term ~operand:true e ctx r.kit term type_)
-  | _ -> None
-
-(* Keep syntax for the excluded head in its original context. *)
-let partial_type (r : Tc_run.t) ctx written type_ sort =
-  let e = r.e in
-  let keep sort (id, term) =
-    Session.quote e ctx
-      (Tc_run.withhold_as
-         (Tc_run.Restricted_application (id, term))
-         r ctx type_ sort)
-  in
-  match (r.excluded, Term.spine_view [] written) with
-  | Tc_run.Functions ids, (Term.Pi (_, _, body), []) when Tc_run.at_origin r ctx
-    ->
-      Option.map (keep sort)
-        (Restricted_clauses.open_product r ctx ids written body sort)
-  | Tc_run.Functions ids, (Term.Def id, args)
-    when List.mem id ids && Tc_run.at_origin r ctx ->
-      (* Reading back the reduced goal loses the checked sort if
-         the parameters of the written family are still open. *)
-      let sort =
-        lazy
-          (let rec apply ty args =
-             Term.tick e.core;
-             match (Eval.force e.core ty, args) with
-             | Term.VPi (_, _, body), arg :: rest ->
-                 apply
-                   (Eval.instantiate e.core body (Session.eval e ctx arg))
-                   rest
-             | (Term.VSort _ as result), [] -> result
-             | _ -> Lazy.force sort
-           in
-           apply (Term.global e.core id).type_value args)
-      in
-      let withhold value domain =
-        Session.quote e ctx (Tc_run.withhold r ctx value (lazy domain))
-      in
-      Option.map
-        (fun term -> keep sort (id, term))
-        (Quotation.reflect_fields e ctx r.kit r.token ~withhold ~domain:true
-           written type_)
-  | _ -> None
-
-let restricted_application (r : Tc_run.t) ctx source ids =
-  let e = r.e in
-  match Values.view r source with
-  | Term.VDef (id, [ Term.EApp key ])
-    when id = Term.erased && Tc_run.at_origin r ctx -> (
-      match Eval.force_operand e.core key with
-      | Term.VLit (Term.Metavariable key) -> (
-          match Hashtbl.find_opt r.stand_ins key with
-          | Some (_, _, _, Tc_run.Restricted_application (id, term))
-            when List.mem id ids ->
-              Some (Session.eval e ctx term)
-          | _ -> None)
-      | _ -> None)
-  | _ -> None
-
-(* A product and an excluded function are in weak head form.
-   Only use checked syntax here, never read back a reduced stand-in. *)
-let restricted_syntax (r : Tc_run.t) ctx checked type_ ids =
-  let checked = Unify.instantiate_solved r.e.core ctx.Context.level checked in
-  let e = r.e in
-  let reflect t =
-    Option.map (Session.eval e ctx)
-      (Quotation.reflect_tc_term ~operand:true e ctx r.kit t (lazy type_))
-  in
-  match Term.spine_view [] checked with
-  | Term.Pi _, [] -> reflect checked
-  | Term.Def id, _
-    when (Session.builtin e "PATH" = Some id
-         || Session.builtin e "PATHP" = Some id)
-         && Restricted_clauses.arithmetic e ids ->
-      restricted_path r ctx checked (lazy type_)
-  | Term.Def id, _ when List.mem id ids -> reflect checked
-  | Term.Def id, args when ids <> [] ->
-      Option.bind (Restricted_clauses.head e ctx.level ids id args) reflect
-  | _ -> None
-
-let settle_tactic_instances = Reflected_lambdas.settle_tactic_instances
-
-let conforms (r : Tc_run.t) ctx term type_ expected =
-  Session.unify r.e ctx r.token type_ expected;
-  term
-
-let out_of_scope () =
-  raise (Tc_run.Failed "a reflected variable is out of scope")
-
-(* A withheld term, read by de Bruijn index in the context where it is
-   unquoted, like a reflected term. *)
-let withheld_term (r : Tc_run.t) (ctx : Session.ctx) key expected =
-  let e = r.e in
-  let term, type_, level, origin = Hashtbl.find r.stand_ins key in
-  Hole_scopes.check r ctx origin;
-  let at term =
-    if
-      level > ctx.level && Term.free_in_range ctx.level (level - ctx.level) term
-    then out_of_scope ();
-    let env =
-      List.init level (fun index ->
-          let target = ctx.level - 1 - index in
-          {
-            Term.operand_raw =
-              (if target >= 0 then Term.VRigid (target, [])
-               else Term.VDef (Term.erased, []));
-          })
-    in
-    Eval.eval e.core env term
-  in
-  let is_hole value =
-    match Eval.force e.core value with Term.VFlex _ -> true | _ -> false
-  in
-  let value = at term in
-  match (origin, Eval.force e.core expected) with
-  | Tc_run.Inferred_hole, (Term.VSort _ as sort)
-    when Tc_run.at_origin r ctx && is_hole value ->
-      (* An inferred macro result need not have a known sort yet.
-         Use the sort checked on the other side, including Setω,
-         and check the solution just like a typed hole. *)
-      Metas.expect_meta_type e ctx r.token value sort;
-      Session.quote e ctx value
-  | _ ->
-      let type_ = at (Lazy.force type_) in
-      conforms r ctx (Session.quote e ctx value) type_ expected
-
-let literal_term (r : Tc_run.t) ctx literal expected =
-  let e = r.e and kit = r.kit in
-  let typed literal builtin =
-    let type_ = Term.VDef (Values.need e r.token builtin, []) in
-    conforms r ctx (Term.Lit literal) type_ expected
-  in
-  match Values.view r literal with
-  | Term.VCon (id, [ value ]) -> (
-      match Values.view r (Eval.force_operand e.core value) with
-      | Term.VLit ((Term.Nat _ | Term.Wide_nat _) as literal)
-        when id = kit.literal_nat ->
-          typed literal "NATURAL"
-      | Term.VLit (Term.Text _ as literal) when id = kit.literal_string ->
-          typed literal "STRING"
-      | Term.VLit (Term.Character _ as literal) when id = kit.literal_char ->
-          typed literal "CHAR"
-      | Term.VLit (Term.Name _ as literal) when id = kit.literal_name ->
-          typed literal "QNAME"
-      | Term.VLit (Term.Float _ as literal) when id = kit.literal_float ->
-          typed literal "FLOAT"
-      (* Agda 2.8.0 fails internally on a reflected word literal. *)
-      | _
-        when not
-               (id = kit.literal_nat || id = kit.literal_float
-              || id = kit.literal_string || id = kit.literal_char
-              || id = kit.literal_name) ->
-          Session.unsupported e r.token "unquoting this literal"
-      | value -> Values.non_canonical r ~value "literal")
-  | value -> Values.non_canonical r ~value "literal"
-
-(* Only a hole that this run made can be named by a metavariable. *)
-let hole_term (r : Tc_run.t) ctx value ~meta ~spine expected =
-  let known =
-    match (Values.view r meta, Values.items r spine) with
-    | Term.VLit (Term.Metavariable meta), arguments -> (
-        match Session.Generated.find_opt meta !(r.holes) with
-        | Some saved
-          when Reflection_holes.matches r ctx value meta arguments saved ->
-            Some saved
-        | Some saved -> Replayed_holes.replay r ctx value meta saved
-        | None -> None)
-    | _ -> None
-  in
-  match known with
-  | Some (term, type_, _, _) -> conforms r ctx term type_ expected
-  | None ->
-      Session.unsupported r.e r.token
-        "unquoting a metavariable other than the hole of the tactic"
-
-let literal_sort (r : Tc_run.t) ctx number expected =
-  let number = Values.natural r number in
-  let rec level count =
-    if count = 0 then Term.Def Term.level_zero
-    else Term.App (Term.Def Term.level_suc, level (count - 1))
-  in
-  if number > 1_000_000 then raise (Term.Resource_exhausted Term.Literal);
-  conforms r ctx
-    (Term.Sort (Term.Universe (level number)))
-    (Term.VSort (Term.VUniverse (Term.VLevel (number + 1, []))))
-    expected
+(* A sole absurd clause needs only its domain. Inspect the raw spine
+   without forcing an operand while planning the application. *)
+let is_sole_absurd (r : Tc_run.t) (clauses : Term.operand) =
+  match clauses.operand_raw with
+  | Term.VCon (cons, [ rest; first ]) when cons = r.kit.cons -> (
+      match (first.operand_raw, rest.operand_raw) with
+      | Term.VCon (clause, _), Term.VCon (nil, []) ->
+          nil = r.kit.nil && clause = Values.need r.e r.token "AGDACLAUSEABSURD"
+      | _ -> false)
+  | _ -> false
 
 (* A reflected term as a term of type [expected] in [ctx], checked by the
    elaborator as Agda checks the abstract syntax it unquotes to. With
@@ -218,7 +38,7 @@ let rec unreflect ?(infer = false) (r : Tc_run.t) ctx value expected =
       | Term.VLit (Term.Metavariable key) when Option.is_some r.clause ->
           replayed_term r ctx key expected
       | Term.VLit (Term.Metavariable key) when Hashtbl.mem r.stand_ins key ->
-          withheld_term r ctx key expected
+          Leaves.withheld r ctx key expected
       | value -> Values.non_canonical r ~value "term")
   | Term.VCon (id, [ index; spine ]) when id = kit.var ->
       let index = force index in
@@ -236,26 +56,14 @@ let rec unreflect ?(infer = false) (r : Tc_run.t) ctx value expected =
       lambda_term r ctx value visibility (Values.view r abstraction) expected
   | Term.VCon (id, [ _; _ ]) when id = kit.pi ->
       let term, sort = type_of r ctx value in
-      conforms r ctx term (Term.VSort sort) expected
-  | Term.VCon (id, [ sort ]) when id = kit.sort -> (
-      match Values.view r (force sort) with
-      | Term.VCon (id, [ level ]) when id = kit.sort_set ->
-          let level =
-            unreflect r ctx (force level) (Term.VDef (Term.level_type, []))
-          in
-          let successor =
-            Eval.level_successor e.core (Session.eval e ctx level)
-          in
-          conforms r ctx (Term.Sort (Term.Universe level))
-            (Term.VSort (Term.VUniverse successor)) expected
-      | Term.VCon (id, [ number ]) when id = kit.sort_lit ->
-          literal_sort r ctx (force number) expected
-      | _ -> Session.unsupported e r.token "unquoting this sort")
+      Leaves.conforms r ctx term (Term.VSort sort) expected
+  | Term.VCon (id, [ sort ]) when id = kit.sort ->
+      sort_term r ctx (force sort) expected
   | Term.VCon (id, [ value ]) when id = kit.lit ->
-      literal_term r ctx (force value) expected
+      Leaves.literal r ctx (force value) expected
   | Term.VCon (id, [ meta; spine ]) when id = kit.meta ->
       let meta = force meta in
-      hole_term r ctx value ~meta ~spine:(force spine) expected
+      Leaves.hole r ctx value ~meta ~spine:(force spine) expected
   | Term.VCon (id, []) when id = kit.unknown ->
       Metas.typed_meta e ctx r.token expected
   | Term.VCon (id, [ clauses; spine ]) when id = Lazy.force r.pattern_lambda ->
@@ -265,6 +73,21 @@ let rec unreflect ?(infer = false) (r : Tc_run.t) ctx value expected =
       Reflected_lambdas.pattern_lambda ~unreflect r ctx clauses
         (Values.items r spine) expected
   | value -> Values.non_canonical r ~value "term"
+
+and sort_term (r : Tc_run.t) ctx sort expected =
+  let e = r.e and kit = r.kit in
+  match Values.view r sort with
+  | Term.VCon (id, [ level ]) when id = kit.sort_set ->
+      let level =
+        unreflect r ctx (Values.operand r level)
+          (Term.VDef (Term.level_type, []))
+      in
+      let successor = Eval.level_successor e.core (Session.eval e ctx level) in
+      Leaves.conforms r ctx (Term.Sort (Term.Universe level))
+        (Term.VSort (Term.VUniverse successor)) expected
+  | Term.VCon (id, [ number ]) when id = kit.sort_lit ->
+      Leaves.sort r ctx (Values.operand r number) expected
+  | _ -> Session.unsupported e r.token "unquoting this sort"
 
 (* A projection-only clause can replay a quotation in its
    original context. Reflect and check the term again, without
@@ -304,7 +127,7 @@ and replayed_term (r : Tc_run.t) (ctx : Session.ctx) key expected =
 and variable_term ~infer (r : Tc_run.t) ctx index spine expected =
   let e = r.e in
   match Numbered_variables.variable r ctx (Values.natural r index) with
-  | None -> out_of_scope ()
+  | None -> Leaves.out_of_scope ()
   | Some index -> (
       Heads.relevant_use e ctx r.token index;
       let type_ = List.nth ctx.types index in
@@ -325,7 +148,7 @@ and defined_term ~infer (r : Tc_run.t) ctx name spine expected =
       Heads.sort_application ~check:Expression.check_tree e ctx r.token
         Session.Set_name arguments
     in
-    conforms r ctx term type_ expected
+    Leaves.conforms r ctx term type_ expected
   else
     let transport =
       match (Term.global e.core id).Term.definition with
@@ -405,63 +228,58 @@ and type_of (r : Tc_run.t) ctx value =
 and type_in_context (r : Tc_run.t) ctx value =
   let e = r.e and kit = r.kit in
   match Values.view r value with
-  | Term.VCon (id, [ domain; codomain ]) when id = kit.pi -> (
+  | Term.VCon (id, [ domain; codomain ]) when id = kit.pi ->
       let domain = Values.operand r domain in
-      let codomain = Values.operand r codomain in
-      match (Values.view r domain, Values.view r codomain) with
-      | Term.VCon (_, [ info; domain ]), Term.VCon (_, [ text; codomain ]) ->
-          let info = Values.operand r info in
-          let domain = Values.operand r domain in
-          let text = Values.operand r text in
-          let codomain = Values.operand r codomain in
-          let visibility, erased = Values.argument_mode r info in
-          let binder =
-            {
-              (Term.explicit (Values.text_of r text)) with
-              Term.visibility;
-              erased;
-            }
-          in
-          let domain, domain_sort = type_of r ctx domain in
-          let inner =
-            Session.bind e ctx binder.Term.name binder
-              (Session.eval e ctx domain)
-          in
-          let codomain, codomain_sort = type_of r inner codomain in
-          let sort =
-            try
-              (* As for a written Pi, let a level metavariable escape the
-                 binder only by solving it to a level in the outer context.
-                 A rigid dependency still forces an infinite sort. *)
-              Metas.used_function_sort e ctx domain_sort codomain_sort
-            with Term.Invalid_function_sort ->
-              raise
-                (Tc_run.Failed
-                   (Metas.function_sort_error e ctx domain_sort codomain_sort))
-          in
-          (Term.Pi (binder, domain, codomain), sort)
-      | _ -> Values.non_canonical r "function type")
-  | Term.VCon (id, _) when id = kit.def -> (
-      (* A descriptor such as [Desc ℓ a b] lives in Setω. Check the
-         application before choosing its sort, as for a written type. *)
-      let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
-      let term = unreflect r ctx value expected in
-      match Eval.force e.core expected with
-      | Term.VSort sort -> (term, sort)
-      | Term.VFlex _ ->
-          let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
-          Session.unify e ctx r.token expected (Term.VSort sort);
-          (term, sort)
-      | Term.VBlocked _ ->
-          Session.unsupported e r.token "a blocked reflected sort"
-      | other ->
-          raise (Tc_run.Failed (Session.show e ctx other ^ " is not a sort")))
+      function_type r ctx domain (Values.operand r codomain)
+  | Term.VCon (id, _) when id = kit.def -> defined_type r ctx value
   | _ ->
       let level =
         Metas.typed_meta e ctx r.token (Term.VDef (Term.level_type, []))
       in
       let sort = Term.VUniverse (Session.eval e ctx level) in
       (unreflect r ctx value (Term.VSort sort), sort)
+
+and function_type (r : Tc_run.t) ctx domain codomain =
+  let e = r.e in
+  match (Values.view r domain, Values.view r codomain) with
+  | Term.VCon (_, [ info; domain ]), Term.VCon (_, [ text; codomain ]) ->
+      let info = Values.operand r info in
+      let domain = Values.operand r domain in
+      let text = Values.operand r text in
+      let codomain = Values.operand r codomain in
+      let visibility, erased = Values.argument_mode r info in
+      let name = Values.text_of r text in
+      let binder = { (Term.explicit name) with visibility; erased } in
+      let domain, domain_sort = type_of r ctx domain in
+      let inner = Session.bind e ctx name binder (Session.eval e ctx domain) in
+      let codomain, codomain_sort = type_of r inner codomain in
+      let sort =
+        (* As for a written Pi, let a level metavariable escape the
+           binder only by solving it to a level in the outer context.
+           A rigid dependency still forces an infinite sort. *)
+        try Metas.used_function_sort e ctx domain_sort codomain_sort
+        with Term.Invalid_function_sort ->
+          raise
+            (Tc_run.Failed
+               (Metas.function_sort_error e ctx domain_sort codomain_sort))
+      in
+      (Term.Pi (binder, domain, codomain), sort)
+  | _ -> Values.non_canonical r "function type"
+
+(* A descriptor such as [Desc ℓ a b] lives in Setω. Check the
+   application before choosing its sort, as for a written type. *)
+and defined_type (r : Tc_run.t) ctx value =
+  let e = r.e in
+  let expected = Session.eval e ctx (Session.fresh_meta e ctx) in
+  let term = unreflect r ctx value expected in
+  match Eval.force e.core expected with
+  | Term.VSort sort -> (term, sort)
+  | Term.VFlex _ ->
+      let sort = Sizes.open_sort e (Metas.fresh_universe_level e ctx) in
+      Session.unify e ctx r.token expected (Term.VSort sort);
+      (term, sort)
+  | Term.VBlocked _ -> Session.unsupported e r.token "a blocked reflected sort"
+  | other -> raise (Tc_run.Failed (Session.show e ctx other ^ " is not a sort"))
 
 and argument (r : Tc_run.t) value =
   match Values.view r value with
@@ -477,23 +295,15 @@ and argument (r : Tc_run.t) value =
       }
   | value -> Values.non_canonical r ~value "argument"
 
-(* A sole absurd clause needs only its domain. Inspect the raw spine
-   without forcing an operand while planning the application. *)
+(* The written expression that a reflected argument stands for while its
+   application is planned. *)
 and stand_in (r : Tc_run.t) item =
-  let arg = Generated_projections.placeholder r.token in
+  let hole = Generated_projections.placeholder r.token in
   match Values.view r item with
-  | Term.VCon (id, [ clauses; _ ]) when id = Lazy.force r.pattern_lambda -> (
-      let delayed = { arg with form = Parse.Ext_lambda (None, []) } in
-      match clauses.Term.operand_raw with
-      | Term.VCon (c, [ t; h ]) when c = r.kit.cons -> (
-          match (h.operand_raw, t.operand_raw) with
-          | Term.VCon (a, _), Term.VCon (n, [])
-            when n = r.kit.nil && a = Values.need r.e r.token "AGDACLAUSEABSURD"
-            ->
-              arg
-          | _ -> delayed)
-      | _ -> delayed)
-  | _ -> arg
+  | Term.VCon (id, [ clauses; _ ])
+    when id = Lazy.force r.pattern_lambda && not (is_sole_absurd r clauses) ->
+      { hole with form = Parse.Ext_lambda (None, []) }
+  | _ -> hole
 
 and apply ~infer (r : Tc_run.t) ctx term type_ spine expected =
   let items = Values.items r spine in

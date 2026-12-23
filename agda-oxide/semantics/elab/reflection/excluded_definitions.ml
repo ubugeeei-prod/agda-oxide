@@ -2,7 +2,6 @@
    not unfold, and what it may still do without them. *)
 
 module Values = Reflection_values
-module Terms = Reflected_terms
 module Clauses = Restricted_clauses
 
 let refuse (r : Tc_run.t) =
@@ -143,10 +142,11 @@ let head (r : Tc_run.t) ctx source checked type_ =
   match r.excluded with
   | Functions ids -> (
       let restricted =
-        if visible () then Terms.restricted_syntax r ctx checked type_ ids
-        else Terms.restricted_application r ctx source ids
+        if visible () then
+          Restricted_types.checked_syntax r ctx checked type_ ids
+        else Restricted_types.application r ctx source ids
       in
       match restricted with Some _ -> restricted | None -> refuse r)
   | (One_exclusion _ | Several_exclusions) when visible () ->
-      Terms.restricted_path r ctx checked (lazy type_)
+      Restricted_types.path_type r ctx checked (lazy type_)
   | _ -> None

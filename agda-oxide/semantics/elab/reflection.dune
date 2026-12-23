@@ -34,6 +34,8 @@
   trial_telescopes
   reflected_lambdas
   reflected_terms
+  reflected_leaves
+  restricted_types
   reflected_clauses
   reflected_patterns
   withheld_arguments
@@ -82,6 +84,8 @@
   trial_telescopes
   reflected_lambdas
   reflected_terms
+  reflected_leaves
+  restricted_types
   reflected_clauses
   reflected_patterns
   withheld_arguments

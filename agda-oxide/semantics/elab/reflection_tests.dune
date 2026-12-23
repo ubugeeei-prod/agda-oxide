@@ -2,6 +2,8 @@
  (names
   metaprograms_test
   tc_run_test
+  restricted_types_test
+  reflected_leaves_test
   clause_types_test
   product_components_test
   written_equalities_test
@@ -32,6 +34,8 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  restricted_types_test
+  reflected_leaves_test
   clause_types_test
   product_components_test
   written_equalities_test

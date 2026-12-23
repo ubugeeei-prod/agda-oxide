@@ -195,6 +195,8 @@
   (reflection/trial_telescopes.agda as trial_telescopes.agda)
   (reflection/reflected_lambdas.agda as reflected_lambdas.agda)
   (reflection/reflected_terms.agda as reflected_terms.agda)
+  (reflection/restricted_types.agda as restricted_types.agda)
+  (reflection/reflected_leaves.agda as reflected_leaves.agda)
   (reflection/reflected_clauses.agda as reflected_clauses.agda)
   (reflection/reflected_patterns.agda as reflected_patterns.agda)
   (reflection/withheld_arguments.agda as withheld_arguments.agda)

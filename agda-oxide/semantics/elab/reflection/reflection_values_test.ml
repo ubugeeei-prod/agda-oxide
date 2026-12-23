@@ -152,57 +152,6 @@ module _ (k : Nat) where
       accepts ~bare:true (source "(_ ∷ _ ∷ [])");
       rejects ~bare:true (source "(_ ∷ [])") "bad arity";
       rejects ~bare:true (source "(_ ∷ _ ∷ _ ∷ [])") "bad arity");
-  it "should preserve an excluded function at the head of a reflected goal"
-    (fun () ->
-      let source names =
-        Printf.sprintf
-          {|
-module test where
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Unit
-open import Agda.Builtin.Bool
-open import Agda.Builtin.List
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Sigma
-F : Set → Set
-F X = X
-inspect : Term → Term → TC ⊤
-inspect (def (quote F) (arg _ (def (quote Nat) []) ∷ [])) h = unify h (lit (nat 1))
-inspect _ _ = typeError (strErr "wrong head" ∷ [])
-macro
-  solve : Term → TC ⊤
-  solve h = withReduceDefs (false , %s)
-    (bindTC (inferType h) λ t → bindTC (reduce t) λ u → inspect u h)
-answer : F Nat
-answer = solve
-|}
-          names
-      in
-      accepts ~bare:true (source "quote F ∷ []");
-      rejects ~bare:true (source "[]") "wrong head");
-  it "should preserve a restricted head over module parameters" (fun () ->
-      accepts ~bare:true
-        {|
-module test where
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Unit
-open import Agda.Builtin.Bool
-open import Agda.Builtin.List
-open import Agda.Builtin.Nat
-open import Agda.Builtin.Sigma
-F : Set → Set
-F X = X
-inspect : Term → Term → TC ⊤
-inspect (def (quote F) (arg _ (var 1 []) ∷ [])) h = unify h (var 0 [])
-inspect _ _ = typeError (strErr "wrong head" ∷ [])
-macro
-  solve : Term → TC ⊤
-  solve h = withReduceDefs (false , quote F ∷ [])
-    (bindTC (inferType h) λ t → bindTC (reduce t) λ u → inspect u h)
-module _ {A : Set} (a : A) where
-  answer : F A
-  answer = solve
-|});
   it "should reject restricted conversion of two closed terms" (fun () ->
       rejects ~bare:true
         {|
@@ -407,28 +356,6 @@ bad = unquote λ h → bindTC (checkType unknown (def (quote a) [])) λ _ → un
 |}
         )
         "is not a sort");
-  it "should check a reflected hole type against a supplied sort" (fun () ->
-      let source index =
-        header
-        ^ {|
-open import Agda.Primitive using (Setω)
-data Large : ℕ → Setω where
-  point : Large 1
-macro
-  build : Term → TC ⊤
-  build h =
-    bindTC (inferType h) λ goal →
-    bindTC (unify (def (quote Large) (vArg (lit (nat |}
-        ^ index
-        ^ {|)) ∷ [])) goal) λ _ →
-    unify h (con (quote point) [])
-built = build
-check : Large 1
-check = built
-|}
-      in
-      accepts (source "1");
-      rejects (source "2") "Large 1 !=< Large 2");
   it "should check reflected products over universe levels" (fun () ->
       accepts ~bare:true
         {|
@@ -457,17 +384,4 @@ z = unquote λ h → catchTC
   (bindTC (inferType unknown) λ t → bindTC (normalise t) λ _ → unify h (lit (nat 0)))
   (unify h (lit (nat 1)))
 |}
-        "unsupported: the sort of a reflected type: an unsolved metavariable");
-  it "should reflect and unquote canonical float literals" (fun () ->
-      accepts
-        (header
-       ^ {|
-open import Agda.Builtin.Float
-p : quoteTerm 1.25 ≡ lit (float 1.25)
-p = refl
-f : Float
-f = unquote (λ h → unify h (lit (float 1.25)))
-q : f ≡ 1.25
-q = refl
-|}
-        ))
+        "unsupported: the sort of a reflected type: an unsolved metavariable")

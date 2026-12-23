@@ -329,7 +329,7 @@ and proceed_result (r : Tc_run.t) ctx result continuations =
    computation. Other unresolved constraints still prevent a commit. *)
 and catch (r : Tc_run.t) ctx first handler =
   let e = r.e in
-  Terms.settle_tactic_instances r;
+  Reflected_lambdas.settle_tactic_instances r;
   let result = ref None in
   (* Only a direct first operation has no remaining continuation in the
      trial. Stage its signature until settlement succeeds. Nested actions

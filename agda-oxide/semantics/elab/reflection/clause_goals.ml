@@ -3,7 +3,6 @@
 
 module Values = Reflection_values
 module Results = Generated_results
-module Terms = Reflected_terms
 
 (* A request for the syntax of [type_], the type of [checked]. *)
 type query = {
@@ -172,7 +171,7 @@ let reflect { r; ctx; type_; sort; _ } written =
   if Unify.convertible core ctx.level (Session.eval e ctx written) type_ then
     match Quotation.reflect_tc_term e ctx r.kit written sort with
     | Some _ as result -> result
-    | None -> Terms.partial_type r ctx written type_ sort
+    | None -> Restricted_types.partial_type r ctx written type_ sort
   else None
 
 (* A definition applied to withheld arguments. *)

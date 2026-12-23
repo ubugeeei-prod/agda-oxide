@@ -95,7 +95,7 @@ let written_path (r : Tc_run.t) (ctx : Session.ctx) checked value type_ =
     when Tc_run.unrestricted r && Option.is_some (Session.path_type r.e value)
     -> (
       let term = Unify.instantiate_solved r.e.core ctx.level term in
-      match Reflected_terms.restricted_path r ctx term type_ with
+      match Restricted_types.path_type r ctx term type_ with
       | Some _ as head -> head
       | None -> path r ctx value)
   | _ -> path r ctx value
@@ -141,7 +141,7 @@ let visible_head (r : Tc_run.t) (ctx : Session.ctx) checked value type_ =
       match Eval.force core value with
       | Term.VPi _ ->
           Option.bind checked (fun term ->
-              Reflected_terms.restricted_syntax r ctx term (Lazy.force type_) [])
+              Restricted_types.checked_syntax r ctx term (Lazy.force type_) [])
       | Term.VRigid (slot, spine)
         when slot >= 0 && slot < ctx.level
              && Quotation.variable_slot core ctx.level ctx.env
