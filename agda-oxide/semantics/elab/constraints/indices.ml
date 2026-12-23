@@ -105,6 +105,190 @@ let line_side (e : Session.state) data ~first ~limit value =
           | _ -> false))
   | _ -> false
 
+(* A split of a value of the datatype [data]. *)
+type split = {
+  e : Session.state;
+  outer : Session.ctx;
+  token : int;
+  direct : bool;
+  data : int;
+  info : Term.datatype;
+  parameters : Term.value list;
+  indices : Term.value list;
+}
+
+(* One of its constructors, applied to variables for the fields. *)
+type cell = {
+  split : split;
+  constructor : int;
+  fields : int;
+  ctx : Session.ctx;  (** The outer context, then the fields. *)
+}
+
+let refuse_path { e; token; _ } =
+  Session.unsupported e token "pattern matching on higher inductive types"
+
+let refine_indices split (inner : Session.ctx) value target =
+  let { e; outer; data; info; parameters; indices; _ } = split in
+  match Eval.force e.core target with
+  | Term.VDef (id, spine) when id = data -> (
+      let targets =
+        Context.drop info.parameters (Session.arguments_of_spine e spine)
+      in
+      let equations = List.combine indices targets in
+      match
+        match equations with
+        | [] -> Session.Unified inner
+        | _ ->
+            unify_telescope ~fresh:outer.level ~strict:false e inner ~flexible:0
+              data parameters equations
+      with
+      | Session.Impossible -> Excluded
+      | Session.Stuck reason | Session.Needs_generalization reason ->
+          Undecided reason
+      | Session.Unified ctx -> Refined (ctx, Session.refresh e ctx value))
+  | _ -> raise (Term.Internal "indexed path target")
+
+(* The point and every open cell must refine the same scrutinee.
+   Open coordinates before refreshing the path, so its endpoint
+   applications also see the substitution for the indices. *)
+let refine_case { split; constructor; _ } (inner : Session.ctx) value target =
+  let outcome =
+    if split.info.indices = 0 then Refined (inner, value)
+    else refine_indices split inner value target
+  in
+  (constructor, inner.level - split.outer.level, outcome)
+
+(* Apply a path to a new coordinate. *)
+let open_path { e; token; _ } (ctx : Session.ctx) value (level, family, x, y) =
+  let apply =
+    match Session.builtin e "PATHAPPLY" with
+    | Some id -> id
+    | None -> raise (Term.Internal "missing path application")
+  in
+  let point = Term.VRigid (ctx.level, []) in
+  let ctx =
+    Session.bind e ctx "" (Term.explicit "") (Session.interval_type e token)
+  in
+  let value =
+    Eval.apply_global e.core apply [ level; family; x; y; value; point ]
+  in
+  (ctx, value, Eval.force e.core (Eval.apply e.core family point))
+
+(* The cell is complete when its type is the datatype itself. *)
+let finish_cell cell inner value = function
+  | Term.VDef (id, _) as target when id = cell.split.data ->
+      refine_case cell inner value target
+  | _ -> refuse_path cell.split
+
+let is_field { split; ctx; _ } = function
+  | Term.VRigid (slot, []) -> slot >= split.outer.level && slot < ctx.level
+  | _ -> false
+
+let is_constant { split; fields; _ } = fields = 0 && split.parameters = []
+
+(* A closed cell's faces have already been restricted to
+   earlier constructors at declaration time. *)
+let is_face cell value =
+  (cell.split.direct && is_constant cell) || is_field cell value
+
+(* Whether the split can restrict a line, or a [corner] of a square, to
+   this end. *)
+let is_endpoint cell ~corner value =
+  let { split = { e; outer; direct; data; _ }; ctx; _ } = cell in
+  let first = outer.level and limit = ctx.level in
+  match Eval.observed e.core value with
+  | Term.VCon (id, values) ->
+      (direct || (not corner) || (is_constant cell && values = []))
+      && (Session.constructor_of e id).Term.datatype = data
+  (* A parameter mapping a field to a nullary constructor
+     can specialize a previously checked square corner. *)
+  | Term.VRigid (slot, [ Term.EApp { Term.operand_raw = Term.VCon (_, []) } ])
+    when direct && corner ->
+      first <= slot && slot < limit
+  | Term.VRigid (slot, Term.EApp arg :: projections)
+    when direct && field_access ~corner projections ->
+      let arg = Eval.force_operand e.core arg in
+      applied_field e ~corner ~first ~limit slot arg
+  | value ->
+      is_face cell value
+      || (direct && corner && line_side e data ~first ~limit value)
+
+(* Further faces come from fields or closed constant paths. *)
+let rec split_cube cell inner value target =
+  let e = cell.split.e in
+  Term.tick e.core;
+  match Session.path_type e target with
+  | None -> finish_cell cell inner value target
+  | Some ((_, _, x, y) as path) ->
+      if not (is_face cell x && is_face cell y) then refuse_path cell.split;
+      let inner, value, target = open_path cell.split inner value path in
+      split_cube cell inner value target
+
+(* A square: a line from [x] to [y] whose points are paths themselves. *)
+let split_square cell inner value ~ends:(x, y) ((_, _, a, b) as side) =
+  let split = cell.split in
+  let info = split.info in
+  let inner, value, target = open_path split inner value side in
+  let finish () = finish_cell cell inner value target in
+  match Session.path_type split.e target with
+  | Some path
+    when split.direct && cell.fields = 0 && split.parameters <> []
+         && info.indices = 0 ->
+      (* Fieldless cubes with parameters were checked against
+         earlier constructors at declaration. Replay just the
+         third coordinate and demand the datatype immediately.
+         The split checks both boundaries of all three axes. *)
+      let inner, value, target = open_path split inner value path in
+      finish_cell cell inner value target
+  | None
+    when (not split.direct) && info.indices = 0
+         && List.for_all (is_field cell) [ x; y; a; b ] ->
+      (* A homogeneous square inside a constructor field.
+         All four sides come from this split's own fields.
+         Restricting either coordinate rebuilds the outer
+         constructor before the owner checks that face. *)
+      finish ()
+  | higher
+    when (split.direct || is_constant cell)
+         && is_endpoint cell ~corner:true a
+         && is_endpoint cell ~corner:true b -> (
+      match higher with
+      | None -> finish ()
+      | Some _ ->
+          if not (List.for_all (is_face cell) [ x; y; a; b ]) then
+            refuse_path split;
+          split_cube cell inner value target)
+  | None when info.indices > 0 -> (
+      (* A square above a different index contributes no
+         boundaries to this split. Refuse every other outcome,
+         including a blocked index comparison. *)
+      match finish () with
+      | (_, _, Excluded) as impossible -> impossible
+      | _ -> refuse_path split)
+  | _ -> refuse_path split
+
+let split_path cell value ((_, _, x, y) as path) =
+  let ({ e; direct; _ } as split) = cell.split in
+  let inner, value, target = open_path split cell.ctx value path in
+  match target with
+  | Term.VPi (binder, domain, body) when direct ->
+      let arg = Term.VRigid (inner.level, []) in
+      let ctx = Session.bind e inner binder.name binder domain in
+      finish_cell cell ctx
+        (Eval.apply e.core value arg)
+        (Eval.force e.core (Eval.instantiate e.core body arg))
+  | _ -> (
+      match Session.path_type e target with
+      | Some side -> split_square cell inner value ~ends:(x, y) side
+      | None ->
+          if
+            not
+              (is_endpoint cell ~corner:false x
+              && is_endpoint cell ~corner:false y)
+          then refuse_path split;
+          finish_cell cell inner value target)
+
 (* Use the same point and path arguments to build a split and to
    replay its branches at the boundary of a function-valued field. *)
 let path_cases (e : Session.state) (outer : Session.ctx) token ~direct data
@@ -112,170 +296,20 @@ let path_cases (e : Session.state) (outer : Session.ctx) token ~direct data
   let info = Term.datatype_info e.core data in
   let arguments = Session.arguments_of_spine e spine in
   let parameters, indices =
-    if info.Term.indices = 0 then (arguments, [])
+    if info.indices = 0 then (arguments, [])
     else
       ( Context.take info.parameters arguments,
         Context.drop info.parameters arguments )
   in
-  (* The point and every open cell must refine the same scrutinee.
-     Open coordinates before refreshing the path, so its endpoint
-     applications also see the substitution for the indices. *)
-  let refine_case constructor (inner : Session.ctx) value target =
-    let outcome =
-      if info.indices = 0 then Refined (inner, value)
-      else
-        match Eval.force e.core target with
-        | Term.VDef (id, spine) when id = data -> (
-            let targets =
-              Context.drop info.parameters (Session.arguments_of_spine e spine)
-            in
-            let equations = List.combine indices targets in
-            match
-              match equations with
-              | [] -> Session.Unified inner
-              | _ ->
-                  unify_telescope ~fresh:outer.level ~strict:false e inner
-                    ~flexible:0 data parameters equations
-            with
-            | Session.Impossible -> Excluded
-            | Session.Stuck reason | Session.Needs_generalization reason ->
-                Undecided reason
-            | Session.Unified ctx -> Refined (ctx, Session.refresh e ctx value))
-        | _ -> raise (Term.Internal "indexed path target")
-    in
-    (constructor, inner.level - outer.level, outcome)
-  in
+  let split = { e; outer; token; direct; data; info; parameters; indices } in
   let case constructor =
-    let fields = (Session.constructor_of e constructor).Term.fields in
+    let fields = (Session.constructor_of e constructor).fields in
     let ctx, values, result = open_constructor e outer constructor parameters in
     let value = Term.VCon (constructor, values) in
+    let cell = { split; constructor; fields; ctx } in
     match Session.path_type e result with
-    | None -> refine_case constructor ctx value result
-    | Some (level, family, x, y) -> (
-        let fresh = function
-          | Term.VRigid (slot, []) ->
-              slot >= outer.level && slot < ctx.Context.level
-          | _ -> false
-        in
-        (* A closed cell's faces have already been restricted to
-               earlier constructors at declaration time. *)
-        let closed = direct && fields = 0 && parameters = [] in
-        let face value = closed || fresh value in
-        let endpoint ~corner value =
-          match Eval.observed e.core value with
-          | Term.VCon (id, values) ->
-              (direct || (not corner)
-              || (fields = 0 && parameters = [] && values = []))
-              && (Session.constructor_of e id).Term.datatype = data
-          (* A parameter mapping a field to a nullary constructor
-             can specialize a previously checked square corner. *)
-          | Term.VRigid
-              (slot, [ Term.EApp { Term.operand_raw = Term.VCon (_, []) } ])
-            when direct && corner ->
-              outer.level <= slot && slot < ctx.level
-          | Term.VRigid (slot, Term.EApp arg :: projections)
-            when direct && field_access ~corner projections ->
-              let arg = Eval.force_operand e.core arg in
-              applied_field e ~corner ~first:outer.level ~limit:ctx.level slot
-                arg
-          | value ->
-              face value
-              || direct && corner
-                 && line_side e data ~first:outer.level ~limit:ctx.level value
-        in
-        let refuse () =
-          Session.unsupported e token
-            "pattern matching on higher inductive types"
-        in
-        let apply =
-          match Session.builtin e "PATHAPPLY" with
-          | Some id -> id
-          | None -> raise (Term.Internal "missing path application")
-        in
-        let open_path (ctx : Session.ctx) value level family x y =
-          let point = Term.VRigid (ctx.level, []) in
-          let ctx =
-            Session.bind e ctx "" (Term.explicit "")
-              (Session.interval_type e token)
-          in
-          let value =
-            Eval.apply_global e.core apply [ level; family; x; y; value; point ]
-          in
-          (ctx, value, Eval.force e.core (Eval.apply e.core family point))
-        in
-        let inner, value, target = open_path ctx value level family x y in
-        let finish (inner : Session.ctx) value = function
-          | Term.VDef (id, _) as target when id = data ->
-              refine_case constructor inner value target
-          | _ -> refuse ()
-        in
-        match target with
-        | Term.VPi (binder, domain, body) when direct ->
-            let arg = Term.VRigid (inner.level, []) in
-            let ctx = Session.bind e inner binder.Term.name binder domain in
-            finish ctx
-              (Eval.apply e.core value arg)
-              (Eval.force e.core (Eval.instantiate e.core body arg))
-        | _ -> (
-            match Session.path_type e target with
-            | None ->
-                if not (endpoint ~corner:false x && endpoint ~corner:false y)
-                then refuse ();
-                finish inner value target
-            | Some (level, family, a, b) -> (
-                let inner, value, target =
-                  open_path inner value level family a b
-                in
-                match Session.path_type e target with
-                | Some (level, family, c, d)
-                  when direct && fields = 0 && parameters <> []
-                       && info.indices = 0 ->
-                    (* Fieldless cubes with parameters were checked against
-                       earlier constructors at declaration. Replay just the
-                       third coordinate and demand the datatype immediately.
-                       The split checks both boundaries of all three axes. *)
-                    let inner, value, target =
-                      open_path inner value level family c d
-                    in
-                    finish inner value target
-                | None
-                  when (not direct) && info.indices = 0 && fresh x && fresh y
-                       && fresh a && fresh b ->
-                    (* A homogeneous square inside a constructor field.
-                       All four sides come from this split's own fields.
-                       Restricting either coordinate rebuilds the outer
-                       constructor before the owner checks that face. *)
-                    finish inner value target
-                | other
-                  when (direct || (fields = 0 && parameters = []))
-                       && endpoint ~corner:true a && endpoint ~corner:true b
-                  -> (
-                    match other with
-                    | None -> finish inner value target
-                    | Some _ ->
-                        if not (face x && face y && face a && face b) then
-                          refuse ();
-                        (* Further faces come from fields or closed constant paths. *)
-                        let rec higher inner value target =
-                          Term.tick e.core;
-                          match Session.path_type e target with
-                          | None -> finish inner value target
-                          | Some (level, family, c, d) ->
-                              if not (face c && face d) then refuse ();
-                              let inner, value, target =
-                                open_path inner value level family c d
-                              in
-                              higher inner value target
-                        in
-                        higher inner value target)
-                | None when info.indices > 0 -> (
-                    (* A square above a different index contributes no
-                       boundaries to this split. Refuse every other outcome,
-                       including a blocked index comparison. *)
-                    match finish inner value target with
-                    | (_, _, Excluded) as impossible -> impossible
-                    | _ -> refuse ())
-                | _ -> refuse ())))
+    | None -> refine_case cell ctx value result
+    | Some path -> split_path cell value path
   in
   Array.map case info.constructors
 
