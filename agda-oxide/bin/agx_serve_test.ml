@@ -151,6 +151,20 @@ let open_stream port token =
       Unix.close events;
       raise error
 
+(* The bytes of address space that a Linux process has mapped. *)
+let address_space pid =
+  match open_in (Printf.sprintf "/proc/%d/statm" pid) with
+  | exception Sys_error _ -> None
+  | channel ->
+      let pages = Scanf.sscanf (input_line channel) "%d" Fun.id in
+      close_in channel;
+      Some (pages * 4096)
+
+(* Set the soft limit alone, so that it can be raised again. *)
+let limit_address_space pid limit =
+  Sys.command (Printf.sprintf "prlimit --pid %d --as=%s: 2>/dev/null" pid limit)
+  = 0
+
 let () =
   describe "agx_serve" @@ fun it ->
   it "should check a burst of waiting changes once without the infoview"
@@ -316,6 +330,35 @@ let () =
       refused ();
       require (open_descriptors () <= before) "every refused socket is closed";
       List.iter Unix.close admitted;
+      send editor {|{"jsonrpc":"2.0","id":2,"method":"shutdown"}|};
+      send editor {|{"jsonrpc":"2.0","method":"exit"}|};
+      match Unix.waitpid [] editor.pid with
+      | _, Unix.WEXITED 0 -> ()
+      | _ -> Test.fail "the session did not exit cleanly");
+  it "should keep accepting after a connection's thread cannot start" (fun () ->
+      let editor = start () in
+      send editor
+        {|{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{}}}|};
+      ignore (receive editor);
+      send editor {|{"jsonrpc":"2.0","method":"initialized","params":{}}|};
+      let port, token = shown_address editor in
+      (* No stack fits in the address space the server already uses. Only
+         Linux lets a test lower that limit in a running process. *)
+      (match address_space editor.pid with
+      | Some bytes when limit_address_space editor.pid (string_of_int bytes) ->
+          (* More clients than the connection limit: none may keep its place. *)
+          for _ = 1 to 33 do
+            require
+              (String.starts_with ~prefix:"HTTP/1.1 503"
+                 (read_all (connect port)))
+              "a client without a thread is refused"
+          done;
+          require
+            (limit_address_space editor.pid "unlimited")
+            "the limit is lifted"
+      | Some _ | None -> ());
+      let events, _, _ = open_stream port token in
+      Unix.close events;
       send editor {|{"jsonrpc":"2.0","id":2,"method":"shutdown"}|};
       send editor {|{"jsonrpc":"2.0","method":"exit"}|};
       match Unix.waitpid [] editor.pid with

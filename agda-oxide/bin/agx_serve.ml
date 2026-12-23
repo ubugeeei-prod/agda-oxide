@@ -234,11 +234,22 @@ let serve_connection server events fd =
             write fd Routes.accepted
           else write fd (Routes.refuse 503))
 
+(* Take a place among the served connections, if one is free. *)
+let admit server =
+  Mutex.protect server.lock (fun () ->
+      server.connections < max_connections
+      &&
+      (server.connections <- server.connections + 1;
+       true))
+
+let release server =
+  Mutex.protect server.lock (fun () ->
+      server.connections <- server.connections - 1)
+
 let connection server events fd =
   Fun.protect
     ~finally:(fun () ->
-      Mutex.protect server.lock (fun () ->
-          server.connections <- server.connections - 1);
+      release server;
       close fd)
     (fun () ->
       try serve_connection server events fd
@@ -250,18 +261,19 @@ let refuse_connection fd =
     ~finally:(fun () -> close fd)
     (fun () -> try write fd (Routes.refuse 503) with Unix.Unix_error _ -> ())
 
+(* The thread owns the socket and its place. When the system cannot start
+   one, both are given back here. *)
+let start_connection server events fd =
+  match Thread.create (connection server events) fd with
+  | (_ : Thread.t) -> ()
+  | exception (Sys_error _ | Out_of_memory) ->
+      release server;
+      refuse_connection fd
+
 let rec accept server events socket =
   match Unix.accept ~cloexec:true socket with
   | fd, _ ->
-      let admitted =
-        Mutex.protect server.lock (fun () ->
-            server.connections < max_connections
-            &&
-            (server.connections <- server.connections + 1;
-             true))
-      in
-      if admitted then
-        ignore (Thread.create (connection server events) fd : Thread.t)
+      if admit server then start_connection server events fd
       else refuse_connection fd;
       accept server events socket
   | exception
