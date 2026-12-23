@@ -31,15 +31,16 @@ versions. The linked report gives results for each version.
 
 ## What is left {#bottlenecks}
 
-On 2026-12-23, 392 modules were left. We checked each of them again to see where it
-stops.
+On 2026-12-23, we rechecked the 392 remaining modules. The Limit column shows
+how many ran out of time or checking budget in each group. The Other column
+counts modules that stopped with a diagnostic.
 
 <table aria-label="Where the remaining modules stop">
   <thead>
     <tr>
-      <th scope="col">Modules left</th>
-      <th scope="col">Out of time or budget</th>
-      <th scope="col">Diagnostic</th>
+      <th scope="col">Group</th>
+      <th scope="col">Limit</th>
+      <th scope="col">Other</th>
     </tr>
   </thead>
   <tbody>
