@@ -448,6 +448,54 @@ let rec implicit_function (atom : Parse.expr) =
       not (Parse.is_erased erasure)
   | _ -> false
 
+(* Checking an eliminator branch against an open motive can postpone
+   an equality. Its result can first determine the motive, so the branch
+   can use size subtyping instead. *)
+let motive_branch (e : Session.state) (ctx : Context.t) expected body =
+  (match Eval.force e.core expected with Term.VPi _ -> true | _ -> false)
+  &&
+  match
+    Eval.force e.core
+      (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
+  with
+  | Term.VFlex (_, Term.EApp arg :: _) -> (
+      match Eval.force e.core (Eval.force_operand e.core arg) with
+      | Term.VCon _ -> true
+      | _ -> false)
+  | _ -> false
+
+(* [{x : ?A} → …] *)
+let has_open_hidden_input (e : Session.state) domain =
+  match Eval.force e.core domain with
+  | Term.VPi ({ Term.visibility = Term.Implicit; _ }, input, _) -> (
+      match Eval.force e.core input with Term.VFlex _ -> true | _ -> false)
+  | _ -> false
+
+(* Reflected clauses also need the result before matching an index.
+   In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
+   needs the hidden domain too. Its result may determine ?A as
+   an eta record before the body compares x and y. *)
+let atom_waits (e : Session.state) (ctx : Context.t) atom domain =
+  let is_open () = unknown_domain e ctx.level domain in
+  let has_open_result ~through_explicit =
+    unknown_result e ~through_explicit ctx.level domain
+  in
+  let mentions_meta () = has_meta (Session.quote e ctx domain) in
+  (macro_head e ctx atom && indexed_proof e domain)
+  || (written_function atom && (is_open () || has_open_hidden_input e domain))
+  || (match domain with
+     | Term.VPi _ | Term.VFlex _ -> is_open () && needs_operand_type e ctx atom
+     | _ -> false)
+  || (applied_lambda atom
+     &&
+     match Eval.force e.core domain with Term.VPi _ -> is_open () | _ -> false)
+  || clause_lambda atom
+     && (is_open ()
+        || has_open_result ~through_explicit:false
+        || mentions_meta ())
+  || (contains_clause atom && has_open_result ~through_explicit:true)
+  || (absurd_function atom && mentions_meta ())
+
 (* The result can supply hidden binders to sections and lambdas. *)
 let waits (e : Session.state) (ctx : Context.t) expected = function
   | Waiting (arg, domain, Unrestricted)
@@ -493,27 +541,11 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
     ->
       true
   | Constrained _ | Erased_instance _ -> true
-  (* Checking an eliminator branch against an open motive can postpone
-     an equality. Its result can first determine the motive, so the branch
-     can use size subtyping instead. *)
   | Waiting
       ( { Operators.arg_checker = None; _ },
         Term.VPi ({ Term.visibility = Term.Explicit; _ }, _, body),
         Unrestricted )
-    when Sizes.active e
-         && (match Eval.force e.core expected with
-            | Term.VPi _ -> true
-            | _ -> false)
-         &&
-         match
-           Eval.force e.core
-             (Eval.instantiate e.core body (Term.VRigid (ctx.level, [])))
-         with
-         | Term.VFlex (_, Term.EApp arg :: _) -> (
-             match Eval.force e.core (Eval.force_operand e.core arg) with
-             | Term.VCon _ -> true
-             | _ -> false)
-         | _ -> false ->
+    when Sizes.active e && motive_branch e ctx expected body ->
       true
   | Waiting
       ( { Operators.arg_tree; arg_checker = None; arg_binders = []; _ },
@@ -544,36 +576,7 @@ let waits (e : Session.state) (ctx : Context.t) expected = function
   | Waiting
       ({ Operators.arg_tree = Mixfix.Leaf atom; arg_checker; _ }, domain, _)
     when arg_checker = None || clause_lambda atom ->
-      (* Reflected clauses also need the result before matching an index.
-         In [{x y : ?A} → f x ≡ f y → x ≡ y], a written lambda
-         needs the hidden domain too. Its result may determine ?A as
-         an eta record before the body compares x and y. *)
-      (macro_head e ctx atom && indexed_proof e domain)
-      || written_function atom
-         && (unknown_domain e ctx.level domain
-            ||
-            match Eval.force e.core domain with
-            | Term.VPi ({ Term.visibility = Term.Implicit; _ }, input, _) -> (
-                match Eval.force e.core input with
-                | Term.VFlex _ -> true
-                | _ -> false)
-            | _ -> false)
-      || (match domain with
-         | Term.VPi _ | Term.VFlex _ ->
-             unknown_domain e ctx.level domain && needs_operand_type e ctx atom
-         | _ -> false)
-      || (applied_lambda atom
-         &&
-         match Eval.force e.core domain with
-         | Term.VPi _ -> unknown_domain e ctx.level domain
-         | _ -> false)
-      || clause_lambda atom
-         && (unknown_domain e ctx.level domain
-            || unknown_result e ~through_explicit:false ctx.level domain
-            || has_meta (Session.quote e ctx domain))
-      || contains_clause atom
-         && unknown_result e ~through_explicit:true ctx.level domain
-      || (absurd_function atom && has_meta (Session.quote e ctx domain))
+      atom_waits e ctx atom domain
   | Waiting ({ Operators.arg_tree; arg_checker = None; _ }, domain, _) ->
       clausal_operand arg_tree
       && unknown_result e ~through_explicit:true ctx.level domain
