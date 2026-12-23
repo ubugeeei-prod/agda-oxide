@@ -482,10 +482,16 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
               in
               let name = copy_name e namespace depth name member in
               let copy = add_applied_copy e name closed in
-              (match (contents.telescope, site) with
-              | Some parent, Some (_, position)
+              (match contents.telescope with
+              | Some parent
                 when remaining > 0 && (not reexported)
-                     && position >= consumed + remaining ->
+                     &&
+                     match site with
+                     | Some (_, position) -> position >= consumed + remaining
+                     | None ->
+                         depth > 0
+                         && wanted - count > remaining
+                         && Arguments.record_method e (wanted - count) type_ ->
                   let section =
                     Arguments.inherit_visibility e token ~skip:consumed
                       ~remaining parent type_

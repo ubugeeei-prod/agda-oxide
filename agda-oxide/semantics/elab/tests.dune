@@ -312,7 +312,11 @@
 
 (test
  (name applied_modules_test)
- (modules applied_modules_test applied_arguments_test applied_copies_test)
+ (modules
+  applied_modules_test
+  applied_arguments_test
+  applied_sections_test
+  applied_copies_test)
  (libraries
   agx-source-cases
   agx-semantics.applied_modules

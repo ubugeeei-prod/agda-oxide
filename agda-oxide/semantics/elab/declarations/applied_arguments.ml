@@ -255,6 +255,29 @@ let module_arguments e ctx (atoms : Parse.expr list) =
       with Mixfix.Resource_exhausted ->
         raise (Term.Resource_exhausted Term.Steps))
 
+(* Any direct member can supply the record module's telescope, including
+   a method sorted before the first field. Its final module parameter is
+   the receiver. Look only through the remaining module binders. *)
+let record_method e parameters type_ =
+  let rec record = function
+    | Term.App (fn, _) ->
+        Term.tick e.Session.core;
+        record fn
+    | Term.Def id when id >= 0 -> (
+        match Session.datatype_of e id with
+        | Some data -> data.Term.record
+        | None -> false)
+    | _ -> false
+  in
+  let rec receiver n = function
+    | Term.Pi (_, _, body) when n > 1 ->
+        Term.tick e.core;
+        receiver (n - 1) body
+    | Term.Pi ({ visibility = Term.Explicit; _ }, domain, _) -> record domain
+    | _ -> false
+  in
+  receiver parameters type_
+
 (* Projection calls hide the module parameters. When a partially applied
    module copies a record module, the remaining parent parameters keep
    their original visibility for [open]. The record's own parameters
