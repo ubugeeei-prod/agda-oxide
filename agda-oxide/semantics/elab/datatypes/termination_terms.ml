@@ -78,8 +78,9 @@ let retained_scan () = Retained (ref scan_limit)
    or an unsolved metavariable, without expanding the clause. A definition
    completed before the group's first id only mentions earlier ids, so it
    cannot unfold to a possible call; evaluation rules only add those
-   definitions and the arguments they are given. Every later definition
-   and every unsolved metavariable counts as a possible call. The walk
+   definitions and the arguments they are given. Later definitions count
+   as possible calls unless the caller proves they only project an
+   argument. Every unsolved metavariable remains a possible call. The walk
    reads each solved metavariable once. Shape probes stop at the small
    limit. During component discovery, charge the rest of a large clause
    to the checker rather than immediately reading back every solution. *)
@@ -129,7 +130,9 @@ let raw_references ?(projection = fun _ -> false) mode (core : Term.t)
     | Term.VBlocked (id, spine, _)
     | Term.VCall (id, spine, _)
     | Term.VPending { Term.callee = id; arguments = spine; _ } ->
-        if id >= first_member then (
+        (* A local field alias can occur inside the inferred value too.
+           Its arguments still belong to this scan. *)
+        if id >= first_member && not (projection id) then (
           leaf ();
           raise Possible);
         step ();
@@ -261,7 +264,8 @@ let earlier_application (core : Term.t) first_member env term =
    to a single call of interest. Check each subvalue before opening it.
    A negative raw scan prunes only that subvalue. Keep flexible heads
    conservative and let the caller fall back to quotation. *)
-let readback_calls ?(mode = Clause) core first_member possible size value =
+let readback_calls ?projection ?(mode = Clause) core first_member possible size
+    value =
   let query = Eval.Readback.Calls possible in
   let spent () =
     match mode with
@@ -272,7 +276,8 @@ let readback_calls ?(mode = Clause) core first_member possible size value =
   let rec visit level value =
     spent ()
     || needs_inspection
-         (raw_references mode core first_member (fun scan _ -> scan value))
+         (raw_references ?projection mode core first_member (fun scan _ ->
+              scan value))
        && (spent () || Eval.readback_occurs core query visit level value)
   in
   visit size value
@@ -308,7 +313,8 @@ let mentioned_members core (functions @ local) found term =
    Like [Unify.instantiate_solved], evaluate a solved application as a
    whole: a solution may discard an argument. Never inspect intermediate
    prefixes as independent calls. *)
-let inspect_clause mode core first_member functions count found earlier term =
+let inspect_clause ?projection mode core first_member functions count found
+    earlier term =
   let seen = ref found in
   let collect id =
     if group_member id functions && not (List.mem id !seen) then
@@ -368,7 +374,7 @@ let inspect_clause mode core first_member functions count found earlier term =
         false
       in
       let inspect mode =
-        readback_calls ~mode core first_member record size value
+        readback_calls ?projection ~mode core first_member record size value
       in
       (* If the syntax scan runs out in the middle of an applied
          value, retry that value with the same shared reserve as
@@ -417,8 +423,8 @@ let inspect_clause mode core first_member functions count found earlier term =
 (* Retained calls can capture large environments. Share the bounded probe
    across this clause, its solutions and all subvalues. Flexible heads
    and spent probes require ordinary quotation of the argument. *)
-let clause_members ?(bounded = false) core first_member functions count found
-    term =
+let clause_members ?projection ?(bounded = false) core first_member functions
+    count found term =
   (* Ordinary instances can carry shared evidence large enough to
      exhaust a shape probe while staying cheap to inspect in raw form.
      Keep the clause walk and its charges up to the dense charging
@@ -432,7 +438,8 @@ let clause_members ?(bounded = false) core first_member functions count found
   match raw_references mode core first_member (fun _ syntax -> syntax term) with
   | Earlier -> found
   | Inspect earlier ->
-      inspect_clause mode core first_member functions count found earlier term
+      inspect_clause ?projection mode core first_member functions count found
+        earlier term
 
 (* Only a group reference or a metavariable can expose a recursive call.
    Scan applications from the last argument to the head, so a long chain of

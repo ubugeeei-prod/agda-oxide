@@ -112,7 +112,16 @@ let rec add_term ?(fuel = 8) t count found term =
     match strategy t term with
     | Expand -> expand ()
     | Scan { first; bounded } ->
-        Terms.clause_members ~bounded e.core first t.functions count found term
+        let projection =
+          if bounded && e.core.call_inference = Term.Lossy then
+            Some
+              (fun id ->
+                (not (Terms.group_member id t.functions))
+                && Termination_projections.only_projects e first id)
+          else None
+        in
+        Terms.clause_members ?projection ~bounded e.core first t.functions count
+          found term
     | Probe { first; mode } ->
         if Terms.may_reach_member ~mode e.core first [] term then expand ()
         else found

@@ -224,40 +224,9 @@ let eta_expand t branch term =
       | _ -> (term, branch))
   | _ -> (term, branch)
 
-(* A pattern binder may introduce a field function after the group starts. It
-   cannot call the group if its entire body only projects the last slot
-   through checked, earlier fields. The reference scan still visits every
-   argument of the application. *)
 let only_projects t id =
-  let core = t.state.core in
-  Term.tick core;
-  let entry = Term.global core id in
-  let is_checked_field field =
-    field >= 0 && field < t.boundary && not (Term.global core field).Term.sealed
-  in
-  let rec projects_last depth = function
-    | Term.Proj (record, slot, field) when depth < 32 && is_checked_field field
-      -> (
-        Term.tick core;
-        match Termination_projections.canonical_projection t.state field with
-        | Some (_, index) when index = slot -> projects_last (depth + 1) record
-        | _ -> false)
-    | Term.Var 0 -> true
-    | _ -> false
-  in
-  let rec body arity tree =
-    Term.tick core;
-    match tree with
-    | Term.Bind rest when arity < 128 -> body (arity + 1) rest
-    | Term.Body (Term.Proj _ as term) when arity > 0 -> projects_last 0 term
-    | _ -> false
-  in
-  match entry.Term.definition with
-  | Term.Function { tree = Some tree; builtin = None; _ }
-    when (not entry.sealed) && not (Hashtbl.mem t.group.components.component id)
-    ->
-      body 0 tree
-  | _ -> false
+  (not (Hashtbl.mem t.group.components.component id))
+  && Termination_projections.only_projects t.state t.boundary id
 
 (* An earlier INLINE function can duplicate an inferred argument under each
    nested lambda. Before expanding a continuation, check whether the body and

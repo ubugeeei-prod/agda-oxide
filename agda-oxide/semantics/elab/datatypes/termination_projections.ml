@@ -24,6 +24,40 @@ let canonical_projection (e : Session.state) id =
           Some (parameters, field)
       | _ -> None)
 
+(* A pattern binder may introduce a field function after the group starts. It
+   cannot call the group if its entire body only projects the last slot
+   through checked, earlier fields. The reference scan still visits every
+   argument of the application. *)
+let only_projects (state : Session.state) boundary id =
+  let core = state.core in
+  Term.tick core;
+  let entry = Term.global core id in
+  let is_checked_field field =
+    field >= 0 && field < boundary && not (Term.global core field).Term.sealed
+  in
+  let rec projects_last depth = function
+    | Term.Proj (record, slot, field) when depth < 32 && is_checked_field field
+      -> (
+        Term.tick core;
+        match canonical_projection state field with
+        | Some (_, index) when index = slot -> projects_last (depth + 1) record
+        | _ -> false)
+    | Term.Var 0 -> true
+    | _ -> false
+  in
+  let rec body arity tree =
+    Term.tick core;
+    match tree with
+    | Term.Bind rest when arity < 128 -> body (arity + 1) rest
+    | Term.Body (Term.Proj _ as term) when arity > 0 -> projects_last 0 term
+    | _ -> false
+  in
+  match entry.Term.definition with
+  | Term.Function { tree = Some tree; builtin = None; _ } when not entry.sealed
+    ->
+      body 0 tree
+  | _ -> false
+
 (* Section applications can copy a field before a local open binds its
    receiver. Every intervening copy must still expect that same field's
    receiver. Stop at any earlier binding or abstract boundary. *)

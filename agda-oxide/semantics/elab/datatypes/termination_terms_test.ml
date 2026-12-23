@@ -3,6 +3,42 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let run () =
   describe "termination term visits" @@ fun it ->
+  it "should inspect a projected value's arguments before skipping its body"
+    (fun () ->
+      let check eval_mode keep =
+        let core = Term.create ~eval_mode ~max_steps:2048 () in
+        core.call_inference <- Term.Lossy;
+        let axiom name =
+          Term.add_global core ~name ~type_:(Term.Sort (Term.Omega 1))
+            ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+        in
+        let member = axiom "member" in
+        let field = axiom "field" in
+        let arg operand_raw = Term.EApp { Term.operand_raw } in
+        let receiver =
+          if keep then Term.VDef (member, []) else Term.VRigid (0, [])
+        in
+        let meta = Term.fresh_meta core in
+        core.metas.(meta).solution <- Some (Term.VDef (field, [ arg receiver ]));
+        let visited = ref false in
+        let projection id =
+          if id = field then (
+            visited := true;
+            true)
+          else false
+        in
+        Test.assert_eq
+          ~expected:(if keep then [ member ] else [])
+          (Termination.clause_members ~projection ~bounded:true core member
+             [ (member, (), (), ()) ]
+             1 [] (Term.Meta meta));
+        Test.require !visited "inspect the field inside the solved value"
+      in
+      List.iter
+        (fun mode ->
+          check mode false;
+          check mode true)
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should distinguish an indexed predecessor from its reconstruction"
     (fun () ->
       let source arg =

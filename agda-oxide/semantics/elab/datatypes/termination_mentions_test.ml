@@ -1,6 +1,34 @@
 let accepts, rejects = Source_cases.(accepts, rejects)
 
 let register it =
+  it "should still find recursion beside a projected lossy argument" (fun () ->
+      let source body =
+        {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+data Tree : Set where
+  leaf : Nat → Tree
+  node : Tree → Tree → Tree
+grow : Nat → Nat → Tree
+grow zero x = leaf x
+grow (suc n) x = node (grow n x) (grow n (suc x))
+data Box : Tree → Set where
+  box : (t : Tree) → Box t
+unbox : {t : Tree} → Box t → Tree
+unbox {t} _ = t
+pass : (Σ Nat (λ _ → Nat) → Tree) → Tree
+pass k = k (zero , zero)
+f : Nat → Tree
+f zero = leaf zero
+f (suc n) = pass λ (p , q) → unbox (box (node (grow 5 p) |}
+        ^ body ^ "))\n"
+      in
+      accepts ~bare:true (source "(f n)");
+      List.iter
+        (fun call ->
+          rejects ~bare:true (source call) "termination checking failed for f")
+        [ "(f (suc n))"; "(f q)" ]);
   it "should retain recursive edges after an earlier inferred argument"
     (fun () ->
       let source body =
