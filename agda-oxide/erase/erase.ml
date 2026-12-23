@@ -327,12 +327,15 @@ let top_level ~module_name full =
   in
   rest <> "" && (not (String.contains rest '.')) && not (generated rest)
 
-let top_level_names checked ~module_name =
-  let prefix = String.length module_name + 1 in
+let global_ids checked =
   List.init
     (Check.Hir.global_count checked - Check.Hir.first_definition)
-    (fun index ->
-      Check.Hir.global_name checked (index + Check.Hir.first_definition))
+    (fun index -> index + Check.Hir.first_definition)
+
+let top_level_names checked ~module_name =
+  let prefix = String.length module_name + 1 in
+  global_ids checked
+  |> List.map (Check.Hir.global_name checked)
   |> List.filter (top_level ~module_name)
   |> List.map (fun full -> String.sub full prefix (String.length full - prefix))
   |> List.sort_uniq String.compare
@@ -353,93 +356,91 @@ let rec unknown_in = function
   | Ty_variable _ ->
       false
 
+let check_binding ctx checked ({ agda_name; _ } : binding) =
+  let found = ref false in
+  for id = 0 to Check.Hir.global_count checked - 1 do
+    if String.equal (name ctx id) agda_name then
+      match definition ctx id with
+      | _, Term.Axiom -> found := true
+      | _ -> refuse ("COMPILE JS may bind only a postulate, not " ^ agda_name)
+  done;
+  if not !found then refuse ("COMPILE JS names no postulate " ^ agda_name)
+
+(* The top-level definitions to export: all, or those that [roots] names. *)
+let selected ctx checked ~module_name roots =
+  let candidates =
+    global_ids checked
+    |> List.filter (fun id -> top_level ~module_name (name ctx id))
+  in
+  let find root =
+    let full = module_name ^ "." ^ root in
+    match
+      List.find_opt (fun id -> String.equal (name ctx id) full) candidates
+    with
+    | Some id -> id
+    | None -> refuse ("no top-level definition named " ^ root)
+  in
+  match roots with None -> candidates | Some roots -> List.map find roots
+
+(* Queue a definition with a run-time value and describe its export. *)
+let export ctx id =
+  match classify ctx id with
+  (* A function whose arguments are all erased runs when the module is
+     imported, so one that only refutes an absurd argument, such as
+     [⊥-elim], is not exported. *)
+  | Classification.Function_def { arity; mask }
+  | Classification.Selector { arity; mask; _ }
+    when arity > 0 && retained_count mask = 0 ->
+      None
+  | Classification.Function_def { arity; mask }
+  | Classification.Selector { arity; mask; _ } ->
+      enqueue ctx id;
+      let type_ =
+        match definition ctx id with
+        | type_, Term.Function { tree = Some tree; _ } ->
+            pointfree_telescope ctx type_ tree
+        | type_, _ -> type_
+      in
+      let ty, generic = export_type ctx ~arity ~mask type_ in
+      Some { name = short_name (name ctx id); target = id; ty; generic }
+  | _ -> None
+
+(* Lower every queued definition and those that they queue, in order of
+   identifiers. *)
+let lower_queued (ctx : Classification.context) =
+  let lowered = Hashtbl.create 64 in
+  let rec drain () =
+    match ctx.queue with
+    | [] -> ()
+    | id :: rest ->
+        ctx.queue <- rest;
+        if not (Hashtbl.mem lowered id) then
+          Hashtbl.replace lowered id (Terms.lower_definition ctx id);
+        drain ()
+  in
+  drain ();
+  Hashtbl.fold (fun _ definition acc -> definition :: acc) lowered []
+  |> List.sort (fun a b -> compare a.id b.id)
+
 let lower_once ?roots ~foreign (ctx : Classification.context) checked
     ~module_name =
   try
     if Check.Hir.rewriting_active checked then
       refuse "the module has active rewrite rules";
-    List.iter
-      (fun ({ agda_name; _ } : binding) ->
-        let found = ref false in
-        for id = 0 to Check.Hir.global_count checked - 1 do
-          if String.equal (name ctx id) agda_name then
-            match definition ctx id with
-            | _, Term.Axiom -> found := true
-            | _ ->
-                refuse ("COMPILE JS may bind only a postulate, not " ^ agda_name)
-        done;
-        if not !found then refuse ("COMPILE JS names no postulate " ^ agda_name))
-      foreign.bindings;
-    let candidates =
-      List.init
-        (Check.Hir.global_count checked - Check.Hir.first_definition)
-        (fun index -> index + Check.Hir.first_definition)
-      |> List.filter (fun id -> top_level ~module_name (name ctx id))
-    in
-    let selected =
-      match roots with
-      | None -> candidates
-      | Some roots ->
-          List.map
-            (fun root ->
-              let full = module_name ^ "." ^ root in
-              match
-                List.find_opt
-                  (fun id -> String.equal (name ctx id) full)
-                  candidates
-              with
-              | Some id -> id
-              | None -> refuse ("no top-level definition named " ^ root))
-            roots
-    in
+    List.iter (check_binding ctx checked) foreign.bindings;
     let exports =
-      List.filter_map
-        (fun id ->
-          match classify ctx id with
-          (* A function whose arguments are all erased runs when the
-             module is imported, so one that only refutes an absurd
-             argument, such as [⊥-elim], is not exported. *)
-          | Classification.Function_def { arity; mask }
-          | Classification.Selector { arity; mask; _ }
-            when arity > 0 && retained_count mask = 0 ->
-              None
-          | Classification.Function_def { arity; mask }
-          | Classification.Selector { arity; mask; _ } ->
-              enqueue ctx id;
-              let type_, declared = definition ctx id in
-              let type_ =
-                match declared with
-                | Term.Function { tree = Some tree; _ } ->
-                    pointfree_telescope ctx type_ tree
-                | _ -> type_
-              in
-              let ty, generic = export_type ctx ~arity ~mask type_ in
-              Some { name = short_name (name ctx id); target = id; ty; generic }
-          | _ -> None)
-        selected
+      List.filter_map (export ctx) (selected ctx checked ~module_name roots)
     in
-    let lowered = Hashtbl.create 64 in
-    let rec drain () =
-      match ctx.queue with
-      | [] -> ()
-      | id :: rest ->
-          ctx.queue <- rest;
-          if not (Hashtbl.mem lowered id) then
-            Hashtbl.replace lowered id (Terms.lower_definition ctx id);
-          drain ()
-    in
-    drain ();
-    let definitions =
-      Hashtbl.fold (fun _ definition acc -> definition :: acc) lowered []
-      |> List.sort (fun a b -> compare a.id b.id)
-    in
+    let definitions = lower_queued ctx in
+    (* The names trusted so far. Describing the datatypes classifies more. *)
+    let trusted = List.sort String.compare ctx.trusted in
     Ok
       {
         definitions;
         exports;
         datatypes = collect_datatypes ctx exports;
         blocks = foreign.blocks;
-        trusted = List.sort String.compare ctx.trusted;
+        trusted;
       }
   with
   | Classification.Refuse message -> Error message
