@@ -4,6 +4,7 @@ module metas_closed where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
+open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (zero; suc; _+_) renaming (Nat to ℕ)
 
 -- A finite dependency tree represents the code and captures inspected
@@ -56,3 +57,45 @@ extend (suc n) extra (both x y) ok with closed n x in eq
 ... | true rewrite extend n extra x eq = extend n extra y ok
 ... | false with ok
 ...   | ()
+
+-- A store check uses a completed prefix and a freshly scanned suffix.
+-- Only the prefix may contain a frozen parameter still kept by the
+-- declaration. The classification belongs to the current inquiry.
+module Store where
+  data Slot : Set where
+    solved kept waiting : Slot
+
+  data Contains (x : Slot) : List Slot → Set where
+    first : ∀ {xs} → Contains x (x ∷ xs)
+    later : ∀ {y xs} → Contains x xs → Contains x (y ∷ xs)
+
+  scan : Bool → List Slot → Bool
+  scan allow [] = true
+  scan allow (solved ∷ xs) = scan allow xs
+  scan true (kept ∷ xs) = scan true xs
+  scan false (kept ∷ _) = false
+  scan allow (waiting ∷ _) = false
+
+  settled : List Slot → List Slot → Bool
+  settled prefix recent = scan false recent ∧ scan true prefix
+
+  reject : ∀ allow {xs} → Contains waiting xs → scan allow xs ≡ false
+  reject allow first = refl
+  reject allow (later {solved} p) = reject allow p
+  reject true (later {kept} p) = reject true p
+  reject false (later {kept} p) = refl
+  reject allow (later {waiting} p) = refl
+
+  prefix-pending : ∀ {xs} ys → Contains waiting xs → settled xs ys ≡ false
+  prefix-pending ys p with scan false ys
+  ... | true = reject true p
+  ... | false = refl
+
+  local-pending : ∀ xs {ys} → Contains waiting ys → settled xs ys ≡ false
+  local-pending xs p rewrite reject false p = refl
+
+  local-kept : ∀ xs {ys} → Contains kept ys → settled xs ys ≡ false
+  local-kept xs first = refl
+  local-kept xs (later {solved} p) = local-kept xs p
+  local-kept xs (later {kept} p) = refl
+  local-kept xs (later {waiting} p) = refl
