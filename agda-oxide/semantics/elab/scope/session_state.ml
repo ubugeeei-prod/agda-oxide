@@ -188,6 +188,18 @@ type instance_obligation = {
   instance_deferred : bool;
 }
 
+(* The state of the elaborator that decides how source text reads. Syntax
+   that waits keeps the state of the place where it is written, so that
+   names, fixities and instances declared since stay out of it. *)
+type lexical_state = {
+  lexical_scope : entity Scope.t;
+  lexical_fixities : Mixfix.fixity Names.t;
+  lexical_notations : (Term.term Lazy.t list * Mixfix.notation) list;
+  lexical_erasing : int;
+  lexical_compile_time : int;
+  lexical_instances : scoped_instance list;
+}
+
 type constructor_operand = {
   constructor_visibility : Term.visibility;
   constructor_name : string option;
@@ -207,50 +219,36 @@ and constructor_operands =
          The expected type still selects from the original constructors. *)
       trial_candidates : int list;
       operands : constructor_operand list;
-      operand_scope : entity Scope.t;
-      operand_fixities : Mixfix.fixity Names.t;
-      operand_notations : (Term.term Lazy.t list * Mixfix.notation) list;
-      operand_erasing : int;
-      operand_compile_time : int;
-      (* The instances in scope, for a candidate with an instance
-         argument. *)
-      operand_instances : scoped_instance list;
+      (* Its instances are for a candidate with an instance argument. *)
+      operands_in : lexical_state;
     }
   (* A lambda with clauses that matches on an argument of a type still to
      be found waits here as well, as Agda postpones it. *)
   | Postponed_lambda of {
       lambda : Parse.expr;
       lambda_tree : Parse.expr Mixfix.tree option;
-      lambda_scope : entity Scope.t;
-      lambda_fixities : Mixfix.fixity Names.t;
-      lambda_notations : (Term.term Lazy.t list * Mixfix.notation) list;
-      lambda_erasing : int;
-      lambda_compile_time : int;
-      lambda_instances : scoped_instance list;
+      lambda_in : lexical_state;
       lambda_operand : (int * Term.term * Term.value) option;
     }
   (* A record expression matching several records or an update whose
      base has an unknown type waits for the record type. *)
   | Postponed_record of postponed_record
-  | Postponed_projection of {
-      projection_receiver : Term.term;
-      projection_receiver_type : Term.value;
-      projection_candidates : entity list;
-      projection_last : int;
-      projection_checked : bool;
-      projection_erasing : int;
-      projection_compile_time : int;
-    }
+  | Postponed_projection of postponed_projection
 
 and postponed_record = {
   record : Parse.expr;
   record_base : Term.term option;
-  record_scope : entity Scope.t;
-  record_fixities : Mixfix.fixity Names.t;
-  record_notations : (Term.term Lazy.t list * Mixfix.notation) list;
-  record_erasing : int;
-  record_compile_time : int;
-  record_instances : scoped_instance list;
+  record_in : lexical_state;
+}
+
+and postponed_projection = {
+  projection_receiver : Term.term;
+  projection_receiver_type : Term.value;
+  projection_candidates : entity list;
+  projection_last : int;
+  projection_checked : bool;
+  projection_erasing : int;
+  projection_compile_time : int;
 }
 
 and constructor_use = Written_use of int | Synonym_use of int

@@ -567,12 +567,7 @@ and postpone_lambda ?placeholder ?operand ?tree e ctx (expr : Parse.expr)
           {
             lambda = expr;
             lambda_tree = tree;
-            lambda_scope = e.scope;
-            lambda_fixities = e.fixities;
-            lambda_notations = e.field_notations;
-            lambda_erasing = e.erasing;
-            lambda_compile_time = e.compile_time;
-            lambda_instances = e.scoped_instances;
+            lambda_in = Session.lexical_state e;
             lambda_operand = operand;
           };
     }

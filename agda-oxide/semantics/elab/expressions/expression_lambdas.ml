@@ -1,6 +1,5 @@
-let share_annotation, pending_interval_argument =
-  Expression_context.(share_annotation, pending_interval_argument)
-
+let share_annotation = Expression_context.share_annotation
+let pending_interval_argument = Lambda_waits.pending_interval_argument
 let annotation_type = Expression_binders.annotation_type
 let postpone_lambda = Expression_waiting.postpone_lambda
 
@@ -127,7 +126,8 @@ let rec check_names lambda ~shared e (ctx : Session.ctx) names expected =
                 Eval.apply e.core family (Term.VRigid (ctx.level, []))
               in
               let body = check_rest lambda ~shared e inner rest target in
-              Expression_systems.path_boundary e ctx name.token family body x y;
+              Expression_boundaries.path_boundary e ctx name.token family body x
+                y;
               Term.Lam (binder, body)))
 
 (* Bind [name] as the argument of a function type. *)

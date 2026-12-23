@@ -1,5 +1,7 @@
 let () =
   Test.describe "heads" @@ fun it ->
+  Head_candidates_test.register it;
+  Head_constructors_test.register it;
   Heads_hidden_arguments_test.register it;
   Heads_later_operands_test.register it;
   Heads_dependent_results_test.register it;

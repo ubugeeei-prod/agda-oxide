@@ -3,6 +3,7 @@ let accepts, rejects = Source_cases.(accepts, rejects)
 
 let () =
   describe "head records" @@ fun it ->
+  Written_records_test.register it;
   it "should copy erased fields in their own quantity during record updates"
     (fun () ->
       let options = "{-# OPTIONS --safe --without-K --erasure #-}\n" in

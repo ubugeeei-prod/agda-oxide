@@ -303,23 +303,29 @@
   heads
   head_application
   head_build
+  head_candidates
+  head_constructors
   head_elimination
   head_instances
   head_names
   head_operands
   head_order
   head_plan
+  written_records
   head_records
   head_targets)
  (private_modules
   head_application
   head_build
+  head_candidates
+  head_constructors
   head_elimination
   head_instances
   head_names
   head_operands
   head_order
   head_plan
+  written_records
   head_records
   head_targets)
  (libraries
@@ -388,8 +394,10 @@
   expression
   pointwise_domains
   expression_context
+  lambda_waits
   expression_subject
   expression_waiting
+  expression_boundaries
   expression_systems
   expression_binders
   expression_lambdas
@@ -399,7 +407,8 @@
   expression_equivalences
   expression_relations
   expression_trees
-  expression_records)
+  expression_records
+  expression_replay)
  (libraries
   agx-mixfix
   agx-syntax.lex

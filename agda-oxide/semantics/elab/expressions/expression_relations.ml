@@ -32,7 +32,7 @@ let rec binary_method ?(hidden = false) core n = function
 let explicit_operand, global_application =
   Expression_waiting.(explicit_operand, global_application)
 
-let check_kan_application = Expression_systems.check_kan_application
+let check_kan_application = Expression_boundaries.check_kan_application
 
 let ( parameter_domains,
       apply_parameters,

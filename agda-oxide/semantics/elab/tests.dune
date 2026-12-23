@@ -169,7 +169,7 @@
 
 (test
  (name head_records_test)
- (modules head_records_test)
+ (modules head_records_test written_records_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
@@ -181,6 +181,8 @@
  (name heads_test)
  (modules
   heads_test
+  head_candidates_test
+  head_constructors_test
   heads_hidden_arguments_test
   heads_later_operands_test
   heads_dependent_results_test
@@ -195,8 +197,10 @@
  (modules
   expression_test
   expression_context_test
+  lambda_waits_test
   expression_subject_test
   expression_waiting_test
+  expression_boundaries_test
   expression_systems_test
   expression_equivalences_test
   expression_relations_test
@@ -210,6 +214,7 @@
   expression_binders_test
   expression_lambdas_test
   expression_records_test
+  expression_replay_test
   expression_trees_test
   pointwise_domains_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
@@ -602,6 +607,7 @@
   elab_session_test
   elab_modules_test
   elab_checkpoints_test
+  elab_navigation_test
   elab_core_judgments_test
   elab_path_and_partial_test
   elab_composition_and_split_test
@@ -611,11 +617,12 @@
   elab_transport_families_test
   elab_kan_primitives_test
   elab_glue_fibres_test
-  elab_navigation_test
   elab_check_support_test
   elab_interval_differential_test)
  (libraries
   agx-semantics.term
+  agx-semantics.navigation
+  agx-semantics.resolutions
   agx-semantics.elab
   agx-semantics.check
   agx-semantics.warnings
@@ -625,5 +632,3 @@
   agx-syntax.lex
   agx-syntax.parse
   agx-test))
-  agx-semantics.navigation
-  agx-semantics.resolutions

@@ -2,7 +2,7 @@
    carriers of the map. *)
 
 let explicit_operand = Expression_waiting.explicit_operand
-let check_kan_application = Expression_systems.check_kan_application
+let check_kan_application = Expression_boundaries.check_kan_application
 
 (* The template belongs to a checked telescope. Limit substitution to a
    small expression whose free variables all have entries. In particular

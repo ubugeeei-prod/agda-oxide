@@ -15,7 +15,8 @@ open import head_operands public using (module NestedLambda; module NestedCopatt
 open import head_application public using (module DependentOperand)
 open import head_instances public using (module PatternLaw)
 open import head_order public using (module AppliedProducer; module RelationCarrier)
-open import head_records public using (==-refl; module RecordChoice)
+open import head_records public using (==-refl)
+open import written_records public using (module RecordChoice)
 
 data Box (A : Set) : Set where
   pack : A → Box A

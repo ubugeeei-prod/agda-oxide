@@ -1,5 +1,5 @@
-let face_clause, check_kan_application, path_boundary =
-  Expression_systems.(face_clause, check_kan_application, path_boundary)
+let check_kan_application, path_boundary =
+  Expression_boundaries.(check_kan_application, path_boundary)
 
 (* A reflected lambda without a usable target still needs an ordinary
    function type with a domain and codomain in their own contexts. *)
@@ -17,14 +17,16 @@ let open_lambda_type e ctx token (binder : Term.binder) =
 let postpone_lambda, waits_for_telescope, predicate_section =
   Expression_waiting.(postpone_lambda, waits_for_telescope, predicate_section)
 
-let do_statements, generated, waits_for_empty_domain, waits_for_lambda_domain =
-  Expression_context.
-    (do_statements, generated, waits_for_empty_domain, waits_for_lambda_domain)
+let do_statements, generated = Expression_context.(do_statements, generated)
+
+let waits_for_empty_domain, waits_for_lambda_domain =
+  Lambda_waits.(waits_for_empty_domain, waits_for_lambda_domain)
 
 let waits_for_instance, html_hint, waits_for_domain =
   Expression_waiting.(waits_for_instance, html_hint, waits_for_domain)
 
-let leading_variable = Expression_systems.leading_variable
+let face_clause, leading_variable =
+  Expression_systems.(face_clause, leading_variable)
 
 let goal_at (e : Session.state) ctx type_ =
   {
@@ -99,7 +101,7 @@ let domain_waits (e : Session.state) ctx expr (bindings : Parse.binding list)
   | reduced ->
       is_open_map e ctx bindings body reduced
       || e.defer_local_types
-         && Expression_records.open_pair_domains e ctx expr reduced
+         && Expression_replay.open_pair_domains e ctx expr reduced
       || Expression_waiting.waits_for_endpoint e ctx expr reduced
       || waits_for_lambda_domain e ctx expr expected
 
@@ -117,7 +119,7 @@ let lambda_waits (e : Session.state) ctx expr (bindings : Parse.binding list)
      | _ -> false)
   || waits_for_instance e expected
   || Expression_waiting.waits_for_wildcards e bindings expected
-  || Expression_context.waits_for_second_binder e ctx expr expected
+  || Lambda_waits.waits_for_second_binder e ctx expr expected
 
 (* The right-hand sides of a let can already need instance
    evidence. A record pattern also needs any hidden parameter
@@ -597,10 +599,10 @@ let infer_lambda e ctx token names body =
   Expression_lambdas.infer rules e ctx token names body
 
 let resolve_constructor e obligation =
-  Expression_records.resolve_constructor rules e obligation
+  Expression_replay.resolve_constructor rules e obligation
 
 let force_lambda e obligation =
-  Expression_records.force_lambda rules e obligation
+  Expression_replay.force_lambda rules e obligation
 
 (* A bare alias with a missing signature can bind the complete telescope
    of its source. Inserting hidden arguments first would leave their

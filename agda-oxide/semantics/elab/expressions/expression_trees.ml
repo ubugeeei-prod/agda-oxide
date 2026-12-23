@@ -1,5 +1,7 @@
-let check_kan_application, path_boundary, unannotated_lambda =
-  Expression_systems.(check_kan_application, path_boundary, unannotated_lambda)
+let check_kan_application, path_boundary =
+  Expression_boundaries.(check_kan_application, path_boundary)
+
+let unannotated_lambda = Expression_systems.unannotated_lambda
 
 let relation_on_hidden_variables, specialize_relation =
   Expression_context.(relation_on_hidden_variables, specialize_relation)
@@ -9,7 +11,7 @@ let binary_relation = Expression_relations.binary_relation
 
 (* Wait only for actions that need an instance themselves. *)
 let waits_for_section ~leading e ctx name origin args expected =
-  Expression_context.waits_for_section ~leading e expected
+  Lambda_waits.waits_for_section ~leading e expected
   &&
   match Operators.operator_entry e ctx name origin with
   | Some { entity = Session.Constructors [ { constructor; _ } ]; _ }

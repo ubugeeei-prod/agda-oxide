@@ -248,6 +248,30 @@ let erased_position e erased f =
     Fun.protect ~finally:(fun () -> e.compile_time <- e.compile_time - 1) f)
   else f ()
 
+let lexical_state e =
+  {
+    lexical_scope = e.scope;
+    lexical_fixities = e.fixities;
+    lexical_notations = e.field_notations;
+    lexical_erasing = e.erasing;
+    lexical_compile_time = e.compile_time;
+    lexical_instances = e.scoped_instances;
+  }
+
+let set_lexical_state e lexical =
+  e.scope <- lexical.lexical_scope;
+  e.fixities <- lexical.lexical_fixities;
+  e.field_notations <- lexical.lexical_notations;
+  e.erasing <- lexical.lexical_erasing;
+  e.compile_time <- lexical.lexical_compile_time;
+  e.scoped_instances <- lexical.lexical_instances
+
+(* Check [f] where the lexical state was kept, then return to this one. *)
+let in_lexical_state e lexical f =
+  let outer = lexical_state e in
+  set_lexical_state e lexical;
+  Fun.protect ~finally:(fun () -> set_lexical_state e outer) f
+
 (* Inspect a reference before unfolding can hide its declared quantity.
    A projection path crosses every intermediate field. The arguments
    of a section reference are checked under their own modalities. *)
