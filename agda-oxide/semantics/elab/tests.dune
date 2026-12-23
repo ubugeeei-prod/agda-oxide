@@ -315,7 +315,9 @@
  (modules
   applied_modules_test
   applied_arguments_test
+  applied_instances_test
   applied_sections_test
+  applied_members_test
   applied_copies_test)
  (libraries
   agx-source-cases
