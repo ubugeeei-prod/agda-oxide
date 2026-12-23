@@ -106,22 +106,6 @@ let parse_case line =
 
 let fail message = raise (Failure message)
 
-(* Remove a previous run's tree, if there is one, without following links. *)
-let rec remove_previous path =
-  match (Unix.lstat path).st_kind with
-  | S_DIR ->
-      Array.iter
-        (fun entry -> remove_previous (Filename.concat path entry))
-        (Sys.readdir path);
-      Unix.rmdir path
-  | _ -> Sys.remove path
-  | exception Unix.Unix_error (ENOENT, _, _) -> ()
-
-let rec make_directory path =
-  if not (Sys.file_exists path) then (
-    make_directory (Filename.dirname path);
-    Unix.mkdir path 0o755)
-
 (* Write a generator's cases into [directory] and read agx's verdicts. *)
 let dump generator ~seed ~count directory =
   let variable suffix value =
@@ -157,66 +141,61 @@ let dump generator ~seed ~count directory =
 
 type running = { slot : int; pid : int; started : float }
 
-(* Check each case with at most [jobs] Agda processes. Agda's output for a
-   case goes to NAME.log beside it. *)
+(* Start Agda on the case [name] in [directory]. Its output goes to NAME.log
+   beside the case. *)
+let start_agda agda ~slot (directory, name) =
+  let log =
+    Unix.openfile
+      (Filename.concat directory (name ^ ".log"))
+      [ O_WRONLY; O_CREAT; O_TRUNC; O_CLOEXEC ]
+      0o644
+  in
+  let source = Filename.concat directory (name ^ ".agda") in
+  let arguments = [| agda; "--no-libraries"; "-i"; directory; source |] in
+  let pid =
+    Fun.protect
+      ~finally:(fun () -> Unix.close log)
+      (fun () -> Unix.create_process agda arguments Unix.stdin log log)
+  in
+  { slot; pid; started = Unix.gettimeofday () }
+
+let stop run =
+  (try Unix.kill run.pid Sys.sigkill with Unix.Unix_error _ -> ());
+  ignore (Unix.waitpid [] run.pid)
+
+(* The verdict of a process that ended or ran out of time, which it is
+   stopped for, or [None] while it runs. *)
+let poll ~timeout run =
+  match Unix.waitpid [ WNOHANG ] run.pid with
+  | 0, _ when Unix.gettimeofday () -. run.started < timeout -> None
+  | 0, _ ->
+      stop run;
+      Some (agda_verdict Timed_out)
+  | _, WEXITED code -> Some (agda_verdict (Exited code))
+  | _, (WSIGNALED signal | WSTOPPED signal) ->
+      Some (agda_verdict (Signaled signal))
+
+(* Check each case with at most [jobs] Agda processes. *)
 let check_cases ~agda ~jobs ~timeout cases =
   let cases = Array.of_list cases in
   let verdicts = Array.make (Array.length cases) (Unknown "not run") in
   let next = ref 0 in
   let running = ref [] in
-  let start slot =
-    let directory, name = cases.(slot) in
-    let log =
-      Unix.openfile
-        (Filename.concat directory (name ^ ".log"))
-        [ O_WRONLY; O_CREAT; O_TRUNC; O_CLOEXEC ]
-        0o644
-    in
-    let arguments =
-      [|
-        agda;
-        "--no-libraries";
-        "-i";
-        directory;
-        Filename.concat directory (name ^ ".agda");
-      |]
-    in
-    let pid =
-      Fun.protect
-        ~finally:(fun () -> Unix.close log)
-        (fun () -> Unix.create_process agda arguments Unix.stdin log log)
-    in
-    { slot; pid; started = Unix.gettimeofday () }
-  in
-  let stop run =
-    (try Unix.kill run.pid Sys.sigkill with Unix.Unix_error _ -> ());
-    ignore (Unix.waitpid [] run.pid)
+  let still_running run =
+    match poll ~timeout run with
+    | None -> true
+    | Some verdict ->
+        verdicts.(run.slot) <- verdict;
+        false
   in
   let rec loop () =
     while List.length !running < jobs && !next < Array.length cases do
-      running := start !next :: !running;
+      running := start_agda agda ~slot:!next cases.(!next) :: !running;
       incr next
     done;
     if !running <> [] then (
       let before = List.length !running in
-      running :=
-        List.filter
-          (fun run ->
-            match Unix.waitpid [ WNOHANG ] run.pid with
-            | 0, _ ->
-                Unix.gettimeofday () -. run.started < timeout
-                ||
-                (stop run;
-                 verdicts.(run.slot) <- agda_verdict Timed_out;
-                 false)
-            | _, status ->
-                verdicts.(run.slot) <-
-                  agda_verdict
-                    (match status with
-                    | WEXITED code -> Exited code
-                    | WSIGNALED signal | WSTOPPED signal -> Signaled signal);
-                false)
-          !running;
+      running := List.filter still_running !running;
       if List.length !running = before then ignore (Unix.select [] [] [] 0.02);
       loop ())
   in
@@ -335,14 +314,15 @@ let report_line report format =
     format
 
 (* Replay one generator from one seed into its own directory under [out].
-   Report a summary line and a line for each disagreement, and return the problems found: the failed generator, or its wrong acceptances. *)
+   Report a summary line and a line for each disagreement, and return the
+   number of problems: 1 for a failed generator, or its wrong acceptances. *)
 let replay_generator options ~report ~out seed generator =
   let line format = report_line report format in
   let directory =
     Filename.concat out (Printf.sprintf "%s_%d" generator.name seed)
   in
-  remove_previous directory;
-  make_directory directory;
+  (try Exec.remove_tree directory with Unix.Unix_error (ENOENT, _, _) -> ());
+  Exec.make_directories directory;
   match dump generator ~seed ~count:options.count directory with
   | Error output ->
       line "%s seed %d: the generator failed\n%s" generator.name seed output;
@@ -392,7 +372,7 @@ let replay options =
   let selected = select options in
   let seeds = if options.seeds = [] then [ 2 ] else options.seeds in
   let out = Exec.absolute options.out in
-  make_directory out;
+  Exec.make_directories out;
   let report = Buffer.create 4096 in
   let problems = ref 0 in
   List.iter

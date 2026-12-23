@@ -95,24 +95,24 @@ let hits ~record targets =
       Hashtbl.replace joined target.path
         (String.make (List.length target.plan.points) '0'))
     targets;
+  let union (key, hits) =
+    Option.bind (Hashtbl.find_opt joined key) (Cover.union hits)
+    |> Option.map (fun union -> (key, union))
+  in
   let ignored = ref 0 in
-  if Sys.file_exists record then
-    In_channel.with_open_bin record (fun channel ->
-        let rec go () =
-          match In_channel.input_line channel with
-          | None -> ()
-          | Some line ->
-              (match Cover.record line with
-              | Some (key, hits) -> (
-                  match
-                    Option.bind (Hashtbl.find_opt joined key) (Cover.union hits)
-                  with
-                  | Some union -> Hashtbl.replace joined key union
-                  | None -> incr ignored)
-              | None -> incr ignored);
-              go ()
-        in
-        go ());
+  let add line =
+    match Option.bind (Cover.record line) union with
+    | Some (key, union) -> Hashtbl.replace joined key union
+    | None -> incr ignored
+  in
+  let rec add_lines channel =
+    match In_channel.input_line channel with
+    | None -> ()
+    | Some line ->
+        add line;
+        add_lines channel
+  in
+  if Sys.file_exists record then In_channel.with_open_bin record add_lines;
   (joined, !ignored)
 
 let percent hit total =
