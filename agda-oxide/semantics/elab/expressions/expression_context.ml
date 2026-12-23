@@ -307,7 +307,7 @@ let do_statements e ctx (origin : Parse.expr) statements result =
 (* The parser shares the annotation across all names in one typed group.
    Its free names are resolved before any member of the group is bound. *)
 let share_annotation annotation value = function
-  | (_, _, _, Some next, _, _, _, _) :: _ when annotation == next ->
+  | { Operators.annotation = Some next; _ } :: _ when annotation == next ->
       Some (annotation, value)
   | _ -> None
 

@@ -207,6 +207,7 @@
   expression_arguments_test
   expression_heads_test
   expression_binders_test
+  expression_lambdas_test
   expression_records_test
   expression_trees_test
   pointwise_domains_test)

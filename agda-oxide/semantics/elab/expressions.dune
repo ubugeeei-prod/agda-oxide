@@ -340,6 +340,7 @@
   expression_waiting
   expression_systems
   expression_binders
+  expression_lambdas
   expression_codomain
   expression_arguments
   expression_heads

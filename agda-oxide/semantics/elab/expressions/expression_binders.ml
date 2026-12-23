@@ -1,228 +1,8 @@
-let share_annotation, pending_interval_argument =
-  Expression_context.(share_annotation, pending_interval_argument)
-
-let path_boundary = Expression_systems.path_boundary
-
-let postpone_lambda, clause_operand =
-  Expression_waiting.(postpone_lambda, clause_operand)
-
-(* Agda's [TacticAttributeNotAllowed]: only a function type's binders take
-   a tactic. One on an explicit or instance binder is ignored first. *)
-let rec refuse_tactic e visibility tactic =
-  match Metas.hidden_tactic e visibility tactic with
-  | None -> ()
-  | Some (tactic : Parse.expr) ->
-      Session.fail e tactic.first "The @tactic attribute is not allowed here"
-
-and check_lambda (rules : Expression_context.checker) ?continuation
-    ?(shared = None) e ctx token names body expected =
-  match names with
-  | [] -> (
-      match continuation with
-      | None -> rules.check e ctx body expected
-      | Some rest -> rest ctx expected)
-  | ( name,
-      spelling,
-      visibility,
-      annotation,
-      irrelevant,
-      quantity,
-      pattern,
-      tactic )
-    :: rest -> (
-      refuse_tactic e visibility tactic;
-      (* [λ {A = X} → …] binds the hidden argument named [A]. *)
-      let argument, pattern =
-        match pattern with
-        | Some { Parse.form = Parse.Named (argument, _); _ } ->
-            (Some (Session.text e argument), None)
-        | _ -> (None, pattern)
-      in
-      let matches (binder : Term.binder) =
-        binder.Term.visibility = visibility
-        &&
-        match argument with
-        | None -> true
-        | Some argument -> String.equal binder.name argument
-      in
-      match Eval.force e.Session.core expected with
-      | Term.VPi (binder, domain, closure) ->
-          if
-            matches binder && Option.is_some quantity
-            && Parse.is_erased quantity <> binder.erased
-          then
-            Session.fail e name
-              (if binder.erased then
-                 "[WrongQuantityInLambda] an unrestricted lambda binder cannot \
-                  bind an erased argument"
-               else
-                 "[WrongQuantityInLambda] an erased lambda binder for an \
-                  argument that is not erased")
-          else if matches binder && irrelevant && not binder.Term.irrelevant
-          then
-            Session.fail e name
-              "[WrongIrrelevanceInLambda] an irrelevant lambda binder cannot \
-               bind a relevant argument"
-          else if matches binder then (
-            let shared =
-              match annotation with
-              | None -> None
-              | Some annotation ->
-                  let written =
-                    match shared with
-                    | Some (previous, written) when previous == annotation ->
-                        written
-                    | _ -> annotation_type rules e ctx annotation
-                  in
-                  Session.unify e ctx name written domain;
-                  share_annotation annotation written rest
-            in
-            Sizes.require_inhabited_domain e ctx token domain;
-            let inner =
-              Session.bind e ctx
-                (if spelling = "_" then "" else spelling)
-                { binder with Term.name = spelling }
-                domain
-            in
-            let expected =
-              Eval.instantiate e.core closure
-                (Term.VRigid (ctx.Context.level, []))
-            in
-            let term =
-              match pattern with
-              | None ->
-                  check_lambda_tail rules ?continuation ~shared e inner token
-                    rest body expected
-              | Some pattern ->
-                  if irrelevant || binder.irrelevant then
-                    Session.unsupported e name
-                      "an irrelevant pattern in a lambda binder";
-                  Binders.scoped_pattern ~lambda:true e inner pattern domain
-                    (fun inner ->
-                      check_lambda rules ?continuation ~shared e inner token
-                        rest body expected)
-            in
-            Term.Lam ({ binder with Term.name = spelling }, term))
-          else if binder.visibility <> Term.Explicit then
-            let inner = Session.bind e ctx "" binder domain in
-            Term.Lam
-              ( binder,
-                check_lambda rules ?continuation ~shared e inner token names
-                  body
-                  (Eval.instantiate e.core closure
-                     (Term.VRigid (ctx.level, []))) )
-          else
-            Session.fail e name
-              "this binder is hidden but the expected argument is not"
-      | Term.VBlocked (_, _, blocker)
-        when blocker >= 0
-             && (Instances.resolve_blocker e blocker
-                || visibility = Term.Explicit
-                   && Metas.function_clause e ctx blocker expected) ->
-          check_lambda rules ?continuation ~shared e ctx token names body
-            expected
-      | Term.VFlex _ when Option.is_some argument ->
-          Session.fail e name
-            "a named lambda binder needs a known function type"
-      | Term.VFlex _ as flexible -> (
-          match
-            Metas.refine_to_function e ctx name
-              {
-                Term.name = spelling;
-                visibility;
-                irrelevant = false;
-                erased = Parse.is_erased quantity;
-                tactic = None;
-                transport_levels = Term.Unknown_levels;
-              }
-              flexible
-          with
-          | Some expected ->
-              check_lambda rules ?continuation ~shared e ctx token names body
-                expected
-          | None ->
-              Session.fail e name
-                ("a lambda cannot have the type " ^ Session.show e ctx flexible)
-          )
-      | other when Session.path_type e other <> None ->
-          let _, family, x, y = Option.get (Session.path_type e other) in
-          if annotation <> None then
-            Session.fail e name
-              ("a lambda with a typed binder is a function, but the expected \
-                type is the path type " ^ Session.show e ctx other);
-          if
-            visibility <> Term.Explicit
-            || irrelevant || Option.is_some argument || Option.is_some pattern
-          then
-            Session.fail e name
-              "a path lambda binds one explicit interval variable";
-          let binder = { (Term.explicit spelling) with Term.name = spelling } in
-          let inner =
-            Session.bind e ctx
-              (if spelling = "_" then "" else spelling)
-              binder
-              (Session.interval_type e name)
-          in
-          let target = Eval.apply e.core family (Term.VRigid (ctx.level, [])) in
-          let body =
-            check_lambda_tail rules ?continuation ~shared e inner token rest
-              body target
-          in
-          path_boundary e ctx name family body x y;
-          Term.Lam (binder, body)
-      | other ->
-          Session.fail e name
-            ("a lambda cannot have the type " ^ Session.show e ctx other))
-
-and check_lambda_tail (rules : Expression_context.checker) ?continuation ~shared
-    e inner token rest body target =
-  match rest with
-  | (name, _, Term.Explicit, None, false, None, None, None) :: more
-    when Options.cubical e.Session.options <> `None
-         && Option.is_none continuation
-         && (match Eval.force e.core target with
-            | Term.VFlex _ -> true
-            | t when more = [] && Option.is_some (Session.path_type e t) -> (
-                (* A grouped [λ p i → f (p i)] needs the same check as
-                   [λ p → λ i → f (p i)]. Its result is already a path,
-                   but a later operand can decide whether [p] is one too. *)
-                match body.form with
-                | Parse.Raw_app ({ form = Parse.Ident; _ } :: args) ->
-                    let pending =
-                      pending_interval_argument e inner (Session.text e name)
-                    in
-                    pending body || List.exists pending args
-                | _ -> false)
-            | _ -> false)
-         && List.for_all
-              (fun binder ->
-                Term.tick e.core;
-                match binder with
-                | _, _, Term.Explicit, None, false, None, None, None -> true
-                | _ -> false)
-              more ->
-      (* Check [λ i j k → t] like [λ i → λ j k → t]. A later
-         operand may determine the dimension of the entire tail. *)
-      let binding : Parse.binding =
-        {
-          visibility = Explicit;
-          names = name :: List.map (fun (n, _, _, _, _, _, _, _) -> n) more;
-          type_ = None;
-          irrelevant = false;
-          erasure = None;
-          tactic = None;
-          pattern = None;
-          local = None;
-        }
-      in
-      let tail : Parse.expr =
-        { first = name; last = body.last; form = Lambda ([ binding ], body) }
-      in
-      postpone_lambda e inner tail target
-  | _ -> check_lambda rules ?continuation ~shared e inner token rest body target
+let share_annotation = Expression_context.share_annotation
+let clause_operand = Expression_waiting.clause_operand
 
 (* A binder's written type is checked in compile-time mode. *)
-and annotation_type rules e ctx annotation =
+let rec annotation_type (rules : Expression_context.checker) e ctx annotation =
   Session.erased_position e true (fun () ->
       Session.eval e ctx (fst (check_type rules e ctx annotation)))
 
@@ -300,8 +80,8 @@ and under_arrows e ctx count term =
       (fun bound index -> Term.var (bound + index + count))
       term
 
-and arrow_type rules e ctx count (expr : Parse.expr) ~erased
-    (domain : Parse.expr) codomain =
+and arrow_type (rules : Expression_context.checker) e ctx count
+    (expr : Parse.expr) ~erased (domain : Parse.expr) codomain =
   let domain, irrelevant =
     match domain.form with
     | Parse.Dot inner -> (inner, true)
@@ -411,17 +191,20 @@ and instance_domain ?(parameter = false) e ctx (annotation : Parse.expr) domain
          instance argument has no effect."
   | None -> ()
 
-and pi_type rules ?(shared = None) e ctx names body =
+and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
+    body =
   match names with
   | [] -> check_type rules e ctx body
-  | ( name,
-      spelling,
-      visibility,
-      annotation,
-      irrelevant,
-      quantity,
-      pattern,
-      tactic )
+  | {
+      Operators.token = name;
+      spelling;
+      visibility;
+      annotation;
+      irrelevant;
+      quantity;
+      pattern;
+      tactic;
+    }
     :: rest ->
       Term.set_origin e.Session.core name;
       let erased = Parse.is_erased quantity in
@@ -555,112 +338,3 @@ and pi_type rules ?(shared = None) e ctx names body =
       in
       ( Term.Pi (binder, domain_term, codomain_term),
         Metas.function_sort e ctx name domain_sort codomain_sort )
-
-and infer_lambda (rules : Expression_context.checker) ?(shared = None) e ctx
-    token names body =
-  match names with
-  | [] -> (
-      (* Agda checks the body against a new metavariable, which inserts the
-         trailing hidden and instance arguments of a name or application. *)
-      let term, type_ = rules.infer e ctx body in
-      match body.form with
-      | Parse.Ident | Parse.Raw_app _ -> Heads.insert_implicit e ctx term type_
-      | _ -> (term, type_))
-  | ( name,
-      spelling,
-      visibility,
-      annotation,
-      irrelevant,
-      quantity,
-      pattern,
-      tactic )
-    :: rest ->
-      refuse_tactic e visibility tactic;
-      Term.set_origin e.Session.core name;
-      let domain, shared =
-        match annotation with
-        | Some annotation ->
-            let domain =
-              match shared with
-              | Some (previous, domain) when previous == annotation -> domain
-              | _ -> annotation_type rules e ctx annotation
-            in
-            (domain, share_annotation annotation domain rest)
-        | None -> (Session.eval e ctx (Context.fresh_meta e.core ctx), None)
-      in
-      Sizes.require_inhabited_domain e ctx token domain;
-      let binder =
-        {
-          (Term.explicit spelling) with
-          visibility;
-          irrelevant;
-          erased = Parse.is_erased quantity;
-        }
-      in
-      let inner =
-        Session.bind e ctx
-          (if spelling = "_" then "" else spelling)
-          binder domain
-      in
-      (* [λ {A = X} → …] binds [X] for the hidden argument named [A]. *)
-      let binder, pattern =
-        match pattern with
-        | Some { Parse.form = Parse.Named (argument, _); _ } ->
-            ({ binder with Term.name = Session.text e argument }, None)
-        | _ -> (binder, pattern)
-      in
-      let body_term, body_type =
-        match pattern with
-        | None -> infer_lambda rules ~shared e inner token rest body
-        | Some pattern ->
-            if binder.irrelevant then
-              Session.unsupported e name
-                "an irrelevant pattern in a lambda binder";
-            Binders.scoped_pattern ~lambda:true e inner pattern domain
-              (fun inner -> infer_lambda rules ~shared e inner token rest body)
-      in
-      ( Term.Lam (binder, body_term),
-        Term.VPi
-          ( binder,
-            domain,
-            {
-              Term.env = ctx.Context.env;
-              body = Binders.lambda_codomain e inner body_type;
-            } ) )
-
-(* Infer a transported lambda before inserting hidden arguments. *)
-let check_operand (rules : Expression_context.checker) (e : Session.state) ctx
-    tree expected =
-  let hidden (expr : Parse.expr) =
-    match expr.form with
-    | Parse.Paren
-        { form = Parse.Lambda ({ visibility = Implicit; _ } :: _, _); _ } ->
-        true
-    | _ -> false
-  in
-  let transport = function
-    | Mixfix.Leaf { Parse.form = Parse.Paren call; _ } -> (
-        match call.form with
-        | Parse.Raw_app
-            [ { form = Parse.Ident; _ }; { form = Parse.Underscore; _ }; _; fn ]
-          ->
-            hidden fn
-        | _ -> false)
-    | Mixfix.Apply
-        ( Mixfix.Leaf { form = Parse.Ident; _ },
-          [ Mixfix.Leaf { form = Parse.Underscore; _ }; _; Mixfix.Leaf fn ] ) ->
-        hidden fn
-    | _ -> false
-  in
-  let implicit = function
-    | Term.VPi ({ visibility = Term.Implicit; _ }, _, _) -> true
-    | _ -> false
-  in
-  if transport tree && implicit (Eval.force e.core expected) then (
-    let term, inferred = rules.infer_tree e ctx tree in
-    Session.unify e ctx (Operators.tree_token e tree) inferred expected;
-    term)
-  else
-    match Heads.pending_macro e ctx tree expected with
-    | Some atom -> postpone_lambda ~tree e ctx atom expected
-    | None -> rules.check_tree ~as_operand:true e ctx tree expected

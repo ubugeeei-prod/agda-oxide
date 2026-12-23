@@ -241,11 +241,71 @@ let closed_level_term level =
 
 let closed_level level = Term.VLevel (level, [])
 
-(* One binder for every name of every binding: its token, its spelling, its
-   visibility, its type when written, whether it is irrelevant, and for
-   [((a , b) : T)] the pattern that takes the unnamed variable apart. *)
+let visibility_of = function
+  | Parse.Explicit -> Term.Explicit
+  | Parse.Implicit -> Term.Implicit
+  | Parse.Instance -> Term.Instance
+
+(* One name that a lambda or function type binds. *)
+type bound_name = {
+  token : int;
+  spelling : string;
+  visibility : Term.visibility;
+  annotation : Parse.expr option;  (** Shared by the names of a group. *)
+  irrelevant : bool;
+  quantity : Parse.erasure option;
+  pattern : Parse.expr option;
+      (** What takes the unnamed variable of [((a , b) : T)] apart. *)
+  tactic : Parse.expr option;
+}
+
+let plain_name token spelling =
+  {
+    token;
+    spelling;
+    visibility = Term.Explicit;
+    annotation = None;
+    irrelevant = false;
+    quantity = None;
+    pattern = None;
+    tactic = None;
+  }
+
+(* An explicit name without an annotation or modality. *)
+let is_plain_name = function
+  | {
+      visibility = Term.Explicit;
+      annotation = None;
+      irrelevant = false;
+      quantity = None;
+      pattern = None;
+      tactic = None;
+      _;
+    } ->
+      true
+  | _ -> false
+
+(* One name for every name of every binding. *)
 let lambda_names e (bindings : Parse.binding list) =
   Session.note_binders e bindings;
+  let bound_name (binding : Parse.binding) token ~named =
+    let spelling =
+      if
+        (not named) || (Lex.token e.Session.tokens token).#kind = Lex.Underscore
+      then "_"
+      else Session.text e token
+    in
+    {
+      token;
+      spelling;
+      visibility = visibility_of binding.visibility;
+      annotation = binding.type_;
+      irrelevant = binding.irrelevant;
+      quantity = binding.erasure;
+      pattern = binding.pattern;
+      tactic = binding.tactic;
+    }
+  in
   List.concat_map
     (fun (binding : Parse.binding) ->
       (match binding.local with
@@ -253,63 +313,11 @@ let lambda_names e (bindings : Parse.binding list) =
           Session.unsupported e token
             "a declaration in a telescope that is not a module's"
       | None -> ());
-      match binding.pattern with
-      | Some pattern ->
-          [
-            ( (match binding.names with
-              | name :: _ -> name
-              | [] -> pattern.first),
-              binding.names <> [],
-              binding.visibility,
-              binding.type_,
-              binding.irrelevant,
-              binding.erasure,
-              Some pattern,
-              binding.tactic );
-          ]
-      | None ->
-          List.map
-            (fun name ->
-              ( name,
-                true,
-                binding.visibility,
-                binding.type_,
-                binding.irrelevant,
-                binding.erasure,
-                None,
-                binding.tactic ))
-            binding.names)
+      match (binding.pattern, binding.names) with
+      | Some _, name :: _ -> [ bound_name binding name ~named:true ]
+      | Some pattern, [] -> [ bound_name binding pattern.first ~named:false ]
+      | None, names -> List.map (bound_name binding ~named:true) names)
     bindings
-  |> List.map
-       (fun
-         (name, named, visibility, type_, irrelevant, quantity, pattern, tactic)
-       ->
-         let visibility =
-           match visibility with
-           | Parse.Explicit -> Term.Explicit
-           | Parse.Implicit -> Term.Implicit
-           | Parse.Instance -> Term.Instance
-         in
-         let spelling =
-           if
-             (not named)
-             || (Lex.token e.Session.tokens name).#kind = Lex.Underscore
-           then "_"
-           else Session.text e name
-         in
-         ( name,
-           spelling,
-           visibility,
-           type_,
-           irrelevant,
-           quantity,
-           pattern,
-           tactic ))
-
-let visibility_of = function
-  | Parse.Explicit -> Term.Explicit
-  | Parse.Implicit -> Term.Implicit
-  | Parse.Instance -> Term.Instance
 
 let binder_spelling e name =
   if (Lex.token e.Session.tokens name).#kind = Lex.Underscore then "_"

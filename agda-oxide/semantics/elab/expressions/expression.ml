@@ -53,7 +53,7 @@ let rec rules : Expression_context.checker =
   }
 
 and check e ctx (expr : Parse.expr) expected =
-  let module Binders = Expression_binders in
+  let module Lambdas = Expression_lambdas in
   let module Systems = Expression_systems in
   let module Records = Expression_records in
   Term.tick e.Session.core;
@@ -155,7 +155,7 @@ and check e ctx (expr : Parse.expr) expected =
          || Expression_context.waits_for_second_binder e ctx expr expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
-      Binders.check_lambda rules e ctx expr.first
+      Lambdas.check rules e ctx expr.first
         (Operators.lambda_names e bindings)
         body expected
   | Parse.Ext_lambda (Some _, _) when e.compile_time = 0 ->
@@ -272,6 +272,7 @@ and check e ctx (expr : Parse.expr) expected =
 
 and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
   let module Binders = Expression_binders in
+  let module Lambdas = Expression_lambdas in
   let module Records = Expression_records in
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
@@ -358,7 +359,7 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
       (Metas.typed_meta e ctx expr.first type_, type_)
   | Parse.Lambda (bindings, body) ->
-      Binders.infer_lambda rules e ctx expr.first
+      Lambdas.infer rules e ctx expr.first
         (Operators.lambda_names e bindings)
         body
   | Parse.Let (declarations, body) ->
@@ -491,7 +492,7 @@ and do_constructor e ctx (origin : Parse.expr) head arguments expected =
         "do notation whose operator is neither a function nor a constructor"
 
 and do_step e ctx (origin : Parse.expr) statements result =
-  let module Binders = Expression_binders in
+  let module Lambdas = Expression_lambdas in
   (* Parenthesized operands preserve the block's grouping and prevent an
      operand from becoming an implicit argument or a postfix projection. *)
   let parenthesize (expr : Parse.expr) = { expr with form = Paren expr } in
@@ -567,13 +568,11 @@ and do_step e ctx (origin : Parse.expr) statements result =
                      Metas.settle_pending ~defer:true e
                  | _ -> ())
              | _ -> ());
-          let names =
-            [ (name, spelling, Term.Explicit, None, false, None, None, None) ]
-          in
+          let names = [ Operators.plain_name name spelling ] in
           let check_rest ctx expected =
             check_do e ctx origin rest result expected
           in
-          Binders.check_lambda rules ~continuation:check_rest e ctx name names
+          Lambdas.check rules ~continuation:check_rest e ctx name names
             (result_value result) expected
         in
         ( "_>>=_",
@@ -613,8 +612,8 @@ let check_type e ctx expr = Expression_binders.check_type rules e ctx expr
 let parameter_instance_domain e ctx annotation domain =
   Expression_binders.instance_domain ~parameter:true e ctx annotation domain
 
-let infer_lambda ?shared e ctx token names body =
-  Expression_binders.infer_lambda rules ?shared e ctx token names body
+let infer_lambda e ctx token names body =
+  Expression_lambdas.infer rules e ctx token names body
 
 let resolve_constructor e obligation =
   Expression_records.resolve_constructor rules e obligation

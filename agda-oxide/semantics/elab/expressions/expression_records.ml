@@ -237,7 +237,7 @@ let open_pair_domains (e : Session.state) ctx (expr : Parse.expr) expected =
    as it stands. *)
 let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
     =
-  let module Binders = Expression_binders in
+  let module Lambdas = Expression_lambdas in
   let module Systems = Expression_systems in
   match obligation.Session.constructor_operands with
   | Session.Postponed_lambda
@@ -382,7 +382,7 @@ let rec resolve_lambda (rules : Expression_context.checker) ~force e obligation
               else
                 match lambda.form with
                 | Parse.Lambda (bindings, body) ->
-                    Binders.check_lambda rules e ctx lambda.first
+                    Lambdas.check rules e ctx lambda.first
                       (Operators.lambda_names e bindings)
                       body obligation.constructor_type
                 | Parse.Raw_app _ | Parse.Ident ->

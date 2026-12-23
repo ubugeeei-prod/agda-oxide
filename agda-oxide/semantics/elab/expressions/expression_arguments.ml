@@ -4,12 +4,12 @@ let complete_empty_implicit, empty_implicit_operand =
 (* An argument in which a notation binds names is a function of them. *)
 let check_written_argument (rules : Expression_context.checker) e ctx
     (argument : Operators.argument) expected =
-  let module Binders = Expression_binders in
+  let module Lambdas = Expression_lambdas in
   match argument.Operators.arg_binders with
   | [] ->
       let first_meta = Term.meta_count e.Session.core in
       let checked =
-        Binders.check_operand rules e ctx argument.arg_tree expected
+        Lambdas.check_operand rules e ctx argument.arg_tree expected
       in
       (match
          empty_implicit_operand e ctx argument expected ~first_meta checked
@@ -31,21 +31,13 @@ let check_written_argument (rules : Expression_context.checker) e ctx
               | Parse.Underscore -> ("_", None)
               | _ -> (Operators.binder_spelling e atom.first, None)
             in
-            ( atom.first,
-              spelling,
-              Term.Explicit,
-              None,
-              false,
-              None,
-              pattern,
-              None ))
+            { (Operators.plain_name atom.first spelling) with pattern })
           binders
       in
       let continuation ctx expected =
         rules.check_tree ~as_operand:true e ctx argument.arg_tree expected
       in
-      Binders.check_lambda rules ~continuation e ctx first.first names first
-        expected
+      Lambdas.check rules ~continuation e ctx first.first names first expected
 
 let check_argument rules e ctx (argument : Operators.argument) expected =
   match argument.Operators.arg_checker with
