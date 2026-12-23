@@ -37,6 +37,56 @@ let token st =
   (datatype, c)
 
 let register it =
+  it "should inspect every argument of a wrapped record builder" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let arrow result = Term.Pi (Term.explicit "x", set, result) in
+        let field name = (name, false, fun _ -> set) in
+        let data, make =
+          Unify_fixture_test.record_fixture st ~name:"Triple" ~parameters:0 set
+            (fun id -> arrow (arrow (arrow (Term.Def id))))
+            [ field "fst"; field "snd"; field "third" ]
+        in
+        let apply fn args =
+          List.fold_left (fun f x -> Term.App (f, x)) fn args
+        in
+        let define name body =
+          function_of st name
+            (arrow (arrow (arrow (arrow (Term.Def data)))))
+            (Term.Bind (Term.Bind (Term.Bind (Term.Bind (Term.Body body)))))
+        in
+        let triple =
+          define "triple"
+            (apply (Term.Con make) [ Term.Var 3; Term.Var 2; Term.Var 1 ])
+        in
+        let swap =
+          define "swap"
+            (apply (Term.Def triple)
+               [ Term.Var 2; Term.Var 3; Term.Var 1; Term.Var 0 ])
+        in
+        let x = variable 0 and y = variable 1 in
+        let args a b last = Term.spine_of [ a; b; x; last ] in
+        let left = args x y x and right = args y x x in
+        let same = Unify.ProjectedCalls.same_builder Unify.engine st 2 in
+        st.scope.completed_globals <- swap;
+        assert_eq ~expected:false (same swap left triple right);
+        st.scope.completed_globals <- Term.global_count st;
+        assert_eq ~expected:true (same swap left triple right);
+        assert_eq ~expected:true (same triple right swap left);
+        assert_eq ~expected:false (same swap left triple left);
+        assert_eq ~expected:false (same swap left triple (args y x y));
+        let m = Term.fresh_meta st in
+        let unknown = args y x (Term.VFlex (m, [])) in
+        assert_eq ~expected:false (same swap left triple unknown);
+        assert_eq ~expected:false (Term.meta_solved st m);
+        assert_eq ~expected:[] st.postponed;
+        equal_int ~expected:0 st.argument_depth;
+        equal_int ~expected:0 st.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
   it "should retain the whole pair when its carrier shares an open section"
     (fun () ->
       let check eval_mode reverse conflict =

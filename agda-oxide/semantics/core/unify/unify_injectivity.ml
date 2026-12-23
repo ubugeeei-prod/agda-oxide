@@ -337,6 +337,10 @@ let compare_calls (engine : Spines.engine) st level left right =
   let result =
     let #(lhs, rhs) = ClauseHeads.aligned_calls st x y in
     match (lhs, rhs) with
+    | ( Term.VCall (f, xs, Term.VCon (p, _ :: _ :: _ :: _)),
+        Term.VCall (g, ys, Term.VCon (q, _ :: _ :: _ :: _)) )
+      when f <> g && p = q && (x != left || y != right) ->
+        Unify_projected_calls.same_builder engine st level f xs g ys
     (* A solution can expose equal calls before the polarity analysis. *)
     | Term.VCall _, Term.VCall _
       when (x != left || y != right)

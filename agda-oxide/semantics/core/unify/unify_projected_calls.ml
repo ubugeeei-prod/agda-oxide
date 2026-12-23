@@ -280,6 +280,55 @@ let call_body st id args =
         collect 32 tree [] args
     | _ -> Null
 
+(* A solved argument can name a wrapper around the record builder
+   on the other side. Open one complete, unsplit clause. Congruence
+   requires all the builder arguments, including unused ones. *)
+let same_builder (engine : Spines.engine) (st : Term.t) level f xs g ys =
+  let rec head room target = function
+    | Term.App (fn, _) when room > 0 ->
+        Term.tick st;
+        head (room - 1) target fn
+    | Term.Def id -> id = target
+    | _ -> false
+  in
+  let inspect left wrapper args target other =
+    match call_body st wrapper args with
+    | This (env, body) when head 32 target body -> (
+        match Eval.eval st env body with
+        | Term.VCall (id, actual, _) when id = target -> (
+            let a, b = if left then (actual, other) else (other, actual) in
+            let limit = min 2_097_152 (st.fuel lsr 3) in
+            let read = Spines.inspect_with ~limit ~stop_on_replay:true st in
+            let depth = st.depth in
+            try
+              engine.compare_partial_spine st read level a b
+              &&
+              match read with
+              | Inspect { replay = false; _ } -> true
+              | _ -> false
+            with Spines.Replay_required ->
+              st.depth <- depth;
+              false)
+        | _ -> false)
+    | _ -> false
+  in
+  st.call_inference = Term.Lossy
+  && st.retain_calls && st.depth < 8 && st.fuel >= 2_097_152
+  && st.faces.path < 0 && st.operand_capture = None
+  && st.scope.flexible_scrutinee = Null
+  && (not
+        (st.scope.reading_line || st.scope.reading_endpoint
+       || Eval.rewriting_active st))
+  && f >= 0 && g >= 0
+  && f < st.scope.completed_globals
+  && g < st.scope.completed_globals
+  && (not ((Term.global st f).sealed || (Term.global st g).sealed))
+  && List.compare_length_with xs 4 >= 0
+  && List.compare_length_with ys 4 >= 0
+  && List.compare_length_with xs 32 <= 0
+  && List.compare_length_with ys 32 <= 0
+  && (inspect true f xs g ys || inspect false g ys f xs)
+
 (* A notation can take an index and a function separately and pass
    them as a pair to its captured operation. Match both wrappers before
    using those two fields as a candidate for the other call's input. *)
