@@ -44,50 +44,60 @@ type request = {
   directory : string option;  (** Where [examples] copies the examples. *)
 }
 
+let refuse_usage () = raise (Arg.Bad usage)
+
+let command_of_name = function
+  | "setup" -> Setup
+  | "update" -> Update
+  | "status" -> Status
+  | "doctor" -> Doctor
+  | "uninstall" -> Uninstall
+  | "list" -> List
+  | "examples" -> Examples
+  | _ -> refuse_usage ()
+
+(* Read the words after the command. Editors are collected newest first. *)
+let rec parse_options request = function
+  | [] -> { request with editors = List.rev request.editors }
+  | "--dry-run" :: rest -> parse_options { request with dry_run = true } rest
+  | "--print" :: rest -> parse_options { request with print = true } rest
+  | "--force" :: rest -> parse_options { request with force = true } rest
+  | "--prefix" :: directory :: rest when directory <> "" ->
+      parse_options { request with prefix = Some directory } rest
+  | "--server" :: path :: rest when path <> "" ->
+      parse_options { request with server = Some path } rest
+  | "--color" :: "auto" :: rest ->
+      parse_options { request with color = Auto } rest
+  | "--color" :: "always" :: rest ->
+      parse_options { request with color = Always } rest
+  | "--color" :: "never" :: rest ->
+      parse_options { request with color = Never } rest
+  | directory :: rest
+    when request.command = Examples && request.directory = None
+         && directory <> ""
+         && directory.[0] <> '-' ->
+      parse_options { request with directory = Some directory } rest
+  | "all" :: rest ->
+      parse_options { request with editors = List.rev Paths.editors } rest
+  | name :: rest -> (
+      match Paths.editor_of_name name with
+      | Some editor when not (List.mem editor request.editors) ->
+          parse_options
+            { request with editors = editor :: request.editors }
+            rest
+      | Some _ -> parse_options request rest
+      | None -> refuse_usage ())
+
 let parse arguments =
-  let bad () = raise (Arg.Bad usage) in
   if List.exists (fun word -> List.mem word [ "--help"; "-h" ]) arguments then
     raise (Arg.Help (usage ^ "\n"));
-  let command =
+  let command, options =
     match arguments with
-    | "setup" :: _ -> Setup
-    | "update" :: _ -> Update
-    | "status" :: _ -> Status
-    | "doctor" :: _ -> Doctor
-    | "uninstall" :: _ -> Uninstall
-    | "list" :: _ -> List
-    | "examples" :: _ -> Examples
-    | _ -> bad ()
-  in
-  let rec options request = function
-    | [] -> { request with editors = List.rev request.editors }
-    | "--dry-run" :: rest -> options { request with dry_run = true } rest
-    | "--print" :: rest -> options { request with print = true } rest
-    | "--force" :: rest -> options { request with force = true } rest
-    | "--prefix" :: directory :: rest when directory <> "" ->
-        options { request with prefix = Some directory } rest
-    | "--server" :: path :: rest when path <> "" ->
-        options { request with server = Some path } rest
-    | "--color" :: "auto" :: rest -> options { request with color = Auto } rest
-    | "--color" :: "always" :: rest ->
-        options { request with color = Always } rest
-    | "--color" :: "never" :: rest ->
-        options { request with color = Never } rest
-    | directory :: rest
-      when command = Examples && request.directory = None && directory <> ""
-           && directory.[0] <> '-' ->
-        options { request with directory = Some directory } rest
-    | "all" :: rest ->
-        options { request with editors = List.rev Paths.editors } rest
-    | name :: rest -> (
-        match Paths.editor_of_name name with
-        | Some editor when not (List.mem editor request.editors) ->
-            options { request with editors = editor :: request.editors } rest
-        | Some _ -> options request rest
-        | None -> bad ())
+    | name :: options -> (command_of_name name, options)
+    | [] -> refuse_usage ()
   in
   let request =
-    options
+    parse_options
       {
         command;
         editors = [];
@@ -99,14 +109,14 @@ let parse arguments =
         color = Auto;
         directory = None;
       }
-      (List.tl arguments)
+      options
   in
-  (match request with
-  | { command = Uninstall; editors = []; _ } -> bad ()
-  | { command = Update | List | Examples; editors = _ :: _; _ } -> bad ()
-  | { command = Examples; directory = None; _ } -> bad ()
-  | _ -> ());
-  request
+  match request with
+  | { command = Uninstall; editors = []; _ }
+  | { command = Update | List | Examples; editors = _ :: _; _ }
+  | { command = Examples; directory = None; _ } ->
+      refuse_usage ()
+  | _ -> request
 
 (* {1 Reports} *)
 
