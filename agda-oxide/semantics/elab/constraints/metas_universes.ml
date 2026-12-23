@@ -1,3 +1,5 @@
+let same_variables = Metas_section_levels.same_variables
+
 (* The body of an inferred family can live in Set (i ⊔ j ⊔ m) when
    its result must live in Set m. An earlier equation may already bound
    the same maximum by i ⊔ j. Only combine that equation with evidence
@@ -24,16 +26,7 @@ let infer core level inferred expected =
         | _ -> false
       in
       let same = function
-        | Term.VFlex (n, spine) when id = n ->
-            List.equal
-              (fun a b ->
-                Term.tick core;
-                match (a, b) with
-                | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
-                    Term.EApp { Term.operand_raw = Term.VRigid (j, []) } ) ->
-                    i = j
-                | _ -> false)
-              args spine
+        | Term.VFlex (n, spine) when id = n -> same_variables core args spine
         | _ -> false
       in
       let pair a b = (a = x && b = y) || (a = y && b = x) in
@@ -71,22 +64,35 @@ let verify core (equation : Term.postponed) =
         not (Unify.convertible core equation.level equation.left equation.right)
       then raise Term.Mismatch)
 
-(* A nested section can leave [m Γ x ⊔ i ⊔ ... = n Γ]. After applying
-   the section to a function, separate equations can give both the
-   precise level of [m] and the entire join for [n]. Infer only a
-   rigid level shared by the original context and those applications.
-   Recheck all three equations before keeping either assignment. *)
-let try_nested_section core first (eq : Term.postponed) =
-  let available = available core first in
-  let rec prefix limit = function
-    | [] -> true
-    | Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: xs
-      when x >= 0 && x < limit ->
-        Term.tick core;
-        prefix x xs
-    | _ -> false
-  in
-  let rec substitution slot pattern actual =
+(* The equation [?m Γ x ⊔ i ⊔ … = ?n Γ] of a nested section. *)
+type nested_section = {
+  core : Term.t;
+  equation : Term.postponed;
+  inner : int;  (** [?m] *)
+  inner_level : Term.value;  (** [?m Γ x] *)
+  inner_spine : Term.elim list;
+  outer : int;  (** [?n] *)
+  outer_level : Term.value;  (** [?n Γ] *)
+  outer_spine : Term.elim list;
+  rigid : (Term.value * int) list;  (** The variables [i …] of the join. *)
+}
+
+let is_rigid_level { rigid; _ } slot =
+  List.exists (function Term.VRigid (i, []), 0 -> slot = i | _ -> false) rigid
+
+(* Whether [spine] has variables below [limit] in decreasing order. *)
+let rec is_variable_spine core limit = function
+  | [] -> true
+  | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) } :: rest
+    when slot >= 0 && slot < limit ->
+      Term.tick core;
+      is_variable_spine core slot rest
+  | _ -> false
+
+(* The variable for which [actual] puts a function into the section
+   [pattern], or -1. The variables after it move down by one. *)
+let substituted_slot core pattern actual =
+  let rec visit slot pattern actual =
     Term.tick core;
     match (pattern, actual) with
     | [], [] -> slot
@@ -94,164 +100,187 @@ let try_nested_section core first (eq : Term.postponed) =
         Term.EApp y :: ys ) -> (
         match Eval.force core (Eval.force_operand core y) with
         | Term.VRigid (z, []) when x = if slot >= 0 then z else z + 1 ->
-            substitution slot xs ys
-        | Term.VLam _ when slot < 0 -> substitution x xs ys
+            visit slot xs ys
+        | Term.VLam _ when slot < 0 -> visit x xs ys
         | _ -> -1)
     | _ -> -1
   in
-  let find level id args accept =
-    let side left right =
-      match Eval.force core left with
-      | Term.VFlex (h, spine) when h = id ->
-          let slot = substitution (-1) args spine in
-          if slot < 0 then None
-          else
-            let value = Eval.force core right in
-            if accept slot value then Some (slot, value) else None
-      | _ -> None
-    in
-    let rec search fuel = function
-      | [] -> None
-      | _ when fuel = 0 -> None
-      | (q : Term.postponed) :: qs -> (
-          Term.tick core;
-          let result =
-            if q.guarded || q.level <> level then None
-            else
-              Unify.resume core q (fun () ->
-                  match side q.left q.right with
-                  | Some _ as found -> found
-                  | None -> side q.right q.left)
-          in
-          match result with
-          | Some v -> Some (q, v)
-          | None -> search (fuel - 1) qs)
-    in
-    search 64 core.postponed
+  visit (-1) pattern actual
+
+(* Read an equation from either side. *)
+let either_side core (q : Term.postponed) read =
+  Unify.resume core q (fun () ->
+      match read q.left q.right with
+      | Some _ as found -> found
+      | None -> read q.right q.left)
+
+(* An equation at [level] that applies the section [meta spine] to a function
+   and equates it with a value that [accept] takes. *)
+let find_application core level meta spine accept =
+  let read left right =
+    match Eval.force core left with
+    | Term.VFlex (head, actual) when head = meta ->
+        let slot = substituted_slot core spine actual in
+        if slot < 0 then None
+        else
+          let value = Eval.force core right in
+          if accept slot value then Some (slot, value) else None
+    | _ -> None
   in
-  let verify = verify core in
-  let same_prefix xs ys =
-    List.equal
-      (fun a b ->
+  let rec search fuel = function
+    | [] -> None
+    | _ when fuel = 0 -> None
+    | (q : Term.postponed) :: rest -> (
         Term.tick core;
-        match (a, b) with
-        | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
-            Term.EApp { Term.operand_raw = Term.VRigid (j, []) } ) ->
-            i = j
-        | _ -> false)
-      xs ys
+        let result =
+          if q.guarded || q.level <> level then None
+          else either_side core q read
+        in
+        match result with
+        | Some (slot, value) -> Some (q, slot, value)
+        | None -> search (fuel - 1) rest)
   in
-  let commit n outer m hole expected level inner parent =
-    Unify.trial ~commit:true core (fun () ->
-        Unify.resume core eq (fun () ->
-            Unify.equate core eq.level hole level;
-            Unify.equate core eq.level outer expected);
-        if not (Term.meta_solved core m && Term.meta_solved core n) then
-          raise Term.Mismatch;
-        verify inner;
-        verify parent;
-        verify eq)
-    = Unify.Fits
+  search 64 core.Term.postponed
+
+(* Solve [?m Γ x] as [level] and [?n Γ] as the join of the variables, if the
+   equation and both witnesses then hold. *)
+let commit_nested section level first_witness second_witness =
+  let { core; equation; inner; inner_level; outer; outer_level; rigid; _ } =
+    section
   in
-  (* Transport under a joined universe may leave m Γ x ⊔ i ⊔ j = n Γ.
-     Require two independent record endpoints to give the same exact
-     level for m. A bound or a permutation of the join is insufficient. *)
-  let records n outer ys m hole xs rigid =
-    let side left right =
-      match left with
-      | Term.VFlex (h, Term.EApp arg :: rest) when h = m && same_prefix ys rest
-        -> (
-          match Eval.force core right with
-          | Term.VRigid (x, []) as level
-            when List.exists
-                   (function Term.VRigid (i, []), 0 -> x = i | _ -> false)
-                   rigid -> (
-              match Eval.force core (Eval.force_operand core arg) with
-              | Term.VCon (c, _ :: _)
-                when Term.eta_record core
-                       (Term.constructor_info core c).datatype ->
-                  Some (x, level)
-              | _ -> None)
-          | _ -> None)
-      | _ -> None
-    in
-    let rec search fuel prior = function
-      | [] -> false
-      | _ when fuel = 0 -> false
-      | (q : Term.postponed) :: rest -> (
-          Term.tick core;
-          let hit =
-            if
-              q.guarded
-              || q.level < eq.level - 1
-              || q.level > eq.level
-              ||
-              match prior with
-              | Some ((p : Term.postponed), _) -> p.origin = q.origin
-              | _ -> false
-            then None
-            else
-              Unify.resume core q (fun () ->
-                  match side q.left q.right with
-                  | None -> side q.right q.left
-                  | hit -> hit)
-          in
-          match (hit, prior) with
-          | None, _ -> search (fuel - 1) prior rest
-          | Some (x, _), None -> search (fuel - 1) (Some (q, x)) rest
-          | Some (x, level), Some (p, y) ->
-              x = y && commit n outer m hole (Term.VLevel (0, rigid)) level p q)
-    in
-    match (xs, rigid) with
-    | ( Term.EApp { operand_raw = Term.VRigid (slot, []) } :: _,
-        [ (Term.VRigid (i, []), 0); (Term.VRigid (j, []), 0) ] )
-      when slot = eq.level - 1
-           && i <> j && i >= 0 && i < slot && j >= 0 && j < slot ->
-        search 128 None core.postponed
+  Unify.trial ~commit:true core (fun () ->
+      Unify.resume core equation (fun () ->
+          Unify.equate core equation.level inner_level level;
+          Unify.equate core equation.level outer_level (Term.VLevel (0, rigid)));
+      if not (Term.meta_solved core inner && Term.meta_solved core outer) then
+        raise Term.Mismatch;
+      verify core first_witness;
+      verify core second_witness;
+      verify core equation)
+  = Unify.Fits
+
+(* Transport under a joined universe may leave m Γ x ⊔ i ⊔ j = n Γ.
+   Require two independent record endpoints to give the same exact
+   level for m. A bound or a permutation of the join is insufficient. *)
+let solve_from_records section =
+  let { core; equation; inner; inner_spine; outer_spine; rigid; _ } = section in
+  let read left right =
+    match left with
+    | Term.VFlex (head, Term.EApp endpoint :: rest)
+      when head = inner && same_variables core outer_spine rest -> (
+        match Eval.force core right with
+        | Term.VRigid (slot, []) as level when is_rigid_level section slot -> (
+            match Eval.force core (Eval.force_operand core endpoint) with
+            | Term.VCon (id, _ :: _)
+              when Term.eta_record core (Term.constructor_info core id).datatype
+              ->
+                Some (slot, level)
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  let rec search fuel prior = function
+    | [] -> false
+    | _ when fuel = 0 -> false
+    | (q : Term.postponed) :: rest -> (
+        Term.tick core;
+        let is_independent =
+          (not q.guarded)
+          && q.level >= equation.level - 1
+          && q.level <= equation.level
+          &&
+          match prior with
+          | Some ((earlier : Term.postponed), _) -> earlier.origin <> q.origin
+          | None -> true
+        in
+        let hit = if is_independent then either_side core q read else None in
+        match (hit, prior) with
+        | None, _ -> search (fuel - 1) prior rest
+        | Some (slot, _), None -> search (fuel - 1) (Some (q, slot)) rest
+        | Some (slot, level), Some (earlier, other) ->
+            slot = other && commit_nested section level earlier q)
+  in
+  match (inner_spine, rigid) with
+  | ( Term.EApp { operand_raw = Term.VRigid (slot, []) } :: _,
+      [ (Term.VRigid (i, []), 0); (Term.VRigid (j, []), 0) ] )
+    when slot = equation.level - 1
+         && i <> j && i >= 0 && i < slot && j >= 0 && j < slot ->
+      search 128 None core.postponed
+  | _ -> false
+
+(* The section applied to a function gives the level of [?m], and the outer
+   one applied to the same function gives the whole join. *)
+let solve_from_applications section =
+  let { core; equation; inner; inner_spine; outer; outer_spine; rigid; _ } =
+    section
+  in
+  let is_shared slot = function
+    | Term.VRigid (level, []) ->
+        List.for_all
+          (function Term.VRigid (i, []), 0 -> i >= 0 && i < slot | _ -> false)
+          rigid
+        && is_rigid_level section level
     | _ -> false
   in
-  let solve n outer ys m hole xs rigid =
-    let expected = Term.VLevel (0, rigid) in
-    let member slot = function
-      | Term.VRigid (x, []) ->
-          List.for_all
-            (function
-              | Term.VRigid (i, []), 0 -> i >= 0 && i < slot | _ -> false)
-            rigid
-          && List.exists
-               (function Term.VRigid (y, []), 0 -> x = y | _ -> false)
-               rigid
-      | _ -> false
-    in
-    match find (eq.level - 1) m xs member with
-    | None -> false
-    | Some (inner, (slot, level)) -> (
-        let agrees i value =
-          i = slot && Unify.convertible core (eq.level - 2) expected value
-        in
-        match find (eq.level - 2) n ys agrees with
-        | None -> false
-        | Some (parent, _) -> commit n outer m hole expected level inner parent)
-  in
+  match
+    find_application core (equation.level - 1) inner inner_spine is_shared
+  with
+  | None -> false
+  | Some (inner_witness, slot, level) -> (
+      let is_join other value =
+        other = slot
+        && Unify.convertible core (equation.level - 2)
+             (Term.VLevel (0, rigid))
+             value
+      in
+      match
+        find_application core (equation.level - 2) outer outer_spine is_join
+      with
+      | None -> false
+      | Some (outer_witness, _, _) ->
+          commit_nested section level inner_witness outer_witness)
+
+(* A nested section can leave [m Γ x ⊔ i ⊔ ... = n Γ]. After applying
+   the section to a function, separate equations can give both the
+   precise level of [m] and the entire join for [n]. Infer only a
+   rigid level shared by the original context and those applications.
+   Recheck all three equations before keeping either assignment. *)
+let try_nested_section core first (eq : Term.postponed) =
+  let available = available core first in
   let attempt join single =
     match (join, single) with
     | ( Term.VLevel (0, (([ _; _; _ ] | [ _; _; _; _ ]) as atoms)),
-        (Term.VFlex (n, ys) as outer) )
-      when available n && prefix eq.level ys ->
+        (Term.VFlex (outer, outer_spine) as outer_level) )
+      when available outer && is_variable_spine core eq.level outer_spine ->
         let rec collect rigid hole = function
           | [] -> (
               match hole with
-              | Some (m, value, xs) ->
+              | Some (inner, inner_level, inner_spine) ->
+                  let section =
+                    {
+                      core;
+                      equation = eq;
+                      inner;
+                      inner_level;
+                      inner_spine;
+                      outer;
+                      outer_level;
+                      outer_spine;
+                      rigid;
+                    }
+                  in
                   core.call_inference = Term.Unique
-                  && solve n outer ys m value xs rigid
-                  || records n outer ys m value xs rigid
+                  && solve_from_applications section
+                  || solve_from_records section
               | None -> false)
-          | ((Term.VRigid (_, []), 0) as x) :: rest ->
-              collect (x :: rigid) hole rest
-          | ((Term.VFlex (m, (Term.EApp _ :: tail as xs)) as value), 0) :: rest
-            when hole = None && n < m && available m && prefix eq.level xs
-                 && same_prefix ys tail ->
-              collect rigid (Some (m, value, xs)) rest
+          | ((Term.VRigid (_, []), 0) as variable) :: rest ->
+              collect (variable :: rigid) hole rest
+          | ((Term.VFlex (inner, (Term.EApp _ :: tail as spine)) as level), 0)
+            :: rest
+            when hole = None && outer < inner && available inner
+                 && is_variable_spine core eq.level spine
+                 && same_variables core outer_spine tail ->
+              collect rigid (Some (inner, level, spine)) rest
           | _ -> false
         in
         collect [] None atoms
