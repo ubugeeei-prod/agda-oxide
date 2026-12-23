@@ -411,6 +411,45 @@ let invertible_record_index e id data (info : Term.datatype) count =
        | Term.VUniverse _ -> true
        | _ -> false)
 
+let rec application term args =
+  match term with
+  | Term.App (fn, arg) -> application fn (arg :: args)
+  | _ -> (term, args)
+
+(* Whether an index is built from constructors, numerals and fields used at
+   most once. Mark the fields it uses in [seen]. *)
+let rec is_linear e seen term =
+  Term.tick e.Session.core;
+  match application term [] with
+  | Term.Var index, [] when index < Array.length seen && not seen.(index) ->
+      seen.(index) <- true;
+      true
+  | Term.Lit (Term.Nat _ | Term.Wide_nat _), [] -> true
+  | Term.Con id, arguments -> (
+      let constructor = Session.constructor_of e id in
+      let count = List.length arguments in
+      let forced position =
+        match constructor.Term.index_fields with
+        | Some fields when Array.length fields = count ->
+            fields.(count - 1 - position)
+        | _ -> false
+      in
+      match Session.datatype_of e constructor.datatype with
+      | Some ({ Term.record; Term.indices; _ } as info) ->
+          ((not record)
+          || invertible_record_index e id constructor.datatype info count)
+          && (indices = 0 || Option.is_some constructor.index_fields)
+          && (not
+                (Session.Ids.mem e.session.higher_inductive constructor.datatype))
+          && count = constructor.fields
+          && List.for_all Fun.id
+               (List.mapi
+                  (fun position argument ->
+                    forced position || is_linear e seen argument)
+                  arguments)
+      | _ -> false)
+  | _ -> false
+
 (* A linear pattern made of fields and ordinary constructors can be
    inverted by the datatype indices. The arguments that an indexed
    constructor's own indices fix, as [n] in [_∷_ {n} x xs], are determined
@@ -424,53 +463,15 @@ let linear_index_fields e data (info : Term.datatype) fields type_ =
       | Term.Pi (_, _, body) -> target body
       | term -> term
     in
-    let rec application term args =
-      match term with
-      | Term.App (fn, arg) -> application fn (arg :: args)
-      | _ -> (term, args)
-    in
-    let rec linear term =
-      Term.tick e.Session.core;
-      match application term [] with
-      | Term.Var index, [] when index < fields && not seen.(index) ->
-          seen.(index) <- true;
-          true
-      | Term.Lit (Term.Nat _ | Term.Wide_nat _), [] -> true
-      | Term.Con id, arguments -> (
-          let constructor = Session.constructor_of e id in
-          let count = List.length arguments in
-          let forced position =
-            match constructor.Term.index_fields with
-            | Some fields when Array.length fields = count ->
-                fields.(count - 1 - position)
-            | _ -> false
-          in
-          match Session.datatype_of e constructor.datatype with
-          | Some ({ Term.record; Term.indices; _ } as info) ->
-              ((not record)
-              || invertible_record_index e id constructor.datatype info count)
-              && (indices = 0 || Option.is_some constructor.index_fields)
-              && (not
-                    (Session.Ids.mem e.session.higher_inductive
-                       constructor.datatype))
-              && count = constructor.fields
-              && List.for_all Fun.id
-                   (List.mapi
-                      (fun position argument ->
-                        forced position || linear argument)
-                      arguments)
-          | _ -> false)
-      | _ -> false
-    in
     (* StripSizeSuc in Agda's index unifier can peel matching size
        successors. Only strip at an index root, never as a constructor
        argument. Reuse the linearity check across all indices. *)
     let index = function
       | Term.App (Term.Def _, _) as term when Sizes.active e -> (
           match Sizes.size_index e term with
-          | Some field -> linear (Term.Var field)
+          | Some field -> is_linear e seen (Term.Var field)
           | None -> false)
-      | term -> linear term
+      | term -> is_linear e seen term
     in
     let head, arguments = application (target type_) [] in
     let indices = Context.drop info.parameters arguments in

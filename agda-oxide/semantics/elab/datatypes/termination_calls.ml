@@ -89,6 +89,30 @@ let record_call t site ~projections callee arguments =
     (fun leaf -> record t site ~corner leaf shapes)
     (Group.leaves t.group callee)
 
+(* Record a call from [body], the clause of [callee] that a split selected,
+   to the helper generated for its with-expression. [values] are the shapes
+   of the [count] variables of the body, newest first. *)
+let record_helper t site callee count values body arguments =
+  let { state = e; group; _ } = t in
+  match Term.spine_view [] body with
+  | Term.Def helper, inputs
+    when Session.Ids.find_opt e.with_parents helper = Some callee
+         && Group.same_component group helper site.caller
+         && not (List.exists (Group.is_recursive group callee count) inputs) ->
+      let passed = function
+        | Term.Var index ->
+            Term.charge e.core index;
+            List.nth values index
+        | _ -> t.matrix.opaque
+      in
+      record t site
+        ~corner:(Group.corner group ~guarded:false site.caller 0)
+        helper
+        (List.map passed inputs
+        @ List.map (Shape.shape t.shapes site.env) arguments);
+      true
+  | _ -> false
+
 (* A with-clause can refine a record index to a projection of another
    capture. When a call immediately splits that reconstructed record
    again, compare the fields passed to the generated helper. The parent
@@ -119,26 +143,6 @@ let record_through_split t site callee arguments =
     | Term.VRigid (_, []) as value -> value
     | _ -> opaque
   in
-  let record_helper count values body arguments =
-    match Term.spine_view [] body with
-    | Term.Def helper, inputs
-      when Session.Ids.find_opt e.with_parents helper = Some callee
-           && Group.same_component group helper site.caller
-           && not (List.exists (Group.is_recursive group callee count) inputs)
-      ->
-        let passed = function
-          | Term.Var index ->
-              Term.charge core index;
-              List.nth values index
-          | _ -> opaque
-        in
-        record t site
-          ~corner:(Group.corner group ~guarded:false site.caller 0)
-          helper
-          (List.map passed inputs @ List.map shape arguments);
-        true
-    | _ -> false
-  in
   (* [values] are the [count] values bound so far, newest first. *)
   let rec after_split count values tree arguments =
     Term.tick core;
@@ -149,7 +153,8 @@ let record_through_split t site callee arguments =
     | Term.Bound (term, rest), _
       when not (Group.is_recursive group callee count term) ->
         after_split (count + 1) (opaque :: values) rest arguments
-    | Term.Body body, _ -> record_helper count values body arguments
+    | Term.Body body, _ ->
+        record_helper t site callee count values body arguments
     | _ -> false
   in
   let rec before_split count values tree arguments =
