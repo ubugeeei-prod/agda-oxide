@@ -51,8 +51,25 @@ let copy_sections (e : Session.state) ctx contents ~prefix values =
             (section_type e ctx prefix telescope)
             values
         in
+        (* The remaining domains of a nested section can refer to
+           a large proof in the applied arguments. Keep its family
+           under the original prefix, as in copied member signatures. *)
+        let core = e.core in
+        let signature =
+          if
+            prefix > 0 && prefix = telescope.prefix && supplied > 0
+            && supplied < telescope.arity
+            && core.call_inference = Term.Lossy
+            && core.faces.path < 0 && core.solution_trail = None
+            && core.operand_capture = None
+            && not
+                 (e.defer_local_types || e.shadowing || core.scope.reading_line
+                || core.scope.reading_endpoint || Eval.rewriting_active core)
+          then Eval.quote_signature core ctx.level remaining
+          else Session.quote e ctx remaining
+        in
         {
-          Scope.closed_type = Context.close ctx (Session.quote e ctx remaining);
+          Scope.closed_type = Context.close ctx signature;
           prefix = ctx.Context.level;
           arity = telescope.prefix + telescope.arity - prefix - supplied;
           sections = local @ copied;
