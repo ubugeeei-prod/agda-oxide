@@ -10,7 +10,11 @@
 
 (test
  (name warning_triggers_test)
- (modules warning_triggers_test warning_heads_test)
+ (modules
+  warning_triggers_test
+  warning_heads_test
+  checked_marks_test
+  warning_marks_test)
  (libraries
   agx-semantics.warning_triggers
   agx-semantics.options
