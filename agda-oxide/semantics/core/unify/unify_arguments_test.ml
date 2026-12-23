@@ -523,12 +523,28 @@ let register it =
         let binder = Term.explicit "x" in
         let arrow a b = Term.Pi (binder, a, b) in
         let fn = arrow set set in
-        let rec bind n ty body =
-          if n = 0 then function_of st "last" ty body
-          else bind (n - 1) (arrow set ty) (Term.Bind body)
+        let rec bind name n ty body =
+          if n = 0 then function_of st name ty body
+          else bind name (n - 1) (arrow set ty) (Term.Bind body)
         in
         let callee =
-          bind 4 (arrow fn fn) (Term.Bind (Term.Body (Term.Var 0)))
+          bind "last" 4 (arrow fn fn) (Term.Bind (Term.Body (Term.Var 0)))
+        in
+        let ty = arrow fn fn in
+        let opaque =
+          Term.add_global st ~name:"opaque" ~type_:ty
+            ~type_value:(eval st [] ty)
+            (Term.Function { tree = None; constant = None; builtin = None })
+        in
+        (Term.global st opaque).sealed <- true;
+        let wrapper =
+          let applied =
+            List.fold_left
+              (fun h i -> Term.App (h, Term.Var i))
+              (Term.Def callee) [ 4; 3; 2; 1; 0 ]
+          in
+          bind "wrapped" 4 ty
+            (Term.Bind (Term.Body (Term.App (Term.Def opaque, applied))))
         in
         st.scope.completed_globals <- Term.global_count st;
         let eta i =
@@ -536,17 +552,24 @@ let register it =
             [ variable i ]
             (Term.Lam (binder, Term.App (Term.Var 1, Term.Var 0)))
         in
-        let call first last =
+        let call wrapped first last =
           let arguments =
             Term.spine_of [ first; variable 0; variable 0; variable 0; last ]
           in
           let reduct = Atomic.make None in
           let image = Term.VPending { callee; arguments; reduct } in
-          (Term.spine_of [ Term.VCall (callee, arguments, image) ], reduct)
+          let id, image =
+            if wrapped then
+              ( wrapper,
+                Term.VBlocked
+                  (opaque, Term.spine_of [ image ], Term.undefined opaque) )
+            else (callee, image)
+          in
+          (Term.spine_of [ Term.VCall (id, arguments, image) ], reduct)
         in
-        let compare first i =
-          let left, l = call (variable 0) (variable 1) in
-          let right, r = call first (eta i) in
+        let compare ?(wrapped = false) first i =
+          let left, l = call wrapped (variable 0) (variable 1) in
+          let right, r = call wrapped first (eta i) in
           let same = Unify.check_spine st Unify.Solve 3 left right in
           (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
         in
@@ -557,7 +580,16 @@ let register it =
             assert_eq ~expected:(true, false, false) (compare (variable 0) 1);
             assert_eq ~expected:(false, true, true) (compare (variable 0) 2);
             assert_eq ~expected:(true, true, true) (compare (variable 2) 1);
+            let blocked = compare ~wrapped:true in
+            assert_eq ~expected:(true, false, false) (blocked (variable 0) 1);
+            assert_eq ~expected:(false, true, true) (blocked (variable 0) 2);
+            assert_eq ~expected:(true, true, true) (blocked (variable 2) 1);
+            st.scope.reading_endpoint <- true;
+            assert_eq ~expected:(true, true, true) (blocked (variable 0) 1);
+            st.scope.reading_endpoint <- false;
             let hole = Term.fresh_meta st in
+            assert_eq ~expected:(true, true, true)
+              (blocked (Term.VFlex (hole, [])) 1);
             assert_eq ~expected:(true, true, true)
               (compare (Term.VFlex (hole, [])) 1);
             assert_eq ~expected:false (Term.meta_solved st hole);

@@ -473,7 +473,9 @@ let inspect_images st id left right =
       && x = y && Term.is_undefined x
       && Term.undefined_function x < st.scope.completed_globals
       && (not st.scope.reading_endpoint)
-      && Eval.can_reuse_opening st
+      (* A solve rules out reusing the openings, but both images still
+         block on the same completed definition. Inspect fresh arguments. *)
+      && (Eval.can_reuse_opening st || Unify_bodies.can_compare_copies st)
   | _ -> false
 
 (* A module parameter may be repeated across several fields of a record
