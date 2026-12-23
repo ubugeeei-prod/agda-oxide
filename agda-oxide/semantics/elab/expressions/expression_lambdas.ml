@@ -104,7 +104,7 @@ let rec check_names lambda ~shared e (ctx : Session.ctx) names expected =
       | other -> (
           match Session.path_type e other with
           | None -> cannot_have other
-          | Some (_, family, x, y) ->
+          | Some (_, family, left, right) ->
               if name.annotation <> None then
                 Session.fail e name.token
                   ("a lambda with a typed binder is a function, but the \
@@ -117,18 +117,20 @@ let rec check_names lambda ~shared e (ctx : Session.ctx) names expected =
               then
                 Session.fail e name.token
                   "a path lambda binds one explicit interval variable";
-              let binder = Term.explicit name.spelling in
-              let inner =
-                bind_name e ctx name.spelling binder
-                  (Session.interval_type e name.token)
-              in
-              let target =
-                Eval.apply e.core family (Term.VRigid (ctx.level, []))
-              in
-              let body = check_rest lambda ~shared e inner rest target in
-              Expression_boundaries.path_boundary e ctx name.token family body x
-                y;
-              Term.Lam (binder, body)))
+              check_path_name lambda ~shared e ctx name rest family left right))
+
+(* Bind [name] as the interval variable of a path between [left] and
+   [right]. *)
+and check_path_name lambda ~shared e ctx (name : Operators.bound_name) rest
+    family left right =
+  let binder = Term.explicit name.spelling in
+  let inner =
+    bind_name e ctx name.spelling binder (Session.interval_type e name.token)
+  in
+  let target = Eval.apply e.core family (Term.VRigid (ctx.level, [])) in
+  let body = check_rest lambda ~shared e inner rest target in
+  Expression_boundaries.path_boundary e ctx name.token family body left right;
+  Term.Lam (binder, body)
 
 (* Bind [name] as the argument of a function type. *)
 and check_name lambda ~shared e ctx (name : Operators.bound_name) pattern rest

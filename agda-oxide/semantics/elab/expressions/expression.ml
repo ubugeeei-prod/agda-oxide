@@ -20,7 +20,7 @@ let postpone_lambda, predicate_section =
 let waits_for_telescope, waits_for_domain =
   Clause_waits.(waits_for_telescope, waits_for_domain)
 
-let do_statements, generated = Expression_context.(do_statements, generated)
+let generated = Expression_context.generated
 
 let waits_for_empty_domain, waits_for_lambda_domain =
   Lambda_waits.(waits_for_empty_domain, waits_for_lambda_domain)
@@ -187,7 +187,7 @@ and check e ctx (expr : Parse.expr) expected =
       with Session.Error diagnostic ->
         raise (Session.Error (html_hint diagnostic)))
   | Parse.Do (statements, result) ->
-      let statements = do_statements e ctx expr statements result in
+      let statements = Block_steps.resolve_names e ctx expr statements result in
       check_do e ctx expr statements result expected
   | Parse.Do_continuation (statements, result) ->
       check_do e ctx expr statements result expected
@@ -272,7 +272,7 @@ and check e ctx (expr : Parse.expr) expected =
               | Mixfix.Section
                   (((Mixfix.Before | Mixfix.After) as side), name, origin, args)
                 when Options.cubical e.options <> `None
-                     && Expression_trees.waits_for_section
+                     && Section_waits.waits_for_section
                           ~leading:(side = Mixfix.Before) e ctx name origin args
                           reduced
                      && not (predicate_section e ctx side reduced) ->
@@ -306,7 +306,7 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       infer_tree e ctx (Operators.idiom e ctx expr alternatives)
   | Parse.Html root -> infer_tree e ctx (Operators.html e ctx expr root)
   | Parse.Do (statements, result) ->
-      let statements = do_statements e ctx expr statements result in
+      let statements = Block_steps.resolve_names e ctx expr statements result in
       infer_do e ctx expr statements result
   | Parse.Do_continuation (statements, result) ->
       infer_do e ctx expr statements result
@@ -477,103 +477,64 @@ and do_constructor e ctx (origin : Parse.expr) head arguments expected =
       Session.unsupported e origin.first
         "do notation whose operator is neither a function nor a constructor"
 
+(* The operator that a do block's first statement stands for, with the
+   action and the rest of the block as its operands. *)
 and do_step e ctx (origin : Parse.expr) statements result =
-  let module Lambdas = Expression_lambdas in
-  (* Parenthesized operands preserve the block's grouping and prevent an
-     operand from becoming an implicit argument or a postfix projection. *)
-  let parenthesize (expr : Parse.expr) = { expr with form = Paren expr } in
-  let explicit ?(arg_binders = []) (expr : Parse.expr) arg_checker =
-    {
-      Operators.arg_visibility = Term.Explicit;
-      arg_name = None;
-      arg_tree = Mixfix.Leaf (parenthesize expr);
-      arg_binders;
-      arg_checker;
-    }
-  in
-  let result_value = function
-    | Parse.Do_result value | Parse.Do_absurd { value; _ } -> value
-  in
-  let last = (result_value result).last in
-  let continued rest : Parse.expr =
-    match (rest, result) with
-    | [], Parse.Do_result value -> value
-    | [], Parse.Do_absurd { pattern; _ } ->
-        { first = pattern.first; last; form = Do_continuation (rest, result) }
-    | statement :: _, _ ->
-        let first =
-          match statement with
-          | Parse.Do_then value -> value.first
-          | Parse.Do_let (token, _) -> token
-          | Parse.Do_bind { name; _ } -> name
-          | Parse.Do_match { pattern; _ } -> pattern.first
-        in
-        { first; last; form = Do_continuation (rest, result) }
-  in
-  let matching rest (pattern : Parse.expr) alternatives =
-    let clauses : Parse.lam_clause list =
-      {
-        patterns = [ pattern ];
-        body = Some (continued rest);
-        local_where = None;
-      }
-      :: alternatives
-    in
-    let clauses =
-      List.map
-        (fun (clause : Parse.lam_clause) ->
-          { clause with patterns = List.map parenthesize clause.patterns })
-        clauses
-    in
-    let lambda : Parse.expr =
-      { first = pattern.first; last; form = Ext_lambda (None, clauses) }
-    in
-    explicit lambda None
-  in
   let name, token, value, continuation =
     match (statements, result) with
     | [], Parse.Do_absurd { pattern; arrow; value } ->
         let lambda = { pattern with form = Parse.Absurd_lambda Explicit } in
-        ("_>>=_", arrow, value, explicit lambda None)
+        ("_>>=_", arrow, value, Block_steps.operand lambda)
     | [], Parse.Do_result _ | Parse.Do_let _ :: _, _ ->
         raise (Term.Internal "a do step must be an operator application")
     | Parse.Do_then value :: rest, _ ->
-        ("_>>_", value.first, value, explicit (continued rest) None)
+        ( "_>>_",
+          value.first,
+          value,
+          Block_steps.operand (Block_steps.continued rest result) )
     | Parse.Do_bind { name; arrow; value } :: rest, _ ->
-        let spelling = Operators.binder_spelling e name in
-        let binder : Parse.expr = { first = name; last = name; form = Ident } in
-        let continuation ctx expected =
-          (* A bind can determine its argument type through the action's
-             monad instance. Retry those equations before the local enters
-             candidate collection with an unknown set of instance fields. *)
-          (if e.instance_obligations <> [] && Term.postponed e.core <> [] then
-             match Eval.force e.core expected with
-             | Term.VPi (_, domain, _) -> (
-                 match Eval.force e.core domain with
-                 | Term.VFlex _ | Term.VBlocked _ ->
-                     Metas.settle_pending ~defer:true e
-                 | _ -> ())
-             | _ -> ());
-          let names = [ Operators.plain_name name spelling ] in
-          let check_rest ctx expected =
-            check_do e ctx origin rest result expected
-          in
-          Lambdas.check rules ~continuation:check_rest e ctx name names
-            (result_value result) expected
-        in
+        ("_>>=_", arrow, value, do_continuation e origin name rest result)
+    | Parse.Do_match { pattern; arrow; value; alternatives } :: rest, _ ->
         ( "_>>=_",
           arrow,
           value,
-          explicit ~arg_binders:[ binder ] binder (Some continuation) )
-    | Parse.Do_match { pattern; arrow; value; alternatives } :: rest, _ ->
-        ("_>>=_", arrow, value, matching rest pattern alternatives)
+          Block_steps.operand
+            (Block_steps.matching rest result pattern alternatives) )
   in
   match Heads.head_of_name e ctx token name with
   | (Heads.Head_term _ | Heads.Head_constructors _) as head ->
-      (head, [ explicit value None; continuation ])
+      (head, [ Block_steps.operand value; continuation ])
   | _ ->
       Session.unsupported e token
         "do notation whose operator is neither a function nor a constructor"
+
+(* The function that binds [name] in the rest of a do block. *)
+and do_continuation e origin name rest result =
+  let spelling = Operators.binder_spelling e name in
+  let binder : Parse.expr = { first = name; last = name; form = Ident } in
+  let check ctx expected =
+    (* A bind can determine its argument type through the action's
+       monad instance. Retry those equations before the local enters
+       candidate collection with an unknown set of instance fields. *)
+    (if e.Session.instance_obligations <> [] && Term.postponed e.core <> [] then
+       match Eval.force e.core expected with
+       | Term.VPi (_, domain, _) -> (
+           match Eval.force e.core domain with
+           | Term.VFlex _ | Term.VBlocked _ ->
+               Metas.settle_pending ~defer:true e
+           | _ -> ())
+       | _ -> ());
+    let names = [ Operators.plain_name name spelling ] in
+    let check_rest ctx expected = check_do e ctx origin rest result expected in
+    Expression_lambdas.check rules ~continuation:check_rest e ctx name names
+      (Block_steps.result_value result)
+      expected
+  in
+  {
+    (Block_steps.operand binder) with
+    arg_binders = [ binder ];
+    arg_checker = Some check;
+  }
 
 and check_tree ?as_operand e ctx tree expected =
   Expression_trees.check_tree rules ?as_operand e ctx tree expected

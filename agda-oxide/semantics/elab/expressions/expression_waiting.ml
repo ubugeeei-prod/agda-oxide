@@ -114,84 +114,94 @@ let binary_map e data id =
   in
   signature (Term.global e.core id).Term.type_
 
+(* The tree of a parenthesized application whose head is an overloaded
+   constructor. *)
+let rec constructor_application e ctx (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Paren inner ->
+      Term.tick e.Session.core;
+      constructor_application e ctx inner
+  | Parse.Raw_app (({ form = Parse.Ident; first; last } as head) :: _)
+    when first = last && Context.lookup ctx (Session.text e first) < 0 -> (
+      match Session.find_entity e head with
+      | Some (Session.Constructors (_ :: _ :: _)) -> (
+          match Operators.tree_of e ctx expr with
+          | Mixfix.Apply (Mixfix.Leaf atom, _) as prefix when atom == head ->
+              Some prefix
+          | _ -> None)
+      | _ -> None)
+  | _ -> None
+
+(* The type of an eliminator with a motive, a function and a source as its
+   explicit arguments. *)
+let rec eliminates_source core = function
+  | Term.Pi ({ visibility = Term.Implicit; _ }, _, rest) ->
+      Term.tick core;
+      eliminates_source core rest
+  | Term.Pi
+      ( { visibility = Term.Explicit; _ },
+        _,
+        Term.Pi
+          ( { visibility = Term.Explicit; _ },
+            Term.Pi _,
+            Term.Pi ({ visibility = Term.Explicit; _ }, _, _) ) ) ->
+      true
+  | _ -> false
+
+let ends_in_pattern_lambda (expr : Parse.expr) =
+  match expr.form with
+  | Parse.Raw_app
+      [ _; _; { form = Parse.Lambda ({ pattern = Some _; _ } :: _, _); _ } ] ->
+      true
+  | _ -> false
+
 (* A parenthesized map needs its source argument and an overloaded
    path constructor needs the expected datatype. Keep a resolved
    prefix together with its last argument, preserving each operand. *)
 let grouped_application e ctx (tree : Parse.expr Mixfix.tree) expected =
-  let rec constructor (expr : Parse.expr) =
-    match expr.form with
-    | Parse.Paren inner ->
-        Term.tick e.Session.core;
-        constructor inner
-    | Parse.Raw_app (({ form = Parse.Ident; first; last } as head) :: _)
-      when first = last && Context.lookup ctx (Session.text e first) < 0 -> (
-        match Session.find_entity e head with
-        | Some (Session.Constructors (_ :: _ :: _)) -> (
-            match Operators.tree_of e ctx expr with
-            | Mixfix.Apply (Mixfix.Leaf atom, _) as prefix when atom == head ->
-                Some prefix
-            | _ -> None)
-        | _ -> None)
+  let cubical = Options.cubical e.Session.options <> `None in
+  (* Read [inner] as a global applied to two operands that [accepts]. *)
+  let binary_prefix inner accepts =
+    let prefix = Operators.tree_of e ctx inner in
+    match global_application_tree e ctx prefix with
+    | Some (_, id, [ _; _ ]) when accepts id -> Some prefix
     | _ -> None
   in
+  match (tree, expected) with
   (* In [(rec prop λ (x , p) → … p i …) (source)] the source fixes
      the type of the pair, including whether p is a path. Keep all
      three explicit operands in the same application plan. *)
-  let rec eliminator core = function
-    | Term.Pi ({ visibility = Term.Implicit; _ }, _, rest) ->
-        Term.tick core;
-        eliminator core rest
-    | Term.Pi
-        ( { visibility = Term.Explicit; _ },
-          _,
-          Term.Pi
-            ( { visibility = Term.Explicit; _ },
-              Term.Pi _,
-              Term.Pi ({ visibility = Term.Explicit; _ }, _, _) ) ) ->
-        true
-    | _ -> false
-  in
-  let pattern_operand (inner : Parse.expr) =
-    match inner.form with
-    | Parse.Raw_app
-        [ _; _; { form = Parse.Lambda ({ pattern = Some _; _ } :: _, _); _ } ]
-      ->
-        true
-    | _ -> false
-  in
-  match (tree, expected) with
   | ( Mixfix.Apply
         ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
           ([ Mixfix.Leaf { form = Parse.Ident | Parse.Paren _; _ } ] as args) ),
       _ )
-    when Options.cubical e.options <> `None && pattern_operand inner -> (
-      let prefix = Operators.tree_of e ctx inner in
-      match global_application_tree e ctx prefix with
-      | Some (_, id, [ _; _ ])
-        when eliminator e.core (Term.global e.core id).type_ ->
-          Mixfix.Apply (prefix, args)
-      | _ -> tree)
+    when cubical && ends_in_pattern_lambda inner -> (
+      let eliminator id =
+        eliminates_source e.core (Term.global e.core id).type_
+      in
+      match binary_prefix inner eliminator with
+      | Some prefix -> Mixfix.Apply (prefix, args)
+      | None -> tree)
   | ( Mixfix.Apply
         ( Mixfix.Leaf { Parse.form = Parse.Paren inner; _ },
           ([ Mixfix.Leaf { form = (Parse.Ident | Parse.Paren _) as arg; _ } ] as
            args) ),
       Term.VDef (data, _) )
     when Option.is_some (Session.datatype_of e data) -> (
-      let fallback () =
-        if Options.cubical e.options = `None then tree
-        else
-          match constructor inner with
-          | Some head -> Mixfix.Apply (head, args)
-          | None -> tree
+      let map =
+        match (inner.form, arg) with
+        | Parse.Raw_app [ _; _; _ ], Parse.Paren _ ->
+            binary_prefix inner (binary_map e data)
+        | _ -> None
       in
-      match (inner.form, arg) with
-      | Parse.Raw_app [ _; _; _ ], Parse.Paren _ -> (
-          let prefix = Operators.tree_of e ctx inner in
-          match global_application_tree e ctx prefix with
-          | Some (_, id, [ _; _ ]) when binary_map e data id ->
-              Mixfix.Apply (prefix, args)
-          | _ -> fallback ())
-      | _ -> fallback ())
+      let prefix =
+        match map with
+        | None when cubical -> constructor_application e ctx inner
+        | map -> map
+      in
+      match prefix with
+      | Some prefix -> Mixfix.Apply (prefix, args)
+      | None -> tree)
   | _ -> tree
 
 (* A typed lambda must be a function. When its type is an instance

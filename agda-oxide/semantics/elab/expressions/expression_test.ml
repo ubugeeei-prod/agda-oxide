@@ -5,6 +5,7 @@ let () =
   Expression_subject_test.register it;
   Expression_waiting_test.register it;
   Clause_waits_test.register it;
+  Block_steps_test.register it;
   Expression_boundaries_test.register it;
   Expression_systems_test.register it;
   Expression_equivalences_test.register it;
@@ -21,4 +22,9 @@ let () =
   Expression_records_test.register it;
   Expression_replay_test.register it;
   Expression_trees_test.register it;
+  Section_waits_test.register it;
+  Known_carriers_test.register it;
+  Hidden_relations_test.register it;
+  Empty_implicits_test.register it;
+  Delayed_terms_test.register it;
   Pointwise_domains_test.register it

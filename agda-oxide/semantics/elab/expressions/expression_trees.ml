@@ -1,127 +1,7 @@
 let check_kan_application, path_boundary =
   Expression_boundaries.(check_kan_application, path_boundary)
 
-let unannotated_lambda = Expression_systems.unannotated_lambda
-
-let relation_on_hidden_variables, specialize_relation =
-  Expression_context.(relation_on_hidden_variables, specialize_relation)
-
 let grouped_application = Expression_waiting.grouped_application
-let binary_relation = Expression_relations.binary_relation
-
-(* Wait only for actions that need an instance themselves. *)
-let waits_for_section ~leading e ctx name origin args expected =
-  Lambda_waits.waits_for_section ~leading e expected
-  &&
-  match Operators.operator_entry e ctx name origin with
-  | Some { entity = Session.Constructors [ { constructor; _ } ]; _ }
-    when not leading ->
-      (* A pair section needs its expected family before its second
-         field supplies a domain. An indexed constructor can supply its own. *)
-      Term.eta_record e.core
-        (Session.constructor_of e constructor).Term.datatype
-  | Some { entity = Session.Global { id; prefix; _ }; _ } ->
-      let op = Term.global e.core id in
-      let rec explicit ty =
-        Term.tick e.core;
-        match ty with
-        | Term.Pi ({ visibility = Term.Implicit; _ }, _, body) -> explicit body
-        | _ -> ty
-      in
-      let ty = explicit op.type_ in
-      let needs_instance =
-        match ty with
-        | Term.Pi ({ visibility = Term.Explicit; _ }, _, _) -> false
-        | _ -> true
-      in
-      (* In [cong (p ∙_) q], composition gives the missing path domain. *)
-      let path = function
-        | Term.App (Term.App (Term.App (Term.App (Term.Def id, _), _), _), _) ->
-            Session.builtin e "PATH" = Some id
-            || Session.builtin e "PATHP" = Some id
-        | _ -> false
-      in
-      let paths =
-        match ty with
-        | Term.Pi
-            ( { visibility = Term.Explicit; _ },
-              a,
-              Term.Pi ({ visibility = Term.Explicit; _ }, b, _) ) ->
-            path a && path b
-        | _ -> false
-      in
-      (* Check the hole in [cong (_ ·_) p] before the endpoints of [p]. *)
-      let hole =
-        match args with
-        | [ Mixfix.Leaf { Parse.form = Parse.Underscore; _ } ] -> true
-        | _ -> false
-      in
-      let function_ =
-        match Eval.force e.core expected with Term.VPi _ -> true | _ -> false
-      in
-      if
-        prefix > 0
-        && (function_ || e.core.call_inference = Term.Lossy)
-        && Expression_relations.binary_method ~hidden:function_ e.core prefix
-             op.type_
-      then false
-      else if leading then (not hole) || needs_instance || not function_
-      else
-        (not (paths || binary_relation e ctx op.type_value))
-        && ((not hole)
-            && (e.generalizing = None || e.instance_obligations = [])
-           || needs_instance)
-  | _ -> true
-
-(* The operator and tree of an operand that should wait until a later one
-   fixes its type. *)
-let waiting_operand (e : Session.state) ctx (tree : Parse.expr Mixfix.tree)
-    expected =
-  if Options.cubical e.options = `None then None
-  else
-    match tree with
-    | Mixfix.Leaf
-        {
-          form = Parse.Paren ({ form = Parse.Raw_app [ _; _; _ ]; _ } as inner);
-          _;
-        }
-      when e.instance_obligations <> []
-           &&
-           match Eval.force e.core expected with
-           | Term.VFlex _ -> true
-           | _ -> false -> (
-        match Operators.tree_of e ctx inner with
-        | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ]) as
-          action
-          when Expression_waiting.waits_for_action e ctx expected arg ->
-            Some (op, action)
-        | _ -> None)
-    | Mixfix.Section
-        (Mixfix.Before, name, ({ form = Parse.Ident; _ } as op), args)
-      when e.defer_local_types
-           && waits_for_section ~leading:true e ctx name op args expected ->
-        Some (op, tree)
-    | Mixfix.Section
-        (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), args)
-      when waits_for_section ~leading:false e ctx name op args expected ->
-        Some (op, tree)
-    | Mixfix.Operator
-        ( _,
-          ({ form = Parse.Ident; _ } as op),
-          [
-            _;
-            ( Mixfix.Section (Mixfix.After, _, _, _)
-            | Mixfix.Leaf { form = Parse.Paren { form = Parse.Lambda _; _ }; _ }
-            | Mixfix.Leaf { form = Parse.Lambda _; _ } );
-          ] )
-      when Expression_waiting.open_map e ctx expected ->
-        Some (op, tree)
-    | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ])
-      when Expression_waiting.waits_for_relation e ctx arg
-           || Expression_waiting.waits_for_action e ctx expected arg
-           || Expression_waiting.waits_for_map e ctx expected ->
-        Some (op, tree)
-    | _ -> None
 
 (* An operand whose type already hides the binder of its expected type. *)
 let hidden_operand (e : Session.state) ctx (binder : Term.binder) tree expected
@@ -136,17 +16,17 @@ let hidden_operand (e : Session.state) ctx (binder : Term.binder) tree expected
             if Unify.try_equate e.core ctx.Context.level type_ expected then
               Some term
             else
-              specialize_relation e ctx
+              Hidden_relations.specialize e ctx
                 (Operators.tree_token e tree)
                 term type_ expected
         | _ -> None)
     | _ -> None
   in
   match tree with
-  | Mixfix.Leaf atom when relation_on_hidden_variables e ctx expected ->
+  | Mixfix.Leaf atom when Hidden_relations.on_hidden_variables e ctx expected ->
       relation (Heads.head_of_atom e ctx atom)
   | Mixfix.Section_operand (origin, level)
-    when relation_on_hidden_variables e ctx expected ->
+    when Hidden_relations.on_hidden_variables e ctx expected ->
       relation
         (Some (Heads.head_of_local e ctx origin.last (ctx.level - level - 1)))
   | Mixfix.Leaf atom ->
@@ -170,130 +50,7 @@ let contracted_witness (e : Session.state) (ctx : Session.ctx) inner body
       Some (Term.Var (index - 1))
   | _ -> None
 
-(* Apply a head to hidden arguments that the expected type determines. *)
-let instantiate_hidden e ctx term type_ values =
-  List.fold_left
-    (fun (term, type_) value ->
-      ( Term.App (term, Session.quote e ctx value),
-        Session.instantiate_pi e type_ value ))
-    (term, type_) values
-
-let is_explicit (argument : Operators.argument) =
-  argument.arg_visibility = Term.Explicit
-
-(* Give a head the arguments that its expected type already shows, before
-   its written arguments are checked. *)
-let with_known_carrier (e : Session.state) ctx token term type_ arguments
-    expected =
-  let is_primitive name id =
-    Options.cubical e.options <> `None && Session.builtin e name = Some id
-  in
-  match (term, arguments, expected) with
-  | Term.Var _, _ :: _, Term.VSort (Term.VUniverse _) ->
-      ( term,
-        Expression_relations.pending_relation e ctx token type_ arguments
-          expected )
-  | Term.Def id, [ sides; base ], Term.VDef (data, _)
-    when is_explicit sides && is_explicit base
-         && is_primitive "primHComp" id
-         && Option.is_some (Session.datatype_of e data) -> (
-      (* Check the sides of a saturated homogeneous composition at
-         the known result carrier. In a dependent pair its first
-         component can then determine a Glue type for the second
-         component before the face variables go out of scope. *)
-      match Option.map (Eval.force e.core) (Session.type_of e ctx expected) with
-      | Some (Term.VSort (Term.VUniverse level)) ->
-          instantiate_hidden e ctx term type_ [ level; expected ]
-      | _ -> (term, type_))
-  | ( Term.Def id,
-      [ side; base ],
-      Term.VDef
-        ( glue,
-          ([
-             Term.EApp _;
-             Term.EApp _;
-             Term.EApp _;
-             Term.EApp _;
-             Term.EApp _;
-             Term.EApp _;
-           ] as spine) ) )
-    when is_explicit side && is_explicit base
-         && is_primitive "prim^glue" id
-         && (match side.arg_tree with
-            | Mixfix.Leaf expr -> not (unannotated_lambda expr)
-            | _ -> true)
-         &&
-         match (Term.global e.core glue).definition with
-         | Term.Primitive (Term.Kan (Term.Glue_type _, _)) -> true
-         | _ -> false ->
-      (* A system or a typed side can determine its extent. A plain
-         lambda may leave the face unsolved and needs ordinary
-         inference, even with a known result type. *)
-      instantiate_hidden e ctx term type_ (Session.arguments_of_spine e spine)
-  (* [inS] returns a subtype whose partial element depends on the
-     argument. Its carrier is already known from an expected [Sub].
-     In particular a lambda at a path carrier must bind an interval
-     and check the endpoints, even before the face is compared. *)
-  | ( Term.Def id,
-      [ argument ],
-      Term.VDef (sub, [ _; Term.EApp face; Term.EApp carrier; Term.EApp level ])
-    )
-    when is_explicit argument && is_primitive "SUBIN" id
-         && Session.builtin e "SUB" = Some sub
-         && Option.is_some
-              (Session.path_type e (Eval.force_operand e.core carrier)) ->
-      instantiate_hidden e ctx term type_
-        (List.map (Eval.force_operand e.core) [ level; carrier; face ])
-  | _ -> (term, type_)
-
-(* Agda checks [♯ e] against [∞ A] as a fresh definition by copatterns,
-   [♭ (♯-n Γ) = e] over the context, in the mutual block of the definition
-   being checked. Its clause is guarded by [♭], and [e] is not evaluated
-   until the suspension is forced. *)
-let rec delay (rules : Expression_context.checker) (e : Session.state) ctx token
-    argument expected =
-  let inf = Option.get (Session.builtin e "INFINITY") in
-  let content =
-    match Eval.force e.core expected with
-    | Term.VDef (head, [ Term.EApp content; Term.EApp _ ]) when head = inf ->
-        let content = Eval.force_operand e.core content in
-        content
-    | _ -> Session.unsupported e token "♯ where the type ∞ A is not known yet"
-  in
-  let body = rules.check_argument e ctx argument content in
-  e.auxiliaries <- e.auxiliaries + 1;
-  let name = Printf.sprintf "♯-%d" e.auxiliaries in
-  let rec bound count tree =
-    if count = 0 then tree else bound (count - 1) (Term.Bind tree)
-  in
-  let prefix, (body, close_type, arguments) =
-    match e.generalizing with
-    | Some ({ Session.created = _ :: _; _ } as g) ->
-        (g.Session.outer.level, e.hooks.capture_signature e ctx g body)
-    | _ -> (ctx.Context.level, (body, Context.close ctx, []))
-  in
-  let arity = ctx.level + List.length arguments in
-  let helper name type_ =
-    Session.add_closed_function e name (close_type (Session.quote e ctx type_))
-  in
-  let forced = helper (name ^ "-♭") content in
-  Session.install e forced (bound arity (Term.Body body));
-  let delayed = helper name expected in
-  Session.install e delayed
-    (bound arity
-       (Term.Copattern
-          { record = inf; fields = Iarray.init 1 (fun _ -> forced) }));
-  e.group <- (delayed, token) :: (forced, token) :: e.group;
-  Session.signature_reference e ctx delayed prefix arguments
-
-(* After SHARP is bound, [♯_] is the only constructor that a scope names as
-   a global. *)
-and is_sharp e id =
-  match (Term.global e.Session.core id).Term.definition with
-  | Term.Constructor _ -> true
-  | _ -> false
-
-and infer_tree rules ?(defer_constructor = false) e ctx tree =
+let rec infer_tree rules ?(defer_constructor = false) e ctx tree =
   Instances.postponing e @@ fun () ->
   infer_tree_now rules ~defer_constructor e ctx tree
 
@@ -302,7 +59,7 @@ and infer_tree_now rules ~defer_constructor e ctx tree =
   let token = Operators.tree_token e tree in
   let head, arguments = Expression_heads.head_of_tree rules e ctx tree in
   match head with
-  | Heads.Head_term (Term.Def id, _) when is_sharp e id ->
+  | Heads.Head_term (Term.Def id, _) when Delayed_terms.is_sharp e id ->
       Session.unsupported e token "♯ where the type ∞ A is not known yet"
   | Heads.Head_term (term, type_) ->
       let ((term, _) as result) =
@@ -471,7 +228,8 @@ and check_tree (rules : Expression_context.checker) ?(as_operand = false) e ctx
 
 and check_ordinary_tree rules ~as_operand e ctx tree expected =
   let waiting =
-    if as_operand then waiting_operand e ctx tree expected else None
+    if as_operand then Section_waits.waiting_operand e ctx tree expected
+    else None
   in
   match (waiting, tree) with
   | Some (op, tree), _ ->
@@ -603,13 +361,13 @@ and check_application_head rules (e : Session.state) ctx tree token head
   let module Relations = Expression_relations in
   let module SynonymTerms = Synonym_terms in
   match head with
-  | Heads.Head_term (Term.Def id, _) when is_sharp e id -> (
+  | Heads.Head_term (Term.Def id, _) when Delayed_terms.is_sharp e id -> (
       match arguments with
       | [
        ({ Operators.arg_visibility = Term.Explicit; arg_name = None; _ } as
         argument);
       ] ->
-          delay rules e ctx token argument expected
+          Delayed_terms.delay rules e ctx token argument expected
       | _ ->
           Session.unsupported e token "♯ without exactly one explicit argument")
   | Heads.Head_constructors (ids, reference) ->
@@ -618,7 +376,7 @@ and check_application_head rules (e : Session.state) ctx tree token head
         ~use:(Session.Written_use reference) ids arguments expected
   | Heads.Head_term (term, type_) ->
       let term, type_ =
-        with_known_carrier e ctx token term type_ arguments expected
+        Known_carriers.apply e ctx token term type_ arguments expected
       in
       let #(term, type_, arguments, prepared) =
         Expression_equivalences.prepare_equivalence rules e ctx term type_

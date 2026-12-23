@@ -201,6 +201,7 @@
   expression_subject_test
   expression_waiting_test
   clause_waits_test
+  block_steps_test
   expression_boundaries_test
   expression_systems_test
   expression_equivalences_test
@@ -217,6 +218,11 @@
   expression_records_test
   expression_replay_test
   expression_trees_test
+  section_waits_test
+  known_carriers_test
+  hidden_relations_test
+  empty_implicits_test
+  delayed_terms_test
   pointwise_domains_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 
@@ -607,13 +613,13 @@
   elab_test
   elab_session_test
   elab_modules_test
+  file_headers_test
   elab_checkpoints_test
   elab_navigation_test
   elab_core_judgments_test
   elab_path_and_partial_test
   elab_composition_and_split_test
   elab_indexed_transport_test
-  file_headers_test
   elab_glue_and_square_test
   elab_constructor_and_face_test
   elab_transport_families_test

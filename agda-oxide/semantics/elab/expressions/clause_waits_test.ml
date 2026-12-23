@@ -19,7 +19,7 @@ let register it =
         ^ " ≡ true\ntest = refl\n"
       in
       accepts ~bare:true (source "0");
-      rejects ~bare:true (source "true") "");
+      rejects ~bare:true (source "true") "no clause covers (false)");
   it "should learn what a hidden pattern splits" (fun () ->
       accepts ~bare:true
         (shared

@@ -133,6 +133,28 @@ let ordinary_visible (b : Term.binder) =
   && (not (b.irrelevant || b.erased))
   && b.tactic = None
 
+(* Open four hidden binders and compare the domain of the fifth with the
+   type of equivalences [eq] between the two carriers among them. *)
+let takes_equivalence (e : Session.state) ctx eq type_ =
+  let variable index = Term.VRigid (ctx.Context.level + index, []) in
+  let equivalence =
+    let apply fn index = Term.App (fn, Term.Var index) in
+    List.fold_left apply (Term.Def eq) [ 3; 1; 2; 0 ]
+  in
+  let env =
+    List.map (fun index -> { Term.operand_raw = variable index }) [ 3; 2; 1; 0 ]
+  in
+  let rec open_at index type_ =
+    match Eval.force e.core type_ with
+    | Term.VPi (_, domain, _) when index = 4 ->
+        Unify.convertible e.core (ctx.level + 4) domain
+          (Eval.eval e.core env equivalence)
+    | Term.VPi (_, _, body) ->
+        open_at (index + 1) (Eval.instantiate e.core body (variable index))
+    | _ -> false
+  in
+  open_at 0 type_
+
 (* Sections can abstract the two carriers in level, type, level, type
    order. Test the equivalence domain with four fresh variables. *)
 let inverse_section e ctx ty =
@@ -156,35 +178,10 @@ let inverse_section e ctx ty =
               );
         } )
     when ordinary_hidden f && ordinary_hidden a && ordinary_hidden g
-         && ordinary_hidden b && ordinary_visible w && ordinary_visible y -> (
-      match Session.builtin e "EQUIV" with
-      | None -> false
-      | Some eq ->
-          let v i = Term.VRigid (ctx.Context.level + i, []) in
-          let rec open_at t i =
-            match Eval.force e.Session.core t with
-            | Term.VPi (_, domain, next) ->
-                if i = 4 then
-                  let expected =
-                    Eval.eval e.core
-                      [
-                        { Term.operand_raw = v 3 };
-                        { Term.operand_raw = v 2 };
-                        { Term.operand_raw = v 1 };
-                        { Term.operand_raw = v 0 };
-                      ]
-                      (Term.App
-                         ( Term.App
-                             ( Term.App
-                                 (Term.App (Term.Def eq, Term.Var 3), Term.Var 1),
-                               Term.Var 2 ),
-                           Term.Var 0 ))
-                  in
-                  Unify.convertible e.core (ctx.level + 4) domain expected
-                else open_at (Eval.instantiate e.core next (v i)) (i + 1)
-            | _ -> false
-          in
-          open_at ty 0)
+         && ordinary_hidden b && ordinary_visible w && ordinary_visible y ->
+      Option.fold ~none:false
+        ~some:(fun eq -> takes_equivalence e ctx eq ty)
+        (Session.builtin e "EQUIV")
   | _ -> false
 
 let supply_carriers e ctx term type_ raw env eq inverse params =

@@ -1,6 +1,3 @@
-let complete_empty_implicit, empty_implicit_operand =
-  Expression_context.(complete_empty_implicit, empty_implicit_operand)
-
 (* An argument in which a notation binds names is a function of them. *)
 let check_written_argument (rules : Expression_context.checker) e ctx
     (argument : Operators.argument) expected =
@@ -12,10 +9,10 @@ let check_written_argument (rules : Expression_context.checker) e ctx
         Lambdas.check_operand rules e ctx argument.arg_tree expected
       in
       (match
-         empty_implicit_operand e ctx argument expected ~first_meta checked
+         Empty_implicits.of_operand e ctx argument expected ~first_meta checked
        with
       | None -> ()
-      | Some proof -> complete_empty_implicit e proof);
+      | Some proof -> Empty_implicits.complete e proof);
       checked
   | first :: _ as binders ->
       (* A syntax binder stands for an ordinary lambda, including a path
@@ -445,7 +442,7 @@ and apply_operand application applied argument rest binder domain closure =
           domain)
   in
   let empty_implicit =
-    empty_implicit_operand e ctx argument domain ~first_meta value
+    Empty_implicits.of_operand e ctx argument domain ~first_meta value
   in
   if rest <> [] then Expression_context.retry_operands e solved domain closure;
   (* Check the operand first. Its inferred family may now ignore
@@ -465,5 +462,5 @@ and apply_operand application applied argument rest binder domain closure =
         (fun () ->
           let checked = apply_rest application applied rest in
           Metas.retry_equations e;
-          complete_empty_implicit e proof;
+          Empty_implicits.complete e proof;
           checked)

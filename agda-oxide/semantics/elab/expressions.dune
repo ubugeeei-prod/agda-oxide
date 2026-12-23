@@ -312,10 +312,16 @@
   expression_binders
   expression_lambdas
   expression_codomain
+  block_steps
   expression_arguments
   expression_heads
   expression_equivalences
   expression_relations
+  section_waits
+  known_carriers
+  hidden_relations
+  empty_implicits
+  delayed_terms
   expression_trees
   expression_records
   expression_replay)
