@@ -19,6 +19,7 @@
   formatting
   string_lists
   foreign
+  host_glue
   operands
   primitives
   lower
@@ -42,6 +43,7 @@
   formatting
   string_lists
   foreign
+  host_glue
   operands
   primitives
   lower
@@ -73,6 +75,7 @@
   formatting_test
   string_lists_test
   foreign_test
+  host_glue_test
   operands_test
   primitives_test
   lower_test
@@ -103,6 +106,7 @@
   control.agda
   conversion.agda
   foreign.agda
+  host_glue.agda
   formatting.agda
   string_lists.agda
   limbs.agda

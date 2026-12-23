@@ -236,6 +236,7 @@ let () =
   Assembly_test.check emit;
   Usage_test.check emit;
   Foreign_test.check emit;
+  Host_glue_test.check emit;
   let compare ~expected body =
     if not (Lazy.force node_available) then
       print_endline "node is not available; skipping the run"

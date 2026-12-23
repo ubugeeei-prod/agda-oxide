@@ -136,6 +136,59 @@ let arity = function
   | Ref_set -> 3
   | Host { params; _ } -> List.length params
 
+(* {1 Host calls} *)
+
+(* The value on the stack as the host takes it. *)
+let to_host m f b = function
+  | K_erased | K_unit | K_any | K_callback -> ()
+  | K_nat -> call b (Naturals.nat_to_host m)
+  | K_bool -> Builder.i32_of_bool b
+  | K_float -> Builder.unbox_float b
+  | K_maybe ->
+      (* [just] is constructor 0 of the builtin [Maybe]. *)
+      let value = Builder.local f Builder.Any in
+      Builder.local_tee b value;
+      Builder.data_tag b;
+      Builder.i32_eqz b;
+      if_else b (Some Builder.Any)
+        (fun () ->
+          local_get b value;
+          Builder.data_field b 0)
+        (fun () -> ref_null_any b)
+
+(* The host's result as a value. *)
+let of_host m f b = function
+  | K_any | K_callback | K_erased -> ()
+  | K_unit -> ref_null_any b
+  | K_nat -> call b (Limbs.nat_of_u64 m)
+  | K_bool -> Builder.bool_of_i32 b
+  | K_float -> Builder.box_float b
+  | K_maybe ->
+      let maybe =
+        Builder.construct_fields b ~datatype:Builder.primitive_datatype
+      in
+      let value = Builder.local f Builder.Any in
+      Builder.local_tee b value;
+      Builder.ref_is_null b;
+      if_else b (Some Builder.Any)
+        (fun () -> maybe ~tag:1 ~arity:0 ignore)
+        (fun () -> maybe ~tag:0 ~arity:1 (fun () -> local_get b value))
+
+(* Call the host function with the arguments that [arg] leaves. *)
+let invoke m f b ~params ~result ~import ~arg =
+  List.iteri
+    (fun i kind ->
+      match kind with
+      | K_erased | K_unit -> ()
+      | _ ->
+          arg i;
+          to_host m f b kind)
+    params;
+  call b import;
+  of_host m f b result
+
+(* {1 Closures of runtime functions} *)
+
 (* A closure of a slot function over values that [push] leaves. *)
 let closure_of b ~slot ~count push =
   i32_const b slot;
@@ -153,8 +206,7 @@ let captured b index =
    slot, emitted once per key. *)
 let slot_function m key body =
   let index =
-    Builder.helper m key [ Builder.Any; Builder.Any ] [ Builder.Any ]
-      (fun f b -> body f b)
+    Builder.helper m key [ Builder.Any; Builder.Any ] [ Builder.Any ] body
   in
   match Hashtbl.find_opt m.named_globals ("slot " ^ key) with
   | Some slot -> slot
@@ -163,119 +215,57 @@ let slot_function m key body =
       Hashtbl.replace m.named_globals ("slot " ^ key) slot;
       slot
 
-(* Call the host function with the arguments [arg] leaves, converted by
-   their kinds, and convert its result. *)
-let invoke m f b ~params ~result ~import ~arg =
-  List.iteri
-    (fun i kind ->
-      match kind with
-      | K_erased | K_unit -> ()
-      | K_any | K_callback -> arg i
-      | K_nat ->
-          arg i;
-          call b (Naturals.nat_to_host m)
-      | K_bool ->
-          arg i;
-          Builder.i32_of_bool b
-      | K_float ->
-          arg i;
-          Builder.unbox_float b
-      | K_maybe ->
-          (* [just] is constructor 0 of the builtin [Maybe]. *)
-          let value = Builder.local f Builder.Any in
-          arg i;
-          Builder.local_tee b value;
-          Builder.data_tag b;
-          Builder.i32_eqz b;
-          if_else b (Some Builder.Any)
-            (fun () ->
-              local_get b value;
-              Builder.data_field b 0)
-            (fun () -> ref_null_any b))
-    params;
-  call b import;
-  match result with
-  | K_any | K_callback | K_erased -> ()
-  | K_unit -> ref_null_any b
-  | K_nat -> call b (Limbs.nat_of_u64 m)
-  | K_bool -> Builder.bool_of_i32 b
-  | K_float -> Builder.box_float b
-  | K_maybe ->
-      let value = Builder.local f Builder.Any in
-      Builder.local_tee b value;
-      Builder.ref_is_null b;
-      if_else b (Some Builder.Any)
-        (fun () ->
-          Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:1
-            ~arity:0 ignore)
-        (fun () ->
-          Builder.construct_fields b ~datatype:Builder.primitive_datatype ~tag:0
-            ~arity:1 (fun () -> local_get b value))
+(* The effect named [name]: a closure that captures the [arguments] of the
+   binding and executes [body] when it runs. *)
+let effect_of m b name ~arg ~arguments body =
+  let slot = slot_function m ("run " ^ name) body in
+  closure_of b ~slot ~count:(List.length arguments) (fun () ->
+      List.iter arg arguments)
+
+(* The only field of the cell that the effect captured first. *)
+let cell_field b =
+  captured b 0;
+  cast b fields_type;
+  i32_const b 0
+
+(* {1 Bindings as values} *)
 
 (* The value of a saturated binding over the arguments [arg] leaves. *)
 let saturated m f b ~key binding ~arg =
   match binding with
   | Identity -> arg 0
   | Erased_binding -> ref_null_any b
-  | Pure ->
-      let slot = slot_function m "run pure" (fun _ b -> captured b 0) in
-      closure_of b ~slot ~count:1 (fun () -> arg 1)
+  | Pure -> effect_of m b "pure" ~arg ~arguments:[ 1 ] (fun _ b -> captured b 0)
   | Bind ->
-      let slot =
-        slot_function m "run bind" (fun _ b ->
-            captured b 1;
-            captured b 0;
-            ref_null_any b;
-            call b m.apply;
-            call b m.apply;
-            ref_null_any b;
-            call b m.apply)
-      in
-      closure_of b ~slot ~count:2 (fun () ->
-          arg 2;
-          arg 3)
+      effect_of m b "bind" ~arg ~arguments:[ 2; 3 ] (fun _ b ->
+          captured b 1;
+          captured b 0;
+          ref_null_any b;
+          call b m.apply;
+          call b m.apply;
+          ref_null_any b;
+          call b m.apply)
   | Ref_new ->
       (* A cell is a one-element field array. *)
-      let slot =
-        slot_function m "run new-ref" (fun _ b ->
-            captured b 0;
-            Builder.array_new_fixed b fields_type 1)
-      in
-      closure_of b ~slot ~count:1 (fun () -> arg 1)
+      effect_of m b "new-ref" ~arg ~arguments:[ 1 ] (fun _ b ->
+          captured b 0;
+          Builder.array_new_fixed b fields_type 1)
   | Ref_get ->
-      let slot =
-        slot_function m "run get-ref" (fun _ b ->
-            captured b 0;
-            cast b fields_type;
-            i32_const b 0;
-            Builder.array_get b fields_type)
-      in
-      closure_of b ~slot ~count:1 (fun () -> arg 1)
+      effect_of m b "get-ref" ~arg ~arguments:[ 1 ] (fun _ b ->
+          cell_field b;
+          Builder.array_get b fields_type)
   | Ref_set ->
-      let slot =
-        slot_function m "run set-ref" (fun _ b ->
-            captured b 0;
-            cast b fields_type;
-            i32_const b 0;
-            captured b 1;
-            Builder.array_set b fields_type;
-            ref_null_any b)
-      in
-      closure_of b ~slot ~count:2 (fun () ->
-          arg 1;
-          arg 2)
+      effect_of m b "set-ref" ~arg ~arguments:[ 1; 2 ] (fun _ b ->
+          cell_field b;
+          captured b 1;
+          Builder.array_set b fields_type;
+          ref_null_any b)
   | Host { action = false; params; result; import; _ } ->
       invoke m f b ~params ~result ~import ~arg
   | Host { action = true; params; result; import; _ } ->
-      let count = List.length params in
-      let slot =
-        slot_function m ("run " ^ key) (fun f b ->
-            invoke m f b ~params ~result ~import ~arg:(captured b))
-      in
-      closure_of b ~slot ~count (fun () ->
-          for i = 0 to count - 1 do
-            arg i
-          done)
+      let arguments = List.mapi (fun i _ -> i) params in
+      effect_of m b key ~arg ~arguments (fun f b ->
+          invoke m f b ~params ~result ~import ~arg:(captured b))
 
 (* A binding's value: curried closures that collect its arguments, or the
    saturated value when it takes none. *)
@@ -296,70 +286,3 @@ let foreign_value m f b ~key binding =
   in
   if n = 0 then saturated m f b ~key binding ~arg:(fun _ -> ())
   else closure_of b ~slot:(partial 0) ~count:0 ignore
-
-(* Instantiate with the [wasm:js-string] builtins, or, on an engine without
-   them (such as Node 22), with the same functions and string constants as
-   ordinary imports, which the builtins proposal defines as their polyfill.
-   An engine that applies the builtins omits their imports from
-   [WebAssembly.Module.imports]. *)
-let instantiate =
-  {|const $strings = (exports) => ({
-  length: (s) => s.length,
-  charCodeAt: (s, i) => s.charCodeAt(i),
-  concat: (a, b) => a + b,
-  substring: (s, start, end) => s.substring(start, end),
-  equals: (a, b) => a === b,
-  fromCharCodeArray: (array, start, end) => {
-    let s = "";
-    for (let i = start; i < end; i++) s += String.fromCharCode(exports().__unit_at(array, i));
-    return s;
-  },
-});
-export async function instantiate(bytes) {
-  let instance;
-  const exports = () => instance.exports;
-  const module = await WebAssembly.compile(bytes, { builtins: ["js-string"], importedStringConstants: "'" });
-  // An engine that applied the builtins no longer lists their imports.
-  const imported = { ...imports(exports) };
-  const constants = {};
-  for (const { module: from, name } of WebAssembly.Module.imports(module)) {
-    if (from === "wasm:js-string") imported[from] = $strings(exports);
-    if (from === "'") constants[name] = name;
-  }
-  if (Object.keys(constants).length > 0) imported["'"] = constants;
-  instance = await WebAssembly.instantiate(module, imported);
-  return instance.exports;
-}
-|}
-
-(* The host side of the bindings: an ES module function from the instance's
-   exports to the import object. A callback becomes a JavaScript function
-   that runs the effect the closure returns. *)
-let host_entry b (key, binding) =
-  match binding with
-  | Host { params; code; _ } ->
-      let retained = List.filter (fun kind -> kind <> K_erased) params in
-      let names = List.mapi (fun i _ -> "a" ^ string_of_int i) retained in
-      let passed =
-        List.map2
-          (fun name kind ->
-            if kind = K_callback then "$callback(" ^ name ^ ")" else name)
-          names retained
-      in
-      Printf.bprintf b "    %S: ((f) => (%s) => f(%s))(%s),\n" key
-        (String.concat ", " names)
-        (String.concat ", " passed)
-        code
-  | Identity | Pure | Bind | Erased_binding | Ref_new | Ref_get | Ref_set -> ()
-
-let glue bindings =
-  let b = Buffer.create 1024 in
-  Buffer.add_string b
-    "export function imports(exports) {\n\
-    \  const $callback = (f) => (x) => { const e = exports(); \
-     e.__run(e.__apply(f, x)); };\n\
-    \  return { ffi: {\n";
-  List.iter (host_entry b) bindings;
-  Buffer.add_string b "  } };\n}\n";
-  Buffer.add_string b instantiate;
-  Buffer.contents b

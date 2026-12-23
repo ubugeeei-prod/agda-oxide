@@ -1,3 +1,5 @@
+module HostGlue = Host_glue
+
 let units_type, fields_type = Builder.(units_type, fields_type)
 let closure_type = Builder.closure_type
 let reserve, define, export = Builder.(reserve, define, export)
@@ -261,6 +263,6 @@ let emit ?(strings = Js_strings) ?(names = false) ?(mark_cli_artifact = false)
           |> List.sort compare;
         strings;
         uses_strings = found.uses_strings;
-        glue = Foreign.glue bindings;
+        glue = HostGlue.glue bindings;
       }
   with Builder.Refuse message -> Error message
