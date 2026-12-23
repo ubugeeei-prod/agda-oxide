@@ -3,13 +3,12 @@ type edit = { token : int; start : int; removed : int; inserted : string }
 exception Invalid_source
 exception Resource_exhausted
 
+let is_blank c = c = ' ' || c = '\t'
+
 (* The length of a range once its trailing ASCII spaces and tabs are removed. *)
 let without_trailing_blanks source ~start ~length =
   let kept = ref length in
-  while
-    !kept > 0
-    && (source.[start + !kept - 1] = ' ' || source.[start + !kept - 1] = '\t')
-  do
+  while !kept > 0 && is_blank source.[start + !kept - 1] do
     decr kept
   done;
   !kept
@@ -24,7 +23,6 @@ let without_trailing_blanks source ~start ~length =
    bytes, since a splice is Agda with its own layout. *)
 type indentation = { at : int; token : int; blanks : int; column : int }
 
-let is_blank c = c = ' ' || c = '\t'
 let is_line_end c = c = '\n' || c = '\r'
 
 (* The end of the run of blanks that starts at [offset]. *)
@@ -141,19 +139,85 @@ let markup_indentation tokens source =
   if Lex.markup tokens then scan 0;
   List.rev !indents
 
+(* Remove the blanks before each line break inside markup text: JSX drops
+   them. The latest edit comes first. *)
+let markup_trailing_blanks tokens source =
+  let edits = ref [] in
+  let text_lines index =
+    let token = Lex.token tokens index in
+    let start = token.#start in
+    let stop = start + token.#length in
+    let rec lines offset =
+      match String.index_from_opt source offset '\n' with
+      | Some newline when newline < stop ->
+          let line_end =
+            if newline > start && source.[newline - 1] = '\r' then newline - 1
+            else newline
+          in
+          let first =
+            start
+            + without_trailing_blanks source ~start ~length:(line_end - start)
+          in
+          if first < line_end then
+            edits :=
+              {
+                token = index;
+                start = first;
+                removed = line_end - first;
+                inserted = "";
+              }
+              :: !edits;
+          lines (newline + 1)
+      | _ -> ()
+    in
+    lines start
+  in
+  for index = 0 to Lex.count tokens - 1 do
+    if Lex.kind tokens index = Lex.Markup_text then text_lines index
+  done;
+  !edits
+
+(* Write the blanks of a markup line as spaces up to its column, unless they
+   are that already. *)
+let indentation_edit source { at; token; blanks; column } =
+  let spelled =
+    blanks = column
+    && String.for_all (fun c -> c = ' ') (String.sub source at blanks)
+  in
+  if spelled then None
+  else
+    Some
+      { token; start = at; removed = blanks; inserted = String.make column ' ' }
+
+let by_start (left : edit) (right : edit) = Int.compare left.start right.start
+
+(* The edits inside [html⟦ … ⟧] blocks in source order, one per place. *)
+let markup_edits tokens source =
+  if not (Lex.markup tokens) then []
+  else
+    let indentation =
+      List.filter_map (indentation_edit source)
+        (markup_indentation tokens source)
+    in
+    List.sort_uniq by_start
+      (List.rev_append indentation (markup_trailing_blanks tokens source))
+
 let plan ?(max_edits = 100_000) tokens =
   if max_edits < 0 then invalid_arg "Fmt.plan: negative edit limit";
   if Lex.has_errors tokens then raise Invalid_source;
   let source = Source.bytes (Lex.source tokens) in
   let edits = ref [] in
   let count = ref 0 in
-  let retained = ref 0 in
-  let last = ref Lex.End in
-  let add token start removed inserted =
+  let charge () =
     if !count = max_edits then raise Resource_exhausted;
-    incr count;
+    incr count
+  in
+  let add token start removed inserted =
+    charge ();
     edits := { token; start; removed; inserted } :: !edits
   in
+  let retained = ref 0 in
+  let last = ref Lex.End in
   for index = 0 to Lex.count tokens - 1 do
     let token = Lex.token tokens index in
     let next = (Lex.token tokens (index + 1)).#kind in
@@ -168,72 +232,11 @@ let plan ?(max_edits = 100_000) tokens =
     retained := !retained + kept;
     if kept > 0 then last := token.#kind
   done;
-  (* Trailing blanks inside markup text go too: JSX drops them before a
-     line break. *)
-  let markup = ref [] in
-  if Lex.markup tokens then (
-    for index = 0 to Lex.count tokens - 1 do
-      let token = Lex.token tokens index in
-      if token.#kind = Lex.Markup_text then
-        let stop = token.#start + token.#length in
-        let rec lines offset =
-          match String.index_from_opt source offset '\n' with
-          | Some newline when newline < stop ->
-              let line_end =
-                if newline > token.#start && source.[newline - 1] = '\r' then
-                  newline - 1
-                else newline
-              in
-              let kept =
-                without_trailing_blanks source ~start:token.#start
-                  ~length:(line_end - token.#start)
-              in
-              let first = token.#start + kept in
-              if first < line_end then
-                markup :=
-                  {
-                    token = index;
-                    start = first;
-                    removed = line_end - first;
-                    inserted = "";
-                  }
-                  :: !markup;
-              lines (newline + 1)
-          | _ -> ()
-        in
-        lines token.#start
-    done;
-    List.iter
-      (fun { at; token; blanks; column } ->
-        let spelled =
-          blanks = column
-          && String.for_all (fun c -> c = ' ') (String.sub source at blanks)
-        in
-        if not spelled then
-          markup :=
-            {
-              token;
-              start = at;
-              removed = blanks;
-              inserted = String.make column ' ';
-            }
-            :: !markup)
-      (markup_indentation tokens source));
   if !retained > 0 && !last <> Lex.Newline then
     add (Lex.count tokens) (String.length source) 0 "\n";
-  let ordered =
-    List.sort_uniq
-      (fun (left : edit) right -> Int.compare left.start right.start)
-      !markup
-  in
-  List.iter
-    (fun _ ->
-      if !count = max_edits then raise Resource_exhausted;
-      incr count)
-    ordered;
-  List.merge
-    (fun (left : edit) right -> Int.compare left.start right.start)
-    (List.rev !edits) ordered
+  let markup = markup_edits tokens source in
+  List.iter (fun _ -> charge ()) markup;
+  List.merge by_start (List.rev !edits) markup
 
 (* Copy [source] once, replacing each planned range. Without markup the plan
    adds at most the final newline, so the output is at most one byte longer;
