@@ -1,5 +1,40 @@
 let register it =
   let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should finish a large record scan only with enough fuel for every field"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        let hole = Term.fresh_meta st in
+        let binder = Term.explicit "x" in
+        let field body =
+          { Term.operand_raw = Term.VLam (binder, { body; env = [] }) }
+        in
+        let rec duplicate n =
+          if n = 0 then Term.Var 0
+          else
+            let child = duplicate (n - 1) in
+            Term.App (child, child)
+        in
+        let large = field (duplicate 19) in
+        let first = [ large; large; large ] in
+        let closed fields =
+          Metas.Dependencies.closed_record st ~block:(-1) (( = ) hole)
+            (Term.VCon (0, fields))
+        in
+        let all = first @ [ large ] in
+        Test.assert_eq ~expected:false (closed first);
+        let before = st.fuel in
+        Test.assert_eq ~expected:true (closed all);
+        let cost = before - st.fuel in
+        Test.assert_eq ~expected:true (cost > 32768 && cost <= 524288);
+        Test.assert_eq ~expected:false
+          (closed (first @ [ field (Term.Meta hole) ]));
+        st.fuel <- 1 lsl 20;
+        Test.assert_eq ~expected:false (closed all);
+        Test.assert_eq ~expected:32768 ((1 lsl 20) - st.fuel)
+      in
+      List.iter check modes);
   it "should check the scope and captures of each field sharing a body"
     (fun () ->
       let check eval_mode =

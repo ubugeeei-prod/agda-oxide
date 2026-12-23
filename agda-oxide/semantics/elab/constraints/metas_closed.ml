@@ -201,7 +201,8 @@ let max_local = 16384
 (* For instance search, [pending] selects dependencies not yet
    observed. A call can be bounded by its arguments and checked
    definition. *)
-let closed ?(observed = false) (core : Term.t) pending solution =
+let closed ?(observed = false) ?(wide_record = false) (core : Term.t) pending
+    solution =
   let first_global = core.scope.completed_globals
   and first_meta = core.scope.completed_metas in
   let globals = Term.global_count core - first_global
@@ -210,6 +211,14 @@ let closed ?(observed = false) (core : Term.t) pending solution =
   && globals >= 0 && globals <= max_local && metas >= 0 && metas <= max_local
   && stable_prefix core pending first_meta
   &&
+  (* A record can repeat a large proof under several lambdas. At one
+     tick per 64 visits, reserve at most an eighth of the remaining
+     fuel for the longer scan. Keep the ordinary cutoff near exhaustion. *)
+  let budget =
+    if observed then 1 lsl 22
+    else if wide_record && core.fuel >= 1 lsl 22 then 1 lsl 25
+    else 1 lsl 21
+  in
   let walk =
     {
       core;
@@ -219,7 +228,7 @@ let closed ?(observed = false) (core : Term.t) pending solution =
       first_meta;
       globals;
       visits = Bytes.make (globals + metas) ' ';
-      budget = (if observed then 1 lsl 22 else 1 lsl 21);
+      budget;
     }
   in
   match value walk 0 solution with () -> true | exception Unknown -> false

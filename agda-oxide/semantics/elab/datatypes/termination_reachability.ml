@@ -4,23 +4,37 @@
 
 module Visited = Shared_visits
 
+(* A single second pass through a clause. Track only complete solutions
+   and definitions. The caller discards this state on any uncertainty. *)
+type local_scan = {
+  mutable definitions : int list;
+  mutable upper : int;
+  mutable bodies_left : int;
+  first_meta : int;
+  solved : bytes;
+}
+
 (* How long a walk may go on. *)
 type scan =
   | Shape  (** a small probe *)
   | Clause  (** the whole clause, at a charge *)
   | Instances of int ref
       (** shared by the solutions of a clause; charged like it at first *)
+  | Local of local_scan
+      (** A charged scan through local definitions before the group. *)
   | Retained of int ref  (** shared by the retained calls of a clause *)
 
 let scan_limit = 1 lsl 16
 let clause_limit = 1 lsl 23
 let retained_scan () = Retained (ref scan_limit)
 let instance_scan () = Instances (ref scan_limit)
+let local_limit = 1 lsl 26
 
 (* Whether a shared scan has nothing left. *)
 let is_spent = function
   | Retained left -> !left <= 0
   | Instances left -> !left < -clause_limit
+  | Local _ -> false
   | Shape | Clause -> false
 
 (* [Inspect] carries the solutions proved independent of the group
@@ -54,15 +68,22 @@ let step walk =
     (match walk.scan with
     | Clause -> ()
     | Instances _ when !remaining >= -clause_limit -> ()
+    | Local _ when !remaining >= -local_limit -> ()
     | _ -> raise Possible);
     (* After the initial blocks of 128 raw nodes, charge a step for
        every eight visits instead of switching to full readback.
        The application probes pay separately for each lookup. *)
-    let mask = if !remaining < -clause_limit then 7 else 127 in
+    let mask =
+      match walk.scan with
+      | Local _ -> 7
+      | _ -> if !remaining < -clause_limit then 7 else 127
+    in
     if !remaining land mask = mask then Term.tick walk.core)
 
-(* Only a retained scan counts the leaves of a value. *)
-let leaf walk = match walk.scan with Retained _ -> step walk | _ -> ()
+(* Retained and local scans also count the leaves of a value. *)
+let leaf walk =
+  match walk.scan with Retained _ | Local _ -> step walk | _ -> ()
+
 let may_be_member walk id = id >= walk.first_member && not (walk.projection id)
 
 let rec value walk = function
@@ -81,14 +102,14 @@ let rec value walk = function
   | Term.VPending { Term.callee = id; arguments = spine; _ } ->
       (* A local field alias can occur inside the inferred value too.
          Its arguments still belong to this scan. *)
-      if may_be_member walk id then (
+      if may_be_member walk id && not (earlier_body walk id) then (
         leaf walk;
         raise Possible);
       step walk;
       elims walk spine
   | Term.VCon (_, fields) ->
       step walk;
-      Eval.iter_values walk.core (value walk) fields
+      operands walk fields
   | Term.VLam (binder, body) ->
       step walk;
       annotations walk binder;
@@ -113,13 +134,22 @@ let rec value walk = function
 
 and operand walk cell = value walk (Eval.force_operand walk.core cell)
 
-and elims walk spine =
-  List.iter
-    (function Term.EApp cell -> operand walk cell | Term.EProj _ -> leaf walk)
-    spine
+and operands walk = function
+  | [] -> ()
+  | cell :: rest ->
+      operand walk cell;
+      operands walk rest
+
+and elims walk = function
+  | [] -> ()
+  | frame :: rest ->
+      (match frame with
+      | Term.EApp cell -> operand walk cell
+      | Term.EProj _ -> leaf walk);
+      elims walk rest
 
 and closure walk { Term.env; body } =
-  List.iter (operand walk) env;
+  operands walk env;
   syntax walk body
 
 and annotations walk (binder : Term.binder) =
@@ -130,23 +160,67 @@ and annotations walk (binder : Term.binder) =
       syntax walk target
   | Term.Unknown_levels | Term.Closed_levels _ -> ()
 
-(* The walk reads each solution once. *)
+(* The local pass uses a bounded table for recent solutions. Restore a
+   nesting slot only after the whole image is independent. Older ids still
+   share the small list and its total entry limit. *)
 and solution walk meta =
   match walk.core.metas.(meta).solution with
   | None -> raise Possible
-  | Some solved ->
-      if not (List.mem meta walk.independent) then (
-        if walk.solutions_left = 0 then raise Possible;
-        (* Reserve capacity on entry, including for nested solutions.
-           Only publish the id after checking its entire image. *)
-        walk.solutions_left <- walk.solutions_left - 1;
-        value walk solved;
-        walk.independent <- meta :: walk.independent)
+  | Some solved -> (
+      match walk.scan with
+      | Local scan when meta >= scan.first_meta ->
+          let index = meta - scan.first_meta in
+          if Bytes.get scan.solved index = '\000' then (
+            if walk.solutions_left = 0 then raise Possible;
+            walk.solutions_left <- walk.solutions_left - 1;
+            value walk solved;
+            walk.solutions_left <- walk.solutions_left + 1;
+            Bytes.set scan.solved index '\001')
+      | _ ->
+          if not (List.mem meta walk.independent) then (
+            if walk.solutions_left = 0 then raise Possible;
+            walk.solutions_left <- walk.solutions_left - 1;
+            value walk solved;
+            walk.independent <- meta :: walk.independent))
+
+(* A section can introduce a local name for an earlier operation. Its
+   inferred parameters can themselves contain solved metas. Inspect
+   the entire straight-line definition before treating the head as
+   independent. Only follow decreasing ids and publish on return. *)
+and earlier_body walk id =
+  match walk.scan with
+  | Local scan
+    when id >= 0 && id < scan.upper && id < Term.global_count walk.core -> (
+      if List.mem id scan.definitions then true
+      else if scan.bodies_left = 0 then false
+      else
+        let entry = Term.global walk.core id in
+        match entry.definition with
+        | Term.Function { tree = Some tree; constant; builtin = None }
+          when not entry.sealed ->
+            let rec inspect n = function
+              | Term.Bind more when n > 0 ->
+                  step walk;
+                  inspect (n - 1) more
+              | Term.Body body -> syntax walk body
+              | _ -> raise Possible
+            in
+            let previous = scan.upper in
+            scan.upper <- id;
+            scan.bodies_left <- scan.bodies_left - 1;
+            Option.iter (value walk) constant;
+            inspect 64 tree;
+            scan.upper <- previous;
+            scan.definitions <- id :: scan.definitions;
+            true
+        | _ -> false)
+  | _ -> false
 
 and syntax walk term =
   step walk;
   match term with
-  | Term.Def id -> if may_be_member walk id then raise Possible
+  | Term.Def id ->
+      if may_be_member walk id && not (earlier_body walk id) then raise Possible
   | Term.Meta meta -> solution walk meta
   | Term.Var _ | Term.Con _ | Term.Lit _
   | Term.Sort
@@ -163,7 +237,9 @@ and syntax walk term =
   (* No substitution takes place here. The same syntax has the same
      references in every closure, whose environment we scan separately.
      A possible member aborts the walk before the visit is published. *)
-  | Term.App (fn, argument) when !(walk.remaining) < 0 ->
+  | Term.App (fn, argument)
+    when !(walk.remaining) < 0
+         && match walk.scan with Local _ -> false | _ -> true ->
       Visited.visit walk.core walk.applications term ~hit:() (fun () ->
           prefix walk fn;
           syntax walk argument)
@@ -206,6 +282,7 @@ let references ?(projection = fun _ -> false) scan core first_member
       remaining =
         (match scan with
         | Retained left | Instances left -> left
+        | Local _ -> ref 0
         | Shape | Clause -> ref scan_limit);
       applications = Visited.create ();
       solutions_left = max_solutions;
@@ -215,6 +292,42 @@ let references ?(projection = fun _ -> false) scan core first_member
   match read walk with
   | () -> Earlier
   | exception Possible -> Inspect walk.independent
+
+(* An incomplete first pass may have encountered a section copy. Retry
+   against the same completion boundary, also inspecting straight-line
+   definitions strictly before the first group member. *)
+let independent_clause scan (core : Term.t) boundary functions term =
+  match scan with
+  | Instances _
+    when boundary > 0
+         && boundary = core.scope.completed_globals
+         && core.fuel >= 1 lsl 25
+         && core.faces.path < 0
+         && core.operand_capture = None
+         && (not (Eval.rewriting_active core))
+         && (is_spent scan
+            || Term.meta_count core - core.scope.completed_metas > max_solutions
+            ) ->
+      let upper = Termination_terms.first_member functions in
+      upper > boundary
+      && upper < Term.global_count core
+      &&
+      let count = Term.meta_count core in
+      let size = min count 65536 in
+      let local =
+        Local
+          {
+            upper;
+            definitions = [];
+            bodies_left = 64;
+            first_meta = count - size;
+            solved = Bytes.make size '\000';
+          }
+      in
+      not
+        (needs_inspection
+           (references local core boundary (fun walk -> syntax walk term)))
+  | _ -> false
 
 let may_reach_member ?(mode = Shape) ?projection core first_member env term =
   needs_inspection

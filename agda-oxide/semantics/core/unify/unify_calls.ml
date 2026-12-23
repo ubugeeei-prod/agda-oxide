@@ -440,35 +440,13 @@ let compare compare_calls (engine : Unify_spines.engine) st level left right :
               then #(true, left, right)
               else #(equal, x, y))
 
-(* Limit the extra inspection to functions that construct several fields.
-   Stop on any split, unknown head, or long telescope. *)
-let record_builder st id =
-  let rec constructor room supplied = function
-    | Term.App (f, _) when room > 0 -> constructor (room - 1) (supplied + 1) f
-    | Term.Con c when c >= 0 && c < st.Term.scope.completed_globals -> (
-        match (Term.global st c).definition with
-        | Term.Constructor info ->
-            info.fields >= 2 && supplied >= info.fields
-            && Term.eta_record st info.datatype
-        | _ -> false)
-    | _ -> false
-  in
-  let rec body room = function
-    | (Term.Bind t | Term.Bound (_, t)) when room > 0 -> body (room - 1) t
-    | Term.Body t -> constructor room 0 t
-    | _ -> false
-  in
-  match (Term.global st id).definition with
-  | Term.Function { tree = Some t; _ } -> body 64 t
-  | _ -> false
-
 (* A completed map can duplicate its arguments throughout the spine of
    an opaque elimination. Inspect the original arguments when both
    calls are stuck on the same previously checked declaration. *)
 let inspect_images st id left right =
   match (left, right) with
   | (Term.VPending _ | Term.VCon _), (Term.VPending _ | Term.VCon _) ->
-      record_builder st id
+      Unify_projected_calls.record_builder st id
   | Term.VBlocked (i, _ :: _, x), Term.VBlocked (j, _ :: _, y) ->
       i = j && i >= 0
       && i < st.Term.scope.completed_globals
@@ -502,17 +480,28 @@ let inspect_lossy st id xs left right =
       && x = Term.rigid && y = x
   | _ -> false
 
-(* After a solve the conversion cannot reuse earlier openings. A deferred
-   call with a large telescope may duplicate its inputs in every field. *)
-let deferred_copies st id xs ys x y =
+(* Check the original spines, even when the images have cached reducts. *)
+let deferred_pair id xs ys x y =
   match (x, y) with
   | Term.VPending a, Term.VPending b ->
       a.callee = id && b.callee = id && a.arguments == xs && b.arguments == ys
-      && Unify_bodies.can_compare_copies st
       && List.compare_length_with xs 5 >= 0
       && List.compare_length_with xs 32 <= 0
       && List.compare_length_with ys 32 <= 0
   | _ -> false
+
+(* A wide record builder can duplicate proofs across all its fields even
+   before the first local solve. Spend at most an eighth of the remaining
+   fuel on the extended probe, with a fixed ceiling. Keep the short probe
+   near exhaustion and inside deeply nested comparisons. *)
+let inspection_limit (st : Term.t) depth id xs ys x y =
+  if
+    depth < 4 && st.fuel >= 2_097_152 && st.scope.opening_at >= 0
+    && Unify_bodies.can_project st
+    && (not st.scope.reading_endpoint)
+    && deferred_pair id xs ys x y
+  then min 8_388_608 (st.fuel lsr 3)
+  else 16_384
 
 (* On mismatch or replay, compare the images. Never solve the arguments
    of a non-injective function on the strength of this comparison. *)
@@ -525,17 +514,12 @@ let inspected_call (engine : Unify_spines.engine) st (mode @ local) level left
          && st.faces.path < 0 && st.retain_calls && st.operand_capture = None
          && (not (Eval.rewriting_active st))
          && ((Unify_bodies.can_project st && inspect_images st i x y)
-            || deferred_copies st i xs ys x y
+            || (Unify_bodies.can_compare_copies st && deferred_pair i xs ys x y)
             || inspect_lossy st i xs x y) -> (
       Term.tick st;
       let depth = st.depth in
       Term.enter st;
-      (* Reserve the larger probe for shallow calls with fuel to spare. *)
-      let limit =
-        if depth < 4 && st.fuel >= 2_097_152 && deferred_copies st i xs ys x y
-        then 262144
-        else 16384
-      in
+      let limit = inspection_limit st depth i xs ys x y in
       let read = Unify_spines.inspect_with ~limit ~stop_on_replay:true st in
       let equal =
         try engine.compare_partial_spine st read level xs ys

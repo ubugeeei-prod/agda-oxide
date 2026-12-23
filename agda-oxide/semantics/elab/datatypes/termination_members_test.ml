@@ -1,5 +1,62 @@
 let run () =
   Test.describe "members of a termination group" @@ fun it ->
+  it "should check a local forwarder and its inputs after the instance scan"
+    (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode ~max_depth:16 () in
+        core.call_inference <- Term.Unique;
+        let add name definition =
+          Term.add_global core ~name ~type_:(Term.Sort (Term.Omega 1))
+            ~type_value:(Term.VSort (Term.VOmega 1)) definition
+        in
+        let earlier = add "earlier" Term.Axiom in
+        let boundary = Term.global_count core in
+        core.scope.completed_globals <- boundary;
+        let forward target =
+          let body = Term.App (Term.Def target, Term.Var 0) in
+          let tree = Some (Term.Bind (Term.Body body)) in
+          Term.Function { tree; constant = None; builtin = None }
+        in
+        let copy = add "copy" (forward earlier) in
+        let later = add "later" Term.Axiom in
+        let member = add "member" Term.Axiom in
+        (Term.global core later).definition <- forward member;
+        let binder = Term.explicit "x" in
+        let cell operand_raw = { Term.operand_raw } in
+        let rec evidence n =
+          if n = 0 then Term.Var 0
+          else
+            let half = evidence (n - 1) in
+            Term.Pi (binder, half, half)
+        in
+        let field body = cell (Term.VLam (binder, { env = []; body })) in
+        let captured = field (evidence 23) in
+        let simple = field (Term.Var 0) in
+        let rec nest n value =
+          if n = 0 then value
+          else nest (n - 1) (cell (Term.VCon (0, [ value ])))
+        in
+        let members depth id argument =
+          let last = field (Term.App (Term.Def id, argument)) in
+          let record =
+            Term.VCon (0, [ simple; simple; simple; simple; nest depth last ])
+          in
+          let env = [ captured; cell record ] in
+          let m = Term.fresh_meta core in
+          core.metas.(m).solution <-
+            Some (Term.VLam (binder, { env; body = Term.Var 2 }));
+          Termination.clause_members ~bounded:true core boundary
+            [ (member, (), (), ()) ]
+            1 []
+            (Term.App (Term.Meta m, Term.Var 0))
+        in
+        Test.assert_eq ~expected:[ member ] (members 0 copy (Term.Def member));
+        Test.assert_eq ~expected:[ member ] (members 0 later (Term.Var 0));
+        Test.assert_eq ~expected:[] (members 32 copy (Term.Var 0));
+        Test.assert_eq ~expected:0 core.depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it
     "should inspect the last field of an instance after spending the clause \
      scan" (fun () ->

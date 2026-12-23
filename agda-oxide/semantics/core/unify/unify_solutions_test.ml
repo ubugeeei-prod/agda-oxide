@@ -11,8 +11,8 @@ let rec tree = function
 
 let long shared = blocked [ x; x; x; x; x; x; shared; shared ]
 
-let session eval_mode =
-  let st = Term.create ~eval_mode () in
+let session ?max_steps eval_mode =
+  let st = Term.create ?max_steps ~eval_mode () in
   st.call_inference <- Term.Unique;
   (st, Term.fresh_meta st)
 
@@ -62,7 +62,7 @@ let register it =
         Unify_fixture_test.(set, eval, function_of)
       in
       let check eval_mode =
-        let st, meta = session eval_mode in
+        let st, meta = session ~max_steps:8_388_608 eval_mode in
         st.retain_calls <- true;
         let binder = Term.explicit "x" in
         let arrow a b = Term.Pi (binder, a, b) in
@@ -125,6 +125,8 @@ let register it =
               (compare (Term.VFlex (meta, [])) f false);
             assert_eq ~expected:(true, false, false) (wide 15 f);
             assert_eq ~expected:(false, true, true) (wide 15 g);
+            assert_eq ~expected:(true, false, false) (wide 18 f);
+            assert_eq ~expected:(false, true, true) (wide 18 g);
             assert_eq ~expected:(true, true, true) (wide 20 f);
             assert_eq ~expected:(false, true, true) (wide 20 g);
             assert_eq ~expected:false (Term.meta_solved st meta);

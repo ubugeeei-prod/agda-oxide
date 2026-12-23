@@ -234,6 +234,28 @@ let selected_family st left right =
       | _ -> Null)
   | _ -> Null
 
+(* Limit the extra inspection to functions that construct several fields.
+   Stop on any split, unknown head, or long telescope. *)
+let record_builder st id =
+  let rec constructor room supplied = function
+    | Term.App (f, _) when room > 0 -> constructor (room - 1) (supplied + 1) f
+    | Term.Con c when c >= 0 && c < st.Term.scope.completed_globals -> (
+        match (Term.global st c).definition with
+        | Term.Constructor info ->
+            info.fields >= 2 && supplied >= info.fields
+            && Term.eta_record st info.datatype
+        | _ -> false)
+    | _ -> false
+  in
+  let rec body room = function
+    | (Term.Bind t | Term.Bound (_, t)) when room > 0 -> body (room - 1) t
+    | Term.Body t -> constructor room 0 t
+    | _ -> false
+  in
+  match (Term.global st id).definition with
+  | Term.Function { tree = Some t; _ } -> body 64 t
+  | _ -> false
+
 (* Read one checked non-pattern clause with the original operands.
    Keep this speculative work bounded independently of the telescope. *)
 let call_body st id args =

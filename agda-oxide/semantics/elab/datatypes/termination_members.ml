@@ -117,7 +117,8 @@ let leaves_calls clause size value =
       inspect scan
       && ((not (Reachability.is_spent scan))
          || Eval.readback_may_call core size record value)
-  | Reachability.Shape | Reachability.Clause -> inspect scan
+  | Reachability.Shape | Reachability.Clause | Reachability.Local _ ->
+      inspect scan
 
 let read_solution clause size term =
   let core = clause.core in
@@ -169,7 +170,8 @@ let inspect_clause ?projection scan core first_member functions count found
         | Reachability.Retained _ ->
             Reachability.Retained (ref (4 * Reachability.scan_limit))
         | Reachability.Instances _ -> Reachability.instance_scan ()
-        | Reachability.Shape | Reachability.Clause -> scan);
+        | Reachability.Shape | Reachability.Clause | Reachability.Local _ ->
+            scan);
       dense = Reachability.instance_scan ();
       read_instance = false;
       found;
@@ -198,6 +200,10 @@ let clause_members ?projection ?(bounded = false) core first_member functions
         Reachability.syntax walk term)
   with
   | Reachability.Earlier -> found
+  | Reachability.Inspect _
+    when Reachability.independent_clause scan core first_member functions term
+    ->
+      found
   | Reachability.Inspect independent ->
       inspect_clause ?projection scan core first_member functions count found
         independent term

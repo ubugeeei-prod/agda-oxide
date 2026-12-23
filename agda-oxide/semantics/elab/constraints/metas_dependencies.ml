@@ -164,7 +164,13 @@ let closed_record (core : Term.t) ~block pending solution =
   if
     core.call_inference = Term.Unique
     && function_record solution && plain_file core ~block
-  then closed core pending solution
+  then
+    let wide_record =
+      match solution with
+      | Term.VCon (_, _ :: _ :: _ :: _ :: _) -> true
+      | _ -> false
+    in
+    closed ~wide_record core pending solution
   else
     distinct_blocked core ~block solution
     && closed ~observed:true core pending solution

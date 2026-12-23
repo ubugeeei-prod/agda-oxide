@@ -51,6 +51,7 @@ let register it =
           assert_eq ~expected:[] st.postponed;
           (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
         in
+        assert_eq ~expected:(true, false, false) (compare 4_194_304 3 0);
         assert_eq ~expected:(false, true, true) (compare 4_194_304 3 2);
         assert_eq ~expected:(true, true, true) (compare 4_194_304 4 0);
         assert_eq ~expected:(false, true, true) (compare 4_194_304 4 2);
