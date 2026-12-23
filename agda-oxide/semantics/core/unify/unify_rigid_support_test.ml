@@ -7,6 +7,26 @@ let call id arguments unfolded =
   Term.VCall (id, Term.spine_of arguments, unfolded)
 
 let register it =
+  it "should share repeated rigid applications after a local solve" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode ~max_steps:16384 () in
+        st.call_inference <- Term.Unique;
+        let m = Term.fresh_meta st in
+        let application i =
+          Term.VRigid
+            (2, Term.spine_of [ Unify_fixture_test.rigid_tree 15; variable i ])
+        in
+        Eval.with_record_lines st (fun () ->
+            Unify.Transport.with_call_checks st (fun () ->
+                Unify.set_solution st m set_value;
+                Unify.unify st Unify.Solve 3 (application 0) (application 0);
+                Unify_fixture_test.mismatch (fun () ->
+                    Unify.unify st Unify.Solve 3 (application 0) (application 1))));
+        assert_eq ~expected:[] st.postponed;
+        assert_eq ~expected:0 st.argument_depth
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should bound sparse copies of a call behind a solved input" (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in

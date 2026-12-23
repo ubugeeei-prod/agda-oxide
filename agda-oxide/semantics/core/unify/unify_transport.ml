@@ -32,7 +32,7 @@ let same_context st entry =
 
 (* Match each new input to its own original graph without using solutions.
    Limit each search and also charge failed probes against the stored
-   comparison. A successful match replaces at least eight probe budgets. *)
+   comparison. Solving entries fund at most half their original cost. *)
 let seen st level left right entries =
   let start = st.Term.fuel in
   let rec find = function
@@ -95,7 +95,8 @@ let retain st limit = function
   | _ -> []
 
 (* The two tables never share entries. A solving walk can only reuse a
-   completed comparison of two calls or constructor values within this one equation.
+   completed comparison of calls, constructors or rigid applications
+   within this one equation.
    A retry still keeps its own transport inspections across equations. *)
 let with_call_checks st (check @ local) =
   if
@@ -170,8 +171,18 @@ let solving_admission st =
   then copy_admission
   else admission
 
+(* A rigid application can repeat a whole argument tree at each level.
+   Admit these subtrees earlier after a solve. Both spines must still
+   match in order, and failed probes share the smaller allowance. *)
+let minimum_cost st = function
+  | Term.VRigid _ -> 2048
+  | _ -> solving_admission st
+
 let solving_pair st left right =
   match (left, right) with
+  | Term.VRigid (i, _ :: _), Term.VRigid (j, _ :: _) ->
+      i = j && left != right && st.Term.faces.path < 0
+      && Unify_bodies.can_compare_copies st
   | Term.VCall (i, _ :: _, _), Term.VCall (j, _ :: _, _)
     when st.Term.call_inference = Term.Lossy ->
       i = j && Eval.can_reuse_opening st
@@ -215,7 +226,7 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
         let before = Snapshots.take st in
         perform ();
         if
-          Snapshots.cost st before >= solving_admission st
+          Snapshots.cost st before >= minimum_cost st left
           && Snapshots.undisturbed st before
           && Snapshots.unsolved st before
           && solving_pair st left right
@@ -223,10 +234,11 @@ let compare_calls st (mode @ local) level left right (perform @ local) =
           match st.scope.call_checks with
           | Null -> ()
           | This current ->
+              let entry = completed st level left right call_capacity in
+              entry.base_budget <-
+                min probe_budget (Snapshots.cost st before / 2);
               st.scope.call_checks <-
-                This
-                  (completed st level left right call_capacity
-                  :: retain st call_capacity current))
+                This (entry :: retain st call_capacity current))
   | _ -> perform ()
 
 (* Only a completed read independent of both solving and argument depth
