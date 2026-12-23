@@ -303,6 +303,7 @@
  (modules
   abstraction
   abstraction_telescope
+  abstraction_pairs
   abstraction_terms
   abstraction_endpoints)
  (libraries

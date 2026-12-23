@@ -63,7 +63,7 @@ let open_scope ~retain_records ~inline_count (e : Session.state)
     if not specializes then (parent, [||])
     else
       Option.value ~default:(parent, [||])
-        (Terms.specialized_pair e parent ~flexible:p.flexible)
+        (Abstraction_pairs.specialized_pair e parent ~flexible:p.flexible)
   in
   let ctx = if is_irrelevant_field e p then relevant_binders e ctx else ctx in
   let scope =

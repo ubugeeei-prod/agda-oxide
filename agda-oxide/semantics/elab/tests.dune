@@ -534,6 +534,7 @@
  (modules
   abstraction_test
   abstraction_telescope_test
+  abstraction_pairs_test
   abstraction_terms_test
   abstraction_endpoints_test)
  (libraries
