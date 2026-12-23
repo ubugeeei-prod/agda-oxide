@@ -258,7 +258,7 @@ let reduced_equality (r : Tc_run.t) (ctx : Session.ctx) source term value =
               match (endpoint x, endpoint y) with
               | Some x, Some y ->
                   let prefix =
-                    Reflected_clauses.opaque_arguments r ctx
+                    Withheld_arguments.arguments r ctx
                       (Term.global e.core id).type_value [ level; carrier ]
                   in
                   let field = Quotation.arg kit (Term.explicit "_") in
@@ -396,7 +396,7 @@ let written (r : Tc_run.t) (ctx : Session.ctx) term value sort =
          && Tc_run.plain_numbering r && (not r.speculating)
          && e.instance_obligations = []
          && (not (Eval.rewriting_active core))
-         && Reflected_clauses.direct_slots p -> (
+         && Argument_goals.direct_slots p -> (
       let signature = (Term.global core p.owner).type_ in
       match Term.spine_view [] term with
       | Term.Meta m, _ when p.flexible > 0 -> (

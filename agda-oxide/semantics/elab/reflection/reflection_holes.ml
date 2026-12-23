@@ -76,7 +76,7 @@ let inferred_argument (e : Session.state) (ctx : Session.ctx) token arguments
       | (Term.Meta m, _), This p
         when Term.meta_solved core m && p.owner >= 0 && p.ctx.env == ctx.env
              && slot >= p.flexible && p.boundaries = []
-             && Reflected_clauses.direct_slots p -> (
+             && Argument_goals.direct_slots p -> (
           let signature = (Term.global core p.owner).type_ in
           match Quotation.signature_in_context core ctx slot signature with
           | Some (Term.Pi (_, (Term.Pi _ as ty), _)) -> apply fn inferred arg ty
@@ -385,7 +385,7 @@ let closed_alias (r : Tc_run.t) (ctx : Session.ctx) checked
       match Term.spine_view [] (Term.global core p.owner).type_ with
       | Term.Def fn, args ->
           Option.is_some
-            (Reflected_clauses.restricted_clause ~alias:true e 0 [] fn args)
+            (Restricted_clauses.unfolded ~alias:true e 0 [] fn args)
       | _ -> false)
   | _ -> false
 

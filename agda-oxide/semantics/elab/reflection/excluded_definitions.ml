@@ -3,7 +3,7 @@
 
 module Values = Reflection_values
 module Terms = Reflected_terms
-module Clauses = Reflected_clauses
+module Clauses = Restricted_clauses
 
 let refuse (r : Tc_run.t) =
   Session.unsupported r.e r.token "restricted definition reduction"

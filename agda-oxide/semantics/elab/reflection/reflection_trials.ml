@@ -48,7 +48,7 @@ let blocks_on_relation (r : Tc_run.t) ctx tactic hole ty target =
       | Some "AGDATCMWITHREDUCEDEFS", [ _; _; options; body ]
         when stack = [] && not normalising -> (
           match Excluded_definitions.read r options with
-          | Tc_run.Functions ids when Reflected_clauses.arithmetic e ids ->
+          | Tc_run.Functions ids when Restricted_clauses.arithmetic e ids ->
               step endpoints [] body
           | _ -> stop ())
       | Some "AGDATCMBIND", [ _; _; _; _; action; fn ] ->

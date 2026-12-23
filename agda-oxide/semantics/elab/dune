@@ -5,6 +5,8 @@
 
 (include expressions.dune)
 
+(include reflection.dune)
+
 (include declarations.dune)
 
 (include tests.dune)
@@ -160,6 +162,11 @@
   (reflection/reflected_lambdas.agda as reflected_lambdas.agda)
   (reflection/reflected_terms.agda as reflected_terms.agda)
   (reflection/reflected_clauses.agda as reflected_clauses.agda)
+  (reflection/reflected_patterns.agda as reflected_patterns.agda)
+  (reflection/withheld_arguments.agda as withheld_arguments.agda)
+  (reflection/restricted_clauses.agda as restricted_clauses.agda)
+  (reflection/argument_goals.agda as argument_goals.agda)
+  (reflection/copattern_goals.agda as copattern_goals.agda)
   (reflection/reflection_declarations.agda as reflection_declarations.agda)
   (reflection/goal_instances.agda as goal_instances.agda)
   (reflection/tc_messages.agda as tc_messages.agda)

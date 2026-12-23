@@ -308,10 +308,10 @@ let is_with_function (e : Session.state) (p : Session.problem) =
 (* The goal of a clause while some definitions are excluded. *)
 let restricted_goal query (p : Session.problem) =
   let e = query.r.e in
-  let field = Reflected_clauses.copattern_goal e p ~argument:(argument query) in
+  let field = Copattern_goals.goal e p ~argument:(argument query) in
   match Option.bind field (reflect query) with
   | Some _ as goal -> goal
-  | None when not (Terms.direct_slots p) -> None
+  | None when not (Argument_goals.direct_slots p) -> None
   | None -> (
       match owner_signature query p.owner with
       | Some term -> reflect query term
@@ -375,7 +375,8 @@ let definition_goal ({ r; ctx; _ } as query) fn id arguments target =
   let reversed =
     match e.clause_source with
     | This p
-      when Terms.direct_slots p && Tc_run.at_origin r ctx
+      when Argument_goals.direct_slots p
+           && Tc_run.at_origin r ctx
            && Option.is_some (Session.path_type e target) ->
         Option.bind (Quotation.reversed_path e ctx p fn) (reflect query)
     | _ -> None
@@ -418,12 +419,12 @@ let constructor_goal ({ r; ctx; _ } as query) id arguments target signature =
   let position = info.parameters + List.length arguments in
   match (domain_at query position signature, arguments, e.clause_source) with
   | None, [ first ], This p when p.ctx.env == ctx.env && restricted ->
-      Option.bind (Reflected_clauses.pair_goal r p info first) (reflect query)
+      Option.bind (Argument_goals.pair_goal r p info first) (reflect query)
   | None, [], This p
     when p.ctx.level = ctx.level && restricted && p.owner >= 0
          && p.flexible = ctx.level && p.exposed = [] && p.boundaries = [] ->
       Option.bind
-        (Reflected_clauses.first_goal e ctx p info target signature)
+        (Argument_goals.first_goal e ctx p info target signature)
         (reflect query)
   | None, [], This p when p.ctx.level = ctx.level ->
       Option.bind
@@ -535,14 +536,16 @@ let recover (r : Tc_run.t) (ctx : Session.ctx) checked type_ sort =
     | _, This ({ rows = row :: _; _ } as p), _
       when (not (Tc_run.unrestricted r))
            && is_clause_body query p row
-           && (Terms.direct_slots p || e.active_copatterns <> [])
+           && (Argument_goals.direct_slots p || e.active_copatterns <> [])
            && is_hole_of query ~initial:true p.target ->
         restricted_goal query p
     | Some (token, fn, target), _, _
       when token = r.token && is_hole_of query ~initial:true target ->
         operand_goal query fn target
     | _, This ({ rows = row :: _; _ } as p), _
-      when p.flexible > 0 && Terms.direct_slots p && is_clause_body query p row
+      when p.flexible > 0
+           && Argument_goals.direct_slots p
+           && is_clause_body query p row
            && is_hole_of query ~initial:true p.target
            && keeps_signature query p ->
         Option.bind (owner_signature query p.owner) (reflect query)

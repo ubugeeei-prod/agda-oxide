@@ -1,7 +1,6 @@
 module Values = Reflection_values
 
-let telescope_names, direct_slots =
-  Reflected_clauses.(telescope_names, direct_slots)
+let telescope_names = Reflected_clauses.telescope_names
 
 (* A dot in a freshName hint does not change its enclosing module. *)
 let free_parameters (r : Tc_run.t) (ctx : Session.ctx) id =
@@ -35,7 +34,7 @@ let partial_type (r : Tc_run.t) ctx written type_ sort =
   | Tc_run.Functions ids, (Term.Pi (_, _, body), []) when Tc_run.at_origin r ctx
     ->
       Option.map (keep sort)
-        (Reflected_clauses.open_product r ctx ids written body sort)
+        (Restricted_clauses.open_product r ctx ids written body sort)
   | Tc_run.Functions ids, (Term.Def id, args)
     when List.mem id ids && Tc_run.at_origin r ctx ->
       (* Reading back the reduced goal loses the checked sort if
@@ -92,13 +91,11 @@ let restricted_syntax (r : Tc_run.t) ctx checked type_ ids =
   | Term.Def id, _
     when (Session.builtin e "PATH" = Some id
          || Session.builtin e "PATHP" = Some id)
-         && Reflected_clauses.arithmetic e ids ->
+         && Restricted_clauses.arithmetic e ids ->
       restricted_path r ctx checked (lazy type_)
   | Term.Def id, _ when List.mem id ids -> reflect checked
   | Term.Def id, args when ids <> [] ->
-      Option.bind
-        (Reflected_clauses.restricted_head e ctx.level ids id args)
-        reflect
+      Option.bind (Restricted_clauses.head e ctx.level ids id args) reflect
   | _ -> None
 
 let settle_tactic_instances = Reflected_lambdas.settle_tactic_instances
@@ -409,14 +406,14 @@ and type_in_context (r : Tc_run.t) ctx value =
   let e = r.e and kit = r.kit in
   match Values.view r value with
   | Term.VCon (id, [ domain; codomain ]) when id = kit.pi -> (
-      let domain = Eval.force_operand r.e.Session.core domain in
-      let codomain = Eval.force_operand r.e.Session.core codomain in
+      let domain = Values.operand r domain in
+      let codomain = Values.operand r codomain in
       match (Values.view r domain, Values.view r codomain) with
       | Term.VCon (_, [ info; domain ]), Term.VCon (_, [ text; codomain ]) ->
-          let info = Eval.force_operand r.e.Session.core info in
-          let domain = Eval.force_operand r.e.Session.core domain in
-          let text = Eval.force_operand r.e.Session.core text in
-          let codomain = Eval.force_operand r.e.Session.core codomain in
+          let info = Values.operand r info in
+          let domain = Values.operand r domain in
+          let text = Values.operand r text in
+          let codomain = Values.operand r codomain in
           let visibility, erased = Values.argument_mode r info in
           let binder =
             {
@@ -469,8 +466,8 @@ and type_in_context (r : Tc_run.t) ctx value =
 and argument (r : Tc_run.t) value =
   match Values.view r value with
   | Term.VCon (id, [ info; item ]) when id = r.kit.arg ->
-      let info = Eval.force_operand r.e.Session.core info in
-      let item = Eval.force_operand r.e.Session.core item in
+      let info = Values.operand r info in
+      let item = Values.operand r item in
       {
         Operators.arg_visibility = fst (Values.argument_mode r info);
         arg_name = None;

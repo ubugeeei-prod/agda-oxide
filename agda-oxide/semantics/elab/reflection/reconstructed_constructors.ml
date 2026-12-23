@@ -86,8 +86,7 @@ let written_parameters (r : Tc_run.t) (ctx : Session.ctx) datatype count source
         Context.take count arguments
     | Term.Def id, arguments when fuel > 0 -> (
         match
-          Reflected_clauses.restricted_clause ~alias:true e ctx.level [] id
-            arguments
+          Restricted_clauses.unfolded ~alias:true e ctx.level [] id arguments
         with
         | Some body -> find (fuel - 1) body
         | None -> refuse r)

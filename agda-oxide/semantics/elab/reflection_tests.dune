@@ -2,6 +2,11 @@
  (names
   metaprograms_test
   tc_run_test
+  reflected_patterns_test
+  withheld_arguments_test
+  restricted_clauses_test
+  argument_goals_test
+  copattern_goals_test
   goal_instances_test
   tc_messages_test
   excluded_definitions_test
@@ -17,6 +22,11 @@
   forwarded_projections_test)
  (modules
   tc_run_test
+  reflected_patterns_test
+  withheld_arguments_test
+  restricted_clauses_test
+  argument_goals_test
+  copattern_goals_test
   goal_instances_test
   tc_messages_test
   excluded_definitions_test

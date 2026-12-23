@@ -53,7 +53,7 @@ let trailing_arguments (r : Tc_run.t) (ctx : Session.ctx) slot receiver position
   let rec arguments acc ty = function
     | [] ->
         Option.map (Session.quote e ctx)
-          (Reflected_clauses.projected_receiver r ctx slot receiver id
+          (Withheld_arguments.projected_receiver r ctx slot receiver id
              (List.rev acc))
     | arg :: rest -> (
         Term.tick core;

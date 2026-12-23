@@ -66,7 +66,7 @@ let direct (r : Tc_run.t) (ctx : Session.ctx) slot scope value sort =
          && p.ctx.env == ctx.env && Tc_run.at_origin r ctx && slot >= 0
          && Checks.direct_goal r ctx p.target
          && slot < ctx.level && starts_here row
-         && Reflected_clauses.direct_slots p
+         && Argument_goals.direct_slots p
          && Quotation.variable_slot core ctx.level ctx.env (ctx.level - 1 - slot)
     -> (
       let signature = (Term.global core p.owner).type_ in

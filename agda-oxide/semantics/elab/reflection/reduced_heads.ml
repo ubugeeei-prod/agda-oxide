@@ -73,7 +73,7 @@ let projected_atom (r : Tc_run.t) (ctx : Session.ctx) value type_ =
 let applied (r : Tc_run.t) ctx id arguments =
   let e = r.e in
   let shown =
-    Reflected_clauses.opaque_arguments r ctx (Term.global e.core id).type_value
+    Withheld_arguments.arguments r ctx (Term.global e.core id).type_value
       arguments
   in
   Session.eval e ctx
@@ -147,7 +147,7 @@ let visible_head (r : Tc_run.t) (ctx : Session.ctx) checked value type_ =
         when slot >= 0 && slot < ctx.level
              && Quotation.variable_slot core ctx.level ctx.env
                   (ctx.level - 1 - slot) ->
-          Reflected_clauses.reduced_projection r ctx slot spine value type_
+          Withheld_arguments.reduced_projection r ctx slot spine value type_
       | Term.VDef (id, spine) -> datatype r ctx checked id spine type_
       | _ -> None)
 

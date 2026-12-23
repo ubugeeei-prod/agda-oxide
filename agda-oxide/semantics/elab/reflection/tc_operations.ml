@@ -189,7 +189,7 @@ let unify (r : Tc_run.t) ctx left right =
 let unquote_term (r : Tc_run.t) (ctx : Session.ctx) type_ term =
   let has_syntax = Queries.can_reflect r term in
   let body = Terms.unreflect r ctx term type_ in
-  Reflected_clauses.check_operand r type_ body;
+  Restricted_clauses.check_operand r type_ body;
   let value = Session.eval r.e ctx body in
   if has_syntax then
     Tc_run.With_operand (value, { Term.env = ctx.env; Term.body })
