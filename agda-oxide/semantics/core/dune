@@ -20,6 +20,7 @@
   eval_abstractions
   eval_application
   eval_binary_calls
+  eval_box_transport
   eval_canonical
   eval_clauses
   eval_deferred
@@ -58,6 +59,7 @@
   eval_specialization
   eval_split_compositions
   eval_transported_fields
+  eval_transported_paths
   eval_unglue
   eval_tags
   eval_transport)
@@ -228,7 +230,9 @@
   eval_paths_test
   eval_filler_test
   eval_point_transport_test
-  eval_transport_test)
+  eval_transport_test
+  eval_box_transport_test
+  eval_transported_paths_test)
  (libraries agx-semantics.term agx-semantics.eval agx-test))
 
 (test

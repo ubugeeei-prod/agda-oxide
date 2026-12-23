@@ -1,17 +1,13 @@
-module Faces = Eval_faces
+module BoxTransport = Eval_box_transport
 module Fields = Eval_fields
 module Function = Eval_function
 module Glue = Eval_glue
 module Interval = Eval_interval
 module Limits = Eval_limits
-module Lines = Eval_lines
 module Operands = Eval_operands
-module Paths = Eval_paths
 module PointTransport = Eval_point_transport
-module Readback = Eval_readback
+module TransportedPaths = Eval_transported_paths
 module Build = Operands.Build
-
-let ( <@> ) = Operands.( <@> )
 
 (* Count only the applications and lambdas on the head spine.
    Closing a dependent Pi binds its captures this way. At exact
@@ -167,7 +163,9 @@ and transport_open_line ?(prepare = Null) (engine : Operands.engine) st id names
   (* No live rigid variable of [family] is at [size] or above. Quotation at
      [size + 1] abstracts the fresh interval variable introduced here. *)
   let #(size, line) = engine.open_record_line st family in
-  let line = project_transported_path engine st size face line in
+  let line =
+    TransportedPaths.project_transported_path engine st size face line
+  in
   match (Function.transport_line engine st names size line, rest) with
   | `Base, _ -> engine.apply_all st base rest
   | `Glue (kit, la, lt, a, side, equiv), _
@@ -207,69 +205,6 @@ and transport_open_line ?(prepare = Null) (engine : Operands.engine) st id names
         rest arguments
   | `Stuck, _ -> stuck_transport id arguments face line
 
-(* A path projection can expose a composition of universes. Demand the
-   transported point only when it supplies the type line. Ordinary
-   projections keep the path's endpoints for conversion. *)
-and project_transported_path (engine : Operands.engine) st size face line =
-  match line with
-  | Term.VDef
-      ( elim,
-        [
-          Term.EProj (field, projection);
-          Term.EApp point;
-          Term.EApp path;
-          Term.EApp _;
-          Term.EApp _;
-          Term.EApp _;
-          Term.EApp _;
-        ] )
-    when elim >= 0
-         && elim = st.Term.faces.path_elim
-         && st.operand_capture = None
-         && (not (Operands.rewriting_active st))
-         && Interval.interval_endpoint st face = Some Term.Interval_zero
-         && is_transported_path engine st path ->
-      let point = Operands.force_operand st point in
-      let path = Operands.force_operand st path in
-      Term.enter st;
-      let projected =
-        engine.project st (engine.apply st path point) field projection
-      in
-      st.depth <- st.depth - 1;
-      projected
-  | Term.VDef
-      ( elim,
-        [
-          Term.EApp point;
-          Term.EApp path;
-          Term.EApp _;
-          Term.EApp _;
-          Term.EApp _;
-          Term.EApp _;
-        ] )
-    when elim >= 0
-         && elim = st.Term.faces.path_elim
-         && st.transp_proof && st.operand_capture = None
-         && (not (Operands.rewriting_active st))
-         && Interval.interval_endpoint st face = Some Term.Interval_zero -> (
-      let point = Operands.force_operand st point in
-      let path = Operands.force_operand st path in
-      match (point, path) with
-      | Term.VRigid (i, []), Term.VDef (head, spine)
-        when i = size && head >= 0 && Paths.path_composition st head spine ->
-          Term.enter st;
-          let composed = engine.apply st path point in
-          st.depth <- st.depth - 1;
-          composed
-      | _ -> line)
-  | _ -> line
-
-and is_transported_path engine st path =
-  match Operands.force_operand st path with
-  | Term.VDef (head, spine) ->
-      head >= 0 && Interval.path_transport engine st head spine
-  | _ -> false
-
 (* Upstream's type-directed conversion applies a suspended transport to
    a fresh variable. Our untyped conversion needs that application in a
    lambda until the caller supplies the argument. *)
@@ -303,10 +238,10 @@ and transport_data (engine : Operands.engine) st id names size head parameters
           Term.EApp _;
         ] )
     when rest = []
-         && can_transport_box engine st names ~transport:id ~composition:comp
-              ~face extent
-         && is_hit_box engine st head carrier extent ->
-      transport_box engine st id comp names level family face
+         && BoxTransport.can_transport_box engine st names ~transport:id
+              ~composition:comp ~face extent
+         && BoxTransport.is_hit_box engine st head carrier extent ->
+      BoxTransport.transport_box engine st id comp names level family face
         (Operands.force_operand st extent)
         (Operands.force_operand st walls)
         (Operands.force_operand st bottom)
@@ -315,109 +250,22 @@ and transport_data (engine : Operands.engine) st id names size head parameters
     value
     when rest = [] && elim >= 0 && elim = st.faces.path_elim
          && st.call_inference = Term.Unique
-         && can_transport st names ~transport:id ~composition:st.faces.hcomp ->
-      transport_edge engine st id names size head parameters ~level ~face ~value
-        ~i ~path ~x ~y arguments
+         && BoxTransport.can_transport st names ~transport:id
+              ~composition:st.faces.hcomp -> (
+      match
+        BoxTransport.transport_edge engine st id names size head parameters
+          ~level ~face ~i ~path ~x ~y
+      with
+      | This moved -> moved
+      | Null -> stuck_transport id arguments face value)
   | other -> stuck_transport id arguments face other
 
-(* The boundary clause generated by Agda's defineKanOperationD for an
-   interval constructor has two fixed walls when both endpoints are
-   nullary points. Keep the old edge on the transport face by requiring
-   that face to be empty or already covered by an endpoint. *)
-and transport_edge (engine : Operands.engine) st id names size head parameters
-    ~level ~face ~value ~i ~path ~x ~y arguments =
-  let stuck () = stuck_transport id arguments face value in
-  let force op = engine.force st (Operands.force_operand st op) in
-  let data = Term.VDef (head, parameters) in
-  let rec payload ty args =
-    match (engine.force st ty, args) with
-    | Term.VPi (_, _, body), a :: (_ :: _ as rest) ->
-        payload (engine.instantiate st body a) rest
-    | Term.VPi (_, Term.VSort (Term.VUniverse l), _), [ a ] -> Some (l, a)
-    | _ -> None
-  in
-  let covered i =
-    match (i, face) with
-    | Term.VRigid (_, []), _ ->
-        Interval.interval_endpoint st face = Some Term.Interval_zero
-    | _, Term.VRigid (a, []) -> (
-        match Interval.interval_view st i with
-        | Interval.Interval_complement (Term.VRigid (b, [])) -> a = b
-        | _ -> false)
-    | _ -> false
-  in
-  match (force path, force i) with
-  | Term.VCon (c, [ arg ]), i
-    when covered i
-         && Paths.suspension_edge st head = This c
-         && not (Readback.mentions_parent engine st size data) -> (
-      match
-        payload (Term.global st head).type_value
-          (Operands.arguments_of st parameters)
-      with
-      | None -> stuck ()
-      | Some (l, a) ->
-          Term.enter st;
-          let const = Fields.constant_line in
-          let moved =
-            engine.apply_global st id
-              [ const l; const a; face; Operands.force_operand st arg ]
-          in
-          let edge = Term.VCon (c, [ { Term.operand_raw = moved } ]) in
-          let level =
-            engine.apply st level (Term.VDef (names.endpoints.one, []))
-          in
-          let x = force x and y = force y in
-          let bottom =
-            engine.apply_global st st.faces.path_elim
-              [ level; const data; x; y; edge; i ]
-          in
-          let neg = engine.apply_global st names.negation [ i ] in
-          let extent = engine.apply_global st names.endpoints.max [ neg; i ] in
-          let side v =
-            Term.VLam
-              ( { (Term.explicit "o") with irrelevant = true },
-                { Term.body = Term.Var 1; env = [ { Term.operand_raw = v } ] }
-              )
-          in
-          let walls =
-            engine.apply_global st st.faces.union
-              [ level; neg; i; side data; side x; side y ]
-          in
-          let result =
-            engine.apply_global st st.faces.hcomp
-              [ level; data; extent; const walls; bottom ]
-          in
-          st.depth <- st.depth - 1;
-          result)
-  | _ -> stuck ()
-
-and can_transport_box engine st names ~transport ~composition ~face extent =
-  can_transport st names ~transport ~composition
-  && (Interval.interval_endpoint st face = Some Term.Interval_zero
-     ||
-     let covered slot =
-       Function.endpoint_faces engine st slot (Operands.force_operand st extent)
-     in
-     match face with
-     | Term.VRigid (i, []) -> covered i
-     | _ -> (
-         match Interval.interval_view st face with
-         | Interval_complement (Term.VRigid (i, [])) -> covered i
-         | _ -> false))
-
-and can_transport st names ~transport ~composition =
-  composition >= 0
-  && composition = st.Term.faces.hcomp
-  && transport = st.faces.transport
-  && st.operand_capture = None
-  && (not (Operands.rewriting_active st))
-  && Interval.path_transport_ready st names
-  && (not (Term.global st composition).sealed)
-  && not (Term.global st transport).sealed
-
-and try_uniform_glue ?(eliminate = false) ?(unglue = false)
-    (engine : Operands.engine) st id names size line ~face ~base =
+(* Transport along a composition of types, or along a Glue type, whose own
+   faces do not depend on the line. A caller that observes the result through
+   [unglue], or needs it only to [eliminate] a composition, skips the
+   uniform rules. *)
+and try_uniform_glue ?(eliminate = false) ?(unglue = false) engine st id names
+    size line ~face ~base =
   match line with
   | Term.VDef
       (head, [ Term.EApp a; Term.EApp sides; Term.EApp phi; Term.EApp ty; _ ])
@@ -425,31 +273,9 @@ and try_uniform_glue ?(eliminate = false) ?(unglue = false)
          && st.transp_proof && size > 0 && size < 4096
          && st.operand_capture = None
          && (not (Operands.rewriting_active st))
-         && Interval.path_transport_ready st names -> (
-      match engine.force st (Operands.force_operand st ty) with
-      | Term.VSort (Term.VUniverse la) ->
-          Term.enter st;
-          let phi = Operands.force_operand st phi
-          and sides = Operands.force_operand st sides
-          and a = Operands.force_operand st a in
-          let result =
-            if
-              (not eliminate)
-              && Interval.interval_endpoint st face = Some Term.Interval_zero
-            then
-              Glue.uniform_universe engine st id names size la phi sides a base
-            else None
-          in
-          let result =
-            match result with
-            | Some _ -> result
-            | None ->
-                Eval_fibres.transport ~system:Universe engine st id names size
-                  la phi sides a face base ~eliminate
-          in
-          st.depth <- st.depth - 1;
-          result
-      | _ -> None)
+         && Interval.path_transport_ready st names ->
+      uniform_universe_line engine st id names size ~a ~sides ~phi ~ty ~face
+        ~base ~eliminate
   | Term.VDef
       ( head,
         [
@@ -460,37 +286,68 @@ and try_uniform_glue ?(eliminate = false) ?(unglue = false)
           Term.EApp lt;
           Term.EApp la;
         ] )
-    when head >= 0 && not eliminate -> (
-      let equiv = Operands.force_operand st equiv in
-      let side = Operands.force_operand st side in
-      let phi = Operands.force_operand st phi in
-      let a = Operands.force_operand st a in
-      let lt = Operands.force_operand st lt in
-      let la = Operands.force_operand st la in
-      match st.globals.(head).definition with
-      | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
-        when other = names && st.operand_capture = None
-             && (not (Operands.rewriting_active st))
-             && Interval.path_transport_ready st names ->
-          Term.enter st;
-          let result =
-            if unglue then None
-            else
-              Glue.transport_uniform_glue engine st names size kit la lt a phi
-                side equiv face base
-          in
-          let result =
-            match result with
-            | Some _ -> result
-            | None ->
-                Eval_fibres.transport engine st id names size la phi side a face
-                  base
-                  ~system:(Glue (kit, lt, equiv))
-                  ~eliminate:unglue
-          in
-          st.depth <- st.depth - 1;
-          result
-      | _ -> None)
+    when head >= 0 && not eliminate ->
+      uniform_glue_line engine st id names size head ~equiv ~side ~phi ~a ~lt
+        ~la ~face ~base ~unglue
+  | _ -> None
+
+and uniform_universe_line (engine : Operands.engine) st id names size ~a ~sides
+    ~phi ~ty ~face ~base ~eliminate =
+  match engine.force st (Operands.force_operand st ty) with
+  | Term.VSort (Term.VUniverse la) ->
+      Term.enter st;
+      let phi = Operands.force_operand st phi
+      and sides = Operands.force_operand st sides
+      and a = Operands.force_operand st a in
+      let uniform =
+        if
+          (not eliminate)
+          && Interval.interval_endpoint st face = Some Term.Interval_zero
+        then Glue.uniform_universe engine st id names size la phi sides a base
+        else None
+      in
+      let result =
+        match uniform with
+        | Some _ -> uniform
+        | None ->
+            Eval_fibres.transport ~system:Universe engine st id names size la
+              phi sides a face base ~eliminate
+      in
+      st.Term.depth <- st.Term.depth - 1;
+      result
+  | _ -> None
+
+and uniform_glue_line engine st id names size head ~equiv ~side ~phi ~a ~lt ~la
+    ~face ~base ~unglue =
+  let equiv = Operands.force_operand st equiv in
+  let side = Operands.force_operand st side in
+  let phi = Operands.force_operand st phi in
+  let a = Operands.force_operand st a in
+  let lt = Operands.force_operand st lt in
+  let la = Operands.force_operand st la in
+  match st.Term.globals.(head).definition with
+  | Term.Primitive (Term.Kan (Term.Glue_type kit, other))
+    when other = names && st.operand_capture = None
+         && (not (Operands.rewriting_active st))
+         && Interval.path_transport_ready st names ->
+      Term.enter st;
+      let uniform =
+        if unglue then None
+        else
+          Glue.transport_uniform_glue engine st names size kit la lt a phi side
+            equiv face base
+      in
+      let result =
+        match uniform with
+        | Some _ -> uniform
+        | None ->
+            Eval_fibres.transport engine st id names size la phi side a face
+              base
+              ~system:(Glue (kit, lt, equiv))
+              ~eliminate:unglue
+      in
+      st.depth <- st.depth - 1;
+      result
   | _ -> None
 
 and transport_path_at engine st id names size line ~level ~face ~base point rest
@@ -501,138 +358,6 @@ and transport_path_at engine st id names size line ~level ~face ~base point rest
       let y = Operands.force_operand st y in
       let x = Operands.force_operand st x in
       let family = Operands.force_operand st family in
-      transport_path engine st id names size level family x y face base point
-        rest
+      TransportedPaths.transport_path engine st id names size level family x y
+        face base point rest
   | _ -> stuck_transport id arguments face line
-
-(* Agda's compData distributes transport over a homogeneous composition
-   of a higher inductive type. Require a visible path constructor and
-   bound both the constructor scan and the telescope of each candidate. *)
-and is_hit_box (engine : Operands.engine) st data carrier extent =
-  (* Comparing mapped walls over several coordinates still requires
-     restricting their systems on each face. Admit one coordinate. *)
-  let rec coordinate fuel v =
-    if fuel = 0 then -1
-    else (
-      Term.tick st;
-      match engine.force st v with
-      | Term.VRigid (i, []) -> i
-      | value -> (
-          match Interval.interval_view st value with
-          | Interval.Interval_complement (Term.VRigid (i, [])) -> i
-          | Interval.Interval_join (x, _) | Interval.Interval_meet (x, _) ->
-              coordinate (fuel - 1) x
-          | _ -> -1))
-  in
-  let single v =
-    match engine.force st v with
-    | Term.VRigid (_, []) -> true
-    | value -> (
-        match Interval.interval_view st value with
-        | Interval.Interval_complement (Term.VRigid (_, [])) -> true
-        | _ ->
-            let i = coordinate 32 value in
-            i >= 0 && Function.endpoint_faces engine st i value)
-  in
-  let rec path n = function
-    | Term.Pi (_, _, body) when n > 0 ->
-        Term.tick st;
-        path (n - 1) body
-    | result -> (
-        match Term.spine4 result with
-        | Term.Applied4 (Term.Def p, _, _, _, _) ->
-            n = 0 && p = st.Term.faces.path
-        | _ -> false)
-  in
-  let info = Term.datatype_info st data in
-  match engine.force st (Operands.force_operand st carrier) with
-  | Term.VDef (head, params)
-    when head = data
-         && (not (Term.global st data).sealed)
-         && info.defined && (not info.record) && info.indices = 0
-         && info.parameters > 0 && info.parameters <= 32
-         && Array.length info.constructors <= 32
-         && List.compare_length_with params info.parameters = 0
-         && single (Operands.force_operand st extent)
-         && List.for_all (function Term.EApp _ -> true | _ -> false) params ->
-      Array.exists
-        (fun edge ->
-          Term.tick st;
-          let con = Term.constructor_info st edge in
-          let n = con.parameters + con.fields in
-          n <= 64
-          && (not (Term.global st edge).sealed)
-          && path n (Term.global st edge).type_)
-        info.constructors
-  | _ -> false
-
-(* Agda's [compData] transports a box by mapping the same transport
-   over its walls and base. Preserve the original composition extent. *)
-and transport_box (engine : Operands.engine) st id comp (names : Term.kan_names)
-    level family face extent walls bottom =
-  let b = Build.create () in
-  let cap = Build.capture b in
-  let move =
-    Build.applied (Build.global id) [ cap level; cap family; cap face ]
-  in
-  let u = cap walls in
-  let system =
-    Build.lambda "j"
-      (fun j ->
-        Build.lambda ~irrelevant:true "o" (fun o -> move <@> (u <@> j <@> o)))
-      0
-  in
-  let one = Term.VDef (names.Term.endpoints.one, []) in
-  Term.enter st;
-  let start = engine.apply_global st id [ level; family; face; bottom ] in
-  let result =
-    engine.apply_global st comp
-      [
-        engine.apply st level one;
-        engine.apply st family one;
-        extent;
-        engine.eval st (Build.environment b) system;
-        start;
-      ]
-  in
-  st.depth <- st.depth - 1;
-  result
-
-(* Agda's [doPathPKanOp] transports a dependent path by composing
-   at the observed point j. Keep the original base on the transport
-   face and follow the two endpoint lines on ~ j and j. *)
-and transport_path (engine : Operands.engine) st id (names : Term.kan_names)
-    size level family x y face base j rest =
-  Term.charge st size;
-  let close = Lines.abstract_line engine st size in
-  let b = Build.create () in
-  let cap = Build.capture b in
-  let x = cap (close x) and y = cap (close y) and family = cap (close family) in
-  let j = cap j and phi = cap face and l = cap level and base = cap base in
-  let zero = Build.global names.Term.endpoints.zero in
-  let neg = Build.global names.negation <@> j in
-  let join a c = Build.global names.endpoints.max <@> a <@> c in
-  let ty i = family <@> i <@> j in
-  let start =
-    Build.applied
-      (Build.global st.Term.faces.path_elim)
-      [ l <@> zero; family <@> zero; x <@> zero; y <@> zero; base; j ]
-  in
-  let side v = Build.lambda ~irrelevant:true "o" (fun _ -> v) in
-  let walls =
-    Build.lambda "i" (fun i ->
-        let combine a c u v =
-          Build.applied
-            (Build.global st.faces.union)
-            [ l <@> i; a; c; side (ty i); u; v ]
-        in
-        combine phi (join neg j) (side start)
-          (combine j neg (side (y <@> i)) (side (x <@> i))))
-  in
-  let env = Build.environment b in
-  let run v = engine.eval st env (v 0) in
-  Faces.heterogeneous_composition engine st ~transport:id
-    ~composition:st.faces.hcomp names level
-    (run (Build.lambda "i" ty))
-    (run (join phi (join neg j)))
-    (run walls) (run start) rest

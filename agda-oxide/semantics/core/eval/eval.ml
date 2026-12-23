@@ -19,6 +19,7 @@ include Eval_operands
 module Abstractions = Eval_abstractions
 module Application = Eval_application
 module BinaryCalls = Eval_binary_calls
+module BoxTransport = Eval_box_transport
 module Clauses = Eval_clauses
 module Deferred = Eval_deferred
 module Faces = Eval_faces
@@ -56,6 +57,7 @@ module SplitCompositions = Eval_split_compositions
 module Tags = Eval_tags
 module Transport = Eval_transport
 module TransportedFields = Eval_transported_fields
+module TransportedPaths = Eval_transported_paths
 module Unglue = Eval_unglue
 
 (* Share one stateless record of recursive entry points across rules. *)

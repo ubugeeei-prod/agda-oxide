@@ -59,7 +59,6 @@ let rec eval_variable_call (engine : Operands.engine) st env supplied tail index
                     (Operands.force_operand st (List.hd supplied))
                     plan.field plan.projection
                 in
-
                 st.depth <- st.depth - 1;
                 This value
             | _ -> Null)
@@ -228,7 +227,6 @@ and apply_body (engine : Operands.engine) st env body argument rest =
         in
         #(value, rest)
   in
-
   st.Term.depth <- st.depth - 1;
   apply_all engine st value surplus
 
@@ -380,7 +378,6 @@ and apply_with_operand (engine : Operands.engine) st fn argument operand =
       match force engine st fn with
       | Term.VLam (_, closure) ->
           let env = { Term.operand_raw = argument } :: closure.Term.env in
-
           Operands.remember_operand st capture (Term.Bound_operand env) operand;
           Term.enter st;
           let value = engine.eval st env closure.body in
