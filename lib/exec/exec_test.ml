@@ -156,4 +156,18 @@ let () =
       assert_eq ~show:Fun.id ~expected:"/bin/sh" (Exec.absolute "/bin/sh");
       assert_eq ~show:Fun.id
         ~expected:(Filename.concat (Sys.getcwd ()) "tool")
-        (Exec.absolute "tool"))
+        (Exec.absolute "tool"));
+  it "should separate a directory's contents from its longer siblings"
+    (fun () ->
+      List.iter
+        (fun (expected, directory, path) ->
+          assert_eq ~expected (Exec.within ~directory path))
+        [
+          (true, "src", "src");
+          (true, "src", "src/A.agda");
+          (true, "lib/test", "lib/test/a/b.ml");
+          (false, "src", "src2/A.agda");
+          (false, "src/A", "src");
+          (false, "src", "other/src/A.agda");
+          (false, ".", "src");
+        ])

@@ -33,9 +33,6 @@ let label = function
 let timeout = 30.
 let max_output = 65536
 
-let below directory path =
-  path = directory || String.starts_with ~prefix:(directory ^ "/") path
-
 let command ?input arguments =
   let result =
     Exec.run ?input ~timeout ~max_output:(4 * 1024 * 1024) arguments
@@ -72,7 +69,8 @@ let tracked_sources (fixture : Manifest.fixture) output =
                  && Utf8.valid file
                  && (not (String.contains file '\127'))
                  && List.exists
-                      (fun root -> root = "." || below root file)
+                      (fun root ->
+                        root = "." || Exec.within ~directory:root file)
                       fixture.coverage_roots ->
               let path = Filename.concat fixture.path file in
               if String.length path > 4096 then
@@ -138,7 +136,8 @@ let prepare ~libraries (fixtures : Manifest.fixture list)
              failwith ("missing corpus include directory: " ^ path);
            match
              List.find_opt
-               (fun (fixture : Manifest.fixture) -> below fixture.path path)
+               (fun (fixture : Manifest.fixture) ->
+                 Exec.within ~directory:fixture.path path)
                fixtures
            with
            | Some fixture -> fixture

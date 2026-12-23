@@ -17,10 +17,9 @@ let fail message = raise (Mirror.Failed message)
 let read_file, write_file, make_directories =
   Exec.(read_file, write_file, make_directories)
 
+(* Mirrored paths are relative to the workspace, which "." names. *)
 let under directory path =
-  String.equal directory "."
-  || String.equal directory path
-  || String.starts_with ~prefix:(directory ^ "/") path
+  String.equal directory "." || Exec.within ~directory path
 
 (* Tests and the fixtures they read are not what the tests measure. *)
 let implementation path =

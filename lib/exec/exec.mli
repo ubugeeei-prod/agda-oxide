@@ -39,6 +39,12 @@ val with_directory : (string -> 'a) -> 'a
     Whole-file operations shared by the development tools. Failures raise the
     standard library's or [Unix]'s exception for the operation that failed. *)
 
+val within : directory:string -> string -> bool
+(** Whether a path names [directory] itself or something below it. Both are
+    compared as written, component by component, so ["src2"] is not within
+    ["src"]. Nothing is resolved, and ["."] contains only paths spelled with a
+    leading ["./"]. *)
+
 val read_file : string -> string
 (** The bytes of a file, read in binary mode. *)
 

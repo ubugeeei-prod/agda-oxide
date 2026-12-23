@@ -22,13 +22,10 @@ let test_only name = List.mem name [ "qcheck-core" ]
 (* The compiler's own parser is used by development tools that read OCaml. *)
 let development_only name = name = "compiler-libs.common"
 
-let under directory path =
-  path = directory || String.starts_with ~prefix:(directory ^ "/") path
-
 let development_path path =
   (not (List.mem ".." (String.split_on_char '/' path)))
   && List.exists
-       (fun directory -> under directory path)
+       (fun directory -> Exec.within ~directory path)
        [
          ".x";
          "lib/test";
@@ -44,8 +41,8 @@ let library_direction ~from ~dependency =
   let development = development_path from in
   let development_dependency = development_path dependency in
   (development || not development_dependency)
-  && ((not (under "lib" from))
-     || under "lib" dependency
+  && ((not (Exec.within ~directory:"lib" from))
+     || Exec.within ~directory:"lib" dependency
      || (development && development_dependency))
 
 (* A library that a [dune] file of the workspace declares, by its public name

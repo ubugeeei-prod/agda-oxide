@@ -175,7 +175,7 @@
  (name dependency_policy)
  (public_name agx-dev.dependency_policy)
  (modules dependency_policy)
- (libraries agx-sexp))
+ (libraries agx-exec agx-sexp))
 
 (test
  (name dependency_policy_test)

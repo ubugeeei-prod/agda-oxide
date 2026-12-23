@@ -2,6 +2,10 @@ type status = Exited of int | Signaled of int | Timed_out
 type result = { status : status; stdout : string; stderr : string }
 type stream = Stdout | Stderr
 
+let within ~directory path =
+  String.equal path directory
+  || String.starts_with ~prefix:(directory ^ "/") path
+
 let read_file path = In_channel.with_open_bin path In_channel.input_all
 
 let write_file path text =

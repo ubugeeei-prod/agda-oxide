@@ -160,6 +160,48 @@ collect-within : ∀ limit s out err → length out ≤ limit → length err ≤
   collect limit s out err ≡ just (result s out err)
 collect-within limit s out err p q rewrite ≤⇒fits out p | ≤⇒fits err q = refl
 
+------------------------------------------------------------------------
+-- A path within a directory
+
+infixr 5 _++_
+
+_++_ : List ℕ → List ℕ → List ℕ
+[] ++ ys = ys
+(x ∷ xs) ++ ys = x ∷ (xs ++ ys)
+
+-- The directory itself, or its text followed by a separator and the rest.
+data Within (slash : ℕ) (directory : List ℕ) : List ℕ → Set where
+  itself : Within slash directory directory
+  below : ∀ rest → Within slash directory (directory ++ slash ∷ rest)
+
+-- A sibling whose name only extends the directory's name is not within it.
+sibling : ∀ slash c directory rest → c ≢ slash →
+  ¬ Within slash directory (directory ++ c ∷ rest)
+sibling slash c directory rest c≢ w = go directory w refl
+  where
+  head-equal : ∀ {x y : ℕ} {xs ys} → x ∷ xs ≡ y ∷ ys → x ≡ y
+  head-equal refl = refl
+
+  tail-equal : ∀ {x y : ℕ} {xs ys} → x ∷ xs ≡ y ∷ ys → xs ≡ ys
+  tail-equal refl = refl
+
+  longer : ∀ xs {ys} → xs ≡ xs ++ c ∷ ys → ⊥
+  longer [] ()
+  longer (x ∷ xs) p = longer xs (tail-equal p)
+
+  separated : ∀ xs {ys zs} → xs ++ slash ∷ ys ≡ xs ++ c ∷ zs → ⊥
+  separated [] p = c≢ (sym (head-equal p))
+    where
+    sym : ∀ {x y : ℕ} → x ≡ y → y ≡ x
+    sym refl = refl
+  separated (x ∷ xs) p = separated xs (tail-equal p)
+
+  go : ∀ d {path} → Within slash d path → path ≡ d ++ c ∷ rest → ⊥
+  go d itself p = longer d p
+  go d (below _) p = separated d p
+
+------------------------------------------------------------------------
+
 -- Time is modelled as a count of polls and a child as the status it ends
 -- with. This does not prove that the operating system reports that status,
 -- that the clock is monotone, that a timed-out child is killed and reaped, or
