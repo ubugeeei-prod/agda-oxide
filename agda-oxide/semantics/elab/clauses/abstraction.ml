@@ -1,14 +1,15 @@
-let rewrite_records = Abstraction_terms.rewrite_records
+module Telescope = Abstraction_telescope
+module Terms = Abstraction_terms
 
-let free_levels, same_shifted, replace, relevel =
-  Abstraction_terms.(free_levels, same_shifted, replace, relevel)
+let rewrite_records, equality_type, free_levels =
+  Terms.(rewrite_records, equality_type, free_levels)
 
-type equation =
+type equation = Telescope.equation =
   | Plain
   | Bound_equation of int * Term.term
   | Rewrite_equation of Term.term * Term.term * Term.term
 
-type item = {
+type item = Telescope.item = {
   item_binder : Term.binder;
   item_term : Term.term;
   item_value : Term.value;
@@ -16,651 +17,355 @@ type item = {
   item_equation : equation;
 }
 
-let equality_type = Abstraction_terms.equality_type
+let ill_formed e token reason =
+  Session.fail e token
+    ("the type of the generated with-function is not well-formed: " ^ reason)
+
+(* Whether the sort of the generated type is known. It can wait for a branch
+   to solve an inferred type. *)
+let sort_is_known e outer token type_ =
+  try Kernel.sort_is_known e outer type_
+  with Kernel.Ill_typed reason -> ill_formed e token reason
+
+(* Declare the auxiliary function as a helper of the clause's owner. *)
+let declare (e : Session.state) owner outer type_ =
+  e.auxiliaries <- e.auxiliaries + 1;
+  let name =
+    Printf.sprintf "%s-with-%d"
+      (Term.short_name (Term.global e.core owner).Term.name)
+      e.auxiliaries
+  in
+  let auxiliary = Session.add_function e outer name type_ in
+  Session.Ids.replace e.with_parents auxiliary owner;
+  (* Seal before compilation so nested helpers inherit NON_TERMINATING. *)
+  (match Session.Ids.find_opt e.session.seals owner with
+  | Some ({ Session.owner = Session.Non_terminating; _ } as seal) ->
+      Session.withhold e auxiliary seal
+  | _ -> ());
+  auxiliary
+
+(* The arguments that the clause passes to the auxiliary function. *)
+let call_arguments (telescope : Telescope.t) =
+  let scope = telescope.draft.scope in
+  let pass slot =
+    if slot < scope.parent_size then Term.Var (scope.parent_size - 1 - slot)
+    else scope.extra.(slot - scope.parent_size)
+  in
+  let pass_item { item_binder; item_term; item_equation; _ } =
+    let value =
+      if item_binder.irrelevant then Term.App (Term.Def Term.erased, item_term)
+      else item_term
+    in
+    match item_equation with
+    | Plain -> [ value ]
+    | Rewrite_equation (proof, _, _) -> [ value; proof ]
+    | Bound_equation _ -> (
+        match Session.builtin scope.state "REFL" with
+        | Some refl -> [ value; Term.Con refl ]
+        | None -> raise (Term.Internal "REFL builtin"))
+  in
+  List.init scope.problem.flexible pass
+  @ List.map pass telescope.before
+  @ List.concat_map pass_item (Array.to_list scope.items)
+  @ List.map pass telescope.after
+
+(* The scope of the auxiliary function's clauses. *)
+type body = {
+  ctx : Session.ctx;
+  target : Term.value;
+  (* The values of the clause's slots that are no parameters, newest first. *)
+  definitions : Term.term list;
+  (* Those whose name no longer has the type that its variable has. *)
+  ill_typed : int list;
+}
+
+(* Bind the parameters of the auxiliary function. *)
+let open_parameters (telescope : Telescope.t) ~transported outer auxiliary =
+  let { Telescope.state = e; problem; _ } = telescope.draft.scope in
+  let name slot =
+    match
+      List.find_opt
+        (fun (original, _) -> telescope.positions.(original) = slot)
+        transported
+    with
+    | Some (_, name) -> name
+    | None -> ""
+  in
+  let type_ = ref (Term.global e.core auxiliary).Term.type_value in
+  for slot = 0 to problem.flexible - 1 do
+    type_ :=
+      Session.instantiate_pi e !type_ (Context.slot_value e.core outer slot)
+  done;
+  let ctx = ref outer in
+  for slot = problem.flexible to telescope.size - 1 do
+    match Eval.force e.core !type_ with
+    | Term.VPi (binder, domain, closure) ->
+        let variable = Term.VRigid (!ctx.Context.level, []) in
+        ctx := Session.bind e !ctx (name slot) binder domain;
+        type_ := Eval.instantiate e.core closure variable
+    | _ -> raise (Term.Internal "auxiliary telescope")
+  done;
+  { ctx = !ctx; target = !type_; definitions = []; ill_typed = [] }
+
+(* The values of the clause's slots, over the parameters. *)
+let parameter_env (telescope : Telescope.t) =
+  let { Telescope.problem; ctx; _ } = telescope.draft.scope in
+  List.mapi
+    (fun index value ->
+      let slot = ctx.level - 1 - index in
+      let position = telescope.positions.(slot) in
+      if slot < problem.flexible then value
+      else if position >= 0 then
+        { Term.operand_raw = Term.VRigid (position, []) }
+      else { Term.operand_raw = Term.zero_level })
+    ctx.env
+
+(* Define the remaining slots of the clause over the parameters. *)
+let define_slots (telescope : Telescope.t) body =
+  let scope = telescope.draft.scope in
+  let { Telescope.state = e; problem = p; ctx; _ } = scope in
+  let env = parameter_env telescope in
+  let transport value = Eval.eval e.core env (Telescope.quote scope value) in
+  let define body slot =
+    let original = Context.slot_value e.core ctx slot in
+    let value = transport original in
+    let position = transport (Context.slot_type ctx slot) in
+    let level = body.ctx.Context.level in
+    (* A constructor field that is a pattern variable stands for that variable
+       at its abstracted type. Any other position keeps the type it has in the
+       parent clause, as Agda's with-function patterns do. If the parent named
+       it while its variable's abstracted type differs, the name is ill-typed
+       after the abstraction. *)
+    let type_, is_ill_typed =
+      match Eval.force e.core original with
+      | Term.VRigid (variable, [])
+        when variable >= p.flexible && Telescope.is_bound scope variable ->
+          let own = Context.slot_type body.ctx telescope.positions.(variable) in
+          if not (Telescope.is_exposed p slot || Telescope.is_exposed p variable)
+          then (own, false)
+          else (position, not (Unify.convertible e.core level position own))
+      | _ -> (position, false)
+    in
+    let definition = Eval.quote e.core level value in
+    telescope.positions.(slot) <- level;
+    {
+      body with
+      ctx =
+        Session.define e body.ctx "" (Context.slot_binder ctx slot) type_ value;
+      definitions = definition :: body.definitions;
+      ill_typed =
+        (if is_ill_typed then level :: body.ill_typed else body.ill_typed);
+    }
+  in
+  List.fold_left
+    (fun body slot ->
+      if Telescope.is_bound scope slot then body else define body slot)
+    body
+    (Telescope.own_slots scope)
+
+(* The boundaries that the branches must meet. [parameters] is the scope of the
+   parameters alone. *)
+let abstract_boundaries (telescope : Telescope.t) ~faces ~arguments parameters
+    body =
+  let { Telescope.state = e; token; ctx; _ } = telescope.draft.scope in
+  let actual =
+    lazy
+      (List.rev_map
+         (fun argument -> { Term.operand_raw = Session.eval e ctx argument })
+         arguments)
+  in
+  let endpoint (original, abstracted) =
+    let term = Telescope.move telescope telescope.size !abstracted in
+    let restored = Eval.eval e.core (Lazy.force actual) term in
+    if not (Unify.convertible e.core ctx.level restored original) then
+      Session.unsupported e token "a path endpoint changed by with abstraction";
+    Session.eval e parameters term
+  in
+  List.map
+    (fun (slot, left, right) ->
+      let at_one = endpoint right in
+      let at_zero = endpoint left in
+      {
+        Session.interval_slot = telescope.positions.(slot);
+        abstracted_at = Some body.ctx.Context.level;
+        at_zero;
+        at_one;
+      })
+    faces
+
+(* The slots that patterns stand for, newest first. Only [with] exposes new
+   patterns. A rewrite already supplies [refl]. *)
+let exposed_slots (telescope : Telescope.t) =
+  let scope = telescope.draft.scope in
+  let { Telescope.state = e; problem = p; token; ctx; items; _ } = scope in
+  let original =
+    List.map
+      (Terms.expose e ctx telescope.positions token scope.retains_fields)
+      p.exposed
+  in
+  let expose index { item_binder; item_equation; _ } =
+    match item_equation with
+    | Rewrite_equation _ -> None
+    | (Plain | Bound_equation _) when index < scope.inline_count -> None
+    | Plain | Bound_equation _ ->
+        Some
+          {
+            Session.exposed_slot = telescope.value_slots.(index);
+            exposed_visibility = item_binder.visibility;
+            exposed_name = "w";
+            retained_at = None;
+          }
+  in
+  let values =
+    List.filter_map Fun.id (List.mapi expose (Array.to_list items))
+  in
+  List.rev_append values original
+
+(* The names that the clauses inherit. Nested with-clauses also need the
+   refined slot of each proof transported by a rewrite, ahead of the original
+   enclosing slot. *)
+let inherited_names (telescope : Telescope.t) ~transported ~captures =
+  let { Telescope.state = e; problem; token; items; _ } =
+    telescope.draft.scope
+  in
+  let item_names index item : Session.binding list =
+    match item.item_equation with
+    | Plain -> []
+    | Bound_equation (binder, _) ->
+        let slot = telescope.equation_slots.(index) in
+        [ { name = Session.text e binder; slot; token = binder } ]
+    | Rewrite_equation _ ->
+        List.map
+          (fun (slot, name) : Session.binding ->
+            { name; slot = telescope.positions.(slot); token })
+          transported
+  in
+  let enclosing (binding : Session.binding) =
+    { binding with slot = telescope.positions.(binding.slot) }
+  in
+  List.concat (List.mapi item_names (Array.to_list items))
+  @ List.map enclosing (captures @ problem.inherited)
+
+let refuse_ill_typed e body rows =
+  let is_ill_typed slot = List.mem slot body.ill_typed in
+  let check_name (binding : Session.binding) =
+    if is_ill_typed binding.slot then
+      Session.fail e binding.token
+        ("ill-typed pattern after with abstraction: " ^ binding.name)
+  in
+  let check_dot ((expr : Parse.expr), slot) =
+    if is_ill_typed slot then
+      Session.fail e expr.first "ill-typed dot pattern after with abstraction"
+  in
+  if body.ill_typed <> [] then
+    List.iter
+      (fun (row : Session.row) ->
+        List.iter check_name row.bindings;
+        List.iter check_dot row.dots)
+      rows
+
+let compile_clauses (e : Session.state) (problem : Session.problem) ~parameters
+    ~definitions =
+  let compile () =
+    if problem.boundaries <> [] then Clauses.compile e problem
+    else
+      let tree =
+        Definitions.compile_clause_bodies ~parameters ~definitions e problem
+      in
+      (* Check excluded clauses under their own patterns. *)
+      Definitions.check_unreachable_clauses ~postpone:false e problem;
+      tree
+  in
+  e.nesting <- e.nesting + 1;
+  let tree = compile () in
+  e.nesting <- e.nesting - 1;
+  tree
+
+(* As for a dotted definition, allow irrelevant globals in the body without
+   permitting fresh irrelevant pattern variables. *)
+let in_irrelevant_body (e : Session.state) compile =
+  let erasing = e.erasing and irrelevant_body = e.irrelevant_body in
+  e.erasing <- 0;
+  e.irrelevant_body <- true;
+  Fun.protect compile ~finally:(fun () ->
+      e.erasing <- erasing;
+      e.irrelevant_body <- irrelevant_body)
+
+(* Branch bodies can solve an inferred result type. Validate the resolved
+   telescope before publishing the auxiliary function. *)
+let resolve_type (e : Session.state) outer token auxiliary type_ =
+  Metas.settle e;
+  let type_ = Session.quote e outer (Session.eval e outer type_) in
+  if not (sort_is_known e outer token type_) then
+    ill_formed e token "an unsolved metavariable";
+  let global = Term.global e.core auxiliary in
+  global.Term.type_ <- Context.close outer type_;
+  global.type_value <- Eval.eval e.core [] global.type_
 
 (* Abstract the clause's own variables and goal into [aux Δ₁ w… Δ₂].
    [rows] builds clauses from the parent-to-auxiliary slot map. *)
 let abstract ?(retain_records = `None) ?(inline_count = 0) ?(captures = [])
     ?capture ?(arguments = []) (e : Session.state) (p : Session.problem) ctx
     token (items : item list) rows =
-  let core = e.core in
-  let parent_size = ctx.Context.level in
-  let ctx, extra =
-    if
-      ctx.first_partial >= parent_size
-      || p.boundaries <> [] || inline_count <> 0 || retain_records <> `None
-      || not (List.for_all (fun item -> item.item_equation = Plain) items)
-    then (ctx, [||])
-    else
-      Option.value ~default:(ctx, [||])
-        (Abstraction_terms.specialized_pair e ctx ~flexible:p.flexible)
+  let scope =
+    Telescope.open_scope ~retain_records ~inline_count e p ctx token items
   in
-  let size = ctx.level in
-  let replace = replace e and same_shifted = same_shifted e in
-  (* Keep inherited evidence, but bind new patterns at their own relevance. *)
-  let under_field =
-    e.erasing > 0 && e.active_copatterns <> []
-    && Session.Ids.mem e.session.irrelevant p.owner
+  let own = Telescope.own_parameters scope in
+  let transports = Option.is_some capture || arguments <> [] in
+  let draft = Telescope.draft scope ~transports own in
+  let transported = Telescope.transported draft ~capture ~arguments in
+  let before, after = Telescope.partition draft ~own ~transported in
+  let faces = Telescope.faces draft after in
+  let telescope =
+    Telescope.place draft ~before ~after
+      (Telescope.abstract_values draft ~after ~faces)
   in
-  let ctx =
-    if under_field then (
-      Term.charge core size;
-      let inherit_binder (binder : Term.binder) =
-        if binder.irrelevant then { binder with Term.irrelevant = false }
-        else binder
-      in
-      { ctx with Context.binders = List.map inherit_binder ctx.binders })
-    else ctx
+  let type_ = Telescope.type_ telescope in
+  let outer =
+    Terms.outer_context e.core scope.ctx p.flexible telescope.positions
   in
-  let prefix = p.flexible in
-  let count = List.length items in
-  let items = Array.of_list items in
-  let quote_here value =
-    Eval.quote core size
-      (if size = parent_size then value else Session.refresh e ctx value)
-  in
-  let own = List.init (size - prefix) (fun offset -> prefix + offset) in
-  let through = retain_records = `Through in
-  let retain_records =
-    through || retain_records = `All
-    || retain_records = `Nested
-       && List.exists (Abstraction_terms.nested_record e ctx) own
-  in
-  let exposed_level level =
-    List.exists (fun exposed -> exposed.Session.exposed_slot = level) p.exposed
-  in
-  let is_bound level =
-    List.nth ctx.bound (size - 1 - level)
-    || retain_records && level >= prefix
-       && Abstraction_terms.anonymous_constructor
-            ~fields:(through && not (exposed_level level))
-            e ctx level
-  in
-  let own_bound = List.filter is_bound own in
-  let types = Array.make size (Term.Var 0) in
-  (* Structural patterns and functions need a fully reduced domain. *)
-  let exposes_fields item =
-    match Eval.force core item.item_value with
-    | Term.VCon _ | Term.VLam _ -> true
-    | _ -> false
-  in
-  let quote_domain =
-    if
-      size <> parent_size
-      || core.call_inference <> Term.Unique
-      || Array.exists exposes_fields items
-    then quote_here
-    else Eval.quote_for_split core size
-  in
-  List.iter
-    (fun level -> types.(level) <- quote_domain (Context.slot_type ctx level))
-    own_bound;
-  let target = quote_here p.target in
-  let target =
-    match (e.point_split, Term.spine_view [] target) with
-    | ( Some
-          {
-            Session.owner_id = owner;
-            Session.data_id = data;
-            Session.arity = count;
-            Session.points;
-          },
-        (Term.Def path, [ level; family; x; y ]) )
-      when Session.builtin e "PATHP" = Some path ->
-        let endpoint term =
-          match Term.spine_view [] term with
-          | Term.Def id, args when id = owner && List.length args = count -> (
-              match
-                Session.point_with e owner data (Array.get points)
-                  (List.rev args)
-              with
-              | Some (env, body) -> Quotation.substitute core env body
-              | None -> term)
-          | _ -> term
-        in
-        List.fold_left
-          (fun f arg -> Term.App (f, arg))
-          (Term.Def path)
-          [ level; family; endpoint x; endpoint y ]
-    | _ -> target
-  in
-  let target = ref target in
-  (* A lone plain scrutinee can just partition the telescope. *)
-  let independent =
-    match items with
-    | [| { item_equation = Plain; item_value; _ } |]
-      when capture = None && arguments = [] && p.boundaries = []
-           && inline_count = 0 && size = parent_size ->
-        Abstraction_terms.independent_split core size own_bound item_value
-          !target
-    | _ -> false
-  in
-  let needles =
-    if independent then [||]
-    else Array.map (fun item -> quote_here item.item_value) items
-  in
-  (* Later item types must expose occurrences of earlier scrutinees. *)
-  let item_types =
-    Array.mapi
-      (fun i item ->
-        (if i = 0 then quote_domain else quote_here) item.item_type)
-      items
-  in
-  let equality = lazy (equality_type e token) in
-  (match items with
-  | [| { item_equation = Rewrite_equation _; _ } |] ->
-      target :=
-        Abstraction_terms.expose_rewrite e size (Lazy.force equality)
-          needles.(0) p.target !target
-  | _ -> ());
-  let equation_terms =
-    Array.map
-      (fun item ->
-        match item.item_equation with
-        | Plain -> [||]
-        | Bound_equation (_, level) -> [| level |]
-        | Rewrite_equation (proof, level, right) ->
-            (* Keep the proof and its dependencies in the parent context.
-               A reference to its name in the body still has its original type. *)
-            [| level; right; quote_here (Session.eval e ctx proof) |])
-      items
-  in
-  (* Transport referenced proofs through fresh helper arguments.
-     Unaffected arguments keep their original positions and types. *)
-  let transport ((level, _) as capture) =
-    Term.tick core;
-    let type_ = quote_here (Context.slot_type ctx level) in
-    let marker = Term.Var (-1) in
-    let replaced =
-      match items.(0).item_equation with
-      | Rewrite_equation _ ->
-          replace needles.(0) marker 0
-            (replace equation_terms.(0).(2) marker 0 type_)
-      | Plain | Bound_equation _ ->
-          Array.fold_left
-            (fun term needle -> replace needle marker 0 term)
-            type_ needles
-    in
-    if same_shifted 0 0 type_ replaced then None
-    else (
-      types.(level) <- type_;
-      Some capture)
-  in
-  let transported =
-    match (capture, items) with
-    | Some proof, _ -> Option.to_list (transport proof)
-    | None, [| { item_equation = Rewrite_equation _; _ } |] ->
-        (* Later evidence mentions the rigid variable behind a pattern alias.
-           Relevel that variable so dependent proofs follow the same rewrite. *)
-        let original ((level, name) as argument) =
-          Term.tick core;
-          if is_bound level then argument
-          else
-            match Eval.force core (Context.slot_value core ctx level) with
-            | Term.VRigid (slot, []) when slot < prefix && is_bound slot ->
-                (slot, name)
-            | _ -> argument
-        in
-        let by_slot (a, _) (b, _) = Int.compare a b in
-        List.filter_map transport
-          (List.sort_uniq by_slot (List.map original arguments))
-    | None, _ -> List.filter_map transport (List.sort_uniq compare arguments)
-  in
-  let bound = List.rev_append (List.map fst transported) own_bound in
-  (* The variables the abstracted values depend on come first. *)
-  let dependencies level =
-    List.filter
-      (fun other -> List.mem other bound)
-      (free_levels size types.(level))
-  in
-  let needed = ref [] in
-  let rec need level =
-    if List.mem level bound && not (List.mem level !needed) then (
-      needed := level :: !needed;
-      List.iter need (dependencies level))
-  in
-  if independent then List.iter need own_bound
-  else
-    Array.iteri
-      (fun index _ ->
-        List.iter need (free_levels size needles.(index));
-        List.iter need (free_levels size item_types.(index));
-        Array.iter
-          (fun term -> List.iter need (free_levels size term))
-          equation_terms.(index))
-      items;
-  let sort members =
-    let visited = ref [] in
-    let result = ref [] in
-    let rec visit level =
-      if not (List.mem level !visited) then (
-        visited := level :: !visited;
-        List.iter
-          (fun other -> if List.mem other members then visit other)
-          (dependencies level);
-        result := level :: !result)
-    in
-    List.iter visit members;
-    List.rev !result
-  in
-  let first =
-    sort (List.filter (fun level -> List.mem level !needed) own_bound)
-  in
-  let later = List.filter (fun level -> not (List.mem level !needed)) bound in
-  let second = sort later in
-  let path_equation =
-    p.boundaries <> []
-    &&
-    match items with
-    | [| { item_equation = Bound_equation _; _ } |] -> true
-    | _ -> false
-  in
-  let faces =
-    if p.boundaries = [] then []
-    else (
-      if
-        inline_count <> 0
-        || Array.exists
-             (fun item ->
-               item.item_binder.irrelevant || item.item_binder.erased
-               || (item.item_equation <> Plain && not path_equation))
-             items
-      then Abstraction_endpoints.unsupported e token;
-      Abstraction_endpoints.faces e p ctx token second
-        (if path_equation then [||] else needles)
-        quote_here)
-  in
-  (* As in [foldrM piAbstract], the rightmost binder already replaces [x]
-     in the goal of [with f x | x], so [f x] no longer matches there. *)
-  let equation_types = Array.make count None in
-  let record_equation index ~left ~right =
-    let universe = equation_terms.(index).(0) in
-    let carrier = item_types.(index) in
-    let apply argument function_ = Term.App (function_, argument) in
-    let proposition =
-      let id = Lazy.force equality in
-      let relation =
-        if (Term.datatype_info core id).parameters = 2 then Term.Def id
-        else apply universe (Term.Def id)
-      in
-      relation |> apply carrier |> apply left |> apply right
-    in
-    equation_types.(index) <- Some proposition
-  in
-  for index = Array.length needles - 1 downto 0 do
-    let needle = needles.(index) in
-    let placeholder = Term.Var (-1 - index) in
-    let substitute =
-      match items.(index).item_equation with
-      | Plain | Bound_equation _ -> replace needle placeholder 0
-      | Rewrite_equation _ ->
-          (* Abstract the proof before its left endpoint, which may itself
-             occur inside the proof. The second block of placeholders names
-             the equation slots matched by refl. *)
-          let proof = equation_terms.(index).(2) in
-          let equation = Term.Var (-1 - count - index) in
-          fun term ->
-            replace needle placeholder 0 (replace proof equation 0 term)
-    in
-    (match items.(index).item_equation with
-    | Plain -> ()
-    | Bound_equation _ -> record_equation index ~left:needle ~right:placeholder
-    | Rewrite_equation _ ->
-        (* The right endpoint keeps its original dependencies. A rewrite by
-           [x ≡ f x] matches [w ≡ f x] and transports the goal to [f x]. *)
-        let right = equation_terms.(index).(1) in
-        record_equation index ~left:placeholder ~right);
-    for later = index + 1 to count - 1 do
-      item_types.(later) <- substitute item_types.(later);
-      equation_types.(later) <- Option.map substitute equation_types.(later)
-    done;
-    List.iter (fun level -> types.(level) <- substitute types.(level)) second;
-    List.iter
-      (fun (_, (_, left), (_, right)) ->
-        left := substitute !left;
-        right := substitute !right)
-      faces;
-    target := substitute !target
-  done;
-  (* Positions in the auxiliary telescope. *)
-  let of_parent = Array.make size (-1) in
-  for level = 0 to prefix - 1 do
-    of_parent.(level) <- level
-  done;
-  let next = ref prefix in
-  let assign level =
-    of_parent.(level) <- !next;
-    incr next
-  in
-  List.iter assign first;
-  let value_slots = Array.make count 0 in
-  let equation_slots = Array.make count (-1) in
-  for index = 0 to count - 1 do
-    value_slots.(index) <- !next;
-    incr next;
-    if equation_types.(index) <> None then (
-      equation_slots.(index) <- !next;
-      incr next)
-  done;
-  List.iter assign second;
-  let total = !next in
-  let move base term =
-    try
-      relevel ~size ~base
-        ~of_level:(fun level -> of_parent.(level))
-        ~of_placeholder:(fun index ->
-          (* For [with x in eq] on a path, only the type of [eq]
-             may abstract [x]. Keep domains, goal and both faces unchanged. *)
-          if path_equation && base <> equation_slots.(0) then
-            Abstraction_endpoints.unsupported e token;
-          if index < count then (
-            if items.(index).item_binder.irrelevant then
-              Session.unsupported e token
-                "a type depending on an irrelevant with-expression";
-            value_slots.(index))
-          else equation_slots.(index - count))
-        term
-    with Exit ->
-      Session.fail e token
-        "cannot abstract here: a variable's type depends on the abstracted \
-         value in a way that cannot be reordered"
-  in
-  let binder_of level = List.nth ctx.binders (size - 1 - level) in
-  let parameter level =
-    let binder = binder_of level in
-    let binder =
-      if binder.visibility = Term.Instance then binder
-      else { binder with Term.visibility = Term.Explicit }
-    in
-    (of_parent.(level), binder, types.(level))
-  in
-  let entries =
-    List.map parameter first
-    @ List.concat
-        (List.init count (fun index ->
-             (value_slots.(index), items.(index).item_binder, item_types.(index))
-             ::
-             (match equation_types.(index) with
-             | Some type_ ->
-                 [ (equation_slots.(index), Term.explicit "eq", type_) ]
-             | None -> [])))
-    @ List.map parameter second
-  in
-  let auxiliary_type =
-    List.fold_right
-      (fun (slot, binder, type_) body ->
-        Term.Pi (binder, move slot type_, body))
-      entries (move total !target)
-  in
-  let outer = Abstraction_terms.outer_context core ctx prefix of_parent in
-  let ill_formed reason =
-    Session.fail e token
-      ("the type of the generated with-function is not well-formed: " ^ reason)
-  in
-  let validate term =
-    try Kernel.sort_is_known e outer term
-    with Kernel.Ill_typed reason -> ill_formed reason
-  in
-  let checked = validate auxiliary_type in
-  e.auxiliaries <- e.auxiliaries + 1;
-  let name =
-    Printf.sprintf "%s-with-%d"
-      (Term.short_name (Term.global core p.owner).Term.name)
-      e.auxiliaries
-  in
-  let auxiliary = Session.add_function e outer name auxiliary_type in
-  Session.Ids.replace e.with_parents auxiliary p.owner;
-  (* Seal before compilation so nested helpers inherit NON_TERMINATING. *)
-  (match Session.Ids.find_opt e.session.seals p.owner with
-  | Some ({ Session.owner = Session.Non_terminating; _ } as seal) ->
-      Session.withhold e auxiliary seal
-  | _ -> ());
-  let call = ref (Term.Def auxiliary) in
-  let apply argument = call := Term.App (!call, argument) in
-  let pass level =
-    if level < parent_size then apply (Term.Var (parent_size - 1 - level))
-    else apply extra.(level - parent_size)
-  in
-  for level = 0 to prefix - 1 do
-    pass level
-  done;
-  List.iter pass first;
-  Array.iter
-    (fun item ->
-      apply
-        (if item.item_binder.irrelevant then
-           Term.App (Term.Def Term.erased, item.item_term)
-         else item.item_term);
-      match item.item_equation with
-      | Plain -> ()
-      | Bound_equation _ -> (
-          match Session.builtin e "REFL" with
-          | Some refl -> apply (Term.Con refl)
-          | None -> raise (Term.Internal "REFL builtin"))
-      | Rewrite_equation (proof, _, _) -> apply proof)
-    items;
-  List.iter pass second;
-  (* Bind the auxiliary parameters before the remaining definitions. *)
-  let inner = ref outer in
-  let type_ = ref (Term.global core auxiliary).Term.type_value in
-  for slot = 0 to prefix - 1 do
-    type_ :=
-      Session.instantiate_pi e !type_ (Context.slot_value e.core outer slot)
-  done;
-  for slot = prefix to total - 1 do
-    match Eval.force core !type_ with
-    | Term.VPi (binder, domain, closure) ->
-        let variable = Term.VRigid (!inner.Context.level, []) in
-        let name =
-          match
-            List.find_opt
-              (fun (level, _) -> of_parent.(level) = slot)
-              transported
-          with
-          | Some (_, name) -> name
-          | None -> ""
-        in
-        inner := Session.bind e !inner name binder domain;
-        type_ := Eval.instantiate core closure variable
-    | _ -> raise (Term.Internal "auxiliary telescope")
-  done;
-  let telescope = !inner in
-  let transport_env =
-    List.mapi
-      (fun index value ->
-        let level = size - 1 - index in
-        if level < prefix then value
-        else if of_parent.(level) >= 0 then
-          { Term.operand_raw = Term.VRigid (of_parent.(level), []) }
-        else { Term.operand_raw = Term.zero_level })
-      ctx.env
-  in
-  let transport value = Eval.eval core transport_env (quote_here value) in
-  let definitions = ref [] in
-  let ill_typed = ref [] in
-  List.iter
-    (fun level ->
-      if not (is_bound level) then (
-        let value = transport (Context.slot_value e.core ctx level) in
-        let position = transport (Context.slot_type ctx level) in
-        (* A constructor field that is a pattern variable stands for that
-           variable at its abstracted type. Any other position keeps the
-           type it has in the parent clause, as Agda's with-function patterns
-           do. If the parent named it while its variable's abstracted type
-           differs, the name is ill-typed after the abstraction. *)
-        let type_ =
-          match Eval.force core (Context.slot_value e.core ctx level) with
-          | Term.VRigid (variable, [])
-            when variable >= prefix && is_bound variable ->
-              let own = Context.slot_type !inner of_parent.(variable) in
-              if not (exposed_level level || exposed_level variable) then own
-              else (
-                if
-                  not (Unify.convertible core !inner.Context.level position own)
-                then ill_typed := !inner.Context.level :: !ill_typed;
-                position)
-          | _ -> position
-        in
-        definitions :=
-          Eval.quote core !inner.Context.level value :: !definitions;
-        of_parent.(level) <- !inner.Context.level;
-        inner := Session.define e !inner "" (binder_of level) type_ value))
-    own;
+  let is_known = sort_is_known e outer token type_ in
+  let auxiliary = declare e p.owner outer type_ in
+  let call_arguments = call_arguments telescope in
+  let parameters = open_parameters telescope ~transported outer auxiliary in
+  let body = define_slots telescope parameters in
   let boundaries =
-    match faces with
-    | [] -> []
-    | _ ->
-        let _, args = Term.spine_view [] !call in
-        let actual =
-          List.rev_map
-            (fun arg -> { Term.operand_raw = Session.eval e ctx arg })
-            args
-        in
-        let endpoint (original, abstracted) =
-          let term = move total !abstracted in
-          if
-            not
-              (Unify.convertible core size
-                 (Eval.eval core actual term)
-                 original)
-          then
-            Session.unsupported e token
-              "a path endpoint changed by with abstraction";
-          Session.eval e telescope term
-        in
-        List.map
-          (fun (slot, left, right) ->
-            {
-              Session.interval_slot = of_parent.(slot);
-              Session.abstracted_at = Some !inner.Context.level;
-              Session.at_zero = endpoint left;
-              Session.at_one = endpoint right;
-            })
-          faces
+    abstract_boundaries telescope ~faces ~arguments:call_arguments
+      parameters.ctx body
   in
-  (* Only [with] exposes new patterns. A rewrite already supplies [refl]. *)
-  let original =
-    List.map (Abstraction_terms.expose e ctx of_parent token through) p.exposed
-  in
-  let exposed =
-    List.rev
-      (List.concat
-         (List.mapi
-            (fun index slot ->
-              match items.(index).item_equation with
-              | Rewrite_equation _ -> []
-              | (Plain | Bound_equation _) when index < inline_count -> []
-              | Plain | Bound_equation _ ->
-                  [
-                    {
-                      Session.exposed_slot = slot;
-                      Session.exposed_visibility =
-                        items.(index).item_binder.visibility;
-                      Session.exposed_name = "w";
-                      retained_at = None;
-                    };
-                  ])
-            (Array.to_list value_slots)))
-    @ original
-  in
-  (* Nested with-clauses also need the refined slot of each proof
-     transported by a rewrite, ahead of the original enclosing slot. *)
-  let inherited =
-    List.concat
-      (List.mapi
-         (fun index item ->
-           match item.item_equation with
-           | Bound_equation (binder, _) ->
-               [
-                 {
-                   Session.name = Session.text e binder;
-                   Session.slot = equation_slots.(index);
-                   Session.token = binder;
-                 };
-               ]
-           | Rewrite_equation _ ->
-               List.map
-                 (fun (level, name) ->
-                   { Session.name; slot = of_parent.(level); token })
-                 transported
-           | Plain -> [])
-         (Array.to_list items))
-    @ List.map
-        (fun (binding : Session.binding) ->
-          { binding with Session.slot = of_parent.(binding.slot) })
-        (captures @ p.inherited)
-  in
+  let exposed = exposed_slots telescope in
+  let inherited = inherited_names telescope ~transported ~captures in
   let rows =
-    rows of_parent inherited equation_slots value_slots (List.rev exposed)
+    rows telescope.positions inherited telescope.equation_slots
+      telescope.value_slots (List.rev exposed)
   in
-  if !ill_typed <> [] then
-    List.iter
-      (fun row ->
-        List.iter
-          (fun (binding : Session.binding) ->
-            if List.mem binding.slot !ill_typed then
-              Session.fail e binding.token
-                ("ill-typed pattern after with abstraction: " ^ binding.name))
-          row.Session.bindings;
-        List.iter
-          (fun ((expr : Parse.expr), slot) ->
-            if List.mem slot !ill_typed then
-              Session.fail e expr.first
-                "ill-typed dot pattern after with abstraction")
-          row.dots)
-      rows;
+  refuse_ill_typed e body rows;
   let problem =
     {
-      Session.ctx = !inner;
-      Session.flexible = prefix;
-      Session.target = !type_;
-      Session.rows;
-      Session.exposed;
-      Session.inherited;
-      Session.owner = auxiliary;
-      Session.owner_token = token;
-      Session.boundaries;
+      Session.ctx = body.ctx;
+      flexible = p.flexible;
+      target = body.target;
+      rows;
+      exposed;
+      inherited;
+      owner = auxiliary;
+      owner_token = token;
+      boundaries;
     }
   in
-  e.nesting <- e.nesting + 1;
+  let definitions = body.definitions in
   let compile () =
-    if boundaries = [] then (
-      let tree =
-        Definitions.compile_clause_bodies ~parameters:total
-          ~definitions:!definitions e problem
-      in
-      (* Check excluded clauses under their own patterns. *)
-      Definitions.check_unreachable_clauses ~postpone:false e problem;
-      tree)
-    else Clauses.compile e problem
+    compile_clauses e problem ~parameters:telescope.size ~definitions
   in
   let tree =
-    if under_field then (
-      (* As for a dotted definition, allow irrelevant globals in the
-         body without permitting fresh irrelevant pattern variables. *)
-      let saved = e.erasing
-      and body = e.irrelevant_body in
-      e.erasing <- 0;
-      e.irrelevant_body <- true;
-      Fun.protect
-        ~finally:(fun () ->
-          e.erasing <- saved;
-          e.irrelevant_body <- body)
-        compile)
+    if Telescope.is_irrelevant_field e p then in_irrelevant_body e compile
     else compile ()
   in
-  e.nesting <- e.nesting - 1;
-  (* Branch bodies can solve an inferred result type. Validate the resolved
-     telescope before publishing the auxiliary function. *)
-  if not checked then (
-    Metas.settle e;
-    let type_ = Session.quote e outer (Session.eval e outer auxiliary_type) in
-    if not (validate type_) then ill_formed "an unsolved metavariable";
-    let global = Term.global core auxiliary in
-    global.Term.type_ <- Context.close outer type_;
-    global.type_value <- Eval.eval core [] global.type_);
+  if not is_known then resolve_type e outer token auxiliary type_;
   Session.install e auxiliary
-    (Definitions.close_clause_tree ~parameters:total ~definitions:!definitions
-       tree);
+    (Definitions.close_clause_tree ~parameters:telescope.size ~definitions tree);
   e.group <- (auxiliary, token) :: e.group;
-  Term.Body !call
+  Term.Body
+    (List.fold_left
+       (fun fn argument -> Term.App (fn, argument))
+       (Term.Def auxiliary) call_arguments)

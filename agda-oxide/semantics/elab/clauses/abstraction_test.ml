@@ -313,6 +313,7 @@ miss = refl
            \    ...   | low = given\n\
            \    ...   | high = given")
         "cannot with on a variable bound outside this definition");
+  Abstraction_telescope_test.register it;
   Abstraction_terms_test.register it;
   Abstraction_endpoints_test.register it;
   it "should ensure that a with-function computes like its clauses" (fun () ->
@@ -371,59 +372,6 @@ module _ {A : Set}
       in
       accepts ~bare:true ~options (source "p ≡ q");
       rejects ~bare:true ~options (source "q ≡ p") "!=<");
-  it "should abstract a tag without changing a discarded witness" (fun () ->
-      let options = "{-# OPTIONS --safe --cubical #-}\n" in
-      let source =
-        {|
-open import Agda.Builtin.Bool using (Bool; true; false)
-open import Agda.Builtin.Cubical.Path using (_≡_)
-open import Agda.Builtin.Sigma using (Σ; _,_)
-
-pack : (b : Bool) → Σ Bool (λ x → b ≡ x)
-pack b = b , (λ _ → b)
-
-flip : Bool → Bool
-flip true = false
-flip false = true
-
-choose : Bool → Bool
-choose b with pack (flip b)
-... | true , _ = true
-... | false , _ = false
-
-law : (b : Bool) → choose b ≡ flip b
-law b with flip b
-... | true = λ _ → true
-... | false = λ _ → false
-|}
-      in
-      accepts ~bare:true ~options source;
-      rejects ~bare:true ~options
-        (source ^ "\nbad : choose true ≡ true\nbad = λ _ → true\n")
-        "true != false";
-      rejects ~bare:true ~options
-        (source
-       ^ {|
-bad : Bool → Bool
-bad b with pack (flip b)
-... | true , p = p
-... | false , _ = false
-|}
-        )
-        "!=<");
-  it "should ensure that an abstraction that breaks a type is rejected"
-    (fun () ->
-      rejects
-        {|
-postulate
-  A : Set
-  f : A → A
-  P : (x : A) → f x ≡ x → Set
-bad : (x : A) (p : f x ≡ x) → P x p → A
-bad x p q with f x
-... | y = y
-|}
-        "the type of the generated with-function is not well-formed");
   it "should reject a rewrite that would erase a used binder" (fun () ->
       rejects
         {|

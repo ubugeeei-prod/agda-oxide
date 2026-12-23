@@ -13,6 +13,7 @@
  (section lib)
  (files
   (clauses/abstraction.agda as abstraction.agda)
+  (clauses/abstraction_telescope.agda as abstraction_telescope.agda)
   (clauses/abstraction_terms.agda as abstraction_terms.agda)
   (clauses/abstraction_endpoints.agda as abstraction_endpoints.agda)
   (declarations/applied_modules.agda as applied_modules.agda)

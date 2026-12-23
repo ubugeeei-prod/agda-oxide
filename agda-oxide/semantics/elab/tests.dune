@@ -511,7 +511,11 @@
 
 (test
  (name abstraction_test)
- (modules abstraction_test abstraction_terms_test abstraction_endpoints_test)
+ (modules
+  abstraction_test
+  abstraction_telescope_test
+  abstraction_terms_test
+  abstraction_endpoints_test)
  (libraries
   agx-source-cases
   agx-semantics.abstraction
