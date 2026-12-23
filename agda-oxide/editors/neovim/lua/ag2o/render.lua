@@ -103,19 +103,17 @@ local function render_entry(document, goal, entry, before)
   end
 end
 
-local function render_goal(document, goal, options)
-  local before = options.previous
-  if not (before and before.id == goal.id and options.diff ~= false) then
-    before = nil
-  end
-  document.line(string.format("Goal ?%s · %s", tostring(goal.id), position_label(goal.range)), "Ag2oHeader")
+--- Folds the lines from [first] to the last one drawn.
+local function fold(document, first, closed)
+  document.folds[#document.folds + 1] = { start = first, finish = #document.lines - 1, closed = closed }
+end
+
+--- The context: the visible entries, then the hidden ones in a fold.
+local function render_context(document, goal, before, show_hidden)
   local visible, hidden = {}, {}
   for _, entry in ipairs(goal.context or {}) do
-    if entry.hidden then
-      hidden[#hidden + 1] = entry
-    else
-      visible[#visible + 1] = entry
-    end
+    local group = entry.hidden and hidden or visible
+    group[#group + 1] = entry
   end
   for _, entry in ipairs(visible) do
     render_entry(document, goal, entry, before)
@@ -125,43 +123,87 @@ local function render_goal(document, goal, options)
     for _, entry in ipairs(hidden) do
       render_entry(document, goal, entry, before)
     end
-    document.folds[#document.folds + 1] = { start = first, finish = #document.lines - 1, closed = not options.show_hidden }
+    fold(document, first, not show_hidden)
   end
-  if before then
-    local present = {}
-    for _, entry in ipairs(goal.context or {}) do
-      present[entry.name] = true
-    end
-    local removed = {}
-    for name in pairs(before.entries) do
-      if not present[name] then
-        removed[#removed + 1] = name
-      end
-    end
-    table.sort(removed)
-    for _, name in ipairs(removed) do
-      local row = document.line("  " .. name .. " : " .. vim.split(before.entries[name], "\0", { plain = true })[1])
-      mark_diff(document, row, row, "removed")
+end
+
+--- The entries of the previous context that [goal] no longer has.
+local function render_removed(document, goal, before)
+  local present = {}
+  for _, entry in ipairs(goal.context or {}) do
+    present[entry.name] = true
+  end
+  local removed = {}
+  for name in pairs(before.entries) do
+    if not present[name] then
+      removed[#removed + 1] = name
     end
   end
-  document.line("  " .. string.rep("─", 24), "Ag2oSeparator")
+  table.sort(removed)
+  for _, name in ipairs(removed) do
+    local type_ = vim.split(before.entries[name], "\0", { plain = true })[1]
+    local row = document.line("  " .. name .. " : " .. type_)
+    mark_diff(document, row, row, "removed")
+  end
+end
+
+local function render_type(document, goal, before, diff)
   local first, last = document.display(goal.type, "  ⊢ ", "    ")
   document.marks[#document.marks + 1] = { row = first, start = 2, finish = 2 + #"⊢", group = "Ag2oTurnstile" }
   if before and before.type ~= Display.text(goal.type) then
     mark_diff(document, first, last, "changed")
-  elseif goal.previous and Display.text(goal.previous) ~= Display.text(goal.type) and options.diff ~= false then
+  elseif diff and goal.previous and Display.text(goal.previous) ~= Display.text(goal.type) then
     -- The server's `goalDiffs`: the type this goal had in the previous version.
     mark_diff(document, first, last, "changed")
     local old_first, old_last = document.display(goal.previous, "  ⊢ ", "    ")
     mark_diff(document, old_first, old_last, "removed")
   end
-  for _, section in ipairs({ { "Constraints", goal.constraints }, { "Boundary", goal.boundary } }) do
-    if section[2] and #section[2] > 0 then
-      local header = document.header(section[1])
-      for _, display in ipairs(section[2]) do
-        document.display(display, "  ", "    ")
-      end
-      document.folds[#document.folds + 1] = { start = header, finish = #document.lines - 1, closed = #section[2] > 8 }
+end
+
+--- A titled, foldable list of displays, unless it is empty.
+local function render_displays(document, title, displays)
+  if not displays or #displays == 0 then
+    return
+  end
+  local header = document.header(title)
+  for _, display in ipairs(displays) do
+    document.display(display, "  ", "    ")
+  end
+  fold(document, header, #displays > 8)
+end
+
+local function render_goal(document, goal, options)
+  local diff = options.diff ~= false
+  local before = options.previous
+  if not (diff and before and before.id == goal.id) then
+    before = nil
+  end
+  document.line(string.format("Goal ?%s · %s", tostring(goal.id), position_label(goal.range)), "Ag2oHeader")
+  render_context(document, goal, before, options.show_hidden)
+  if before then
+    render_removed(document, goal, before)
+  end
+  document.line("  " .. string.rep("─", 24), "Ag2oSeparator")
+  render_type(document, goal, before, diff)
+  render_displays(document, "Constraints", goal.constraints)
+  render_displays(document, "Boundary", goal.boundary)
+end
+
+--- Agda's all-goals list: each goal links to its hole.
+local function render_all_goals(document, goals, uri)
+  for _, listed in ipairs(goals or {}) do
+    local label = string.format("?%s", tostring(listed.id))
+    local row = document.display(listed.type, "  " .. label .. " : ", string.rep(" ", #label + 5))
+    local mark = {
+      row = row,
+      start = 2,
+      finish = 2 + #label,
+      group = "Ag2oGoal",
+      definition = uri and { uri = uri, range = listed.range } or nil,
+    }
+    document.marks[#document.marks + 1] = mark
+    if mark.definition then
+      document.links[#document.links + 1] = mark
     end
   end
 end
@@ -177,7 +219,7 @@ local function render_diagnostics(document, diagnostics)
     local first = document.display({ text = diagnostic.message or "" }, lead, "    ")
     document.marks[#document.marks + 1] = { row = first, start = 2, finish = #lead, group = severity[2] }
   end
-  document.folds[#document.folds + 1] = { start = header, finish = #document.lines - 1, closed = false }
+  fold(document, header, false)
 end
 
 --- Renders [state] into `{ lines, marks, folds, links, entries, diffs,
@@ -198,22 +240,7 @@ function M.render(state, options)
   elseif state.goal_count then
     local plural = state.goal_count == 1 and "" or "s"
     document.line(string.format("No goal at cursor · %d goal%s", state.goal_count, plural), "Ag2oHidden")
-    -- Agda's all-goals list: each goal links to its hole.
-    for _, listed in ipairs(state.all_goals or {}) do
-      local label = string.format("?%s", tostring(listed.id))
-      local row = document.display(listed.type, "  " .. label .. " : ", string.rep(" ", #label + 5))
-      local mark = {
-        row = row,
-        start = 2,
-        finish = 2 + #label,
-        group = "Ag2oGoal",
-        definition = state.uri and { uri = state.uri, range = listed.range } or nil,
-      }
-      document.marks[#document.marks + 1] = mark
-      if mark.definition then
-        document.links[#document.links + 1] = mark
-      end
-    end
+    render_all_goals(document, state.all_goals, state.uri)
   else
     document.line("No goal at cursor", "Ag2oHidden")
   end

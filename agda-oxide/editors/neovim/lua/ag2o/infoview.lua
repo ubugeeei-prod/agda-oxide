@@ -258,6 +258,42 @@ local function fallback(buffer, client, position, done)
   end, buffer)
 end
 
+--- [goal] with its previous type, which `goalDiffs` puts on the entry of the
+--- goal list.
+local function with_previous(goal, goals)
+  if not goal or goal.previous ~= nil then
+    return goal
+  end
+  for _, listed in ipairs(goals and goals.goals or {}) do
+    if listed.id == goal.id and listed.previous then
+      goal = vim.tbl_extend("force", {}, goal, { previous = listed.previous })
+    end
+  end
+  return goal
+end
+
+--- What the infoview shows for [reply]. A command's result stays while the
+--- cursor stays in the goal [previous] of the same document.
+local function shown_state(buffer, reply, previous)
+  local goals = Goals.state(buffer)
+  local checked = goals and not goals.lexical and goals.goals or nil
+  local goal = with_previous(reply.goal, goals)
+  local uri = vim.uri_from_bufnr(buffer)
+  local keep_result = previous and goal and previous.id == goal.id and view.state.uri == uri
+  return {
+    uri = uri,
+    goal = goal,
+    term = reply.term,
+    diagnostics = reply.diagnostics or {},
+    messages = reply.messages or {},
+    hover = reply.hover,
+    supported = reply.supported,
+    goal_count = checked and #checked,
+    all_goals = checked,
+    result = keep_result and view.state.result or nil,
+  }
+end
+
 --- Queries the server for the cursor position of the current window, which
 --- shows [buffer], and redraws. [done] receives the drawn document. Only the
 --- newest reply is drawn; a newer update calls the [done] of the updates it
@@ -291,30 +327,7 @@ function M.update(buffer, done)
     local waiting = view.waiting
     view.waiting = {}
     view.source = buffer
-    local goals = Goals.state(buffer)
-    local goal = reply.goal
-    if goal and goal.previous == nil then
-      -- `goalDiffs` puts the previous type on the goal list's entry.
-      for _, listed in ipairs(goals and goals.goals or {}) do
-        if listed.id == goal.id and listed.previous then
-          goal = vim.tbl_extend("force", {}, goal, { previous = listed.previous })
-        end
-      end
-    end
-    local uri = vim.uri_from_bufnr(buffer)
-    local keep_result = previous_goal and goal and previous_goal.id == goal.id and view.state.uri == uri
-    view.state = {
-      uri = uri,
-      goal = goal,
-      term = reply.term,
-      diagnostics = reply.diagnostics or {},
-      messages = reply.messages or {},
-      hover = reply.hover,
-      supported = reply.supported,
-      goal_count = goals and not goals.lexical and #goals.goals or nil,
-      all_goals = goals and not goals.lexical and goals.goals or nil,
-      result = keep_result and view.state.result or nil,
-    }
+    view.state = shown_state(buffer, reply, previous_goal)
     local document = M.draw()
     for _, callback in ipairs(waiting) do
       callback(document)

@@ -169,70 +169,86 @@
     (4 (propertize "○" 'face 'shadow))
     (_ (propertize "●" 'face 'success))))
 
+(defun ag2o-infoview--all-goals (goals uri)
+  "Insert Agda's list of all GOALS, each a button to its hole in URI."
+  (dolist (listed goals)
+    (let ((label (format "?%s" (plist-get listed :id)))
+          (start (point)))
+      (ag2o-display-insert (plist-get listed :type) (concat "  " label " : ")
+                           (make-string (+ (length label) 5) ?\s))
+      (when uri
+        (make-text-button (+ start 2) (+ start 2 (length label)) 'type 'ag2o-definition
+                          'ag2o-definition (list :uri uri :range (plist-get listed :range))
+                          'face 'ag2o-goal-face))
+      (insert "\n"))))
+
+(defun ag2o-infoview--no-goal (state)
+  "Insert what STATE says when no goal is at point."
+  (let ((count (plist-get state :goal-count)))
+    (cond
+     ((eq (plist-get state :supported) 'no)
+      (insert (propertize "ag2o: the server offers no infoview; showing hover\n" 'face 'ag2o-hidden-face)))
+     ((eql count 0)
+      (insert (propertize "No goals ✓\n" 'face 'ag2o-header-face)))
+     (count
+      (insert (propertize (format "No goal at point · %d goal%s\n" count (if (= count 1) "" "s"))
+                          'face 'ag2o-hidden-face))
+      (ag2o-infoview--all-goals (plist-get state :all-goals) (plist-get state :uri)))
+     (t (insert (propertize "No goal at point\n" 'face 'ag2o-hidden-face))))))
+
+(defun ag2o-infoview--section (title display first rest)
+  "Insert TITLE and DISPLAY, whose lines start with FIRST, then with REST."
+  (ag2o-infoview--header title)
+  (ag2o-display-insert display first rest)
+  (insert "\n"))
+
+(defun ag2o-infoview--diagnostics (diagnostics)
+  "Insert the DIAGNOSTICS with their severities and positions."
+  (when (> (length diagnostics) 0)
+    (ag2o-infoview--header "Diagnostics")
+    (seq-doseq (diagnostic diagnostics)
+      (ag2o-display-insert (or (plist-get diagnostic :message) "")
+                           (format "  %s %s " (ag2o-infoview--severity (or (plist-get diagnostic :severity) 1))
+                                   (ag2o-infoview--position-label (plist-get diagnostic :range)))
+                           "    ")
+      (insert "\n"))))
+
+(defun ag2o-infoview--messages (messages)
+  "Insert the checker's MESSAGES with their severities."
+  (when (> (length messages) 0)
+    (ag2o-infoview--header "Messages")
+    (seq-doseq (message messages)
+      (ag2o-display-insert (or (plist-get message :text) "")
+                           (format "  %s " (ag2o-infoview--severity (or (plist-get message :severity) 3)))
+                           "    ")
+      (insert "\n"))))
+
 (defun ag2o-infoview-render (state)
   "Insert STATE, a plist of infoview fields, into the current buffer.
 STATE holds `:goal', `:term', `:diagnostics' and `:messages' as the
 protocol sends them, and the client's `:result', `:hover', `:previous',
 `:goal-count', `:all-goals', `:uri' and `:supported'."
   (let ((goal (plist-get state :goal))
-        (before (and ag2o-infoview-diff (plist-get state :previous))))
+        (before (and ag2o-infoview-diff (plist-get state :previous)))
+        (term (plist-get state :term))
+        (hover (plist-get state :hover))
+        (result (plist-get state :result)))
     (when (and before goal (not (equal (plist-get before :id) (plist-get goal :id))))
       (setq before nil))
-    (cond
-     (goal (ag2o-infoview--goal goal before))
-     ((eq (plist-get state :supported) 'no)
-      (insert (propertize "ag2o: the server offers no infoview; showing hover\n" 'face 'ag2o-hidden-face)))
-     ((eql (plist-get state :goal-count) 0)
-      (insert (propertize "No goals ✓\n" 'face 'ag2o-header-face)))
-     ((plist-get state :goal-count)
-      (let ((count (plist-get state :goal-count)))
-        (insert (propertize (format "No goal at point · %d goal%s\n" count (if (= count 1) "" "s"))
-                            'face 'ag2o-hidden-face)))
-      ;; Agda's all-goals list: each goal is a button to its hole.
-      (dolist (listed (plist-get state :all-goals))
-        (let* ((label (format "?%s" (plist-get listed :id)))
-               (start (point)))
-          (ag2o-display-insert (plist-get listed :type) (concat "  " label " : ")
-                               (make-string (+ (length label) 5) ?\s))
-          (when (plist-get state :uri)
-            (make-text-button (+ start 2) (+ start 2 (length label)) 'type 'ag2o-definition
-                              'ag2o-definition (list :uri (plist-get state :uri)
-                                                     :range (plist-get listed :range))
-                              'face 'ag2o-goal-face))
-          (insert "\n"))))
-     (t (insert (propertize "No goal at point\n" 'face 'ag2o-hidden-face))))
-    (let ((term (plist-get state :term)))
-      (when (and term (plist-get term :type))
-        (ag2o-infoview--header (concat "Term · " (ag2o-infoview--position-label (plist-get term :range))))
-        (ag2o-display-insert (plist-get term :type) "  : " "    ")
-        (insert "\n")))
-    (let ((hover (plist-get state :hover)))
-      (when (and hover (not (string-empty-p hover)))
-        (ag2o-infoview--header "Hover")
-        (ag2o-display-insert hover "  " "  ")
-        (insert "\n")))
-    (let ((result (plist-get state :result)))
-      (when result
-        (ag2o-infoview--header (or (plist-get result :title) "Result"))
-        (ag2o-display-insert (plist-get result :display) "  " "  ")
-        (insert "\n")))
-    (let ((diagnostics (plist-get state :diagnostics)))
-      (when (> (length diagnostics) 0)
-        (ag2o-infoview--header "Diagnostics")
-        (seq-doseq (diagnostic diagnostics)
-          (ag2o-display-insert (or (plist-get diagnostic :message) "")
-                               (format "  %s %s " (ag2o-infoview--severity (or (plist-get diagnostic :severity) 1))
-                                       (ag2o-infoview--position-label (plist-get diagnostic :range)))
-                               "    ")
-          (insert "\n"))))
-    (let ((messages (plist-get state :messages)))
-      (when (> (length messages) 0)
-        (ag2o-infoview--header "Messages")
-        (seq-doseq (message messages)
-          (ag2o-display-insert (or (plist-get message :text) "")
-                               (format "  %s " (ag2o-infoview--severity (or (plist-get message :severity) 3)))
-                               "    ")
-          (insert "\n"))))))
+    (if goal
+        (ag2o-infoview--goal goal before)
+      (ag2o-infoview--no-goal state))
+    (when (and term (plist-get term :type))
+      (ag2o-infoview--section
+       (concat "Term · " (ag2o-infoview--position-label (plist-get term :range)))
+       (plist-get term :type) "  : " "    "))
+    (when (and hover (not (string-empty-p hover)))
+      (ag2o-infoview--section "Hover" hover "  " "  "))
+    (when result
+      (ag2o-infoview--section (or (plist-get result :title) "Result")
+                              (plist-get result :display) "  " "  "))
+    (ag2o-infoview--diagnostics (plist-get state :diagnostics))
+    (ag2o-infoview--messages (plist-get state :messages))))
 
 ;;;; The buffer
 
