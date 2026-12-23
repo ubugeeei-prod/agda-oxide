@@ -198,161 +198,172 @@ let symbol_positions session ~count =
             (integer (field start "line"), integer (field start "character")))
   | _ -> [||]
 
-(* {1 Scenarios} *)
+(* {1 Scenarios}
+
+   Each operation takes one sample: the time of the exchange it measures and
+   a detail about its result. An edit is undone before the operation ends. *)
 
 let timed operation =
   let measured = Bench.measure ~iterations:1 (fun _ -> operation ()) in
   (measured.wall_ns, measured.result)
 
-let typed_declaration = "\nag2oBench : Set₁\nag2oBench = Set\n"
+let open_document session source =
+  timed (fun () ->
+      send session
+        (LspIo.notify "textDocument/didOpen"
+           [
+             LspIo.document session.uri
+               [
+                 ("version", int 1);
+                 ("languageId", str "agda");
+                 ("text", str source);
+               ];
+           ]);
+      settle session 1)
 
+(* A blank line keeps the meaning and changes the bytes: the whole cost of
+   a recheck. The removal is sent in the timed part and settles after it. *)
+let insert_blank_line session line () =
+  let start = position line 0 in
+  let wall_ns, (diagnostics, removed) =
+    timed (fun () ->
+        let inserted = change session ~start ~stop:start "\n" in
+        let diagnostics = settle session inserted in
+        let removed = change session ~start ~stop:(position (line + 1) 0) "" in
+        (diagnostics, removed))
+  in
+  ignore (settle session removed);
+  (wall_ns, diagnostics)
+
+let typed_declaration = characters "\nag2oBench : Set₁\nag2oBench = Set\n"
+
+(* Type a declaration one character at a time from the given position: the
+   mean time until each character's diagnostics. *)
+let type_declaration session (first_line, first_column) () =
+  let line = ref first_line and column = ref first_column in
+  let total = ref 0L and diagnostics = ref 0 in
+  List.iter
+    (fun character ->
+      let at = position !line !column in
+      let wall_ns, count =
+        timed (fun () ->
+            settle session (change session ~start:at ~stop:at character))
+      in
+      total := Int64.add !total wall_ns;
+      diagnostics := count;
+      if character = "\n" then (
+        incr line;
+        column := 0)
+      else column := !column + utf16_units character.[0])
+    typed_declaration;
+  let stop = position !line !column in
+  ignore
+    (settle session
+       (change session ~start:(position first_line first_column) ~stop ""));
+  (Int64.div !total (Int64.of_int (List.length typed_declaration)), !diagnostics)
+
+(* Eight keystrokes sent without waiting: the time until the last version's
+   diagnostics, and how many versions were published. *)
+let type_burst session (line, first_column) () =
+  let publishes = ref 0 in
+  let comment = characters "-- burst" in
+  let start = position line first_column in
+  let wall_ns, () =
+    timed (fun () ->
+        let column = ref first_column in
+        let version = ref 0 in
+        List.iter
+          (fun character ->
+            let at = position line !column in
+            version := change session ~start:at ~stop:at character;
+            column := !column + 1)
+          comment;
+        ignore
+          (await session ~publishes (fun _ ->
+               if fst session.published >= !version then Some () else None)))
+  in
+  let stop = position line (first_column + List.length comment) in
+  ignore (settle session (change session ~start ~stop ""));
+  (wall_ns, !publishes)
+
+let hover session (line, character) =
+  ignore
+    (call session "textDocument/hover"
+       [ document session; ("position", position line character) ])
+
+(* The second of two hovers on a name. *)
+let hover_again session name =
+  hover session name;
+  timed (fun () ->
+      hover session name;
+      0)
+
+(* A hover right after a blank line is inserted at [edited]: what an editor
+   waits for while the server checks the new version. *)
+let edit_then_hover session ~edited (line, character) () =
+  let start = position edited 0 in
+  let wall_ns, version =
+    timed (fun () ->
+        let version = change session ~start ~stop:start "\n" in
+        hover session ((if line >= edited then line + 1 else line), character);
+        version)
+  in
+  ignore (settle session version);
+  ignore
+    (settle session (change session ~start ~stop:(position (edited + 1) 0) ""));
+  (wall_ns, 0)
+
+let count_symbols session () =
+  timed (fun () ->
+      match call session "textDocument/documentSymbol" [ document session ] with
+      | Json.Array symbols -> List.length symbols
+      | _ -> 0)
+
+(* The protocol encodes a token as five integers. *)
+let count_semantic_tokens session () =
+  timed (fun () ->
+      let reply =
+        call session "textDocument/semanticTokens/full" [ document session ]
+      in
+      match field reply "data" with
+      | Some (Json.Array data) -> List.length data / 5
+      | _ -> 0)
+
+(* Run every scenario on one open document. Warmup samples are numbered up to
+   zero and leave no row. *)
 let replay session source rows =
   let options = session.options in
   let record metric sample (wall_ns, detail) =
     if sample > 0 then rows := { metric; sample; wall_ns; detail } :: !rows
   in
+  let record_memory metric kibibytes = record metric 1 (0L, kibibytes) in
   let repeat metric operation =
     for sample = 1 - options.warmup to options.runs do
       record metric sample (operation ())
     done
   in
-  let rss, _ = memory session in
-  record "rss_idle_kib" 1 (0L, rss);
-  record "open" 1
-    (timed (fun () ->
-         send session
-           (LspIo.notify "textDocument/didOpen"
-              [
-                LspIo.document session.uri
-                  [
-                    ("version", int 1);
-                    ("languageId", str "agda");
-                    ("text", str source);
-                  ];
-              ]);
-         settle session 1));
-  let rss, _ = memory session in
-  record "rss_open_kib" 1 (0L, rss);
+  record_memory "rss_idle_kib" (fst (memory session));
+  record "open" 1 (open_document session source);
+  record_memory "rss_open_kib" (fst (memory session));
   let names = symbol_positions session ~count:16 in
   let middle =
     if Array.length names = 0 then 0 else fst names.(Array.length names / 2)
   in
-  let last_line, last_column = end_position source in
-  let toggle line =
-    let start = position line 0 in
-    let inserted = change session ~start ~stop:start "\n" in
-    let after = settle session inserted in
-    let removed = change session ~start ~stop:(position (line + 1) 0) "" in
-    (after, removed)
-  in
-  (* A blank line keeps the meaning and changes the bytes: the whole cost of
-     a recheck. Only the insertion is timed; its removal settles first. *)
-  List.iter
-    (fun (metric, line) ->
-      repeat metric (fun () ->
-          let measured = timed (fun () -> toggle line) in
-          ignore (settle session (snd (snd measured)));
-          (fst measured, fst (snd measured))))
-    [ ("keystroke_end", last_line); ("keystroke_middle", middle) ];
-  (* Typing a declaration one character at a time at the end. *)
-  let typed = characters typed_declaration in
-  repeat "typing_end" (fun () ->
-      let line = ref last_line and column = ref last_column in
-      let total = ref 0L and diagnostics = ref 0 in
-      List.iter
-        (fun character ->
-          let at = position !line !column in
-          let wall_ns, count =
-            timed (fun () ->
-                settle session (change session ~start:at ~stop:at character))
-          in
-          total := Int64.add !total wall_ns;
-          diagnostics := count;
-          if character = "\n" then (
-            incr line;
-            column := 0)
-          else column := !column + utf16_units character.[0])
-        typed;
-      let stop = position !line !column in
-      ignore
-        (settle session
-           (change session ~start:(position last_line last_column) ~stop ""));
-      (Int64.div !total (Int64.of_int (List.length typed)), !diagnostics));
-  (* Eight keystrokes sent without waiting: the time until the last version's
-     diagnostics, and how many versions were published. *)
-  repeat "burst_end" (fun () ->
-      let publishes = ref 0 in
-      let comment = characters "-- burst" in
-      let start = position last_line last_column in
-      let wall_ns, () =
-        timed (fun () ->
-            let column = ref last_column in
-            let version = ref 0 in
-            List.iter
-              (fun character ->
-                let at = position last_line !column in
-                version := change session ~start:at ~stop:at character;
-                column := !column + 1)
-              comment;
-            ignore
-              (await session ~publishes (fun _ ->
-                   if fst session.published >= !version then Some () else None)))
-      in
-      let stop = position last_line (last_column + List.length comment) in
-      ignore (settle session (change session ~start ~stop ""));
-      (wall_ns, !publishes));
-  let hover_at (line, character) =
-    call session "textDocument/hover"
-      [ document session; ("position", position line character) ]
-  in
+  let ((last_line, _) as last) = end_position source in
+  repeat "keystroke_end" (insert_blank_line session last_line);
+  repeat "keystroke_middle" (insert_blank_line session middle);
+  repeat "typing_end" (type_declaration session last);
+  repeat "burst_end" (type_burst session last);
   Array.iteri
-    (fun index name ->
-      ignore (hover_at name);
-      record "hover" (index + 1)
-        (timed (fun () ->
-             ignore (hover_at name);
-             0)))
+    (fun index name -> record "hover" (index + 1) (hover_again session name))
     names;
-  (* A hover right after an edit: what an editor waits for while the server
-     checks the new version. *)
   if Array.length names > 0 then
-    repeat "edit_then_hover" (fun () ->
-        let start = position middle 0 in
-        let measured =
-          timed (fun () ->
-              let version = change session ~start ~stop:start "\n" in
-              let shifted =
-                let line, character = names.(0) in
-                ((if line >= middle then line + 1 else line), character)
-              in
-              ignore (hover_at shifted);
-              version)
-        in
-        ignore (settle session (snd measured));
-        ignore
-          (settle session
-             (change session ~start ~stop:(position (middle + 1) 0) ""));
-        (fst measured, 0));
-  repeat "symbols" (fun () ->
-      timed (fun () ->
-          match
-            call session "textDocument/documentSymbol" [ document session ]
-          with
-          | Json.Array symbols -> List.length symbols
-          | _ -> 0));
-  repeat "semantic_tokens" (fun () ->
-      timed (fun () ->
-          match
-            field
-              (call session "textDocument/semanticTokens/full"
-                 [ document session ])
-              "data"
-          with
-          | Some (Json.Array data) -> List.length data / 5
-          | _ -> 0));
-  let rss, peak = memory session in
-  record "rss_final_kib" 1 (0L, rss);
-  record "rss_peak_kib" 1 (0L, peak)
+    repeat "edit_then_hover" (edit_then_hover session ~edited:middle names.(0));
+  repeat "symbols" (count_symbols session);
+  repeat "semantic_tokens" (count_semantic_tokens session);
+  let resident, peak = memory session in
+  record_memory "rss_final_kib" resident;
+  record_memory "rss_peak_kib" peak
 
 let arguments options =
   List.concat_map (fun directory -> [ "--include"; directory ]) options.includes
