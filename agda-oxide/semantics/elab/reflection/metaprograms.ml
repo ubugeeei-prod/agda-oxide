@@ -35,6 +35,76 @@ let tc_unit e token =
         (Term.Def (Values.need e token "AGDATCM"), Term.Def Term.level_zero),
       Term.Def (Values.need e token "UNIT") )
 
+(* A function whose signature is waiting for its clauses. *)
+let awaiting_clauses e name_token =
+  let is_undefined id =
+    match (Term.global e.Session.core id).Term.definition with
+    | Term.Function { Term.tree = None; _ } -> true
+    | _ -> false
+  in
+  let spelling = Session.text e name_token in
+  match Definitions.function_of e spelling with
+  | Some id when is_undefined id -> id
+  | _ ->
+      Session.fail e name_token
+        ("Missing type signatures for unquoteDef " ^ spelling)
+
+(* A new name, which the computation has to declare. *)
+let reserve_name (e : Session.state) (generation : Tc_run.generation) name_token
+    =
+  let spelling = Session.text e name_token in
+  Session.fresh e name_token spelling Session.Definition;
+  let id = Declarations.reserve e spelling in
+  if e.session.terminating_scope then
+    Session.Ids.replace e.session.assumed_terminating id ();
+  Hashtbl.replace generation.reserved id (Some name_token);
+  generation.scoped <- (id, name_token) :: generation.scoped;
+  id
+
+(* The names that a computation generates, and their definitions. *)
+let generated_names e (generation : Tc_run.generation) (kind : Parse.unquote)
+    names =
+  let generated name_token =
+    match kind with
+    | Parse.Unquote_def ->
+        let id = awaiting_clauses e name_token in
+        Hashtbl.replace generation.definable id ();
+        id
+    | Parse.Unquote_decl | Parse.Unquote_data ->
+        reserve_name e generation name_token
+  in
+  let ids = List.map generated names in
+  generation.told <- List.rev ids;
+  (match (kind, ids) with
+  | Parse.Unquote_data, data :: constructors ->
+      generation.data <- Some (data, constructors)
+  | _ -> ());
+  ids
+
+(* Run a computation, read with its operands captured, and check that it
+   generated what it had to. *)
+let generate (r : Tc_run.t) generation ctx computation continuation =
+  let e = r.e in
+  let run () =
+    ignore (Tc_interpreter.run r ctx (computation ()) continuation)
+  in
+  Fun.protect
+    ~finally:(fun () -> e.generated <- Session.Generated.of_list [])
+    (fun () ->
+      (try Runs.capture_operands e run with
+      | Tc_run.Failed message -> Session.fail e r.token message
+      | Tc_run.Commit_after_definition ->
+          Session.fail e r.token Tc_run.commit_error);
+      Runs.check_generated r generation)
+
+(* Bring a generated name into scope. *)
+let bind_generated (e : Session.state) ctx (id, name_token) =
+  Declarations.bind_name ~at_signature:false e ctx id name_token;
+  (* The reflected argument info decides instance visibility even
+     inside an instance block. Its declarations are already handled. *)
+  if e.instance_block = Some e.nesting then
+    e.instance_declared <- id :: e.instance_declared
+
 (* Agda's [unquoteDecl x₁ … xₙ = m] and [unquoteDef x₁ … xₙ = m]. In [m],
    checked in compile-time mode against [TC ⊤], each [xᵢ] stands for its
    [Name]. [unquoteDecl] makes the names, which [m] must declare and define;
@@ -45,46 +115,14 @@ let tc_unit e token =
 let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
     value =
   let generation = Declarations.new_generation ~tactic:false in
-  let ids =
-    List.map
-      (fun name_token ->
-        let spelling = Session.text e name_token in
-        match kind with
-        | Parse.Unquote_def -> (
-            match Definitions.function_of e spelling with
-            | Some id
-              when match (Term.global e.Session.core id).Term.definition with
-                   | Term.Function { Term.tree = None; _ } -> true
-                   | _ -> false ->
-                Hashtbl.replace generation.definable id ();
-                id
-            | _ ->
-                Session.fail e name_token
-                  ("Missing type signatures for unquoteDef " ^ spelling))
-        | Parse.Unquote_decl | Parse.Unquote_data ->
-            Session.fresh e name_token spelling Session.Definition;
-            let id = Declarations.reserve e spelling in
-            if e.session.terminating_scope then
-              Session.Ids.replace e.session.assumed_terminating id ();
-            Hashtbl.replace generation.reserved id (Some name_token);
-            generation.scoped <- (id, name_token) :: generation.scoped;
-            id)
-      names
-  in
-  generation.told <- List.rev ids;
-  (match (kind, ids) with
-  | Parse.Unquote_data, data :: constructors ->
-      generation.data <- Some (data, constructors)
-  | _ -> ());
+  let ids = generated_names e generation kind names in
   let name_type = Term.VDef (Values.need e token "QNAME", []) in
-  let inner =
-    List.fold_left2
-      (fun inner name_token id ->
-        let spelling = Session.text e name_token in
-        Context.define e.core inner spelling (Term.explicit spelling) name_type
-          (Term.VLit (Term.Name (Term.Defined_name id))))
-      ctx names ids
+  let bind_name inner name_token id =
+    let spelling = Session.text e name_token in
+    Context.define e.core inner spelling (Term.explicit spelling) name_type
+      (Term.VLit (Term.Name (Term.Defined_name id)))
   in
+  let inner = List.fold_left2 bind_name ctx names ids in
   let computation =
     Session.erased_position e true (fun () ->
         Expression.check e inner value (Session.eval e inner (tc_unit e token)))
@@ -95,25 +133,7 @@ let declarations ?before_final_clauses e ctx token (kind : Parse.unquote) names
   let continuation : Tc_run.continuation =
     match before_final_clauses with None -> Done | Some use -> Final_local use
   in
-  Fun.protect
-    ~finally:(fun () -> e.generated <- Session.Generated.of_list [])
-    (fun () ->
-      (try
-         Runs.capture_operands e (fun () ->
-             ignore
-               (Tc_interpreter.run r ctx
-                  (Declared_types.declaration e inner computation)
-                  continuation))
-       with
-      | Tc_run.Failed message -> Session.fail e token message
-      | Tc_run.Commit_after_definition ->
-          Session.fail e token Tc_run.commit_error);
-      Runs.check_generated r generation);
-  List.iter
-    (fun (id, name_token) ->
-      Declarations.bind_name ~at_signature:false e ctx id name_token;
-      (* The reflected argument info decides instance visibility even
-         inside an instance block. Its declarations are already handled. *)
-      if e.instance_block = Some e.nesting then
-        e.instance_declared <- id :: e.instance_declared)
-    (List.rev generation.scoped)
+  generate r generation ctx
+    (fun () -> Declared_types.declaration e inner computation)
+    continuation;
+  List.iter (bind_generated e ctx) (List.rev generation.scoped)

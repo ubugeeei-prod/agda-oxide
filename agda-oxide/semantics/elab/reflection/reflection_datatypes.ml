@@ -173,6 +173,81 @@ let rec name_fields = function
       Term.Pi (binder, domain, name_fields body)
   | term -> term
 
+(* The datatype [id], which has to be declared by this run and not defined. *)
+let declared_datatype (r : Tc_run.t) (generation : Tc_run.generation) id =
+  let spelling = Declarations.spelling_of r id in
+  if Hashtbl.mem generation.reserved id then
+    raise (Tc_run.Failed ("Missing declaration for " ^ spelling));
+  match Session.datatype_of r.e id with
+  | Some info when not info.Term.defined -> info
+  | _ -> Session.fail r.e r.token ("Multiple definitions of " ^ spelling ^ ".")
+
+type constructor = {
+  id : int;
+  spelling : string;
+  written : Term.term * int;
+      (** its closed type as written, and the globals before it *)
+}
+
+(* Check the type of a constructor under the parameters [inner] of the
+   datatype [data], whose sort is [sort], and define it. *)
+let define_constructor (r : Tc_run.t) (generation : Tc_run.generation) inner
+    ~data ~(info : Term.datatype) ~sort ~names ordinal item =
+  let e = r.e and token = r.token in
+  let name, erased, type_ = constructor_item r item in
+  let id = Values.declared_or_reserved r name in
+  let spelling = Declarations.spelling_of r id in
+  if not (List.mem id names) then
+    refuse e token "a constructor that unquoteDecl data does not name";
+  if not (Hashtbl.mem generation.reserved id) then
+    raise (Tc_run.Failed ("Multiple definitions of " ^ spelling ^ "."));
+  let mark = Term.meta_count e.core and locals = Term.global_count e.core in
+  let term, constructor_sort = Terms.type_of r inner type_ in
+  Metas.finish_declaration e mark;
+  let value = Session.eval e inner term in
+  let fields =
+    let datatype = Declarations.spelling_of r data in
+    fields e inner token data datatype info.parameters value
+  in
+  if not (Unify.sort_leq e.core inner.Context.level constructor_sort sort) then
+    Session.fail e token
+      "this constructor does not fit in the universe of its datatype";
+  let quoted = name_fields (Session.quote e inner value) in
+  let closed = Context.close_hidden inner quoted in
+  let global = Term.global e.core id in
+  global.Term.type_ <- closed;
+  global.type_value <- Eval.eval e.core [] closed;
+  global.definition <-
+    Term.Constructor
+      {
+        Term.datatype = data;
+        Term.ordinal;
+        Term.parameters = inner.Context.level;
+        Term.fields;
+        Term.index_fields =
+          Datatypes.linear_index_fields e data info fields quoted;
+      };
+  if e.root then e.session.definitions <- e.session.definitions + 1;
+  if erased || e.compile_time > 0 then
+    Session.Ids.replace e.session.erased id ();
+  Hashtbl.remove generation.reserved id;
+  { id; spelling; written = (Context.close_hidden inner term, locals) }
+
+(* The module of a datatype, which holds its constructors. *)
+let add_module (e : Session.state) spelling constructors =
+  let add scope { id; spelling; _ } =
+    Scope.add scope spelling
+      (Scope.entry
+         (Session.plain_constructors [ id ])
+         (Session.pending_fixity e spelling))
+  in
+  let scope = List.fold_left add (Scope.empty ()) constructors in
+  let scope = Scope.identify scope (Session.qualified e spelling) in
+  let scope = Scope.name_module scope spelling in
+  e.scope <- Scope.add_module e.scope [ spelling ] scope;
+  if not e.private_ then
+    e.exports <- Scope.add_module e.exports [ spelling ] scope
+
 (* [defineData D cs]: each constructor type is checked under the
    parameters of [D] and must fit in its sort. *)
 let define (r : Tc_run.t) name_value items =
@@ -180,14 +255,7 @@ let define (r : Tc_run.t) name_value items =
   let id = Values.declared_or_reserved r name_value in
   let names = names_of r "defineData" id in
   let generation = Declarations.generating r "defineData" in
-  let spelling = Declarations.spelling_of r id in
-  if Hashtbl.mem generation.reserved id then
-    raise (Tc_run.Failed ("Missing declaration for " ^ spelling));
-  let info =
-    match Session.datatype_of e id with
-    | Some info when not info.Term.defined -> info
-    | _ -> Session.fail e token ("Multiple definitions of " ^ spelling ^ ".")
-  in
+  let info = declared_datatype r generation id in
   generation.dirty <- true;
   let ctx = r.origin in
   let inner, _ =
@@ -196,68 +264,17 @@ let define (r : Tc_run.t) name_value items =
         raise (Term.Internal "reflected datatype parameters"))
   in
   let sort = Datatypes.data_sort e inner id in
-  let constructor ordinal item =
-    let name, erased, type_ = constructor_item r item in
-    let constructor = Values.declared_or_reserved r name in
-    let constructor_spelling = Declarations.spelling_of r constructor in
-    if not (List.mem constructor names) then
-      refuse e token "a constructor that unquoteDecl data does not name";
-    if not (Hashtbl.mem generation.reserved constructor) then
-      raise
-        (Tc_run.Failed ("Multiple definitions of " ^ constructor_spelling ^ "."));
-    let mark = Term.meta_count e.core and locals = Term.global_count e.core in
-    let term, constructor_sort = Terms.type_of r inner type_ in
-    Metas.finish_declaration e mark;
-    let value = Session.eval e inner term in
-    let fields = fields e inner token id spelling info.parameters value in
-    if not (Unify.sort_leq e.core inner.Context.level constructor_sort sort)
-    then
-      Session.fail e token
-        "this constructor does not fit in the universe of its datatype";
-    let quoted = name_fields (Session.quote e inner value) in
-    let closed = Context.close_hidden inner quoted in
-    let global = Term.global e.core constructor in
-    global.Term.type_ <- closed;
-    global.type_value <- Eval.eval e.core [] closed;
-    global.definition <-
-      Term.Constructor
-        {
-          Term.datatype = id;
-          Term.ordinal;
-          Term.parameters = inner.Context.level;
-          Term.fields;
-          Term.index_fields =
-            Datatypes.linear_index_fields e id info fields quoted;
-        };
-    if e.root then e.session.definitions <- e.session.definitions + 1;
-    if erased || e.compile_time > 0 then
-      Session.Ids.replace e.session.erased constructor ();
-    Hashtbl.remove generation.reserved constructor;
-    ( constructor,
-      constructor_spelling,
-      (Context.close_hidden inner term, locals) )
+  let constructors =
+    List.mapi
+      (define_constructor r generation inner ~data:id ~info ~sort ~names)
+      items
   in
-  let defined = List.mapi constructor items in
-  let ids = List.map (fun (id, _, _) -> id) defined in
+  let ids = List.map (fun { id; _ } -> id) constructors in
+  let written = List.map (fun { written; _ } -> written) constructors in
   info.constructors <- Array.of_list ids;
-  Positivity.complete
-    ~written:(Array.of_list (List.map (fun (_, _, written) -> written) defined))
-    e token
+  Positivity.complete ~written:(Array.of_list written) e token
     (Array.make (List.length ids) token)
     id;
   info.defined <- true;
-  let space =
-    List.fold_left
-      (fun space (constructor, name, _) ->
-        Scope.add space name
-          (Scope.entry
-             (Session.plain_constructors [ constructor ])
-             (Session.pending_fixity e name)))
-      (Scope.empty ()) defined
-    |> fun space -> Scope.identify space (Session.qualified e spelling)
-  in
-  let space = Scope.name_module space spelling in
-  e.scope <- Scope.add_module e.scope [ spelling ] space;
-  if not e.private_ then
-    e.exports <- Scope.add_module e.exports [ spelling ] space;
+  add_module e (Declarations.spelling_of r id) constructors;
   Positivity.close e
