@@ -278,65 +278,6 @@ test {a} x e = transport (unit ⊑_) e %s
         rejects ~bare:true (input "unit ⊑ x" "_") "unsolved"
       in
       List.iter run [ ""; "--lossy-unification" ]);
-  it "should infer a nested section only with evidence for both levels"
-    (fun () ->
-      let core = Term.create () in
-      core.call_inference <- Term.Unique;
-      let outer = Term.fresh_meta core in
-      let inner = Term.fresh_meta core in
-      let app operand_raw = Term.EApp { Term.operand_raw } in
-      let var i = Term.VRigid (i, []) in
-      let parent x = Term.VFlex (outer, [ app x; app (var 1); app (var 0) ]) in
-      let child x y =
-        Term.VFlex (inner, [ app y; app x; app (var 1); app (var 0) ])
-      in
-      let fn =
-        Term.VLam (Term.explicit "x", { Term.env = []; body = Term.Var 0 })
-      in
-      let upper = Term.VLevel (0, [ (var 0, 0); (var 1, 0) ]) in
-      let eq level left right =
-        {
-          Term.level;
-          left;
-          right;
-          origin = 0;
-          inversion = 0;
-          arguments = 0;
-          guarded = false;
-        }
-      in
-      let join =
-        eq 4
-          (Term.VLevel
-             (0, [ (var 0, 0); (child (var 2) (var 3), 0); (var 1, 0) ]))
-          (parent (var 2))
-      in
-      let precise = eq 3 (child fn (var 2)) (var 0) in
-      let total = eq 2 (parent fn) upper in
-      let check expected evidence =
-        core.postponed <- join :: evidence;
-        Test.assert_eq ~expected
-          (Metas.try_level_equation ~complete:true core 0 join);
-        Test.assert_eq ~expected (Term.meta_solved core inner);
-        Test.assert_eq ~expected (Term.meta_solved core outer)
-      in
-      check false [ precise ];
-      check false [ total ];
-      check false [ precise; { total with guarded = true } ];
-      check false [ precise; { total with level = 3 } ];
-      check false [ { precise with level = 2 }; total ];
-      check false
-        [
-          precise;
-          {
-            total with
-            left = Term.VFlex (outer, [ app (var 1); app fn; app (var 0) ]);
-          };
-        ];
-      check false [ precise; { total with right = var 0 } ];
-      check false [ { precise with right = var 2 }; total ];
-      check false [ { precise with left = child (var 1) (var 2) }; total ];
-      check true [ precise; total ]);
   let level_box core =
     let add name def =
       Term.add_global core ~name
@@ -374,90 +315,10 @@ test {a} x e = transport (unit ⊑_) e %s
     (Term.datatype_info core datatype).constructors <- [| box |];
     box
   in
+  Metas_level_trials_test.register it;
+  Metas_nested_sections_test.register it;
+  Metas_applied_sections_test.register it level_box;
   Metas_section_levels_test.register it level_box;
-  it "should require two independent endpoint equations before solving a join"
-    (fun () ->
-      let core = Term.create () in
-      let box = level_box core in
-      let outer = Term.fresh_meta core in
-      let section = Term.fresh_meta core in
-      let level = Term.VRigid (0, []) in
-      let app operand_raw = Term.EApp { Term.operand_raw } in
-      let family x = Term.VFlex (section, [ app x; app level ]) in
-      let join x = Term.VLevel (0, [ (family x, 0); (level, 0) ]) in
-      let record operand_raw = Term.VCon (box, [ { Term.operand_raw } ]) in
-      let x = record level and y = record (Term.VLevel (0, [])) in
-      let equation origin left right =
-        {
-          Term.level = 2;
-          origin;
-          left;
-          right;
-          inversion = 0;
-          arguments = 0;
-          guarded = false;
-        }
-      in
-      let eq =
-        equation 0
-          (join (Term.VRigid (1, [])))
-          (Term.VFlex (outer, [ app level ]))
-      in
-      let direct = equation 1 (family x) level in
-      let bound = equation 2 (join y) level in
-      let other = equation 2 (join y) (family y) in
-      let check expected evidence =
-        core.postponed <- eq :: evidence;
-        Test.assert_eq ~expected
-          (Metas.try_level_equation ~complete:true core 0 eq);
-        Test.assert_eq ~expected (Term.meta_solved core section);
-        Test.assert_eq ~expected (Term.meta_solved core outer)
-      in
-      check false [ direct; bound ];
-      check false [ direct; other ];
-      check false [ bound; other ];
-      check false [ direct; bound; { other with guarded = true } ];
-      check false [ direct; bound; { other with origin = 3 } ];
-      check false [ direct; bound; { other with left = join x } ];
-      check false [ direct; bound; { other with right = family x } ];
-      check false [ { direct with origin = 2 }; bound; other ];
-      let application = { direct with level = 1 } in
-      let zero = Term.VFlex (Term.fresh_meta core, []) in
-      Unify.equate core 0 zero Term.zero_level;
-      let duplicate =
-        {
-          application with
-          left = Term.VLevel (0, [ (zero, 0); (family x, 0) ]);
-        }
-      in
-      let probe expected evidence =
-        let pending = eq :: evidence in
-        core.postponed <- pending;
-        Test.assert_eq ~expected:Unify.Fits
-          (Unify.trial ~commit:false core (fun () ->
-               Test.assert_eq ~expected
-                 (Metas.try_level_equation ~complete:false core 0 eq);
-               Test.assert_eq ~expected (Term.meta_solved core section);
-               Test.assert_eq ~expected (Term.meta_solved core outer)));
-        Test.require (core.postponed == pending) "discarded the equations";
-        Test.assert_eq ~expected:false (Term.meta_solved core section);
-        Test.assert_eq ~expected:false (Term.meta_solved core outer)
-      in
-      probe true [ application; duplicate ];
-      probe false [ application; { duplicate with guarded = true } ];
-      probe false [ application; { duplicate with left = join x } ];
-      probe false [ application; { duplicate with right = Term.zero_level } ];
-      probe false [ direct; { direct with origin = 2 } ];
-      probe false (List.init 128 (fun _ -> application));
-      let evidence = [ direct; bound; other ] in
-      core.postponed <- eq :: evidence;
-      Test.assert_eq ~expected:Unify.Fits
-        (Unify.trial ~commit:false core (fun () ->
-             Test.assert_eq ~expected:true
-               (Metas.try_level_equation ~complete:true core 0 eq)));
-      Test.assert_eq ~expected:false (Term.meta_solved core section);
-      Test.assert_eq ~expected:false (Term.meta_solved core outer);
-      check true evidence);
   it "should check a family universe using a bound on its inferred type"
     (fun () ->
       let options = "{-# OPTIONS --erased-cubical --erasure #-}\n" in

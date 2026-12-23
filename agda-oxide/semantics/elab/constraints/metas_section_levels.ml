@@ -1,3 +1,5 @@
+module LevelTrials = Metas_level_trials
+
 (* A checked binary builder can expose its level only through an
    application of the section. Look for the same builder and the same
    rigid slot on both sides. The operation need not be injective.
@@ -50,17 +52,6 @@ let rec is_section core limit level seen = function
       is_section core i level (seen || i = level) tail
   | _ -> false
 
-let same_variables core xs ys =
-  List.equal
-    (fun x y ->
-      Term.tick core;
-      match (x, y) with
-      | ( Term.EApp { Term.operand_raw = Term.VRigid (i, []) },
-          Term.EApp { Term.operand_raw = Term.VRigid (j, []) } ) ->
-          i = j
-      | _ -> false)
-    xs ys
-
 (* The equation [?m Γ x ⊔ a = bound] below a section, where [x] is the
    latest variable and [a] a variable of [Γ]. *)
 type open_level = {
@@ -102,7 +93,7 @@ let commit_direct ({ core; meta; spine; slot; _ } as open_level)
         (n, Term.EApp { operand_raw = Term.VCon (constructor, _ :: _) } :: ys),
       Term.VFlex (alias, _) )
     when n = meta
-         && same_variables core spine ys
+         && LevelTrials.same_variables core spine ys
          && is_solved_alias open_level alias
          && is_eta_constructor core constructor ->
       Unify.resume core q (fun () ->
@@ -118,11 +109,11 @@ let commit_alias ({ core; meta; spine; slot; _ } as open_level) argument
   | Term.VFlex (alias, args), Term.VRigid (j, [])
     when j = slot
          && is_solved_alias open_level alias
-         && same_variables core spine args ->
+         && LevelTrials.same_variables core spine args ->
       Unify.resume core q (fun () ->
           match Eval.force core q.left with
           | Term.VFlex (id, Term.EApp endpoint :: tail)
-            when id = meta && same_variables core spine tail -> (
+            when id = meta && LevelTrials.same_variables core spine tail -> (
               let value = Eval.force_operand core endpoint in
               match Eval.force core value with
               | Term.VCon (constructor, _ :: _) ->
@@ -157,7 +148,9 @@ let rec search_calls
         (not q.guarded) && q.arguments = 1
         && q.level = equation.level - 1
         && q.origin <> equation.origin
-        && call_witness core first (same_variables core) spine meta slot op q
+        && call_witness core first
+             (LevelTrials.same_variables core)
+             spine meta slot op q
       then
         Unify.resume core q (fun () ->
             (not (Unify.convertible core q.level q.left q.right))
@@ -215,7 +208,7 @@ let solve ~early core first (eq : Term.postponed) =
                 0 );
             ] )
         when early && core.retain_calls && slot = b && n = meta
-             && same_variables core spine ys
+             && LevelTrials.same_variables core spine ys
              && op >= 0
              && op < core.scope.completed_globals ->
           search_calls section op 64 core.postponed
@@ -227,8 +220,8 @@ let solve ~early core first (eq : Term.postponed) =
               (Term.VFlex (n, Term.EApp argument :: ys), 0);
               (Term.VRigid (b, []), 0);
             ] )
-        when (not early) && slot = b && meta = n && same_variables core spine ys
-        ->
+        when (not early) && slot = b && meta = n
+             && LevelTrials.same_variables core spine ys ->
           search section (commit_alias section argument) 128 core.postponed
       | _ -> false)
   | _ -> false

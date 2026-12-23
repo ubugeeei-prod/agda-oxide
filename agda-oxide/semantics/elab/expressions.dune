@@ -143,7 +143,10 @@
   metas_checks
   metas_refinement
   metas_solutions
+  metas_level_trials
   metas_section_levels
+  metas_nested_sections
+  metas_applied_sections
   metas_universes)
  (libraries
   agx-mixfix
