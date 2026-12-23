@@ -267,6 +267,21 @@ let () =
           assert_eq ~expected:None
             (overhead ~runtime_parameters [ "check"; "A.agda" ]))
         [ "o=80"; "s=256k,o=320"; "v=0x2000,o=90,b" ]);
+  it "should widen minor heaps only for more than sixteen workers" (fun () ->
+      let widened ?runtime_parameters workers =
+        Option.is_some (Cli.worker_minor_heap ~workers ~runtime_parameters)
+      in
+      List.iter
+        (fun workers -> assert_eq ~expected:false (widened workers))
+        [ 1; 8; 16 ];
+      List.iter
+        (fun runtime_parameters ->
+          assert_eq ~expected:true (widened ?runtime_parameters 17))
+        [ None; Some "v=0x400,o=80" ];
+      List.iter
+        (fun runtime_parameters ->
+          assert_eq ~expected:false (widened ~runtime_parameters 32))
+        [ "s=1M"; "o=80,s=256k" ]);
   it "should lower the overhead once the major heap is large" (fun () ->
       let watch = Cli.space_overhead_watch () in
       let lowered heap_words = Cli.lowered_space_overhead watch ~heap_words in

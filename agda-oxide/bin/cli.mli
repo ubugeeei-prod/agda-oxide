@@ -1,6 +1,19 @@
-val run : reader:Cli_io.reader -> console:Cli_io.console -> string array -> int
+val run :
+  ?prepare_worker:(workers:int -> unit) @ portable ->
+  reader:Cli_io.reader ->
+  console:Cli_io.console ->
+  string array ->
+  int
 (** Execute a command with the supplied arguments, source reader and console.
-    Returns the process exit status. *)
+    Returns the process exit status. When several files are checked on up to
+    [workers] domains, each domain first calls [prepare_worker ~workers]. *)
+
+val worker_minor_heap :
+  workers:int -> runtime_parameters:string option -> int option @@ portable
+(** The minor heap, in words, for each of [workers] checking domains, when it
+    should differ from the runtime default. More than 16 workers get a larger
+    one, which trades peak memory for fewer collections that stop them all.
+    [None] when [runtime_parameters] already choose [s]. *)
 
 val batch_space_overhead :
   string array -> runtime_parameters:string option -> int option

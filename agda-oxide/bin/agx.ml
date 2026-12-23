@@ -618,12 +618,12 @@ let console : Io.console =
 (* One-shot checks run with more major-heap headroom than long-lived
    sessions, and with less once the major heap is large. A space overhead the
    user gives the runtime takes precedence. *)
+let runtime_parameters =
+  match Sys.getenv_opt "OCAMLRUNPARAM" with
+  | Some _ as parameters -> parameters
+  | None -> Sys.getenv_opt "CAMLRUNPARAM"
+
 let () =
-  let runtime_parameters =
-    match Sys.getenv_opt "OCAMLRUNPARAM" with
-    | Some _ as parameters -> parameters
-    | None -> Sys.getenv_opt "CAMLRUNPARAM"
-  in
   match Cli.batch_space_overhead Sys.argv ~runtime_parameters with
   | Some space_overhead ->
       Gc.set { (Gc.get ()) with space_overhead };
@@ -638,4 +638,9 @@ let () =
           : Gc.alarm)
   | None -> ()
 
-let main () = exit (Cli.run ~reader:{ read } ~console Sys.argv)
+let prepare_worker ~workers =
+  Cli.worker_minor_heap ~workers ~runtime_parameters
+  |> Option.iter (fun minor_heap_size ->
+         Gc.set { (Gc.get ()) with minor_heap_size })
+
+let main () = exit (Cli.run ~prepare_worker ~reader:{ read } ~console Sys.argv)

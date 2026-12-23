@@ -337,7 +337,7 @@ let compile_web ~(web : Request.web) ~roots ~output sources
 let output_failure output message =
   CliCheck.Io_failure (one_line output, message)
 
-let execute ~reader
+let execute ~reader ~(prepare_worker @ portable)
     ({ max_bytes; max_total_bytes; max_steps; includes; _ } as request :
       Request.request) =
   let use_libraries = request.use_libraries in
@@ -377,7 +377,8 @@ let execute ~reader
           options;
         }
       in
-      CliCheck.run presentation batch sources ~reader ~jobs files
+      CliCheck.run presentation batch sources ~reader ~prepare_worker ~jobs
+        files
   | Format file -> process (format_source sources) file
   | Check_format files -> process_inputs (check_formatting sources) files
   | Lint files -> process_inputs (lint_source presentation sources) files
@@ -432,7 +433,7 @@ let clean ~dry_run =
       in
       write_plain_failure failure
 
-let main ~reader arguments =
+let main ~reader ~(prepare_worker @ portable) arguments =
   let print_line text =
     write_stdout (text ^ "\n");
     0
@@ -445,7 +446,7 @@ let main ~reader arguments =
   (* Native and dump output is binary; source tools write text. *)
   let execute_mode ~binary mode ~words =
     if binary then Io.use_binary_streams ();
-    Request.parse_request mode (after words) |> execute ~reader
+    Request.parse_request mode (after words) |> execute ~reader ~prepare_worker
   in
   match Array.to_list arguments with
   | [ _; "--help" ] | [ _; "-h" ] -> print_line usage
@@ -484,9 +485,9 @@ let main ~reader arguments =
 let checking_space_overhead = 320
 
 (* The runtime reads each comma-separated item by its first letter. *)
-let chooses_space_overhead parameters =
+let chooses prefix parameters =
   List.exists
-    (fun item -> String.starts_with ~prefix:"o" item)
+    (fun item -> String.starts_with ~prefix item)
     (String.split_on_char ',' parameters)
 
 let batch_space_overhead arguments ~runtime_parameters =
@@ -498,7 +499,7 @@ let batch_space_overhead arguments ~runtime_parameters =
     | _ -> false
   in
   match runtime_parameters with
-  | Some parameters when chooses_space_overhead parameters -> None
+  | Some parameters when chooses "o" parameters -> None
   | _ -> if checks then Some checking_space_overhead else None
 
 (* A long batch keeps checked imports and grows the live heap module by
@@ -518,10 +519,20 @@ let lowered_space_overhead watch ~heap_words =
     Atomic.set watch true;
     Some large_heap_space_overhead)
 
-let run ~reader ~console arguments =
+(* A minor collection stops every domain, and more workers bring the next one
+   on sooner. The larger heap is four times the runtime default. *)
+let crowded_minor_heap_words = 4 * 1024 * 1024
+
+let worker_minor_heap ~workers ~runtime_parameters =
+  match runtime_parameters with
+  | Some parameters when chooses "s" parameters -> None
+  | _ -> if workers > 16 then Some crowded_minor_heap_words else None
+
+let run ?(prepare_worker @ portable = fun ~workers:_ -> ()) ~reader ~console
+    arguments =
   Io.handle ~reader ~console (fun () ->
       let result =
-        match main ~reader arguments with
+        match main ~reader ~prepare_worker arguments with
         | status -> Ok status
         | exception Arg.Help message ->
             Io.write Io.Stdout message;

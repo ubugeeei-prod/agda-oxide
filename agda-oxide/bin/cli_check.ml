@@ -423,11 +423,14 @@ let check_file presentation batch ~cache ~(reader : Io.reader) path =
 
 (* Keep source and budget ownership on each worker. Return bounded diagnostic
    text and publish the results in input order on the calling domain. *)
-let check_files presentation batch ~reader ~jobs files =
+let check_files presentation batch ~reader ~(prepare_worker @ portable) ~jobs
+    files =
   let { Request.safe; rewriting; eval_mode } = batch.options in
   let cache = Check.import_cache ~safe ~rewriting ~eval_mode () in
-  Parallel.map ~max_workers:jobs
-    (fun path ->
+  let workers = min jobs (List.length files) in
+  Parallel.map_with ~max_workers:jobs
+    ~init:(fun () -> prepare_worker ~workers)
+    (fun () path ->
       check_file presentation batch ~cache ~reader path
       |> Result.map_error (format_failure presentation))
     files
@@ -478,13 +481,15 @@ let finish presentation = function
   | Ok () -> 0
   | Error failure -> write_failure (format_failure presentation failure)
 
-let run presentation batch sources ~reader ~jobs files =
+let run presentation batch sources ~reader ~(prepare_worker @ portable) ~jobs
+    files =
   let jobs =
     match jobs with Some value -> value | None -> Parallel.available ()
   in
   match parallel_files ~jobs files with
   | Some paths ->
-      check_files presentation batch ~reader ~jobs paths |> publish_checked
+      check_files presentation batch ~reader ~prepare_worker ~jobs paths
+      |> publish_checked
   | None ->
       let options = batch.options in
       let cache = serial_cache options files in

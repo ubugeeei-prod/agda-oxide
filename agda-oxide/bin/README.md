@@ -28,6 +28,9 @@ resolving its transitive dependencies and checking their source bytes against
 the saved ones. Each file pays the original input bytes and recorded import
 steps. See the [checked import decision](../../.x/decisions/0216_parallel_checked_imports.md).
 
+With more than 16 domains each gets a larger minor heap, which saves time and
+uses more memory; `OCAMLRUNPARAM=s=…` or a smaller `--jobs` avoids that.
+
 Input uses a reusable byte buffer and the owned text buffer without a temporary
 string per read. Defaults bound each file to 16 MiB, aggregate source to
 64 MiB, file count to 1024, and shared checking work to one hundred million
