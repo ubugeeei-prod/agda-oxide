@@ -621,9 +621,9 @@ let sealed_path_eta (engine : Unify_spines.engine) (mode @ local) st level line
     when blocker = Term.undefined fn
          && Unify_rigid_support.sealed_blocker st fn blocker -> (
       match
-        ( Unify_paths.force_path_operand st i,
-          Unify_paths.force_path_operand st j,
-          Unify_paths.force_path_operand st path )
+        ( Unify_path_lines.force_path_operand st i,
+          Unify_path_lines.force_path_operand st j,
+          Unify_path_lines.force_path_operand st path )
       with
       | ( Term.VRigid (x, []),
           Term.VRigid (y, []),

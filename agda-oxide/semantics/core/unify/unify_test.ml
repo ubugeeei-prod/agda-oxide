@@ -32,6 +32,7 @@ let () =
   Unify_level_order_test.register it;
   Unify_rigid_patterns_test.register it;
   Unify_sorts_test.register it;
+  Unify_path_lines_test.register it;
   Unify_paths_test.register it;
   Unify_interval_test.register it;
   Unify_faces_test.register it;

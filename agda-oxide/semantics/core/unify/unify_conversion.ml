@@ -3,6 +3,7 @@ module Flexible = Unify_flexible
 module Injectivity = Unify_injectivity
 module Interval = Unify_interval
 module Metavariables = Unify_metavariables
+module PathLines = Unify_path_lines
 module Paths = Unify_paths
 module ProjectedSystems = Unify_projected_systems
 module Sorts = Unify_sorts
@@ -201,7 +202,7 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
       when relevant_argument binder && can_assign_path st mode id
            && ordinary_evaluation st
            && unknown_path_at_newest_point st level blocked
-           && Paths.assign_path ~unify:engine.unify st level blocked rhs ->
+           && PathLines.assign_path ~unify:engine.unify st level blocked rhs ->
         ()
     | (Term.VLam (binder, closure) as rhs), other ->
         let fresh = eta_argument st mode level binder other rhs in
@@ -283,11 +284,13 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
        constructors, must satisfy both faces of the proposed solution. *)
     | Term.VBlocked (id, blocked, _), ((Term.VCon _ | Term.VLit _) as rhs)
       when can_assign_path st mode id
-           && Paths.assign_point ~unify:engine.unify st level blocked y rhs ->
+           && PathLines.assign_point ~unify:engine.unify st level blocked y rhs
+      ->
         ()
     | ((Term.VCon _ | Term.VLit _) as rhs), Term.VBlocked (id, blocked, _)
       when can_assign_path st mode id
-           && Paths.assign_point ~unify:engine.unify st level blocked x rhs ->
+           && PathLines.assign_point ~unify:engine.unify st level blocked x rhs
+      ->
         ()
     | Term.VCon (constructor, fields), other
       when Term.eta_record st
@@ -310,12 +313,12 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
        or the image of a path whose recursive clauses are still pending. *)
     | Term.VBlocked (id, blocked, _), (Term.VBlocked (_, _, blocker) as rhs)
       when can_assign_path st mode id
-           && Paths.assign_blocked_path ~unify:engine.unify st level blocked
+           && PathLines.assign_blocked_path ~unify:engine.unify st level blocked
                 blocker right rhs ->
         ()
     | (Term.VBlocked (_, _, blocker) as rhs), Term.VBlocked (id, blocked, _)
       when can_assign_path st mode id
-           && Paths.assign_blocked_path ~unify:engine.unify st level blocked
+           && PathLines.assign_blocked_path ~unify:engine.unify st level blocked
                 blocker left rhs ->
         ()
     (* Agda's [bothAbsurd]. Function comparison already compares the
@@ -336,7 +339,7 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
         Term.VBlocked (id, blocked, _) )
       when Spines.path_application st id
            && Spines.can_solve mode
-           && Paths.assign_path ~unify:engine.unify st level blocked rhs ->
+           && PathLines.assign_path ~unify:engine.unify st level blocked rhs ->
         ()
     | Term.VBlocked (id, spine, m), Term.VDef (fn, args)
     | Term.VDef (fn, args), Term.VBlocked (id, spine, m)

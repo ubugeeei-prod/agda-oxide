@@ -8,6 +8,7 @@ include Unify_projected_systems
 include Unify_injectivity
 include Unify_faces
 include Unify_interval
+include Unify_path_lines
 include Unify_paths
 include Unify_level_order
 module Arguments = Unify_arguments
@@ -21,6 +22,7 @@ module Injectivity = Unify_injectivity
 module Interval = Unify_interval
 module LevelOrder = Unify_level_order
 module Metavariables = Unify_metavariables
+module PathLines = Unify_path_lines
 module Paths = Unify_paths
 module ProjectedCalls = Unify_projected_calls
 module ProjectedSystems = Unify_projected_systems
@@ -122,10 +124,10 @@ and compare_glue_transport st (mode @ local) level names transport composition
     composition family psi base prefix side image
 
 and assign_blocked_path st level blocked blocker original forced =
-  Paths.assign_blocked_path ~unify st level blocked blocker original forced
+  PathLines.assign_blocked_path ~unify st level blocked blocker original forced
 
 and assign_path ?pending st level blocked rhs =
-  Paths.assign_path ~unify ?pending st level blocked rhs
+  PathLines.assign_path ~unify ?pending st level blocked rhs
 
 and recover_function_line st level pending left right =
   Paths.recover_function_line ~unify st level pending left right

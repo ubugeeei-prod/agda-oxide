@@ -86,6 +86,7 @@
   unify_level_order
   unify_metavariables
   unify_solutions
+  unify_path_lines
   unify_paths
   unify_polarity
   unify_projected_calls
@@ -224,6 +225,7 @@
   unify_rigid_patterns_test
   unify_rigid_support_test
   unify_sorts_test
+  unify_path_lines_test
   unify_paths_test
   unify_interval_test
   unify_faces_test
@@ -304,6 +306,7 @@
   unify/unify_level_order.agda
   unify/unify_metavariables.agda
   unify/unify_solutions.agda
+  unify/unify_path_lines.agda
   unify/unify_paths.agda
   unify/unify_polarity.agda
   unify/unify_patterns.agda
