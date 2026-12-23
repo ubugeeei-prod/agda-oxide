@@ -12,59 +12,64 @@ module Split = Clauses_proof_elimination
 type compiler =
   ?before_index:bool -> Session.state -> Session.problem -> Term.tree
 
+(* Refuse a match on a literal that the variable's binding does not allow. *)
+let check_literal_split e (p : Session.problem) variable token =
+  let binder = Context.slot_binder p.ctx variable in
+  if variable < p.flexible then
+    Session.fail e token
+      "cannot match on a variable that is bound outside this definition";
+  if binder.Term.irrelevant && e.Session.erasing = 0 then
+    Session.fail e token "cannot match on an irrelevant argument";
+  if binder.erased && e.compile_time = 0 && not (erased_split e p variable) then
+    Session.unsupported e token "a match on an erased argument"
+
+(* The literal that a clause matches the variable against. *)
+let row_literal e (p : Session.problem) ~owns (row : Session.row) =
+  let rec find = function
+    | [] -> None
+    | (pattern, slot) :: rest -> (
+        Term.tick e.Session.core;
+        match pattern with
+        | Session.P_literal (literal, token) when owns slot ->
+            require_literal_type e p.ctx slot literal token;
+            Some literal
+        | _ -> find rest)
+  in
+  find row.active
+
+(* The clauses of each literal, and the clauses without one. Both are numbered
+   by position. Those of a literal are in reverse order. *)
+let group_by_literal e (p : Session.problem) variable =
+  let owns = aliases e p variable in
+  let add (index, cases, fallback) row =
+    Term.tick e.Session.core;
+    let entry = (index, row) in
+    match row_literal e p ~owns row with
+    | None -> (index + 1, cases, entry :: fallback)
+    | Some literal ->
+        let extend rows = Some (entry :: Option.value rows ~default:[]) in
+        (index + 1, Literal_cases.update literal extend cases, fallback)
+  in
+  let _, cases, fallback =
+    List.fold_left add (0, Literal_cases.of_list [], []) p.rows
+  in
+  (Literal_cases.bindings cases, List.rev fallback)
+
 let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
-  let module Cases = Literal_cases in
   (* Agda does not track the literals that a dot pattern excludes, so its
      exactness and reachability differ from this case tree there. *)
   if List.exists (fun (row : Session.row) -> row.dots <> []) p.rows then (
     Session.undecided e token CoverageNoExactSplit;
     Session.undecided e token UnreachableClauses);
-  if variable < p.flexible then
-    Session.fail e token
-      "cannot match on a variable that is bound outside this definition";
-  if
-    (Context.slot_binder p.ctx variable).Term.irrelevant
-    && e.Session.erasing = 0
-  then Session.fail e token "cannot match on an irrelevant argument";
-  if
-    (Context.slot_binder p.ctx variable).Term.erased && e.compile_time = 0
-    && not (erased_split e p variable)
-  then Session.unsupported e token "a match on an erased argument";
-  let owns = aliases e p variable in
-  let rec key = function
-    | [] -> None
-    | (Session.P_literal (literal, token), slot) :: rest ->
-        Term.tick e.core;
-        if owns slot then (
-          require_literal_type e p.ctx slot literal token;
-          Some literal)
-        else key rest
-    | _ :: rest ->
-        Term.tick e.core;
-        key rest
-  in
-  let cases = ref (Cases.of_list []) and fallback = ref [] in
-  List.iteri
-    (fun index (row : Session.row) ->
-      Term.tick e.core;
-      let entry = (index, row) in
-      match key row.active with
-      | None -> fallback := entry :: !fallback
-      | Some literal ->
-          cases :=
-            Cases.update literal
-              (function
-                | None -> Some [ entry ] | Some rows -> Some (entry :: rows))
-              !cases)
-    p.rows;
-  let fallback = List.rev !fallback in
-  let order (left, _) (right, _) =
-    Term.tick e.core;
+  check_literal_split e p variable token;
+  let cases, fallback = group_by_literal e p variable in
+  let by_position (left, _) (right, _) =
+    Term.tick e.Session.core;
     Int.compare left right
   in
   let branch (literal, rows) =
     Term.tick e.core;
-    let rows = List.map snd (List.merge order (List.rev rows) fallback) in
+    let rows = List.map snd (List.merge by_position (List.rev rows) fallback) in
     let rows = mark_inexact e p.ctx variable rows in
     let ctx =
       Session.refine e p.ctx ~flexible:p.flexible variable (Term.VLit literal)
@@ -72,43 +77,76 @@ let split_literal ~(compile : compiler) e (p : Session.problem) variable token =
     let target = refresh_target e ctx p.target in
     (literal, compile e { p with Session.ctx; Session.rows; Session.target })
   in
-  let cases = Iarray.of_list (List.map branch (Cases.bindings !cases)) in
+  let cases = Iarray.of_list (List.map branch cases) in
   let fallback = compile e { p with Session.rows = List.map snd fallback } in
   Term.Split_literal { slot = variable; cases; fallback }
 
+(* The remaining type of the problem. Let arguments are lambda binders. As for
+   a checked lambda, the next unnamed argument can determine a missing Pi. *)
+let next_target e (p : Session.problem) (first : Session.row) =
+  match (Eval.force e.Session.core p.target, first.rest) with
+  | ( (Term.VFlex _ as target),
+      {
+        Session.argument = None;
+        Session.pattern = (Session.P_var _ | Session.P_wild) as pattern;
+        Session.visibility;
+        Session.origin;
+      }
+      :: _ )
+    when first.trailing = Session.Let_binding ->
+      let name =
+        match pattern with Session.P_var (name, _) -> name | _ -> "_"
+      in
+      let binder = { (Term.explicit name) with Term.visibility } in
+      Option.value
+        (Metas.refine_to_function e p.ctx origin binder target)
+        ~default:target
+  | target, _ -> target
+
+(* Match the next argument, bound as [slot], against a clause. *)
+let take_argument e (p : Session.problem) binder slot (row : Session.row) =
+  match row.rest with
+  | pattern :: rest
+    when Patterns.matches_argument binder pattern.Session.visibility
+           pattern.argument ->
+      Patterns.absorb { row with Session.rest } (pattern.pattern, slot)
+  | _ when binder.Term.visibility <> Term.Explicit -> row
+  | [] -> (
+      match row.trailing with
+      | Session.As_written | Session.Let_binding ->
+          {
+            row with
+            Session.trailing =
+              Session.Forward { first_slot = slot; expected = p.target };
+          }
+      | Session.Forward _ -> row)
+  | pattern :: _ ->
+      Session.fail e pattern.Session.origin "unexpected hidden argument pattern"
+
+(* The clause has a pattern, but [target] takes no argument. *)
+let refuse_argument e (p : Session.problem) (first : Session.row) token target =
+  match first.rest with
+  | {
+      Session.visibility = Term.Implicit | Term.Instance;
+      Session.argument = Some _;
+      _;
+    }
+    :: _ ->
+      Session.fail e token "unexpected hidden argument pattern"
+  | _ ->
+      Session.fail e token
+        ("too many arguments: the remaining type is "
+        ^ Session.show e p.ctx target)
+
 let rec introduce ~(compile : compiler) ?(before_index = false) e
     (p : Session.problem) (first : Session.row) =
-  let target =
-    match Eval.force e.Session.core p.target with
-    | Term.VFlex _ as target when first.Session.trailing = Session.Let_binding
-      -> (
-        (* Let arguments are lambda binders. As for a checked lambda,
-           the next unnamed argument can determine a missing Pi. *)
-        match first.rest with
-        | {
-            Session.argument = None;
-            Session.pattern = (Session.P_var _ | Session.P_wild) as pattern;
-            Session.visibility;
-            Session.origin;
-          }
-          :: _ ->
-            let name =
-              match pattern with Session.P_var (name, _) -> name | _ -> "_"
-            in
-            let binder = { (Term.explicit name) with Term.visibility } in
-            Option.value
-              (Metas.refine_to_function e p.ctx origin binder target)
-              ~default:target
-        | _ -> target)
-    | target -> target
-  in
-  match target with
+  match next_target e p first with
   | Term.VBlocked (_, _, blocker)
     when blocker >= 0 && Instances.resolve_blocker e blocker ->
       (* An instance can compute the next binder of a pattern lambda.
          The expected result may determine the selected instance's fresh
          parameters. Replay its equations before inspecting the pattern. *)
-      Term.tick e.core;
+      Term.tick e.Session.core;
       if Term.postponed e.core <> [] then Metas.retry_equations e;
       introduce ~compile e p first
   | Term.VPi (binder, domain, closure) ->
@@ -117,30 +155,7 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
         Clauses_refinement.bind_argument e.core p first binder domain closure
       in
       let target = Eval.instantiate e.core closure (Term.VRigid (slot, [])) in
-      let rows =
-        List.map
-          (fun row ->
-            match row.Session.rest with
-            | pattern :: rest
-              when Patterns.matches_argument binder pattern.Session.visibility
-                     pattern.argument ->
-                Patterns.absorb { row with Session.rest } (pattern.pattern, slot)
-            | _ when binder.Term.visibility <> Term.Explicit -> row
-            | [] -> (
-                match row.trailing with
-                | Session.As_written | Session.Let_binding ->
-                    {
-                      row with
-                      Session.trailing =
-                        Session.Forward
-                          { first_slot = slot; expected = p.target };
-                    }
-                | Session.Forward _ -> row)
-            | pattern :: _ ->
-                Session.fail e pattern.Session.origin
-                  "unexpected hidden argument pattern")
-          p.rows
-      in
+      let rows = List.map (take_argument e p binder slot) p.rows in
       let exposed =
         {
           Session.exposed_slot = slot;
@@ -158,27 +173,15 @@ let rec introduce ~(compile : compiler) ?(before_index = false) e
              Session.rows;
              Session.exposed = exposed :: p.exposed;
            })
-  | other -> (
+  | target -> (
       let token =
         match first.rest with
         | pattern :: _ -> pattern.Session.origin
         | [] -> first.rhs.node.token
       in
-      match Session.path_type e other with
+      match Session.path_type e target with
       | Some (_, family, x, y) -> path_slot ~compile e p token family x y
-      | None -> (
-          match first.rest with
-          | {
-              Session.visibility = Term.Implicit | Term.Instance;
-              Session.argument = Some _;
-              _;
-            }
-            :: _ ->
-              Session.fail e token "unexpected hidden argument pattern"
-          | _ ->
-              Session.fail e token
-                ("too many arguments: the remaining type is "
-               ^ Session.show e p.ctx other)))
+      | None -> refuse_argument e p first token target)
 
 (* A clause pattern beyond the arguments of a path type binds an interval
    variable, as upstream's interval patterns do. Every clause must bind it,
