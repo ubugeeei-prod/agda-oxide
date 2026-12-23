@@ -551,6 +551,7 @@
   declaration_lambdas_test
   lambda_trees_test
   lambda_captures_test
+  clause_modules_test
   declaration_modules_test
   declarations_mutual_differential_test
   declarations_sealing_differential_test)

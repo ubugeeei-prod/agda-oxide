@@ -75,9 +75,7 @@ let named_where ~(declarations : declarations) (e : Session.state) ~public
       (fun inner _ ->
         set_mode e around;
         let result = result use inner in
-        let contents =
-          Declaration_modules.export_clause_module e ~outer ctx token e.exports
-        in
+        let contents = Clause_modules.export e ~outer ctx token e.exports in
         (result, contents))
   in
   e.nesting <- e.nesting - 1;

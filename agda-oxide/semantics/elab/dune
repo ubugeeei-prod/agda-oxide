@@ -54,6 +54,7 @@
   (declarations/lambda_trees.agda as lambda_trees.agda)
   (declarations/lambda_captures.agda as lambda_captures.agda)
   (declarations/declaration_lambdas.agda as declaration_lambdas.agda)
+  (declarations/clause_modules.agda as clause_modules.agda)
   (declarations/declaration_modules.agda as declaration_modules.agda)
   (declarations/face_systems.agda as face_systems.agda)
   (declarations/block_grouping.agda as block_grouping.agda)

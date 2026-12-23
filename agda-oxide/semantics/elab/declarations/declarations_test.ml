@@ -448,6 +448,7 @@ module Outer (T : Set) where
   Block_headers_test.register it;
   Declaration_order_test.register_mutual it;
   Enclosed_modules_test.register it;
+  Clause_modules_test.register it;
   Declaration_modules_test.register it;
   Declaration_order_test.register_fixities it;
   Signature_blocks_test.register it;

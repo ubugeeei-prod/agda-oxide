@@ -10,8 +10,9 @@ open import declaration_order public using
   (size; signatures; bodies; +-suc; phases-cover; _∧_; not; all
   ; signatures-only; bodies-only)
 open import declaration_modules public using
-  (module Input; module Opening; qualified-next; selected-value
-  ; increment; module Capture; captured-next; zero-branch; successor-branch
+  (module Input; module Opening; qualified-next; selected-value)
+open import clause_modules public using
+  (increment; module Capture; captured-next; zero-branch; successor-branch
   ; module ZeroBranch; module SuccessorBranch; fixed-argument-omitted
   ; earlier-module-in-scope; remaining-argument-exposed)
 open import declaration_lambdas public using

@@ -1,0 +1,40 @@
+{-# OPTIONS --safe --without-K #-}
+
+module clause_modules where
+
+open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
+open import Agda.Builtin.Equality using (_≡_; refl)
+
+-- The helper uses the clause's argument in the body. From outside the
+-- clause the same argument becomes a parameter of the named module.
+increment : ℕ → ℕ
+increment n = next
+  module Capture where
+    next : ℕ
+    next = suc n
+
+captured-next : ∀ n → Capture.next n ≡ increment n
+captured-next n = refl
+
+zero-branch : ℕ → ℕ
+zero-branch zero = helper
+  module ZeroBranch where
+  helper : ℕ
+  helper = 7
+zero-branch (suc n) = ZeroBranch.helper
+
+successor-branch : ℕ → ℕ
+successor-branch zero = 0
+successor-branch (suc n) = helper
+  module SuccessorBranch where
+  helper : ℕ
+  helper = n
+
+fixed-argument-omitted : ZeroBranch.helper ≡ 7
+fixed-argument-omitted = refl
+
+earlier-module-in-scope : zero-branch 3 ≡ 7
+earlier-module-in-scope = refl
+
+remaining-argument-exposed : SuccessorBranch.helper 5 ≡ 5
+remaining-argument-exposed = refl

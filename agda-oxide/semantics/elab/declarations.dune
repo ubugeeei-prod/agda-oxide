@@ -413,6 +413,7 @@
   declared_sorts
   signature_blocks
   block_instances
+  clause_modules
   declaration_modules
   lambda_trees
   lambda_captures
