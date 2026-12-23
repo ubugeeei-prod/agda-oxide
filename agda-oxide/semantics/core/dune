@@ -46,6 +46,7 @@
   eval_repeats
   eval_rewriting
   eval_sealed
+  eval_split_compositions
   eval_transport)
  (libraries
   agx-word-select
@@ -275,6 +276,7 @@
   eval/eval_repeats.agda
   eval/eval_rewriting.agda
   eval/eval_sealed.agda
+  eval/eval_split_compositions.agda
   eval/eval_transport.agda
   rename/rename.agda
   rename/rename_inverse.agda

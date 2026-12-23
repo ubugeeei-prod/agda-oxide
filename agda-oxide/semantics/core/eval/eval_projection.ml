@@ -1,10 +1,10 @@
 module Application = Eval_application
-module Faces = Eval_faces
 module Fields = Eval_fields
 module Identity = Eval_identity
 module Interval = Eval_interval
 module Operands = Eval_operands
 module Readback = Eval_readback
+module SplitCompositions = Eval_split_compositions
 module Compositions = Eval_compositions
 
 (* Observe one or two fields immediately after applying a projected
@@ -360,7 +360,7 @@ and project_split (engine : Operands.engine) st id spine field projection =
           | Term.VDef (data, _), This env when data >= 0 ->
               Term.enter st;
               let result =
-                Faces.split_composition engine st id data comp
+                SplitCompositions.split_composition engine st id data comp
                   (Operands.force_operand st face)
                   (Operands.force_operand st sides)
                   (Operands.force_operand st base)

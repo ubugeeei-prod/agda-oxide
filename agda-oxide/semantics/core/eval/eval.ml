@@ -42,6 +42,7 @@ module Compositions = Eval_compositions
 module Repeats = Eval_repeats
 module Rewriting = Eval_rewriting
 module Sealed = Eval_sealed
+module SplitCompositions = Eval_split_compositions
 module Transport = Eval_transport
 
 (* Share one stateless record of recursive entry points across rules. *)
@@ -379,13 +380,9 @@ let heterogeneous_composition st ~transport ~composition names level family face
   Faces.heterogeneous_composition engine st ~transport ~composition names level
     family face sides base rest
 
-let split_path_composition st fn data comp face sides base rest codomain =
-  Faces.split_path_composition engine st fn data comp face sides base rest
-    codomain
-
 let split_composition st fn data comp face sides base rest slot env projection =
-  Faces.split_composition engine st fn data comp face sides base rest slot env
-    projection
+  SplitCompositions.split_composition engine st fn data comp face sides base
+    rest slot env projection
 
 let project_composition st id spine head parameters face sides base field
     projection =

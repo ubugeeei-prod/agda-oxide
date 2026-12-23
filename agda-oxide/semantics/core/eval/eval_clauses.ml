@@ -10,6 +10,7 @@ module Naturals = Eval_naturals
 module NaturalDemand = Eval_natural_demand
 module Operands = Eval_operands
 module Rewriting = Eval_rewriting
+module SplitCompositions = Eval_split_compositions
 
 (* A higher inductive split can occur in the first field of a tagged
    pair. The generated composition clause transports the remaining
@@ -137,8 +138,8 @@ let split_tagged_pair (engine : Operands.engine) st fn data slot all comp face
     let input = datatype data in
     require
       ((not input.record)
-      && Faces.has_path_branch st input.constructors (branches data slot tree) 0
-      );
+      && SplitCompositions.has_path_branch st input.constructors
+           (branches data slot tree) 0);
     let level =
       match result with
       | Term.VDef (target, args) -> (
@@ -304,7 +305,7 @@ and run (engine : Operands.engine) st id tree env size arguments all =
                    && (not (Term.global st data).Term.sealed)
                    && st.operand_capture = None
                    && (not (Operands.rewriting_active st))
-                   && Faces.has_path_branch st
+                   && SplitCompositions.has_path_branch st
                         (Term.datatype_info st data).Term.constructors branches
                         0
                    && (Interval.path_transport engine st head spine
@@ -465,8 +466,8 @@ and run (engine : Operands.engine) st id tree env size arguments all =
             if size = slot + 4 then
               split_tagged_pair engine st id data slot all comp face sides base
             else
-              Faces.split_composition engine st id data comp face sides base
-                arguments slot env None
+              SplitCompositions.split_composition engine st id data comp face
+                sides base arguments slot env None
           with
           | This value -> value
           | Null ->

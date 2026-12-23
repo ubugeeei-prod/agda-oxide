@@ -26,8 +26,8 @@ let split_target st level entry prefix source base =
         } )
     when not (entry.sealed || (Term.global st source).Term.sealed) ->
       let branches = split arity tree in
-      if not (Eval.has_path_branch st constructors branches 0) then
-        raise Term.Mismatch
+      if not (Eval.SplitCompositions.has_path_branch st constructors branches 0)
+      then raise Term.Mismatch
   | _ -> raise Term.Mismatch);
   match Spines.applied_type st entry prefix with
   | Term.VPi (_, domain, body)
