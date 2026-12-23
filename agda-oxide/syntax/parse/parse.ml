@@ -1,231 +1,9 @@
 include Concrete
 
-let split_inversion (cursor : Cursor.cursor) written ~missing =
-  let arrow (expr : expr) =
-    expr.first = expr.last
-    && (Lex.matches cursor.tokens expr.first "←"
-       || Lex.matches cursor.tokens expr.first "<-")
-  in
-  match written.form with
-  | Raw_app atoms when List.exists arrow atoms ->
-      let rec split before = function
-        | separator :: after when arrow separator ->
-            let application last = function
-              | [ expression ] -> expression
-              | first :: _ as atoms ->
-                  Cursor.spend cursor;
-                  { first = first.first; last; form = Raw_app atoms }
-              | [] -> Cursor.fail_at separator.first missing
-            in
-            let last =
-              match before with [] -> separator.first | last :: _ -> last.last
-            in
-            let pattern = application last (List.rev before) in
-            (application written.last after, Some (pattern, separator.first))
-        | atom :: rest -> split (atom :: before) rest
-        | [] -> raise (Invalid_argument "inversion separator")
-      in
-      split [] atoms
-  | _ when arrow written -> Cursor.fail_at written.first missing
-  | _ -> (written, None)
+let signature, fixity, unfolding, unquote =
+  Leaf_declarations.(signature, fixity, unfolding, unquote)
 
-(* [x y : A], [.x : A], [{x} : A], and [{{x}} : A]: the names a signature
-   declares. A dotted name declares an irrelevant field or definition. Braces
-   declare hidden and instance fields. *)
-let signature cursor first lhs ~erasure ~tactic =
-  let irrelevant = ref false in
-  let visibility = ref Explicit in
-  let rec declared (atom : expr) =
-    match atom.form with
-    | Ident when atom.first = atom.last -> [ atom.first ]
-    | Underscore -> [ atom.first ]
-    | Dot ({ form = Ident | Braces _ | Double_braces _; _ } as inner) ->
-        irrelevant := true;
-        declared inner
-    | Braces inner ->
-        visibility := Implicit;
-        all_declared inner
-    | Double_braces inner ->
-        visibility := Instance;
-        all_declared inner
-    | _ -> Cursor.fail_at atom.first "expected a declared name"
-  and all_declared (expr : expr) =
-    match expr.form with
-    | Raw_app atoms -> List.concat_map declared atoms
-    | _ -> declared expr
-  in
-  let names = all_declared lhs in
-  let type_ = Grammar.expression cursor in
-  {
-    token = first;
-    decl =
-      Signature
-        {
-          names;
-          type_;
-          irrelevant = !irrelevant;
-          visibility = !visibility;
-          erasure;
-          tactic;
-        };
-  }
-
-(* The first item requires its keyword. Later items can repeat it or use
-   a bar, as in [rewrite p | q rewrite r]. *)
-let[@tail_mod_cons] rec nonempty_clause_items cursor keyword read =
-  let item = read cursor in
-  if Cursor.accept cursor Lex.Bar || Cursor.accept_keyword cursor keyword then
-    item :: nonempty_clause_items cursor keyword read
-  else [ item ]
-
-let clause_items cursor keyword read =
-  if Cursor.accept_keyword cursor keyword then
-    nonempty_clause_items cursor keyword read
-  else []
-
-let rewrites cursor = clause_items cursor "rewrite" Grammar.expression
-
-(* [using p ← e | q ← f]: patterns matched against values before the
-   right-hand side. *)
-let using_binding cursor =
-  let written = Grammar.expression cursor in
-  let value, pattern =
-    split_inversion cursor written
-      ~missing:"a using binding needs a pattern and an expression"
-  in
-  match pattern with
-  | Some (pattern, _) -> (pattern, value)
-  | None -> Cursor.fail_at written.first "a using binding needs a left arrow"
-
-(* Agda's WithExprs uses Application3. A lambda or let can occur inside
-   an atom, but cannot be the unparenthesized tail of the application. *)
-let with_application cursor =
-  Cursor.enter cursor;
-  let require_atom () =
-    if Grammar.starts_tail cursor || Cursor.kind cursor = Lex.Arrow then
-      Cursor.fail cursor "parenthesize this expression in a with clause"
-  in
-  require_atom ();
-  let first = Grammar.atom cursor in
-  let result =
-    if not (Grammar.starts_atom cursor) then first
-    else
-      let atoms = ref [ first ] in
-      while Grammar.starts_atom cursor do
-        atoms := Grammar.atom cursor :: !atoms
-      done;
-      Cursor.node cursor first.first (Raw_app (List.rev !atoms))
-  in
-  require_atom ();
-  Cursor.leave cursor;
-  result
-
-(* [with e | p ← f in eq] groups. Inline items, written with an inversion
-   pattern, come before ordinary ones and may end with [rewrite]. Each further
-   [with] after only inline items enters one more nesting level; the caller
-   restores the depth after the clause. *)
-let withs cursor =
-  let withs = ref [] in
-  let ordinary = ref false in
-  while Cursor.keyword cursor "with" do
-    if !withs <> [] && not !ordinary then Cursor.enter cursor;
-    ignore (Cursor.take cursor);
-    let with_expression ~starts_group =
-      let written = with_application cursor in
-      let expression, inversion =
-        split_inversion cursor written
-          ~missing:"an inline with needs a pattern and an expression"
-      in
-      let binder =
-        if Cursor.accept_keyword cursor "in" then Some (Cursor.name cursor)
-        else None
-      in
-      (match inversion with
-      | Some (_, arrow) when !ordinary ->
-          Cursor.fail_at arrow
-            "an inline with item cannot follow an ordinary one"
-      | None -> ordinary := true
-      | Some _ -> ());
-      { expression; binder; inversion; starts_group; rewrites_after = [] }
-    in
-    withs := with_expression ~starts_group:(!withs <> []) :: !withs;
-    while Cursor.accept cursor Lex.Bar do
-      withs := with_expression ~starts_group:false :: !withs
-    done;
-    if (not !ordinary) && Cursor.keyword cursor "rewrite" then
-      match !withs with
-      | final :: preceding ->
-          withs := { final with rewrites_after = rewrites cursor } :: preceding
-      | [] -> Cursor.fail cursor "expected an inline with item before rewrite"
-  done;
-  List.rev !withs
-
-let module_name cursor =
-  if Cursor.kind cursor = Lex.Name then Grammar.qualified_name cursor
-  else Cursor.fail cursor "expected a module name"
-
-(* [M e using (x)] after an [open]. *)
-let opened_module cursor first =
-  let name = module_name cursor in
-  let arguments = Grammar.module_arguments cursor in
-  let directive = Directives.directive cursor in
-  { token = first; decl = Open { name; arguments; directive } }
-
-(* An explicit empty unfolding list names no additional opaque blocks. *)
-let unfolding cursor first =
-  ignore (Cursor.take cursor);
-  let names = ref [] in
-  while Cursor.kind cursor = Lex.Name do
-    names := Grammar.qualified_name cursor :: !names
-  done;
-  { token = first; decl = Unfolding (List.rev !names) }
-
-let[@tail_mod_cons] rec unqualified_names cursor =
-  if Cursor.kind cursor <> Lex.Name then []
-  else
-    let name = Cursor.take cursor in
-    name :: unqualified_names cursor
-
-(* [unquoteDecl x y = e], [unquoteDef x = e], or
-   [unquoteDecl data D constructor c₁ c₂ = e]. *)
-let unquote cursor first =
-  let definition = Cursor.word cursor "unquoteDef" in
-  ignore (Cursor.take cursor);
-  let kind =
-    if definition then Unquote_def
-    else if Cursor.accept_keyword cursor "data" then Unquote_data
-    else Unquote_decl
-  in
-  let names =
-    match kind with
-    | Unquote_data ->
-        if Cursor.kind cursor <> Lex.Name then
-          Cursor.fail cursor "expected a datatype name";
-        let name = Cursor.take cursor in
-        if Cursor.accept_keyword cursor "constructor" then
-          name :: unqualified_names cursor
-        else [ name ]
-    | Unquote_decl | Unquote_def ->
-        let names = unqualified_names cursor in
-        if names = [] then Cursor.fail cursor "expected a name to define";
-        names
-  in
-  Cursor.expect cursor Lex.Equals;
-  let value = Grammar.expression cursor in
-  { token = first; decl = Unquote { kind; names; value } }
-
-(* A telescope entry in force for the remaining parameters and the body. *)
-let local_entry declaration =
-  {
-    visibility = Explicit;
-    names = [];
-    type_ = None;
-    irrelevant = false;
-    erasure = None;
-    tactic = None;
-    pattern = None;
-    local = Some declaration;
-  }
+let opened_module, import = Openings.(opened_module, import)
 
 (* A declaration ends at the end of its layout item, at a separator, at a
    closing bracket, or before [in]. *)
@@ -254,23 +32,14 @@ let next_raw_kind cursor = Cursor.raw_kind cursor (cursor.position + 1)
    openings and let blocks. Reuse the final parameter list as the tail. *)
 let[@tail_mod_cons] rec module_telescope cursor =
   let params = Grammar.parameters cursor in
-  let opening =
+  let is_opening =
     Cursor.kind cursor = Lex.Left_paren
     && Cursor.matches cursor (cursor.position + 1) "open"
   in
-  if opening || Grammar.starts_parenthesized cursor "let" then (
-    ignore (Cursor.take cursor);
-    let token = Cursor.take cursor in
-    let local =
-      if opening then Local_open (opened_module cursor token)
-      else
-        let declarations = Cursor.block cursor declaration in
-        if declarations = [] then
-          Cursor.fail cursor "expected a let declaration";
-        Local_let (token, declarations)
-    in
-    Cursor.expect cursor Lex.Right_paren;
-    parameters_before_local cursor params (local_entry local))
+  if is_opening || Grammar.starts_parenthesized cursor "let" then
+    let local = local_declaration cursor ~is_opening in
+    parameters_before_local cursor params
+      { (plain_binding []) with local = Some local }
   else params
 
 (* Copy only this group, leaving the earlier parameters in place. *)
@@ -278,6 +47,21 @@ and[@tail_mod_cons] parameters_before_local cursor params entry =
   match params with
   | [] -> entry :: module_telescope cursor
   | param :: rest -> param :: parameters_before_local cursor rest entry
+
+(* [(open M e)] or [(let ds)], in force for the remaining parameters and the
+   body. *)
+and local_declaration cursor ~is_opening =
+  ignore (Cursor.take cursor);
+  let token = Cursor.take cursor in
+  let local =
+    if is_opening then Local_open (opened_module cursor token)
+    else
+      let declarations = Cursor.block cursor declaration in
+      if declarations = [] then Cursor.fail cursor "expected a let declaration";
+      Local_let (token, declarations)
+  in
+  Cursor.expect cursor Lex.Right_paren;
+  local
 
 (* [data D ps : A where cs] or [record R ps : A where fs] after its keyword:
    the name, parameters, signature, and members. A declaration needs a
@@ -351,13 +135,6 @@ and module_body cursor =
     Cursor.fail cursor "expected module where";
   Cursor.block cursor declaration
 
-and fixity cursor first associativity =
-  ignore (Cursor.take cursor);
-  let level = Cursor.fixity_level cursor first in
-  let names = unqualified_names cursor in
-  if names = [] then Cursor.fail cursor "expected an operator name";
-  { token = first; decl = Fixity { associativity; level; names } }
-
 and clause_or_signature ?(erasure = None) ?(tactic = None) cursor first =
   let lhs = Grammar.application cursor in
   if Cursor.accept cursor Lex.Colon then
@@ -378,10 +155,10 @@ and clause (cursor : Cursor.cursor) first lhs =
   while Cursor.accept cursor Lex.Bar do
     with_patterns := Grammar.application cursor :: !with_patterns
   done;
-  let rewrites = rewrites cursor in
-  let using_ = clause_items cursor "using" using_binding in
+  let rewrites = Clause_items.rewrites cursor in
+  let using_ = Clause_items.using_bindings cursor in
   let depth = cursor.depth in
-  let withs = withs cursor in
+  let withs = Clause_items.withs cursor in
   let rhs =
     if Cursor.accept cursor Lex.Equals then Some (Grammar.expression cursor)
     else None
@@ -511,69 +288,26 @@ and interleaved_constructors cursor first =
       Data { erasure = None; name; params = []; signature = None; constructors };
   }
 
-and import (cursor : Cursor.cursor) first ~opened =
-  cursor.has_imports_or_pragmas <- true;
-  let import_keyword = Cursor.take cursor in
-  let name = module_name cursor in
-  (* Only imports interpret a final pair of atoms [as M] as an alias.
-     Earlier occurrences and a trailing [as] are ordinary arguments. *)
-  let arguments, has_as, alias =
-    match Grammar.reversed_module_arguments ~import:true cursor with
-    | args when Cursor.word cursor "as" ->
-        ignore (Cursor.take cursor);
-        let target = Cursor.take cursor in
-        let alias =
-          if Lex.kind cursor.tokens target = Lex.Underscore then None
-          else Some target
-        in
-        (List.rev args, true, alias)
-    | target :: { form = Ident; first; last } :: rest
-      when first = last && Lex.matches cursor.tokens first "as" ->
-        let alias =
-          match target.form with
-          | Ident when target.first = target.last -> Some target.first
-          | Underscore -> None
-          | _ -> Cursor.fail_at target.first "expected a module alias"
-        in
-        (List.rev rest, true, alias)
-    | args -> (List.rev args, false, None)
-  in
-  let directive = Directives.directive cursor in
-  (* Agda desugars application to an import starting at [import]. The
-     range of an unapplied import with [as] starts at the module name. *)
-  let import_start =
-    if arguments <> [] then import_keyword
-    else if has_as then name.first
-    else first
-  in
-  {
-    token = first;
-    decl = Import { import_start; opened; name; arguments; alias; directive };
-  }
-
 (* Whether the top-level module header starts here: [module] followed by
    [where] outside any brackets, before an [=] or the end of input. *)
 let header_follows cursor =
+  let rec where_follows position ~depth =
+    let next = position + 1 in
+    match Cursor.raw_kind cursor position with
+    | Lex.End -> false
+    | Lex.Equals when depth = 0 -> false
+    | Lex.Keyword when depth = 0 && Cursor.matches cursor position "where" ->
+        true
+    | Lex.Left_paren | Lex.Left_brace -> where_follows next ~depth:(depth + 1)
+    | Lex.Right_paren | Lex.Right_brace -> where_follows next ~depth:(depth - 1)
+    (* As two braces, which can pair with it: [{{ x ⦄]. *)
+    | Lex.Left_instance -> where_follows next ~depth:(depth + 2)
+    | Lex.Right_instance -> where_follows next ~depth:(depth - 2)
+    | _ -> where_follows next ~depth
+  in
   Cursor.raw_kind cursor cursor.position = Lex.Keyword
   && Cursor.matches cursor cursor.position "module"
-  &&
-  let position = ref (cursor.position + 1) in
-  let depth = ref 0 in
-  let result = ref None in
-  while !result = None do
-    (match Cursor.raw_kind cursor !position with
-    | Lex.End -> result := Some false
-    | Lex.Equals when !depth = 0 -> result := Some false
-    | Lex.Left_paren | Lex.Left_brace -> incr depth
-    | Lex.Right_paren | Lex.Right_brace -> decr depth
-    | Lex.Left_instance -> depth := !depth + 2
-    | Lex.Right_instance -> depth := !depth - 2
-    | Lex.Keyword when !depth = 0 && Cursor.matches cursor !position "where" ->
-        result := Some true
-    | _ -> ());
-    incr position
-  done;
-  !result = Some true
+  && where_follows (cursor.position + 1) ~depth:0
 
 (* A semicolon after an import or open keeps the original layout
    column for the next item, including a headerless body. *)

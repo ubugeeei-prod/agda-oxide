@@ -40,8 +40,8 @@
 (library
  (name parse)
  (public_name agx-syntax.parse)
- (modules parse notation)
- (private_modules notation)
+ (modules parse clause_items leaf_declarations openings notation)
+ (private_modules clause_items leaf_declarations openings notation)
  (libraries
   agx-text-source
   agx-syntax.lex
@@ -54,7 +54,14 @@
 
 (test
  (name parse_test)
- (modules parse_test parse_support_test declaration_cases_test notation_test)
+ (modules
+  parse_test
+  parse_support_test
+  declaration_cases_test
+  clause_items_test
+  leaf_declarations_test
+  openings_test
+  notation_test)
  (libraries agx-syntax.parse agx-test)
  (deps
   ../../../.x/fixtures/owned/identity.agda
@@ -102,4 +109,7 @@
   statements.agda
   markup.agda
   parse.agda
+  clause_items.agda
+  leaf_declarations.agda
+  openings.agda
   notation.agda))

@@ -293,6 +293,19 @@ type diagnostic = { token : int; message : string }
 exception Error of diagnostic
 exception Resource_exhausted
 
+(* Explicit names without a type or an annotation. *)
+let[@inline] plain_binding names =
+  {
+    visibility = Explicit;
+    names;
+    type_ = None;
+    irrelevant = false;
+    erasure = None;
+    tactic = None;
+    pattern = None;
+    local = None;
+  }
+
 let tokens (file : t) = file.tokens
 
 (* The top-level module name and telescope, when the file declares one. *)
