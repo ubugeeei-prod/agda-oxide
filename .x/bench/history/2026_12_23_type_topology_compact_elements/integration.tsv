@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/CompactElementsOfPoint.lagda	813	26.45	7.94	327237632	60569759223
+cached	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/CompactElementsOfPoint.lagda	813	10.43	7.80	327860224	60636864624
+native	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/CompactElementsOfPoint.lagda	813	23.85	8.12	327008256	60708379014
+projection	.x/fixtures/git/type_topology/source/Locales/LawsonLocale/CompactElementsOfPoint.lagda	813	13.06	8.20	329482240	61719331999
