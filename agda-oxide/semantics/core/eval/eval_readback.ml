@@ -446,8 +446,16 @@ and quote_spine (engine : Operands.engine) st recent level head spine =
 
 (* In ordinary code, keep the bounded unfolding of the renamer for
    rigid calls unless the spine itself already repeats a blocked proof.
-   Inspect only the newest eight eliminations, without forcing operands. *)
+   The proof may be repeated together with its parameter. Inspect only
+   the newest eight eliminations, without forcing operands. *)
 let[@zero_alloc] rec repeated_blocked remaining = function
+  | Term.EApp { Term.operand_raw = Term.VBlocked _ as x }
+    :: Term.EApp { Term.operand_raw = y }
+    :: Term.EApp { Term.operand_raw = z }
+    :: Term.EApp { Term.operand_raw = w }
+    :: _
+    when remaining >= 4 && x == z && y == w ->
+      true
   | Term.EApp { Term.operand_raw = Term.VBlocked _ as x }
     :: Term.EApp { Term.operand_raw = y }
     :: _

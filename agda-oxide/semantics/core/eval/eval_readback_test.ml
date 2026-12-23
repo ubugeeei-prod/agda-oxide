@@ -145,6 +145,21 @@ let register it =
         refused (long (Term.VRigid (1, [])));
         refused (read [ x; x; x; x; x; x; x ]);
         let child = tree 1 in
+        let paired prefix arg =
+          read [ prefix; x; x; x; arg; shared; arg; shared ]
+        in
+        (match paired x x with
+        | This
+            (Term.App
+              (Term.App (Term.App (Term.App (_, Term.Var 0), a), Term.Var 0), b))
+          ->
+            require (a == b) "duplicated an alternating proof"
+        | _ -> fail "lost a proof parameter");
+        refused (paired (Term.VRigid (1, [])) x);
+        refused (paired x (Term.VFlex (meta, [])));
+        refused (read [ x; x; x; x; x; child; Term.VLit (Term.Nat 0); child ]);
+        refused (read [ x; child; x; child; x; x; x; x; x ]);
+        refused (read [ x; x; x; x; child; x; child ]);
         refused (read [ child; child; x; x; x; x; x ]);
         refused (read [ child; child; x; x; x; x; x; x; x ]);
         (match read [ child; child; x; x; x; x; x; x ] with
@@ -166,6 +181,7 @@ let register it =
             equal_int ~expected:pending id
         | _ -> fail "lost the blocking meta");
         st.call_inference <- Term.Lossy;
+        refused (paired x x);
         refused (long x);
         equal_int ~expected:0 (Term.depth st)
       in
