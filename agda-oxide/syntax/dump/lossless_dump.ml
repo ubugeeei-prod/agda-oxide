@@ -200,15 +200,32 @@ let directive output depth (value : Parse.directive) =
     value.renaming;
   if value.public_keywords <> [] then row output depth "public"
 
+(* The row of a node that spans the tokens from [first] to [last]. *)
+let spanning_row output depth role kind first last =
+  let first = Lex.token output.tokens first in
+  let last = Lex.token output.tokens last in
+  start_row output depth role;
+  append output "/";
+  append output kind;
+  range output first.#start (last.#start + last.#length);
+  append output "\n"
+
+let syntax_argument output depth
+    ({ syntax_visibility; syntax_label; syntax_binders; syntax_body } :
+      Parse.syntax_argument) =
+  if syntax_visibility <> Parse.Explicit then
+    row output depth ("syntax_argument " ^ visibility syntax_visibility);
+  Option.iter (token_ref output depth "label") syntax_label;
+  match syntax_binders with
+  | [] -> token_ref output depth "hole" syntax_body
+  | names ->
+      row output depth "syntax_binding";
+      List.iter (token_ref output (depth + 1) "name") names;
+      token_ref output (depth + 1) "body" syntax_body
+
 let rec markup output depth role (value : Parse.markup) =
   let node kind =
-    let first = Lex.token output.tokens value.markup_first in
-    let last = Lex.token output.tokens value.markup_last in
-    start_row output depth role;
-    append output "/";
-    append output kind;
-    range output first.#start (last.#start + last.#length);
-    append output "\n"
+    spanning_row output depth role kind value.markup_first value.markup_last
   in
   match value.node with
   | Html_element { tag; attributes; children } ->
@@ -235,15 +252,7 @@ let rec markup output depth role (value : Parse.markup) =
       List.iter (markup output (depth + 1) "child") children
 
 and expression output depth role (value : Parse.expr) =
-  let node kind =
-    let first = Lex.token output.tokens value.first in
-    let last = Lex.token output.tokens value.last in
-    start_row output depth role;
-    append output "/";
-    append output kind;
-    range output first.#start (last.#start + last.#length);
-    append output "\n"
-  in
+  let node kind = spanning_row output depth role kind value.first value.last in
   let nested role = expression output (depth + 1) role in
   let wrap kind body =
     node kind;
@@ -253,16 +262,6 @@ and expression output depth role (value : Parse.expr) =
     node kind;
     List.iter (binding output (depth + 1)) bindings;
     nested "body" body
-  in
-  let field (name, body) =
-    token_ref output (depth + 1) "field" name;
-    expression output (depth + 2) "value" body
-  in
-  (* [p ← e] in a [do] block, as a statement or as the final one. *)
-  let pattern_match pattern arrow value =
-    nested "match" pattern;
-    token_ref output (depth + 2) "arrow" arrow;
-    expression output (depth + 2) "value" value
   in
   match value.form with
   | Ident -> node "ident"
@@ -307,33 +306,14 @@ and expression output depth role (value : Parse.expr) =
   | Absurd -> node "absurd"
   | Record_expr fields ->
       node "record_expr";
-      List.iter field fields
+      List.iter (record_field output (depth + 1)) fields
   | Record_update (original, fields) ->
       node "record_update";
       nested "base" original;
-      List.iter field fields
+      List.iter (record_field output (depth + 1)) fields
   | Record_from_modules (fields, modules) ->
       node "record_expr";
-      let module_fields (entry : Parse.module_assignment) =
-        row output (depth + 1) "module_fields";
-        expression output (depth + 2) "module" entry.module_name;
-        List.iter (expression output (depth + 2) "argument") entry.arguments;
-        directive output (depth + 2) entry.directive
-      in
-      let rec entries fields modules =
-        match (fields, modules) with
-        | [], _ -> List.iter module_fields modules
-        | _, [] -> List.iter field fields
-        | ( ((name, _) as written) :: rest,
-            (source : Parse.module_assignment) :: _ )
-          when name < source.module_name.first ->
-            field written;
-            entries rest modules
-        | _, source :: rest ->
-            module_fields source;
-            entries fields rest
-      in
-      entries fields modules
+      record_entries output (depth + 1) fields modules
   | Ellipsis -> node "ellipsis"
   | Idiom alternatives ->
       node "idiom";
@@ -350,24 +330,54 @@ and expression output depth role (value : Parse.expr) =
       nested "right" right
   | Do (statements, body) | Do_continuation (statements, body) -> (
       node "do";
-      List.iter
-        (function
-          | Parse.Do_then value -> nested "then" value
-          | Parse.Do_let (token, declarations) ->
-              token_ref output (depth + 1) "let" token;
-              List.iter (declaration output (depth + 2)) declarations
-          | Parse.Do_bind { name; arrow; value } ->
-              token_ref output (depth + 1) "bind" name;
-              token_ref output (depth + 2) "arrow" arrow;
-              expression output (depth + 2) "value" value
-          | Parse.Do_match { pattern; arrow; value; alternatives } ->
-              pattern_match pattern arrow value;
-              lambda_clauses output (depth + 2) "alternative" alternatives)
-        statements;
+      List.iter (do_statement output (depth + 1)) statements;
       match body with
       | Parse.Do_result result -> nested "result" result
       | Parse.Do_absurd { pattern; arrow; value } ->
-          pattern_match pattern arrow value)
+          do_match output (depth + 1) pattern arrow value)
+
+and record_field output depth (name, body) =
+  token_ref output depth "field" name;
+  expression output (depth + 1) "value" body
+
+and module_fields output depth (entry : Parse.module_assignment) =
+  row output depth "module_fields";
+  expression output (depth + 1) "module" entry.module_name;
+  List.iter (expression output (depth + 1) "argument") entry.arguments;
+  directive output (depth + 1) entry.directive
+
+(* The fields and module assignments of a record expression, in source
+   order. *)
+and record_entries output depth fields modules =
+  match (fields, modules) with
+  | [], _ -> List.iter (module_fields output depth) modules
+  | _, [] -> List.iter (record_field output depth) fields
+  | ((name, _) as field) :: rest, (source : Parse.module_assignment) :: _
+    when name < source.module_name.first ->
+      record_field output depth field;
+      record_entries output depth rest modules
+  | _, source :: rest ->
+      module_fields output depth source;
+      record_entries output depth fields rest
+
+and do_statement output depth = function
+  | Parse.Do_then value -> expression output depth "then" value
+  | Parse.Do_let (token, declarations) ->
+      token_ref output depth "let" token;
+      List.iter (declaration output (depth + 1)) declarations
+  | Parse.Do_bind { name; arrow; value } ->
+      token_ref output depth "bind" name;
+      token_ref output (depth + 1) "arrow" arrow;
+      expression output (depth + 1) "value" value
+  | Parse.Do_match { pattern; arrow; value; alternatives } ->
+      do_match output depth pattern arrow value;
+      lambda_clauses output (depth + 1) "alternative" alternatives
+
+(* [p ← e] in a [do] block, as a statement or as the final one. *)
+and do_match output depth pattern arrow value =
+  expression output depth "match" pattern;
+  token_ref output (depth + 1) "arrow" arrow;
+  expression output (depth + 1) "value" value
 
 and lambda_clauses output depth role clauses =
   List.iter
@@ -441,39 +451,9 @@ and declaration output depth (value : Parse.declaration) =
       Option.iter (expr "tactic") tactic;
       List.iter (name "name") names;
       expr "type" type_
-  | Clause clause ->
+  | Clause written ->
       node "clause";
-      expr "lhs" clause.lhs;
-      List.iter (expr "with_pattern") clause.with_patterns;
-      List.iter (expr "rewrite") clause.rewrites;
-      List.iter
-        (fun (pattern, value) ->
-          expr "using_pattern" pattern;
-          expr "using_value" value)
-        clause.using_;
-      List.iter
-        (fun (entry : Parse.with_expr) ->
-          row output next (if entry.starts_group then "with_group" else "with");
-          Option.iter (token_ref output (next + 1) "binder") entry.binder;
-          expression output (next + 1) "expression" entry.expression;
-          Option.iter
-            (fun (pattern, token) ->
-              expression output (next + 1) "inversion" pattern;
-              token_ref output (next + 1) "inversion_name" token)
-            entry.inversion;
-          List.iter
-            (expression output (next + 1) "rewrite")
-            entry.rewrites_after)
-        clause.withs;
-      Option.iter (expr "rhs") clause.rhs;
-      Option.iter
-        (function
-          | Parse.Local_where body -> members "where" body
-          | Parse.Named_where entry ->
-              token_ref output next "where_module" entry.module_token;
-              Option.iter (token_ref output (next + 1) "name") entry.module_name;
-              List.iter (declaration output (next + 1)) entry.body)
-        clause.where_
+      clause output next written
   | Data { erasure = quantity; name = index; params; signature; constructors }
     ->
       type_declaration "data" quantity index params signature "constructors"
@@ -541,19 +521,7 @@ and declaration output depth (value : Parse.declaration) =
   | Syntax { name = index; arguments; notation } ->
       node "syntax";
       name "name" index;
-      List.iter
-        (fun ({ syntax_visibility; syntax_label; syntax_binders; syntax_body } :
-               Parse.syntax_argument) ->
-          if syntax_visibility <> Parse.Explicit then
-            row output next ("syntax_argument " ^ visibility syntax_visibility);
-          Option.iter (name "label") syntax_label;
-          match syntax_binders with
-          | [] -> name "hole" syntax_body
-          | names ->
-              row output next "syntax_binding";
-              List.iter (token_ref output (next + 1) "name") names;
-              token_ref output (next + 1) "body" syntax_body)
-        arguments;
+      List.iter (syntax_argument output next) arguments;
       List.iter (name "notation") notation
   | Unquote { kind; names; value } ->
       node
@@ -566,6 +534,40 @@ and declaration output depth (value : Parse.declaration) =
   | Unfolding names ->
       node "unfolding";
       List.iter (expr "name") names
+
+and clause output depth (value : Parse.clause) =
+  let expr role = expression output depth role in
+  expr "lhs" value.lhs;
+  List.iter (expr "with_pattern") value.with_patterns;
+  List.iter (expr "rewrite") value.rewrites;
+  List.iter
+    (fun (pattern, value) ->
+      expr "using_pattern" pattern;
+      expr "using_value" value)
+    value.using_;
+  List.iter (with_expression output depth) value.withs;
+  Option.iter (expr "rhs") value.rhs;
+  match value.where_ with
+  | None -> ()
+  | Some (Local_where body) ->
+      row output depth "where";
+      List.iter (declaration output (depth + 1)) body
+  | Some (Named_where { module_token; module_name; body; _ }) ->
+      token_ref output depth "where_module" module_token;
+      Option.iter (token_ref output (depth + 1) "name") module_name;
+      List.iter (declaration output (depth + 1)) body
+
+and with_expression output depth (entry : Parse.with_expr) =
+  let next = depth + 1 in
+  row output depth (if entry.starts_group then "with_group" else "with");
+  Option.iter (token_ref output next "binder") entry.binder;
+  expression output next "expression" entry.expression;
+  Option.iter
+    (fun (pattern, token) ->
+      expression output next "inversion" pattern;
+      token_ref output next "inversion_name" token)
+    entry.inversion;
+  List.iter (expression output next "rewrite") entry.rewrites_after
 
 let concrete output syntax =
   row output 0 "concrete";
