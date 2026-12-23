@@ -85,6 +85,7 @@
   unify_metavariables
   unify_solutions
   unify_paths
+  unify_polarity
   unify_projected_calls
   unify_projected_systems
   unify_rigid_patterns
@@ -296,6 +297,7 @@
   unify/unify_metavariables.agda
   unify/unify_solutions.agda
   unify/unify_paths.agda
+  unify/unify_polarity.agda
   unify/unify_patterns.agda
   unify/unify_projected_calls.agda
   unify/unify_projected_systems.agda

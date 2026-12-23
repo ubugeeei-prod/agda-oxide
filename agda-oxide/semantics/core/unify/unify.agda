@@ -27,8 +27,9 @@ open import unify_metavariables public
 open import unify_arguments public
   using (trans; cong; module StuckArguments; module IrrelevantArguments)
 open import unify_variance public
-  using (module NonvariantArguments; module PolaritySaturation;
-         module PolarityScope; module FrozenGeneralization)
+  using (module NonvariantArguments; module PolarityScope;
+         module FrozenGeneralization)
+open import unify_polarity public using (module PolaritySaturation)
 open import unify_patterns public
   using (module PatternFragment; pred₁; pred₂; pred₁-solves; pred₂-solves;
          preds-differ; Never; outside)
