@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Parameterized.agda	756	90.76	62.81	2806300672	607139440105
+cached	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Parameterized.agda	756	63.33	61.96	2818834432	608298170222
+native	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Parameterized.agda	756	63.26	61.82	2817441792	608260798442
+projection	.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Parameterized.agda	756	63.65	62.33	2810789888	614327983323

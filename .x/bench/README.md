@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the parameterized end construction](history/2026_12_24_categories_parameterized_ends/README.md) brings agda-categories to 497 of 502.
+
 [Current timings, limits and specification costs](history/2026_12_23_refreshed_measurements/README.md): 744 specifications take 8.1 s against 120.1 s with Agda, and 258 of the 373 modules left stop on the cost of checking.
 
 [Check completeness of presheaf categories](history/2026_12_23_categories_presheaf_completeness/README.md) brings agda-categories to 496 of 502.
