@@ -252,9 +252,6 @@ val mentions_stand_in : run -> Term.value -> bool
 val mentions_level : Session.state -> Term.value -> int -> bool
 val proceed : run -> Session.ctx -> Term.value -> continuation -> returned
 val proceed_result : run -> Session.ctx -> returned -> continuation -> returned
-val context : run -> Session.ctx -> Term.term
-val unify : run -> Session.ctx -> Term.value -> Term.value -> unit
-val remember : run -> Session.ctx -> Term.term -> Term.term -> unit
 
 val settle_new :
   run -> Session.obligation list -> Session.constructor_obligation list -> unit

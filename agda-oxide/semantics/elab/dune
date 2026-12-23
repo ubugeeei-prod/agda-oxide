@@ -109,6 +109,7 @@
   (reflection/reflection_holes.agda as reflection_holes.agda)
   (reflection/reflection_queries.agda as reflection_queries.agda)
   (reflection/tc_interpreter.agda as tc_interpreter.agda)
+  (reflection/tc_operations.agda as tc_operations.agda)
   (notations/operators.agda as operators.agda)
   (notations/operator_notations.agda as operator_notations.agda)
   (options/options.agda as options.agda)

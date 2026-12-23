@@ -204,7 +204,8 @@
   reflection_domains
   reflection_definitions
   reflection_checks
-  tc_interpreter)
+  tc_interpreter
+  tc_operations)
  (private_modules
   reflection_values
   reflection_holes
@@ -217,7 +218,8 @@
   reflection_domains
   reflection_definitions
   reflection_checks
-  tc_interpreter)
+  tc_interpreter
+  tc_operations)
  (libraries
   agx-mixfix
   agx-syntax.parse
