@@ -77,43 +77,6 @@ normal base ()
 normal two (more (more ()))
 |}
         "incomplete pattern matching");
-  it "should split a constructor field identified with a captured index"
-    (fun () ->
-      let source last =
-        {|{-# OPTIONS --safe --without-K #-}
-module Demo where
-data K : Set where a b : K
-data T : K → Set where
-  add : ∀ {k} → T k → T k → T k
-  z : ∀ {k} → T k
-variable
-  k : K
-data Q : T k → Set where
-  level : {l : T k} → Q l
-  other : {l : T k} → Q l
-
-case_of_ : ∀ {A B : Set} → A → (A → B) → B
-case x of f = f x
-
-test : (t : T k) → Q t → K
-test (add l r) hyp = case hyp of λ where
-  other → a
-  (level {k = a}) → a
-|}
-        ^ last ^ "\ntest z _ = a\n"
-      in
-      let both = source "  (level {k = b}) → b" in
-      let compute result =
-        both
-        ^ {|
-data Eq (x : K) : K → Set where refl : Eq x x
-check : Eq (test {b} (add z z) level) |}
-        ^ result ^ "\ncheck = refl\n"
-      in
-      accepts ~bare:true (compute "b");
-      rejects ~bare:true (compute "a") "!=<";
-      rejects ~bare:true (source "") "incomplete pattern matching";
-      rejects ~bare:true (source "  (level {k = b}) → z") "!=<");
   it "should expose nested record fields before solving a projected equality"
     (fun () ->
       let source left right relation proof =

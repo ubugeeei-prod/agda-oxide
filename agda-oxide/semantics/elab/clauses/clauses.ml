@@ -13,9 +13,10 @@ let erased_field, lazy_index, aliases, refresh_target =
 
 let finish, finish_in_scope = Clauses_reachable_rows.(finish, finish_in_scope)
 
-let introduce, absurd_field, split_literal, split, projection_source =
-  Clauses_branches.
-    (introduce, absurd_field, split_literal, split, projection_source)
+let introduce, absurd_field, split_literal, projection_source =
+  Clauses_branches.(introduce, absurd_field, split_literal, projection_source)
+
+let split = Clauses_split.split
 
 let rec compile ?(before_index = false) e (p : Session.problem) =
   let normalized, bounds = normalize e p [] in

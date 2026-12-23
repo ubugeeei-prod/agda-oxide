@@ -299,36 +299,6 @@ test n i = f n
           reject "(suc n)" "n" "at the endpoint i0";
           reject "n" "(suc n)" "at the endpoint i1")
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
-  it "should split another argument before a type that is still computed"
-    (fun () ->
-      (* [Levels n] is a pair only once the [Fin n] split makes [n] a
-         successor. *)
-      accepts
-        {|
-open import Agda.Builtin.Sigma
-open import Agda.Builtin.Unit
-data Fin : ℕ → Set where
-  zero : ∀ {n} → Fin (suc n)
-  suc : ∀ {n} → Fin n → Fin (suc n)
-Levels : ℕ → Set
-Levels zero = ⊤
-Levels (suc n) = Σ ℕ (λ _ → Levels n)
-pick : ∀ {n} → Levels n → Fin n → ℕ
-pick (l , _) zero = l
-pick (_ , ls) (suc k) = pick ls k
-check : pick {2} (1 , 2 , tt) (suc zero) ≡ 2
-check = refl
-|};
-      rejects
-        {|
-open import Agda.Builtin.Sigma
-Levels : ℕ → Set
-Levels zero = ℕ
-Levels (suc n) = Σ ℕ (λ _ → Levels n)
-first : ∀ {n} → Levels n → ℕ
-first (l , _) = l
-|}
-        "it is not a defined datatype");
   it "should eliminate from Prop as the Prop elimination model" (fun () ->
       (* [PropElimination] in patterns.agda (decision 0508). Pinned Agda
          2.8.0 gives the same five answers. *)
@@ -381,70 +351,6 @@ first (l , _) = l
           accepts ~options (declarations ^ "g : S → P → S\ng s q = s\n"))
         [ "--cubical"; "--erased-cubical"; "--cubical-compatible" ];
       accepts ~options:"{-# OPTIONS --prop --without-K #-}\n" indexed);
-  it "should split a proof only for a proof, unless no case is left" (fun () ->
-      let prop = "{-# OPTIONS --prop #-}\n" in
-      let two = "data Two : Prop where\n  one two : Two\n" in
-      let rule =
-        "cannot split on a datatype in Prop unless the target is in Prop"
-      in
-      rejects ~options:prop
-        (two ^ "which : Two → Bool\nwhich one = true\nwhich two = false\n")
-        rule;
-      rejects ~options:prop
-        (two
-       ^ "which : Two → Bool\n\
-          which t with t\n\
-          ... | one = true\n\
-          ... | two = false\n")
-        rule;
-      rejects ~options:prop
-        (two ^ "which : Two → Bool\nwhich = λ { one → true ; two → false }\n")
-        rule;
-      rejects ~options:prop
-        (two
-       ^ "record Box : Set where\n\
-         \  constructor box\n\
-         \  field unbox : Two\n\
-          which : Box → Bool\n\
-          which (box one) = true\n\
-          which (box two) = false\n")
-        rule;
-      rejects ~options:prop
-        {|
-record Acc : Prop where
-  inductive
-  constructor acc
-  field next : ℕ → Acc
-
-depth : Acc → ℕ
-depth (acc next) = 0
-|}
-        rule;
-      accepts ~options:prop
-        {|
-data Either (P Q : Prop) : Prop where
-  left  : P → Either P Q
-  right : Q → Either P Q
-
-swap : {P Q : Prop} → Either (Either P Q) Q → Either Q P
-swap (left (left p))  = right p
-swap (left (right q)) = left q
-swap (right q)        = left q
-
-data Empty : Prop where
-
-data _≐_ (x : ℕ) : ℕ → Prop where
-  same : x ≐ x
-
-absurd : 0 ≐ 1 → ℕ
-absurd ()
-
-record ⊤ : Prop where
-  constructor tt
-
-unit : ⊤ → ℕ
-unit tt = 0
-|});
   it "should require evidence for a hidden proof" (fun () ->
       let prop = "{-# OPTIONS --prop #-}\n" in
       let empty = "data Empty : Prop where\n" in

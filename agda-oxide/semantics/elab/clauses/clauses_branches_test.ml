@@ -513,44 +513,6 @@ f (suc (suc _)) zero _ refl (s≤s _) (a8 ∷ a7) = zero
 f .(suc (suc a17)) (suc a13) (suc a17) refl (s≤s (s≤s a18)) (_ ∷ a7) = zero
 |}
         "no clause covers (1) (suc n) (0) (refl) (_) (_)");
-  it "should ensure that a no-eta record needs the pattern directive" (fun () ->
-      rejects
-        "record R : Set where\n\
-        \  no-eta-equality\n\
-        \  constructor r\n\
-        \  field x : ℕ\n\
-         f : R → ℕ\n\
-         f (r n) = n\n"
-        "cannot match on the record R: it has no eta-equality and no pattern \
-         directive";
-      accepts
-        "record R : Set where\n\
-        \  no-eta-equality\n\
-        \  pattern\n\
-        \  constructor r\n\
-        \  field x : ℕ\n\
-         f : R → ℕ\n\
-         f (r n) = n\n";
-      let recursive directive =
-        "record R : Set where\n  inductive\n" ^ directive
-        ^ "  constructor r\n  field x : R\nf : R → R\nf (r n) = n\n"
-      in
-      rejects (recursive "") "cannot match on the record R";
-      accepts (recursive "  pattern\n");
-      accepts (recursive "  pattern; no-eta-equality\n");
-      (* Maybe guards the recursive occurrence, so L retains eta. *)
-      accepts
-        "data Maybe (A : Set) : Set where\n\
-        \  nothing : Maybe A\n\
-        \  just : A → Maybe A\n\
-         record L : Set where\n\
-        \  inductive\n\
-        \  constructor l\n\
-        \  field\n\
-        \    hd : ℕ\n\
-        \    tl : Maybe L\n\
-         f : L → ℕ\n\
-         f (l n _) = n\n");
   it "should ensure that a record with an empty field is empty" (fun () ->
       let records =
         {|

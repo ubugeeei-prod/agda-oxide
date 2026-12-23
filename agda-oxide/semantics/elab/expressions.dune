@@ -433,6 +433,7 @@
   clauses_refinement
   clauses_proof_elimination
   clauses_branches
+  clauses_split
   point_endpoints
   clauses_reachable_rows)
  (libraries
