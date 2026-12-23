@@ -1,0 +1,1 @@
+.x/fixtures/git/agda_categories/src/Categories/Category/Construction/SymmetricMonoidalFunctors.agda

@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/SymmetricMonoidalFunctors.agda	317	284.64	261.98	3937320960	2505789861458
+cached	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/SymmetricMonoidalFunctors.agda	317	233.77	231.14	3921412096	2505583467659
+native	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/SymmetricMonoidalFunctors.agda	317	234.07	231.35	3915841536	2507248285620
+projection	.x/fixtures/git/agda_categories/src/Categories/Category/Construction/SymmetricMonoidalFunctors.agda	317	240.10	237.39	3937435648	2579347407183

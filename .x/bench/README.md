@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check the category of symmetric monoidal functors](history/2026_12_24_categories_symmetric_monoidal_functors/README.md) brings agda-categories to 499 of 502.
+
 [Check the pointwise tensor of symmetric monoidal functors](history/2026_12_24_categories_pointwise_tensor/README.md) brings agda-categories to 498 of 502.
 
 [Check the parameterized end construction](history/2026_12_24_categories_parameterized_ends/README.md) brings agda-categories to 497 of 502.
