@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Induction.lagda	170	73.70	38.66	1211580416	349356503301
+cached	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Induction.lagda	170	80.10	37.70	1209581568	349464611621
+native	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Induction.lagda	170	57.11	36.57	1209679872	349700010293
+projection	.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Induction.lagda	170	43.76	37.92	1182547968	350249898550

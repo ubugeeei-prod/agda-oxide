@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Circle.Induction in TypeTopology](history/2026_12_23_type_topology_circle_induction/README.md) brings the additional projects to 6,550 of 9,424.
+
 [Check BrouwerCodesGiveStoneTypes in TypeTopology](history/2026_12_23_type_topology_brouwer_codes/README.md) brings the additional projects to 6,549 of 9,424.
 
 [Check StoneTypes in TypeTopology](history/2026_12_23_type_topology_stone_types/README.md) brings the additional projects to 6,548 of 9,424.
