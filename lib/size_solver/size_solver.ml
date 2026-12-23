@@ -22,82 +22,47 @@ let if_le cmp yes no = match cmp with Le -> yes | Lt -> no
    decides the constraints between rigids and constants. *)
 let simplify1 test c =
   let { left; cmp; right } = c in
+  let one left cmp right = Some [ { left; cmp; right } ] in
+  let holds when_ = if when_ then Some [] else None in
+  (* A strict constraint over the offset becomes a weak one after it. *)
+  let strict = if_le cmp 0 1 in
   match (left, cmp, right) with
   | _, Le, Infinity -> Some []
   | Const _, Lt, Infinity -> Some []
   | Infinity, Lt, Infinity -> None
   | Rigid (i, _), Lt, Infinity -> test { c with left = Rigid (i, 0) }
-  | Flex (x, _), Lt, Infinity -> Some [ { c with left = Flex (x, 0) } ]
-  | Const n, cmp, Const m -> if compare_offset n cmp m then Some [] else None
+  | Flex (x, _), Lt, Infinity -> one (Flex (x, 0)) Lt Infinity
+  | Const n, cmp, Const m -> holds (compare_offset n cmp m)
   | Infinity, _, Const _ -> None
   | Rigid (i, n), cmp, Const m ->
       if compare_offset n cmp m then
-        test
-          {
-            left = Rigid (i, 0);
-            cmp = Le;
-            right = Const (m - n - if_le cmp 0 1);
-          }
+        test { left = Rigid (i, 0); cmp = Le; right = Const (m - n - strict) }
       else None
   | Flex (x, n), cmp, Const m ->
       if compare_offset n cmp m then
-        Some
-          [
-            {
-              left = Flex (x, 0);
-              cmp = Le;
-              right = Const (m - n - if_le cmp 0 1);
-            };
-          ]
+        one (Flex (x, 0)) Le (Const (m - n - strict))
       else None
   | Infinity, _, Rigid _ -> None
   | Const m, cmp, Rigid (i, n) ->
       if compare_offset m cmp n then Some []
       else test { left = Const (m - n); cmp; right = Rigid (i, 0) }
-  | Rigid (j, m), cmp, Rigid (i, n) when i = j ->
-      if compare_offset m cmp n then Some [] else None
+  | Rigid (j, m), cmp, Rigid (i, n) when i = j -> holds (compare_offset m cmp n)
   | Rigid _, _, Rigid _ -> test c
   | Flex (x, m), cmp, Rigid (i, n) ->
       if compare_offset m cmp n then
-        Some
-          [
-            {
-              left = Flex (x, 0);
-              cmp = Le;
-              right = Rigid (i, n - m - if_le cmp 0 1);
-            };
-          ]
-      else
-        Some
-          [
-            {
-              left = Flex (x, m - n + if_le cmp 0 1);
-              cmp = Le;
-              right = Rigid (i, 0);
-            };
-          ]
-  | Infinity, Le, Flex (x, _) ->
-      Some [ { left = Infinity; cmp = Le; right = Flex (x, 0) } ]
+        one (Flex (x, 0)) Le (Rigid (i, n - m - strict))
+      else one (Flex (x, m - n + strict)) Le (Rigid (i, 0))
+  | Infinity, Le, Flex (x, _) -> one Infinity Le (Flex (x, 0))
   | Infinity, Lt, Flex _ -> None
   | Const m, cmp, Flex (x, n) ->
       if compare_offset m cmp n then Some []
-      else
-        Some
-          [
-            {
-              left = Const (m - n + if_le cmp 0 1);
-              cmp = Le;
-              right = Flex (x, 0);
-            };
-          ]
+      else one (Const (m - n + strict)) Le (Flex (x, 0))
   | Rigid (i, m), cmp, Flex (x, n) ->
-      if compare_offset m cmp n then
-        Some [ { left = Rigid (i, 0); cmp; right = Flex (x, n - m) } ]
-      else Some [ { left = Rigid (i, m - n); cmp; right = Flex (x, 0) } ]
+      if compare_offset m cmp n then one (Rigid (i, 0)) cmp (Flex (x, n - m))
+      else one (Rigid (i, m - n)) cmp (Flex (x, 0))
   | Flex (y, m), cmp, Flex (x, n) ->
-      if compare_offset m cmp n then
-        Some [ { left = Flex (y, 0); cmp; right = Flex (x, n - m) } ]
-      else Some [ { left = Flex (y, m - n); cmp; right = Flex (x, 0) } ]
+      if compare_offset m cmp n then one (Flex (y, 0)) cmp (Flex (x, n - m))
+      else one (Flex (y, m - n)) cmp (Flex (x, 0))
 
 let consistent c = Option.is_some (simplify1 (fun c -> Some [ c ]) c)
 

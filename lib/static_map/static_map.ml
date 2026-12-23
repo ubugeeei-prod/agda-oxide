@@ -115,11 +115,8 @@ let layout entries longest max_probes =
   let marks = Array.make (Array.length slots) 0 in
   let probes = ref max_probes in
   let serial = ref 0 in
-  let place seed =
-    Array.fill heads 0 (Array.length heads) (-1);
-    Array.fill sizes 0 (Array.length sizes) 0;
-    Array.fill buckets 0 (Array.length buckets) (-1);
-    Array.fill slots 0 (Array.length slots) Empty;
+  (* Chain the keys of each bucket and count them. *)
+  let distribute seed =
     Array.iteri
       (fun index -> function
         | Empty -> assert false
@@ -132,53 +129,64 @@ let layout entries longest max_probes =
             links.(index) <- heads.(bucket);
             heads.(bucket) <- index;
             sizes.(bucket) <- sizes.(bucket) + 1)
-      entries;
+      entries
+  in
+  (* Give a bucket the first displacement that sends all its keys to different
+     vacant slots. *)
+  let place_group bucket =
+    let head = heads.(bucket) in
+    let rec fits displacement index =
+      if index = -1 then true
+      else (
+        if !probes = 0 then raise_notrace (Build_error Search_exhausted);
+        decr probes;
+        let slot = slot_index fingerprints.(index) displacement slot_shift in
+        if marks.(slot) = !serial || slots.(slot) <> Empty then false
+        else (
+          marks.(slot) <- !serial;
+          proposed.(index) <- slot;
+          fits displacement links.(index)))
+    in
+    let rec seek displacement =
+      if displacement = displacement_limit then raise_notrace Retry;
+      incr serial;
+      if fits displacement head then displacement else seek (displacement + 1)
+    in
+    buckets.(bucket) <- seek 0;
+    let rec commit index =
+      if index <> -1 then (
+        slots.(proposed.(index)) <- entries.(index);
+        commit links.(index))
+    in
+    commit head
+  in
+  let place seed =
+    Array.fill heads 0 (Array.length heads) (-1);
+    Array.fill sizes 0 (Array.length sizes) 0;
+    Array.fill buckets 0 (Array.length buckets) (-1);
+    Array.fill slots 0 (Array.length slots) Empty;
+    distribute seed;
+    (* The largest buckets go first, while most slots are vacant. *)
     Array.sort
       (fun left right ->
         let rank = Int.compare sizes.(right) sizes.(left) in
         if rank = 0 then Int.compare left right else rank)
       order;
-    let place_group bucket =
-      let head = heads.(bucket) in
-      let rec fits displacement index =
-        if index = -1 then true
-        else (
-          if !probes = 0 then raise_notrace (Build_error Search_exhausted);
-          decr probes;
-          let slot = slot_index fingerprints.(index) displacement slot_shift in
-          if marks.(slot) = !serial || slots.(slot) <> Empty then false
-          else (
-            marks.(slot) <- !serial;
-            proposed.(index) <- slot;
-            fits displacement links.(index)))
-      in
-      let rec seek displacement =
-        if displacement = displacement_limit then raise_notrace Retry;
-        incr serial;
-        if fits displacement head then displacement else seek (displacement + 1)
-      in
-      let displacement = seek 0 in
-      buckets.(bucket) <- displacement;
-      let rec commit index =
-        if index <> -1 then (
-          slots.(proposed.(index)) <- entries.(index);
-          commit links.(index))
-      in
-      commit head
-    in
     let next_empty = ref 0 in
+    let place_single bucket =
+      while slots.(!next_empty) <> Empty do
+        incr next_empty
+      done;
+      let slot = !next_empty in
+      slots.(slot) <- entries.(heads.(bucket));
+      buckets.(bucket) <- -2 - slot;
+      next_empty := slot + 1
+    in
     Array.iter
       (fun bucket ->
         match sizes.(bucket) with
         | 0 -> ()
-        | 1 ->
-            while slots.(!next_empty) <> Empty do
-              incr next_empty
-            done;
-            let slot = !next_empty in
-            slots.(slot) <- entries.(heads.(bucket));
-            buckets.(bucket) <- -2 - slot;
-            next_empty := slot + 1
+        | 1 -> place_single bucket
         | _ -> place_group bucket)
       order
   in

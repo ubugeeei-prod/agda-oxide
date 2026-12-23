@@ -134,70 +134,76 @@ let rec probe_membership seen id slot remaining =
 let membership seen id =
   probe_membership seen id (IntOption.to_int id land 15) 4
 
+(* Run the recipe with a fresh reader and publish its result. Exceptions never
+   install partial results. *)
+let recompute (query : 'a query) (compute : reader -> 'a) =
+  let engine = query.engine in
+  let reader =
+    {
+      engine;
+      open_ = true;
+      dependencies = [];
+      seen = Array.make 16 IntOption.none;
+    }
+  in
+  let previous_active = engine.active in
+  engine.active <- reader :: previous_active;
+  query.executions <- min (max_int - 1) query.executions + 1;
+  let result =
+    Fun.protect
+      ~finally:(fun () ->
+        reader.open_ <- false;
+        engine.active <- previous_active)
+      (fun () -> compute reader)
+  in
+  (* Equal results preserve their identity and original change revision. *)
+  let value, changed_at =
+    match query.value with
+    | Some previous when query.equal previous result ->
+        (previous, query.changed_at)
+    | _ -> (result, engine.revision)
+  in
+  query.value <- Some value;
+  query.changed_at <- changed_at;
+  query.dependencies <- List.rev reader.dependencies;
+  query.verified_at <- engine.revision;
+  value
+
 let rec ensure : type a. a query -> a =
  fun query ->
-  if query.engine.remaining_steps = 0 then raise (Resource_exhausted Work_steps);
-  query.engine.remaining_steps <- query.engine.remaining_steps - 1;
+  let engine = query.engine in
+  if engine.remaining_steps = 0 then raise (Resource_exhausted Work_steps);
+  engine.remaining_steps <- engine.remaining_steps - 1;
   if query.running then raise (Cycle (IntOption.to_int query.id));
-  if query.verified_at = query.engine.revision then cached query
+  if query.verified_at = engine.revision then cached query
   else
     match query.recipe with
     | Input ->
-        query.verified_at <- query.engine.revision;
+        query.verified_at <- engine.revision;
         cached query
     | Derived compute ->
-        if query.engine.depth = query.engine.max_depth then
+        if engine.depth = engine.max_depth then
           raise (Resource_exhausted Dependency_depth);
-        query.engine.depth <- query.engine.depth + 1;
+        engine.depth <- engine.depth + 1;
         query.running <- true;
         Fun.protect
           ~finally:(fun () ->
             query.running <- false;
-            query.engine.depth <- query.engine.depth - 1)
+            engine.depth <- engine.depth - 1)
           (fun () ->
-            let unchanged =
-              Option.is_some query.value
-              && List.for_all
-                   (fun (Dependency (dependency, observed)) ->
-                     let _ = ensure dependency in
-                     dependency.changed_at = observed)
-                   query.dependencies
-            in
-            if unchanged then (
-              query.verified_at <- query.engine.revision;
+            if Option.is_some query.value && unchanged query.dependencies then (
+              query.verified_at <- engine.revision;
               cached query)
-            else
-              let reader =
-                {
-                  engine = query.engine;
-                  open_ = true;
-                  dependencies = [];
-                  seen = Array.make 16 IntOption.none;
-                }
-              in
-              let previous_active = query.engine.active in
-              query.engine.active <- reader :: previous_active;
-              query.executions <- min (max_int - 1) query.executions + 1;
-              let result =
-                Fun.protect
-                  ~finally:(fun () ->
-                    reader.open_ <- false;
-                    query.engine.active <- previous_active)
-                  (fun () -> compute reader)
-              in
-              (* Compare before publishing. Exceptions never install partial results.
-             Equal results preserve their identity and original change revision. *)
-              let value, changed_at =
-                match query.value with
-                | Some previous when query.equal previous result ->
-                    (previous, query.changed_at)
-                | _ -> (result, query.engine.revision)
-              in
-              query.value <- Some value;
-              query.changed_at <- changed_at;
-              query.dependencies <- List.rev reader.dependencies;
-              query.verified_at <- query.engine.revision;
-              value)
+            else recompute query compute)
+
+(* Whether every dependency still has the revision that the query observed.
+   Dependencies are brought up to date in the order they were read. *)
+and unchanged dependencies =
+  List.for_all
+    (fun (Dependency (dependency, observed)) ->
+      let _ = ensure dependency in
+      dependency.changed_at = observed)
+    dependencies
 
 let read (reader : reader) (query : 'a query) =
   same_engine reader.engine query.engine;
