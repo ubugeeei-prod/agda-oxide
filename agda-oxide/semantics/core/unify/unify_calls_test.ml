@@ -9,16 +9,7 @@ let call id arguments result =
         arguments,
       result )
 
-let pair_of st field =
-  let arrow a b = Term.Pi (Term.explicit "x", a, b) in
-  let slot name = (name, false, fun _ -> field) in
-  let data, constructor =
-    Unify_fixture_test.record_fixture st ~name:"Pair" ~parameters:0
-      Unify_fixture_test.set
-      (fun data -> arrow field (arrow field (Term.Def data)))
-      [ slot "fst"; slot "snd" ]
-  in
-  (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
+let pair_of = Unify_fixture_test.pair_of
 
 let register it =
   it "should match deferred images by completed callee and original arguments"

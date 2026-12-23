@@ -64,6 +64,16 @@ let record_fixture st ~name ~parameters type_ constructor_type fields =
   info.defined <- true;
   (record, constructor)
 
+let pair_of st field =
+  let arrow a b = Term.Pi (Term.explicit "x", a, b) in
+  let slot name = (name, false, fun _ -> field) in
+  let data, constructor =
+    record_fixture st ~name:"Pair" ~parameters:0 set
+      (fun data -> arrow field (arrow field (Term.Def data)))
+      [ slot "fst"; slot "snd" ]
+  in
+  (Term.Def data, fun t -> Term.App (Term.App (Term.Con constructor, t), t))
+
 let unit_record st =
   record_fixture st ~name:"Unit" ~parameters:0 set (fun id -> Term.Def id) []
 
