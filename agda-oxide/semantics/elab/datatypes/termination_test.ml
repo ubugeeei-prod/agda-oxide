@@ -215,6 +215,9 @@ let () =
   Termination_matrix_test.run ();
   Termination_inline_test.run ();
   Termination_terms_test.run ();
+  Shared_visits_test.run ();
+  Termination_reachability_test.run ();
+  Termination_members_test.run ();
   Termination_guard_test.run ();
   Termination_group_test.run ();
   Termination_projections_test.run ();

@@ -258,6 +258,9 @@
   termination_test
   termination_compare_test
   termination_terms_test
+  shared_visits_test
+  termination_reachability_test
+  termination_members_test
   termination_inline_test
   termination_group_test
   termination_eliminations_test

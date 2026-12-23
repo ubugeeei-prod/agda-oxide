@@ -1,6 +1,7 @@
 module Group = Termination_group
 module Terms = Termination_terms
-module Visited = Termination_terms.Visited
+module Reachability = Termination_reachability
+module Visited = Shared_visits
 
 let variable level = { Term.operand_raw = Term.VRigid (level, []) }
 
@@ -38,20 +39,21 @@ let expand_meta (e : Session.state) group ~first_member size env term =
   (* Keep both probes within one limit on an ordinary retained call. Any
      possible hit or incomplete scan still gets full quotation. *)
   let mode =
-    if can_probe && not is_cubical then Terms.retained_scan () else Terms.Shape
+    if can_probe && not is_cubical then Reachability.retained_scan ()
+    else Reachability.Shape
   in
   if
-    Terms.earlier_application core first_member env term
+    Reachability.earlier_application core first_member env term
     || can_probe
-       && not (Terms.may_reach_member ~mode core first_member env term)
+       && not (Reachability.may_reach_member ~mode core first_member env term)
   then Null
   else
     let value = Eval.eval core env term in
-    let mode = if is_cubical then Terms.Clause else mode in
+    let mode = if is_cubical then Reachability.Clause else mode in
     if
       can_probe
       && not
-           (Terms.readback_calls ~mode core first_member
+           (Reachability.readback_calls ~mode core first_member
               (may_introduce_call e group ~first_member)
               size value)
     then Null

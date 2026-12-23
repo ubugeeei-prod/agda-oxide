@@ -5,7 +5,7 @@ module Group = Termination_group
 module Projections = Termination_projections
 module Reduction = Termination_reduction
 module Shape = Termination_shape
-module Visited = Termination_terms.Visited
+module Visited = Shared_visits
 
 let group_member = Termination_terms.group_member
 

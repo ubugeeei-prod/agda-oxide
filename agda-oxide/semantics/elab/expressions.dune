@@ -362,6 +362,9 @@
   termination
   termination_compare
   termination_terms
+  termination_reachability
+  termination_members
+  shared_visits
   termination_inline
   termination_mentions
   termination_components
@@ -380,6 +383,9 @@
  (private_modules
   termination_compare
   termination_terms
+  termination_reachability
+  termination_members
+  shared_visits
   termination_inline
   termination_mentions
   termination_components

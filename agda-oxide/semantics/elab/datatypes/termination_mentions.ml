@@ -1,3 +1,5 @@
+module Members = Termination_members
+module Reachability = Termination_reachability
 module Terms = Termination_terms
 
 type member = int * int * Term.function_ * Term.tree
@@ -55,7 +57,7 @@ type strategy =
   | Scan of { first : int; bounded : bool }
   (* Expand only when the scan cannot prove the term independent of the
      globals from [first] on. *)
-  | Probe of { first : int; mode : Terms.scan }
+  | Probe of { first : int; mode : Reachability.scan }
 
 (* A clause starts under plain variables. Its solved arguments can unfold a
    large proof of a path even when it can only reach earlier definitions. This
@@ -90,12 +92,12 @@ let strategy { state = e; first_member; _ } term =
        A large closure can capture unrelated terms that readback never uses.
        Share the bounded probe across the clause and its solutions. *)
     if unique then Scan { first = boundary; bounded = true }
-    else Probe { first = boundary; mode = Terms.Shape }
+    else Probe { first = boundary; mode = Reachability.Shape }
   else if unique && completed > 0 && projects_application core term then
     (* The family of an inner projection can contain a long-running proof.
        Only skip its expansion when the bounded scan proves every argument
        and solved term independent of this group. *)
-    Probe { first = boundary; mode = Terms.retained_scan () }
+    Probe { first = boundary; mode = Reachability.retained_scan () }
   else Expand
 
 (* Add the functions of the group that [term], under [count] variables,
@@ -105,7 +107,7 @@ let strategy { state = e; first_member; _ } term =
 let rec add_term ?(fuel = 8) t count found term =
   let e = t.state in
   let expand () =
-    Terms.mentioned_members e.core t.functions found
+    Members.mentioned_members e.core t.functions found
       (Unify.instantiate_solved e.core count term)
   in
   let found =
@@ -120,10 +122,11 @@ let rec add_term ?(fuel = 8) t count found term =
                 && Termination_projections.only_projects e first id)
           else None
         in
-        Terms.clause_members ?projection ~bounded e.core first t.functions count
-          found term
+        Members.clause_members ?projection ~bounded e.core first t.functions
+          count found term
     | Probe { first; mode } ->
-        if Terms.may_reach_member ~mode e.core first [] term then expand ()
+        if Reachability.may_reach_member ~mode e.core first [] term then
+          expand ()
         else found
   in
   let rec add_instances found = function
@@ -175,7 +178,8 @@ let rec add_tree t count found = function
 let of_function t id tree =
   let core = t.state.core in
   let in_type =
-    Terms.mentioned_members core t.functions [] (Term.global core id).Term.type_
+    Members.mentioned_members core t.functions []
+      (Term.global core id).Term.type_
   in
   Term.tick core;
   List.filter

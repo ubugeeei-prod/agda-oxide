@@ -335,5 +335,8 @@
   (datatypes/termination_expansion.agda as termination_expansion.agda)
   (datatypes/termination_shape.agda as termination_shape.agda)
   (datatypes/termination_terms.agda as termination_terms.agda)
+  (datatypes/termination_reachability.agda as termination_reachability.agda)
+  (datatypes/termination_members.agda as termination_members.agda)
+  (datatypes/shared_visits.agda as shared_visits.agda)
   (options/warnings.agda as warnings.agda)
   (options/warnings_names.agda as warnings_names.agda)))

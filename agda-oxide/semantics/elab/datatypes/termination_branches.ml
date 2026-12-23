@@ -238,7 +238,9 @@ let is_independent ?projection t branch term =
   core.faces.path < 0
   && core.operand_capture = None
   && (not (Eval.rewriting_active core))
-  && (not (Terms.may_reach_member ?projection core t.boundary branch.env term))
+  && (not
+        (Termination_reachability.may_reach_member ?projection core t.boundary
+           branch.env term))
   && (not (Instances.occurs t.state term))
   && List.for_all
        (fun (bound, _) -> not (Terms.may_call t.group.functions bound))

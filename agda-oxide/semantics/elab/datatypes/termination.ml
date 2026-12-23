@@ -2,7 +2,7 @@ let inline_body, inlinable = Termination_inline.(inline_body, inlinable)
 let shift, substitute, occurs = Termination_inline.(shift, substitute, occurs)
 
 let mentioned_members, clause_members =
-  Termination_terms.(mentioned_members, clause_members)
+  Termination_members.(mentioned_members, clause_members)
 
 module Branches = Termination_branches
 module Calls = Termination_calls
