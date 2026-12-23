@@ -69,16 +69,17 @@ type entity =
       (** A copied name available in compile-time positions. The target retains
           its identity when inspecting types and patterns. *)
 
-(* A notation from a [syntax] declaration. It is in scope under an operator
-   name made of its parts, and stands for [target] applied to arguments taken
-   from its holes: for each argument, the holes that name variables bound in
-   it, and the hole that holds it. Holes are numbered in the order of the
-   notation. *)
 (* A constructor, and for one that an application of its module copies,
    the copy of its datatype there: the parameters that application fixes. *)
 and scoped_constructor = { constructor : int; fixed : entity option }
 
-(* Each argument of a notation: its visibility, its name, the holes of its
+(* A notation from a [syntax] declaration. It is in scope under an operator
+   name made of its parts, and stands for [target] applied to arguments taken
+   from its holes: for each argument, the holes that name variables bound in
+   it, and the hole that holds it. Holes are numbered in the order of the
+   notation.
+
+   Each argument of a notation: its visibility, its name, the holes of its
    binders and the hole of its body. A binder written [_] has the index
    [anonymous_binder]. *)
 and notation = {
