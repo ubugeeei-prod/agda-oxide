@@ -60,16 +60,24 @@ let infer core level inferred expected =
                 (0, [ (Term.VRigid (x, []), 0); (Term.VRigid (y, []), 0) ])))
   | _ -> ()
 
+(* Whether the metavariable is open and at least as recent as [first]. *)
+let available core first id =
+  Term.meta_birth core id >= first
+  && not (Term.meta_solved core id || Term.meta_frozen core id)
+
+let verify core (equation : Term.postponed) =
+  Unify.resume core equation (fun () ->
+      if
+        not (Unify.convertible core equation.level equation.left equation.right)
+      then raise Term.Mismatch)
+
 (* A nested section can leave [m Γ x ⊔ i ⊔ ... = n Γ]. After applying
    the section to a function, separate equations can give both the
    precise level of [m] and the entire join for [n]. Infer only a
    rigid level shared by the original context and those applications.
    Recheck all three equations before keeping either assignment. *)
 let try_nested_section core first (eq : Term.postponed) =
-  let available id =
-    Term.meta_birth core id >= first
-    && not (Term.meta_solved core id || Term.meta_frozen core id)
-  in
+  let available = available core first in
   let rec prefix limit = function
     | [] -> true
     | Term.EApp { Term.operand_raw = Term.VRigid (x, []) } :: xs
@@ -121,11 +129,7 @@ let try_nested_section core first (eq : Term.postponed) =
     in
     search 64 core.postponed
   in
-  let verify (q : Term.postponed) =
-    Unify.resume core q (fun () ->
-        if not (Unify.convertible core q.level q.left q.right) then
-          raise Term.Mismatch)
-  in
+  let verify = verify core in
   let same_prefix xs ys =
     List.equal
       (fun a b ->
@@ -256,251 +260,300 @@ let try_nested_section core first (eq : Term.postponed) =
   (not eq.guarded) && eq.level <= 32
   && (attempt eq.left eq.right || attempt eq.right eq.left)
 
+(* [spine] lists the variables below [level], the latest first. *)
+let rec applies_context core level = function
+  | [] -> level = 0
+  | Term.EApp { Term.operand_raw = Term.VRigid (slot, []) } :: rest
+    when slot >= 0 && slot + 1 = level ->
+      Term.tick core;
+      applies_context core slot rest
+  | _ -> false
+
+(* The equation [m Γ x ⊔ a = n Γ] under a section's binder x. *)
+type section = {
+  core : Term.t;
+  first : int;  (** The first metavariable that may be solved. *)
+  equation : Term.postponed;
+  inner : int;  (** m *)
+  inner_value : Term.value;  (** [m Γ x] *)
+  outer : int;  (** n *)
+  outer_value : Term.value;  (** [n Γ] *)
+  slot : int;  (** The level of the variable a. *)
+  level : Term.value;  (** The variable a. *)
+}
+
+let section_of core first (equation : Term.postponed) join single =
+  let available = available core first in
+  match (join, single) with
+  | ( Term.VLevel
+        ( 0,
+          ( [
+              ((Term.VFlex (inner, xs) as inner_value), 0);
+              ((Term.VRigid (slot, []) as level), 0);
+            ]
+          | [
+              ((Term.VRigid (slot, []) as level), 0);
+              ((Term.VFlex (inner, xs) as inner_value), 0);
+            ] ) ),
+      (Term.VFlex (outer, ys) as outer_value) )
+    when outer < inner && available inner && available outer
+         && equation.level <= 32 && slot >= 0
+         && slot + 1 < equation.level
+         && applies_context core equation.level xs
+         && applies_context core (equation.level - 1) ys ->
+      Some
+        {
+          core;
+          first;
+          equation;
+          inner;
+          inner_value;
+          outer;
+          outer_value;
+          slot;
+          level;
+        }
+  | _ -> None
+
+(* An enclosing application may have solved an earlier level
+   with either the rigid level or the section at an endpoint.
+   Only open an alias applied to this exact outer context. *)
+let expose { core; first; equation; _ } = function
+  | Term.VFlex (alias, spine) as value
+    when Term.meta_birth core alias >= first
+         && Term.meta_solved core alias
+         && applies_context core (equation.level - 1) spine ->
+      Eval.force core value
+  | value -> value
+
+(* [left] applies the section to a record, and [right] is its level a. *)
+let is_endpoint { core; equation; inner; slot; _ } left right =
+  let is_record argument =
+    match Eval.force core (Eval.force_operand core argument) with
+    | Term.VCon (constructor, _ :: _) ->
+        Term.eta_record core (Term.constructor_info core constructor).datatype
+    | _ -> false
+  in
+  match left with
+  | Term.VFlex (id, Term.EApp argument :: rest)
+    when id = inner && applies_context core (equation.level - 1) rest -> (
+      match right with
+      | Term.VRigid (level, []) -> level = slot && is_record argument
+      | _ -> false)
+  | _ -> false
+
+let relates_endpoint section left right =
+  is_endpoint section left right || is_endpoint section right left
+
+(* Solve both levels by a, and keep them only if [witnesses] agree. *)
+let commit section (witnesses @ local) =
+  let { core; equation; inner; outer; level; _ } = section in
+  Unify.trial ~commit:true core (fun () ->
+      Unify.resume core equation (fun () ->
+          Unify.equate core equation.level section.inner_value level;
+          Unify.equate core equation.level section.outer_value level);
+      if not (Term.meta_solved core inner && Term.meta_solved core outer) then
+        raise Term.Mismatch;
+      witnesses ();
+      verify core equation)
+  = Unify.Fits
+
+(* [copied] is a metavariable that [witness] must solve. *)
+let commit_witnesses ?copied section ~prior (witness : Term.postponed) others =
+  let core = section.core in
+  commit section (fun () ->
+      verify core prior;
+      Option.iter
+        (fun copied ->
+          Unify.resume core witness (fun () ->
+              Unify.equate core witness.level witness.left witness.right);
+          if not (Term.meta_solved core copied) then raise Term.Mismatch)
+        copied;
+      verify core witness;
+      List.iter (verify core) others)
+
+(* An applied section can have just one record argument.
+   At the end of a declaration, try the constant family only
+   if every remaining comparison besides the join fixes that
+   level at this application, outside the section binder.
+   Repeated equations at one origin supply one witness. *)
+let solve_applied section ~(prior : Term.postponed) =
+  let { core; equation; inner; outer; _ } = section in
+  (* A solved zero can leave an earlier copy of the same
+     comparison in the form [0 ⊔ m Γ record = a]. Only
+     expose a binary join after finding a direct witness. *)
+  let reduced = function
+    | Term.VLevel (0, [ (_, 0); (_, 0) ]) as value -> Eval.force core value
+    | value -> expose section value
+  in
+  let fixes_level (other : Term.postponed) =
+    other == equation
+    ||
+    (Term.tick core;
+     other.level + 1 = equation.level
+     && other.origin = prior.origin
+     && (not other.guarded)
+     && Unify.resume core other (fun () ->
+            let left = reduced other.left and right = reduced other.right in
+            relates_endpoint section left right))
+  in
+  let pending = core.postponed in
+  core.call_inference = Term.Unique
+  && (not (core.metas.(inner).kept || core.metas.(outer).kept))
+  && List.for_all fixes_level pending
+  && commit section (fun () ->
+         List.iter
+           (fun other -> if other != equation then verify core other)
+           pending)
+
+(* A dependent pair can compare the same join twice at the
+   second endpoint: j = a and j = m Γ record. A bound alone
+   does not determine the section. Compare the joins before
+   solving, then replay both equations in the same trial. *)
+let solve_joined section ~(prior : Term.postponed) =
+  let { core; equation; slot; level; _ } = section in
+  let has_endpoint accept = function
+    | Term.VLevel (0, [ (x, 0); (y, 0) ]) ->
+        (is_endpoint section x y && accept x)
+        || (is_endpoint section y x && accept y)
+    | _ -> false
+  in
+  let rec find budget accept = function
+    | [] -> None
+    | _ when budget = 0 -> None
+    | (other : Term.postponed) :: rest ->
+        Term.tick core;
+        if
+          (not other.guarded)
+          && other.level = equation.level
+          && other.origin <> prior.origin
+          && accept other
+        then Some other
+        else find (budget - 1) accept rest
+  in
+  let equals_level (join : Term.postponed) =
+    match join.right with
+    | Term.VRigid (i, []) -> i = slot && has_endpoint (fun _ -> true) join.left
+    | _ -> false
+  in
+  match find 128 equals_level core.postponed with
+  | None -> false
+  | Some join -> (
+      let equals_section (other : Term.postponed) =
+        other.origin = join.origin
+        && is_endpoint section other.right level
+        && Unify.resume core other (fun () ->
+               has_endpoint
+                 (Unify.convertible core other.level other.right)
+                 other.left
+               && Unify.convertible core join.level join.left other.left)
+      in
+      match find 128 equals_section core.postponed with
+      | None -> false
+      | Some other -> commit_witnesses section ~prior join [ other ])
+
+(* A transport can also compare the section at a variable
+   already in its context to a hole from the result signature.
+   The record endpoint fixes the level. Require the signature
+   to have both the variable and the level in scope, then
+   solve and recheck the comparison in the same trial. *)
+let solve_copied section ~(prior : Term.postponed) =
+  let { core; equation; inner; outer; slot; _ } = section in
+  let limit = equation.level - 1 in
+  let rec distinct_slots seen = function
+    | [] -> Some seen
+    | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest
+      when i >= 0 && i < limit && not (List.mem i seen) ->
+        Term.tick core;
+        distinct_slots (i :: seen) rest
+    | _ -> None
+  in
+  let available id =
+    id < outer
+    && id >= core.scope.completed_metas
+    && not
+         (Term.meta_solved core id || Term.meta_frozen core id
+        || core.metas.(id).kept)
+  in
+  let copied_level left right =
+    match (left, right) with
+    | Term.VFlex (id, Term.EApp argument :: rest), Term.VFlex (copied, args)
+      when id = inner && available copied && applies_context core limit rest
+      -> (
+        match Eval.force core (Eval.force_operand core argument) with
+        | Term.VRigid (x, []) when x >= 0 && x < limit && x <> slot -> (
+            match distinct_slots [] args with
+            | Some seen when List.mem x seen && List.mem slot seen ->
+                Some copied
+            | _ -> None)
+        | _ -> None)
+    | _ -> None
+  in
+  let rec find budget = function
+    | [] -> false
+    | _ when budget = 0 -> false
+    | (other : Term.postponed) :: rest -> (
+        Term.tick core;
+        let copied =
+          if
+            other.guarded
+            || other.level + 1 <> equation.level
+            || other.origin = prior.origin
+          then None
+          else
+            match copied_level other.left other.right with
+            | None -> copied_level other.right other.left
+            | found -> found
+        in
+        match copied with
+        | Some copied -> commit_witnesses ~copied section ~prior other []
+        | None -> find (budget - 1) rest)
+  in
+  find 128 core.postponed
+
 (* A section can infer [m Γ x ⊔ a = n Γ] before its application.
    A transport needs two independent endpoints. With settled module
    parameters, allow only a direct application in unique inference. *)
+let solve_section ~transport section =
+  let { core; equation; _ } = section in
+  let is_witness (other : Term.postponed) =
+    (not other.guarded)
+    && other.level + 1 >= equation.level
+    &&
+    let left = expose section other.left
+    and right = expose section other.right in
+    relates_endpoint section left right
+  in
+  let rec search budget prior = function
+    | [] -> (
+        match prior with
+        | None -> false
+        | Some prior ->
+            transport
+            && (core.call_inference = Term.Unique
+                && solve_joined section ~prior
+               || solve_copied section ~prior)
+            || solve_applied section ~prior)
+    | _ when budget = 0 -> false
+    | (other : Term.postponed) :: rest -> (
+        Term.tick core;
+        match prior with
+        | None ->
+            let prior = if is_witness other then Some other else None in
+            search (budget - 1) prior rest
+        | Some first when first.Term.origin <> other.origin && is_witness other
+          ->
+            transport && commit_witnesses section ~prior:first other []
+        | Some _ -> search (budget - 1) prior rest)
+  in
+  search 128 None core.postponed
+
 let try_section ~complete core first (eq : Term.postponed) =
   let transport = complete || core.Term.call_inference = Term.Lossy in
-  let rec context n = function
-    | [] -> n = 0
-    | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest
-      when i >= 0 && i + 1 = n ->
-        Term.tick core;
-        context i rest
-    | _ -> false
-  in
-  let available id =
-    Term.meta_birth core id >= first
-    && not (Term.meta_solved core id || Term.meta_frozen core id)
-  in
   let attempt join single =
-    match (join, single) with
-    | ( Term.VLevel
-          ( 0,
-            [
-              ((Term.VFlex (m, xs) as hole), 0);
-              ((Term.VRigid (a, []) as level), 0);
-            ] ),
-        (Term.VFlex (n, ys) as outer) )
-    | ( Term.VLevel
-          ( 0,
-            [
-              ((Term.VRigid (a, []) as level), 0);
-              ((Term.VFlex (m, xs) as hole), 0);
-            ] ),
-        (Term.VFlex (n, ys) as outer) )
-      when n < m && available m && available n && eq.level <= 32 && a >= 0
-           && a + 1 < eq.level
-           && context eq.level xs
-           && context (eq.level - 1) ys ->
-        (* An enclosing application may have solved an earlier level
-           with either the rigid level or the section at an endpoint.
-           Only open an alias applied to this exact outer context. *)
-        let expose = function
-          | Term.VFlex (alias, spine) as value
-            when Term.meta_birth core alias >= first
-                 && Term.meta_solved core alias
-                 && context (eq.level - 1) spine ->
-              Eval.force core value
-          | value -> value
-        in
-        let endpoint left right =
-          match left with
-          | Term.VFlex (id, Term.EApp arg :: rest)
-            when m = id && context (eq.level - 1) rest -> (
-              match right with
-              | Term.VRigid (i, []) when a = i -> (
-                  match Eval.force core (Eval.force_operand core arg) with
-                  | Term.VCon (c, _ :: _) ->
-                      Term.eta_record core
-                        (Term.constructor_info core c).datatype
-                  | _ -> false)
-              | _ -> false)
-          | _ -> false
-        in
-        let verify (q : Term.postponed) =
-          Unify.resume core q (fun () ->
-              if not (Unify.convertible core q.level q.left q.right) then
-                raise Term.Mismatch)
-        in
-        let commit (witnesses @ local) =
-          Unify.trial ~commit:true core (fun () ->
-              Unify.resume core eq (fun () ->
-                  Unify.equate core eq.level hole level;
-                  Unify.equate core eq.level outer level);
-              if not (Term.meta_solved core m && Term.meta_solved core n) then
-                raise Term.Mismatch;
-              witnesses ();
-              verify eq)
-          = Unify.Fits
-        in
-        let check ?copied prior (q : Term.postponed) extra =
-          commit (fun () ->
-              verify prior;
-              Option.iter
-                (fun k ->
-                  Unify.resume core q (fun () ->
-                      Unify.equate core q.level q.left q.right);
-                  if not (Term.meta_solved core k) then raise Term.Mismatch)
-                copied;
-              verify q;
-              List.iter verify extra)
-        in
-        (* An applied section can have just one record argument.
-           At the end of a declaration, try the constant family only
-           if every remaining comparison besides the join fixes that
-           level at this application, outside the section binder.
-           Repeated equations at one origin supply one witness. *)
-        let applied (prior : Term.postponed) =
-          (* A solved zero can leave an earlier copy of the same
-             comparison in the form [0 ⊔ m Γ record = a]. Only
-             expose a binary join after finding a direct witness. *)
-          let reduced = function
-            | Term.VLevel (0, [ (_, 0); (_, 0) ]) as v -> Eval.force core v
-            | v -> expose v
-          in
-          let exact (q : Term.postponed) =
-            if q == eq then true
-            else (
-              Term.tick core;
-              q.level + 1 = eq.level
-              && q.origin = prior.origin && (not q.guarded)
-              && Unify.resume core q (fun () ->
-                     let left = reduced q.left and right = reduced q.right in
-                     endpoint left right || endpoint right left))
-          in
-          let pending = core.postponed in
-          core.call_inference = Term.Unique
-          && (not (core.metas.(m).kept || core.metas.(n).kept))
-          && List.for_all exact core.postponed
-          && commit (fun () ->
-                 List.iter (fun q -> if q != eq then verify q) pending)
-        in
-        (* A dependent pair can compare the same join twice at the
-           second endpoint: j = a and j = m Γ record. A bound alone
-           does not determine the section. Compare the joins before
-           solving, then replay both equations in the same trial. *)
-        let indirect (prior : Term.postponed) =
-          let joined accept = function
-            | Term.VLevel (0, [ (x, 0); (y, 0) ]) ->
-                (endpoint x y && accept x) || (endpoint y x && accept y)
-            | _ -> false
-          in
-          let rec find budget accept = function
-            | [] -> None
-            | _ when budget = 0 -> None
-            | (q : Term.postponed) :: rest ->
-                Term.tick core;
-                if
-                  (not q.guarded) && q.level = eq.level
-                  && q.origin <> prior.origin && accept q
-                then Some q
-                else find (budget - 1) accept rest
-          in
-          let match_join (q : Term.postponed) =
-            match q.right with
-            | Term.VRigid (i, []) -> i = a && joined (fun _ -> true) q.left
-            | _ -> false
-          in
-          match find 128 match_join core.postponed with
-          | None -> false
-          | Some q -> (
-              match
-                find 128
-                  (fun p ->
-                    p.origin = q.origin && endpoint p.right level
-                    && Unify.resume core p (fun () ->
-                           joined
-                             (Unify.convertible core p.level p.right)
-                             p.left
-                           && Unify.convertible core q.level q.left p.left))
-                  core.postponed
-              with
-              | None -> false
-              | Some p -> check prior q [ p ])
-        in
-        (* A transport can also compare the section at a variable
-           already in its context to a hole from the result signature.
-           The record endpoint fixes the level. Require the signature
-           to have both the variable and the level in scope, then
-           solve and recheck the comparison in the same trial. *)
-        let copied (prior : Term.postponed) =
-          let side left right =
-            match (left, right) with
-            | Term.VFlex (id, Term.EApp arg :: rest), Term.VFlex (k, args)
-              when id = m && k < n
-                   && k >= core.scope.completed_metas
-                   && (not
-                         (Term.meta_solved core k || Term.meta_frozen core k
-                        || core.metas.(k).kept))
-                   && context (eq.level - 1) rest -> (
-                match Eval.force core (Eval.force_operand core arg) with
-                | Term.VRigid (x, []) when x >= 0 && x < eq.level - 1 && x <> a
-                  ->
-                    let rec slots seen = function
-                      | [] -> List.mem x seen && List.mem a seen
-                      | Term.EApp { Term.operand_raw = Term.VRigid (i, []) }
-                        :: xs
-                        when i >= 0 && i < eq.level - 1 && not (List.mem i seen)
-                        ->
-                          Term.tick core;
-                          slots (i :: seen) xs
-                      | _ -> false
-                    in
-                    if slots [] args then Some k else None
-                | _ -> None)
-            | _ -> None
-          in
-          let rec find fuel = function
-            | [] -> false
-            | _ when fuel = 0 -> false
-            | (q : Term.postponed) :: qs -> (
-                Term.tick core;
-                if
-                  q.guarded
-                  || q.level + 1 <> eq.level
-                  || q.origin = prior.Term.origin
-                then find (fuel - 1) qs
-                else
-                  match
-                    match side q.left q.right with
-                    | None -> side q.right q.left
-                    | found -> found
-                  with
-                  | Some k -> check ~copied:k prior q []
-                  | None -> find (fuel - 1) qs)
-          in
-          find 128 core.postponed
-        in
-        let rec search budget found = function
-          | [] -> (
-              match found with
-              | Some prior ->
-                  transport
-                  && ((core.call_inference = Term.Unique && indirect prior)
-                     || copied prior)
-                  || applied prior
-              | _ -> false)
-          | _ when budget = 0 -> false
-          | (q : Term.postponed) :: rest ->
-              Term.tick core;
-              if
-                (not q.guarded)
-                && q.level + 1 >= eq.level
-                && (match found with
-                   | Some (prior : Term.postponed) -> prior.origin <> q.origin
-                   | None -> true)
-                &&
-                let left = expose q.left and right = expose q.right in
-                endpoint left right || endpoint right left
-              then
-                match found with
-                | Some prior -> transport && check prior q []
-                | _ -> search (budget - 1) (Some q) rest
-              else search (budget - 1) found rest
-        in
-        search 128 None core.postponed
-    | _ -> false
+    match section_of core first eq join single with
+    | None -> false
+    | Some section -> solve_section ~transport section
   in
   (not eq.guarded) && (attempt eq.left eq.right || attempt eq.right eq.left)
 
