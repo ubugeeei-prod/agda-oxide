@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/equality/src/Nat/Wrapper.agda	1889	183.66	120.70	2945810432	1172538575850
+cached	.x/fixtures/git/equality/src/Nat/Wrapper.agda	1889	127.79	123.16	2939322368	1172485074998
+native	.x/fixtures/git/equality/src/Nat/Wrapper.agda	1889	112.33	111.22	2938011648	1171740918837
+projection	.x/fixtures/git/equality/src/Nat/Wrapper.agda	1889	125.76	123.10	2933080064	1204172698779

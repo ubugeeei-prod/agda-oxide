@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check Nat.Wrapper in Equality](history/2026_12_23_equality_nat_wrapper/README.md) brings the additional projects to 6,544 of 9,424.
+
 [Check Squash.Erased-matches in Equality](history/2026_12_23_squash_erased_matches/README.md) brings the additional projects to 6,543 of 9,424.
 
 [Check Queue.Bankers.Instances in Equality](history/2026_12_23_bankers_queue_instances/README.md) brings the additional projects to 6,542 of 9,424.
