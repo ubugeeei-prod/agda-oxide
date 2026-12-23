@@ -46,6 +46,22 @@ let () =
       equal_string ~expected:"p x" (show first);
       equal_string ~expected:"p x y" (show second);
       equal_string ~expected:"f (p x y)" (show (Term.App (Term.Def f, second))));
+  it "should take the extra leading arguments of an operator as parameters"
+    (fun () ->
+      let st, _, _, _, _, _ = state () in
+      (* The type binds the module parameter A explicitly as well. *)
+      let explicit = Term.explicit "_" in
+      let type_ =
+        List.fold_left
+          (fun codomain _ -> Term.Pi (explicit, set, codomain))
+          set [ (); (); () ]
+      in
+      let equal =
+        Term.add_global st ~name:"_≡_" ~type_ ~type_value:set_value Term.Axiom
+      in
+      equal_string ~expected:"x ≡ y"
+        (Print.print st [ "y"; "x"; "A" ]
+           (app (Term.Def equal) Term.[ var 2; var 1; var 0 ])));
   it "should ensure that operators print in mixfix form" (fun () ->
       let st, plus, cons, ite, neg, f = state () in
       let show = Print.print st [ "y"; "x" ] in

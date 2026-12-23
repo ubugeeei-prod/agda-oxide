@@ -318,8 +318,7 @@ module Printer = struct
            arguments after the operator's name. *)
         prefix printer names precedence head shown
     | Some shown when List.length shown = holes -> fill shown
-    | Some _ -> prefix printer names precedence head arguments
-    | None ->
+    | Some _ | None ->
         (* A type that is not a written telescope cannot tell. Extra
            leading arguments, such as a record that a field projects
            from, are taken to be parameters. *)
