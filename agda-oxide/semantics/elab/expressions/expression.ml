@@ -26,6 +26,26 @@ let waits_for_instance, html_hint, waits_for_domain =
 
 let leading_variable = Expression_systems.leading_variable
 
+let goal_at (e : Session.state) ctx type_ =
+  {
+    Session.goal_core = e.core;
+    goal_ctx = ctx;
+    goal_type = type_;
+    goal_scope = e.scope;
+  }
+
+(* Whether an editor asks about the parenthesized expression at [expr]. *)
+let is_probed (e : Session.state) (expr : Parse.expr) =
+  match e.hooks.interact with
+  | Some interaction -> interaction.probe_token = expr.first
+  | None -> false
+
+let probe (e : Session.state) ctx term type_ =
+  Option.iter
+    (fun (interaction : Session.interaction) ->
+      interaction.probe (goal_at e ctx type_) term)
+    e.hooks.interact
+
 (* An editor check leaves an unsolved goal of the root module open: a frozen
    metavariable of the expected type, which no equation solves and which is
    not reported as unsolved. Any other check fails at the goal. *)
@@ -40,6 +60,97 @@ let interaction_point e ctx (expr : Parse.expr) (goal : Session.goal) =
           interaction.goal goal expr meta
       | _ -> ());
       term
+
+(* [λ _ → x] and [λ x → f · y] in a family that is still open. *)
+let is_open_map e ctx (bindings : Parse.binding list) (body : Parse.expr)
+    reduced =
+  match (bindings, body.form) with
+  | ( [
+        {
+          visibility = Explicit;
+          names = [ name ];
+          type_ = None;
+          pattern = None;
+          _;
+        };
+      ],
+      Parse.Ident )
+    when Lex.kind e.Session.tokens name = Underscore ->
+      Expression_waiting.open_map e ctx reduced
+  | ( [
+        { visibility = Explicit; names = [ _ ]; type_ = None; pattern = None; _ };
+      ],
+      Parse.Raw_app (_ :: { form = Parse.Ident; first; last } :: _ :: _) )
+    when first = last ->
+      Expression_waiting.open_map e ctx reduced
+      && Option.is_some (Scope.find e.scope ("_" ^ Session.text e first ^ "_"))
+  | _ -> false
+
+(* Whether a later operand can determine the domain of a lambda's binder. *)
+let domain_waits (e : Session.state) ctx expr (bindings : Parse.binding list)
+    body expected =
+  match Eval.force e.core expected with
+  | Term.VFlex (meta, spine) -> (
+      match bindings with
+      | { type_ = Some _; visibility = Explicit; pattern = None; _ } :: _
+        when List.for_all (function Term.EApp _ -> true | _ -> false) spine ->
+          not (Expression_waiting.indexes_instance e meta)
+      | _ -> true)
+  | reduced ->
+      is_open_map e ctx bindings body reduced
+      || e.defer_local_types
+         && Expression_records.open_pair_domains e ctx expr reduced
+      || Expression_waiting.waits_for_endpoint e ctx expr reduced
+      || waits_for_lambda_domain e ctx expr expected
+
+let lambda_waits (e : Session.state) ctx expr (bindings : Parse.binding list)
+    body expected =
+  let cubical = Options.cubical e.options <> `None in
+  (cubical && domain_waits e ctx expr bindings body expected)
+  || (match bindings with
+     | { pattern = Some pattern; visibility = Explicit; type_ = None; _ } :: _
+       ->
+         (* An early pair split can tie a local result to the projections. *)
+         e.defer_local_types && e.compile_time > 0 && cubical
+         && waits_for_telescope e ctx expected
+         || Expression_waiting.waits_for_record_domain e ctx pattern expected
+     | _ -> false)
+  || waits_for_instance e expected
+  || Expression_waiting.waits_for_wildcards e bindings expected
+  || Expression_context.waits_for_second_binder e ctx expr expected
+
+(* The right-hand sides of a let can already need instance
+   evidence. A record pattern also needs any hidden parameter
+   shared by the record and its projections. *)
+let let_needs_binder (e : Session.state) (binder : Term.binder) declarations =
+  match binder.visibility with
+  | Term.Instance -> true
+  | Term.Implicit ->
+      List.exists
+        (fun (declaration : Parse.declaration) ->
+          Term.tick e.core;
+          match declaration.decl with
+          | Clause { lhs = { form = Record_expr _; _ }; _ } -> true
+          | _ -> false)
+        declarations
+  | Term.Explicit -> false
+
+let infer_float e (expr : Parse.expr) =
+  match Session.builtin e "FLOAT" with
+  | None ->
+      Session.fail e expr.first
+        "a floating-point literal needs the FLOAT builtin"
+  | Some id -> (
+      Session.note_literal e ~first:expr.first ~last:expr.last "FLOAT" id;
+      let first = Lex.token e.tokens expr.first
+      and last = Lex.token e.tokens expr.last in
+      let length = last.#start + last.#length - first.#start in
+      if length > 4096 then raise (Term.Resource_exhausted Term.Literal);
+      Term.charge e.core length;
+      let spelling = Parse.name_text e.tokens expr in
+      match float_of_string_opt spelling with
+      | Some value -> (Term.Lit (Term.Float value), Term.VDef (id, []))
+      | None -> Session.fail e expr.first "invalid floating-point literal")
 
 let rec rules : Expression_context.checker =
   {
@@ -59,20 +170,11 @@ and check e ctx (expr : Parse.expr) expected =
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
   match expr.form with
-  | Parse.Paren inner -> (
-      match e.hooks.interact with
-      | Some interaction when interaction.probe_token = expr.first ->
-          let term = check e ctx inner expected in
-          interaction.probe
-            {
-              Session.goal_core = e.core;
-              goal_ctx = ctx;
-              goal_type = expected;
-              goal_scope = e.scope;
-            }
-            term;
-          term
-      | Some _ | None -> check e ctx inner expected)
+  | Parse.Paren inner when is_probed e expr ->
+      let term = check e ctx inner expected in
+      probe e ctx term expected;
+      term
+  | Parse.Paren inner -> check e ctx inner expected
   | Parse.Idiom alternatives ->
       check_tree e ctx (Operators.idiom e ctx expr alternatives) expected
   | Parse.Html root -> (
@@ -84,75 +186,8 @@ and check e ctx (expr : Parse.expr) expected =
       check_do e ctx expr statements result expected
   | Parse.Do_continuation (statements, result) ->
       check_do e ctx expr statements result expected
-  | Parse.Lambda (bindings, _)
-    when Options.cubical e.options <> `None
-         &&
-         match Eval.force e.core expected with
-         | Term.VFlex (meta, spine) -> (
-             match bindings with
-             | { type_ = Some _; visibility = Explicit; pattern = None; _ } :: _
-               when List.for_all
-                      (function Term.EApp _ -> true | _ -> false)
-                      spine ->
-                 not (Expression_waiting.indexes_instance e meta)
-             | _ -> true)
-         | reduced ->
-             (match expr.form with
-             | Parse.Lambda
-                 ( [
-                     {
-                       visibility = Explicit;
-                       names = [ name ];
-                       type_ = None;
-                       pattern = None;
-                       _;
-                     };
-                   ],
-                   { form = Parse.Ident; _ } )
-               when Lex.kind e.tokens name = Underscore ->
-                 Expression_waiting.open_map e ctx reduced
-             | Parse.Lambda
-                 ( [
-                     {
-                       visibility = Explicit;
-                       names = [ _ ];
-                       type_ = None;
-                       pattern = None;
-                       _;
-                     };
-                   ],
-                   {
-                     form =
-                       Parse.Raw_app
-                         (_ :: { form = Parse.Ident; first; last } :: _ :: _);
-                     _;
-                   } )
-               when first = last ->
-                 Expression_waiting.open_map e ctx reduced
-                 && Option.is_some
-                      (Scope.find e.scope ("_" ^ Session.text e first ^ "_"))
-             | _ -> false)
-             || e.defer_local_types
-                && Expression_records.open_pair_domains e ctx expr reduced
-             || Expression_waiting.waits_for_endpoint e ctx expr reduced
-             || waits_for_lambda_domain e ctx expr expected ->
-      (* A later operand can determine the binder's domain. *)
-      postpone_lambda e ctx expr expected
-  | Parse.Lambda
-      ({ pattern = Some _; visibility = Explicit; type_ = None; _ } :: _, _)
-    when e.defer_local_types && e.compile_time > 0
-         && Options.cubical e.options <> `None
-         && waits_for_telescope e ctx expected ->
-      (* An early pair split can tie a local result to the projections. *)
-      postpone_lambda e ctx expr expected
-  | Parse.Lambda
-      ({ pattern = Some p; visibility = Explicit; type_ = None; _ } :: _, _)
-    when Expression_waiting.waits_for_record_domain e ctx p expected ->
-      postpone_lambda e ctx expr expected
-  | Parse.Lambda (bindings, _)
-    when waits_for_instance e expected
-         || Expression_waiting.waits_for_wildcards e bindings expected
-         || Expression_context.waits_for_second_binder e ctx expr expected ->
+  | Parse.Lambda (bindings, body)
+    when lambda_waits e ctx expr bindings body expected ->
       postpone_lambda e ctx expr expected
   | Parse.Lambda (bindings, body) ->
       Lambdas.check rules e ctx expr.first
@@ -183,14 +218,7 @@ and check e ctx (expr : Parse.expr) expected =
   | Parse.Question -> (
       (* A goal is never success by itself. A solver may propose a term; it
          is accepted only after the kernel checker confirms its type. *)
-      let goal =
-        {
-          Session.goal_core = e.core;
-          goal_ctx = ctx;
-          goal_type = expected;
-          goal_scope = e.scope;
-        }
-      in
+      let goal = goal_at e ctx expected in
       match e.hooks.solve with
       | None -> interaction_point e ctx expr goal
       | Some solve -> (
@@ -200,24 +228,8 @@ and check e ctx (expr : Parse.expr) expected =
   | Parse.Let (declarations, body) -> (
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
-        when binder.visibility = Term.Instance
-             || binder.visibility = Term.Implicit
-                && List.exists
-                     (fun (d : Parse.declaration) ->
-                       Term.tick e.core;
-                       match d.decl with
-                       | Clause { lhs = { form = Record_expr _; _ }; _ } -> true
-                       | _ -> false)
-                     declarations ->
-          (* The right-hand sides of the let can already need instance
-             evidence. A record pattern also needs any hidden parameter
-             shared by the record and its projections. *)
-          let inner = Session.bind e ctx "" binder domain in
-          Term.Lam
-            ( binder,
-              check e inner expr
-                (Eval.instantiate e.core closure
-                   (Term.VRigid (ctx.Context.level, []))) )
+        when let_needs_binder e binder declarations ->
+          check_under_binder e ctx expr binder domain closure
       | _ ->
           fst
             (e.hooks.local_block_term e ctx declarations (fun ctx ->
@@ -234,12 +246,7 @@ and check e ctx (expr : Parse.expr) expected =
       match Eval.force e.core expected with
       | Term.VPi (binder, domain, closure)
         when binder.visibility <> Term.Explicit ->
-          let inner = Session.bind e ctx "" binder domain in
-          Term.Lam
-            ( binder,
-              check e inner expr
-                (Eval.instantiate e.core closure (Term.VRigid (ctx.level, [])))
-            )
+          check_under_binder e ctx expr binder domain closure
       | reduced -> (
           match expr.form with
           | Parse.Underscore -> Metas.typed_meta e ctx expr.first reduced
@@ -270,6 +277,14 @@ and check e ctx (expr : Parse.expr) expected =
               let term, inferred = infer e ctx expr in
               Heads.check_implicit e ctx expr.first term inferred reduced))
 
+(* Insert a hidden lambda around [expr]. *)
+and check_under_binder e (ctx : Session.ctx) expr binder domain closure =
+  let inner = Session.bind e ctx "" binder domain in
+  let codomain =
+    Eval.instantiate e.core closure (Term.VRigid (ctx.level, []))
+  in
+  Term.Lam (binder, check e inner expr codomain)
+
 and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
   let module Binders = Expression_binders in
   let module Lambdas = Expression_lambdas in
@@ -277,20 +292,11 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
   Term.tick e.Session.core;
   Term.set_origin e.core expr.first;
   match expr.form with
-  | Parse.Paren inner -> (
-      match e.hooks.interact with
-      | Some interaction when interaction.probe_token = expr.first ->
-          let term, type_ = infer ~defer_constructor e ctx inner in
-          interaction.probe
-            {
-              Session.goal_core = e.core;
-              goal_ctx = ctx;
-              goal_type = type_;
-              goal_scope = e.scope;
-            }
-            term;
-          (term, type_)
-      | Some _ | None -> infer ~defer_constructor e ctx inner)
+  | Parse.Paren inner when is_probed e expr ->
+      let term, type_ = infer ~defer_constructor e ctx inner in
+      probe e ctx term type_;
+      (term, type_)
+  | Parse.Paren inner -> infer ~defer_constructor e ctx inner
   | Parse.Idiom alternatives ->
       infer_tree e ctx (Operators.idiom e ctx expr alternatives)
   | Parse.Html root -> infer_tree e ctx (Operators.html e ctx expr root)
@@ -301,56 +307,8 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       infer_do e ctx expr statements result
   | Parse.Ident | Parse.Raw_app _ ->
       infer_tree ~defer_constructor e ctx (Operators.tree_of e ctx expr)
-  | Parse.Literal -> (
-      let kind = Lex.kind e.tokens expr.first in
-      match kind with
-      | Lex.Decimal | Lex.Natural | Lex.Negative -> (
-          match Session.builtin e "NATURAL" with
-          | Some nat ->
-              Session.note_literal e ~first:expr.first ~last:expr.first
-                "NATURAL" nat;
-              let magnitude = Operators.nat_literal e expr.first in
-              let negative =
-                kind = Lex.Negative && not (Term.natural_zero magnitude)
-              in
-              let converter =
-                if negative then Interface.From_neg else Interface.From_nat
-              in
-              literal_application e ctx expr converter (Term.Lit magnitude)
-                (Term.VDef (nat, []))
-          | None ->
-              Session.fail e expr.first
-                "natural literals need the NATURAL builtin (Agda.Builtin.Nat)")
-      | Lex.String | Lex.Character | Lex.Markup_text -> (
-          match Lex.literal e.tokens expr.first with
-          | Error message -> Session.fail e expr.first message
-          | Ok decoded -> (
-              let name, term =
-                match decoded with
-                | Lex.Text bytes -> ("STRING", Term.text bytes)
-                | Lex.Scalar scalar ->
-                    if scalar >= 0xd800 && scalar <= 0xdfff then
-                      Session.fail e expr.first
-                        "a character literal cannot be a surrogate";
-                    ("CHAR", Term.Character scalar)
-              in
-              match Session.builtin e name with
-              | Some id ->
-                  Session.note_literal e ~first:expr.first ~last:expr.first name
-                    id;
-                  if name = "STRING" then
-                    literal_application e ctx expr Interface.From_string
-                      (Term.Lit term)
-                      (Term.VDef (id, []))
-                  else (Term.Lit term, Term.VDef (id, []))
-              | None ->
-                  Session.fail e expr.first
-                    ("this literal needs the " ^ name ^ " builtin")))
-      | _ -> raise (Term.Internal "literal token"))
-  | Parse.Pi _ | Parse.Arrow _ ->
-      let term, sort = Binders.check_type rules e ctx expr in
-      (term, Term.VSort sort)
-  | Parse.Erased_arrow _ ->
+  | Parse.Literal -> infer_literal e ctx expr
+  | Parse.Pi _ | Parse.Arrow _ | Parse.Erased_arrow _ ->
       let term, sort = Binders.check_type rules e ctx expr in
       (term, Term.VSort sort)
   | Parse.Underscore ->
@@ -368,15 +326,7 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       Session.fail e expr.first "unsolved goal"
   | Parse.Question ->
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
-      let goal =
-        {
-          Session.goal_core = e.core;
-          goal_ctx = ctx;
-          goal_type = type_;
-          goal_scope = e.scope;
-        }
-      in
-      (interaction_point e ctx expr goal, type_)
+      (interaction_point e ctx expr (goal_at e ctx type_), type_)
   | Parse.Absurd_lambda _ ->
       Session.fail e expr.first
         "a pattern-matching lambda needs an expected type"
@@ -397,25 +347,56 @@ and infer ?(defer_constructor = false) e ctx (expr : Parse.expr) =
       Session.fail e expr.first "this pattern syntax is not an expression"
   | Parse.Equal _ -> Session.unsupported e expr.first "cubical face constraints"
   | Parse.Quote -> Session.unsupported e expr.first "reflection"
-  | Parse.Float -> (
-      match Session.builtin e "FLOAT" with
-      | None ->
-          Session.fail e expr.first
-            "a floating-point literal needs the FLOAT builtin"
-      | Some id -> (
-          Session.note_literal e ~first:expr.first ~last:expr.last "FLOAT" id;
-          let first = Lex.token e.tokens expr.first
-          and last = Lex.token e.tokens expr.last in
-          let length = last.#start + last.#length - first.#start in
-          if length > 4096 then raise (Term.Resource_exhausted Term.Literal);
-          Term.charge e.core length;
-          let spelling = Parse.name_text e.tokens expr in
-          match float_of_string_opt spelling with
-          | Some value -> (Term.Lit (Term.Float value), Term.VDef (id, []))
-          | None -> Session.fail e expr.first "invalid floating-point literal"))
+  | Parse.Float -> infer_float e expr
   | Parse.Generated key ->
       let type_ = Session.eval e ctx (Session.fresh_meta e ctx) in
       (generated e key ctx type_, type_)
+
+and infer_literal e ctx (expr : Parse.expr) =
+  let kind = Lex.kind e.tokens expr.first in
+  match kind with
+  | Lex.Decimal | Lex.Natural | Lex.Negative -> (
+      match Session.builtin e "NATURAL" with
+      | Some nat ->
+          Session.note_literal e ~first:expr.first ~last:expr.first "NATURAL"
+            nat;
+          let magnitude = Operators.nat_literal e expr.first in
+          let negative =
+            kind = Lex.Negative && not (Term.natural_zero magnitude)
+          in
+          let converter =
+            if negative then Interface.From_neg else Interface.From_nat
+          in
+          literal_application e ctx expr converter (Term.Lit magnitude)
+            (Term.VDef (nat, []))
+      | None ->
+          Session.fail e expr.first
+            "natural literals need the NATURAL builtin (Agda.Builtin.Nat)")
+  | Lex.String | Lex.Character | Lex.Markup_text -> (
+      match Lex.literal e.tokens expr.first with
+      | Error message -> Session.fail e expr.first message
+      | Ok decoded -> (
+          let name, term =
+            match decoded with
+            | Lex.Text bytes -> ("STRING", Term.text bytes)
+            | Lex.Scalar scalar ->
+                if scalar >= 0xd800 && scalar <= 0xdfff then
+                  Session.fail e expr.first
+                    "a character literal cannot be a surrogate";
+                ("CHAR", Term.Character scalar)
+          in
+          match Session.builtin e name with
+          | Some id ->
+              Session.note_literal e ~first:expr.first ~last:expr.first name id;
+              if name = "STRING" then
+                literal_application e ctx expr Interface.From_string
+                  (Term.Lit term)
+                  (Term.VDef (id, []))
+              else (Term.Lit term, Term.VDef (id, []))
+          | None ->
+              Session.fail e expr.first
+                ("this literal needs the " ^ name ^ " builtin")))
+  | _ -> raise (Term.Internal "literal token")
 
 and literal_application e ctx (expr : Parse.expr) converter raw type_ =
   let id = Session.literal_converter e converter in
