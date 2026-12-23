@@ -1,0 +1,5 @@
+mode	file	definitions	wall_s	user_s	max_rss_bytes	instructions
+reference	.x/fixtures/git/agda_unimath/src/finite-group-theory/delooping-sign-homomorphism.lagda.md	47	98.13	68.46	1293746176	607356489626
+cached	.x/fixtures/git/agda_unimath/src/finite-group-theory/delooping-sign-homomorphism.lagda.md	47	211.91	71.29	1261928448	608998662984
+native	.x/fixtures/git/agda_unimath/src/finite-group-theory/delooping-sign-homomorphism.lagda.md	47	93.71	69.15	1262321664	608771137865
+projection	.x/fixtures/git/agda_unimath/src/finite-group-theory/delooping-sign-homomorphism.lagda.md	47	196.16	70.58	1223852032	616542741180

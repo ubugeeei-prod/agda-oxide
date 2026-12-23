@@ -1,0 +1,1 @@
+checked .x/fixtures/git/agda_unimath/src/finite-group-theory/delooping-sign-homomorphism.lagda.md (47 definitions)
