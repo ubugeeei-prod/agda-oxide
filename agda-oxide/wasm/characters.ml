@@ -66,62 +66,75 @@ let unicode_table m key =
    to answer inside them. Each pushes one value. *)
 type entry = { low : unit -> unit; high : unit -> unit; found : unit -> unit }
 
-(* Search a sorted table of pairs for local 0 and return the value found.
-   Otherwise continue after the search. [read] gets a function that pushes a
-   word of the middle pair. *)
-let search m f b key read =
-  let t = local f (Builder.Ref_null table_type) in
-  let lo = local f Builder.I32 in
-  let hi = local f Builder.I32 in
-  let mid = local f Builder.I32 in
-  let word offset =
-    local_get b t;
-    local_get b mid;
-    i32_const b 1;
-    i32_shl b;
-    if offset > 0 then (
-      i32_const b offset;
-      i32_add b);
-    array_get b table_type
-  in
+(* The locals of a search: the table, and the bounds and middle of the pairs
+   that are left. *)
+type range = { table : int; first : int; last : int; middle : int }
+
+let start_with_all_pairs m b key { table; last; _ } =
   Builder.global_get b (unicode_table m key);
-  Builder.local_tee b t;
+  Builder.local_tee b table;
   Builder.array_len b;
   i32_const b 1;
   Builder.i32_shr_u b;
   i32_const b 1;
   i32_sub b;
-  local_set b hi;
-  Builder.block b;
-  Builder.loop b;
-  local_get b lo;
-  local_get b hi;
-  Builder.i32_gt_s b;
-  Builder.br_if b 1;
-  local_get b lo;
-  local_get b hi;
+  local_set b last
+
+let find_middle b { first; last; middle; _ } =
+  local_get b first;
+  local_get b last;
   i32_add b;
   i32_const b 1;
   Builder.i32_shr_s b;
-  local_set b mid;
-  let { low; high; found } = read word in
+  local_set b middle
+
+(* Push word [offset] of the middle pair. *)
+let middle_word b { table; middle; _ } offset =
+  local_get b table;
+  local_get b middle;
+  i32_const b 1;
+  i32_shl b;
+  if offset > 0 then (
+    i32_const b offset;
+    i32_add b);
+  array_get b table_type
+
+(* Search a sorted table of pairs for local 0 and return the value found.
+   Otherwise continue after the search. [read] gets a function that pushes a
+   word of the middle pair. *)
+let search m f b key read =
+  let table = local f (Builder.Ref_null table_type) in
+  let first = local f Builder.I32 in
+  let last = local f Builder.I32 in
+  let middle = local f Builder.I32 in
+  let range = { table; first; last; middle } in
+  start_with_all_pairs m b key range;
+  (* Every round returns, leaves the block or goes around again. *)
+  Builder.block b;
+  Builder.loop b;
+  local_get b first;
+  local_get b last;
+  Builder.i32_gt_s b;
+  Builder.br_if b 1;
+  find_middle b range;
+  let { low; high; found } = read (middle_word b range) in
   local_get b 0;
   low ();
   i32_lt_u b;
   when_ b (fun () ->
-      local_get b mid;
+      local_get b middle;
       i32_const b 1;
       i32_sub b;
-      local_set b hi;
+      local_set b last;
       br b 1);
   local_get b 0;
   high ();
   Builder.i32_gt_u b;
   when_ b (fun () ->
-      local_get b mid;
+      local_get b middle;
       i32_const b 1;
       i32_add b;
-      local_set b lo;
+      local_set b first;
       br b 1);
   found ();
   Builder.return_ b;
