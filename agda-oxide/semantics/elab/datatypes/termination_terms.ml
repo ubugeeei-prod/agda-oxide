@@ -330,6 +330,11 @@ let inspect_clause mode core first_member functions count found earlier term =
     | _ -> mode
   in
   let read_instance = ref false in
+  (* Retained applications can close over proofs too large for both
+     short scans. Use the charged instance walk once per clause before
+     materializing those proofs. A possible call or a spent walk still
+     goes through the same readback as before. *)
+  let dense = Instances (ref scan_limit) in
   let solution size id term =
     if earlier <> [] && variables term && List.mem id earlier then ()
     else if
@@ -368,7 +373,9 @@ let inspect_clause mode core first_member functions count found earlier term =
       let unresolved =
         match mode with
         | Retained left ->
-            (!left <= 0 || inspect mode) && (!left > 0 || inspect applied)
+            (!left <= 0 || inspect mode)
+            && (!left > 0 || inspect applied)
+            && inspect dense
         | Instances left ->
             (* Once the raw scan is spent, collect calls during shared
                readback. A flexible head still needs quotation to find

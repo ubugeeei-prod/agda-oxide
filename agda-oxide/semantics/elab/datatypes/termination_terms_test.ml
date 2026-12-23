@@ -203,6 +203,41 @@ test n p m w = aux m w
       Test.assert_eq ~expected:[ member ]
         (members
            (Term.VRigid (0, [ Term.EApp (cell wide); Term.EApp (cell late) ]))));
+  it "should find a late call after both retained scans run out" (fun () ->
+      let check eval_mode =
+        let core = Term.create ~eval_mode ~max_steps:32768 () in
+        core.call_inference <- Term.Lossy;
+        let member =
+          Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+            ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+        in
+        let binder = Term.explicit "x" in
+        let rec tree n =
+          if n = 0 then Term.Var 0
+          else
+            let child = tree (n - 1) in
+            Term.Pi (binder, child, child)
+        in
+        let proof = Term.VLam (binder, { env = []; body = tree 17 }) in
+        let cell operand_raw = { Term.operand_raw } in
+        let members result =
+          let m = Term.fresh_meta core in
+          let env = [ cell result ] in
+          core.metas.(m).solution <-
+            Some (Term.VLam (binder, { env; body = Term.Var 1 }));
+          Termination.clause_members ~bounded:true core member
+            [ (member, (), (), ()) ]
+            1 []
+            (Term.App (Term.Meta m, Term.Def member))
+        in
+        Test.assert_eq ~expected:[] (members proof);
+        Test.assert_eq ~expected:[ member ]
+          (members
+             (Term.VRigid (0, Term.spine_of [ proof; Term.VDef (member, []) ])));
+        Test.assert_eq ~expected:0 (Term.depth core)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should inspect an instance solution after a large captured environment"
     (fun () ->
       let core = Term.create ~max_steps:70_000 () in
