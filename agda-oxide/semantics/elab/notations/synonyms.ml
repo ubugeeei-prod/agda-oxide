@@ -53,74 +53,73 @@ let install_copies e token (synonym : Session.synonym) =
   if synonym.copies <> [] then
     Hashtbl.replace e.Session.fixed_constructors token synonym.copies
 
+let different_shapes e token name =
+  Session.fail e token
+    ("overloaded pattern synonym " ^ name
+   ^ " has candidates with different shapes")
+
+(* Merge two patterns of one shape, with the constructors of both at each
+   position. [renames] maps the variables of [right] to those of [left]. *)
+let rec merge_patterns e token name renames left right =
+  Term.tick e.Session.core;
+  match (left, right) with
+  | Session.P_var (name, _), Session.P_var (other, _)
+    when List.assoc_opt other renames = Some name ->
+      left
+  | Session.P_wild, Session.P_wild | Session.P_absurd _, Session.P_absurd _ ->
+      left
+  | Session.P_literal (left_atom, _), Session.P_literal (right_atom, _)
+    when Term.equal_literals left_atom right_atom ->
+      left
+  | ( Session.P_con (ids, arguments, origin),
+      Session.P_con (others, other_arguments, _) )
+    when List.length arguments = List.length other_arguments ->
+      let argument (left : Session.arg_pattern) (right : Session.arg_pattern) =
+        if
+          left.visibility <> right.visibility || left.argument <> right.argument
+        then different_shapes e token name;
+        {
+          left with
+          pattern =
+            merge_patterns e token name renames left.pattern right.pattern;
+        }
+      in
+      let depth = Term.depth e.core in
+      Term.enter e.core;
+      let arguments = List.map2 argument arguments other_arguments in
+      Term.restore_depth e.core depth;
+      let constructors = ids @ others in
+      List.iter (fun _ -> Term.tick e.core) constructors;
+      Session.P_con (List.sort_uniq Int.compare constructors, arguments, origin)
+  | _ -> different_shapes e token name
+
+let merge_synonyms e token (synonym : Session.synonym)
+    (candidate : Session.synonym) =
+  let name = synonym.synonym_name in
+  if List.compare_lengths synonym.parameters candidate.parameters <> 0 then
+    different_shapes e token name;
+  let renames =
+    List.map2
+      (fun (name, visibility) (other, other_visibility) ->
+        Term.tick e.Session.core;
+        if visibility <> other_visibility then different_shapes e token name;
+        (other, name))
+      synonym.parameters candidate.parameters
+  in
+  {
+    synonym with
+    stands_for =
+      merge_patterns e token name renames synonym.stands_for
+        candidate.stands_for;
+    copies = distinct_copies (synonym.copies @ candidate.copies);
+  }
+
 (* The shape ignores constructor names and compares parameters by position.
    Merge constructor candidates at each corresponding position. *)
 let resolve e token = function
   | [] -> raise (Term.Internal "empty pattern synonym overload")
   | first :: alternatives ->
-      let different () =
-        Session.fail e token
-          ("overloaded pattern synonym " ^ first.Session.synonym_name
-         ^ " has candidates with different shapes")
-      in
-      let merge synonym candidate =
-        if
-          List.length synonym.Session.parameters
-          <> List.length candidate.Session.parameters
-        then different ();
-        let renames =
-          List.map2
-            (fun (name, visibility) (other, other_visibility) ->
-              Term.tick e.Session.core;
-              if visibility <> other_visibility then different ();
-              (other, name))
-            synonym.parameters candidate.parameters
-        in
-        let rec patterns left right =
-          Term.tick e.core;
-          match (left, right) with
-          | Session.P_var (name, _), Session.P_var (other, _)
-            when List.assoc_opt other renames = Some name ->
-              left
-          | Session.P_wild, Session.P_wild
-          | Session.P_absurd _, Session.P_absurd _ ->
-              left
-          | Session.P_literal (left_atom, _), Session.P_literal (right_atom, _)
-            when Term.equal_literals left_atom right_atom ->
-              left
-          | ( Session.P_con (ids, arguments, origin),
-              Session.P_con (others, rest, _) )
-            when List.length arguments = List.length rest ->
-              let depth = Term.depth e.core in
-              Term.enter e.core;
-              let arguments =
-                List.map2
-                  (fun (left : Session.arg_pattern)
-                       (right : Session.arg_pattern) ->
-                    if
-                      left.Session.visibility <> right.Session.visibility
-                      || left.argument <> right.argument
-                    then different ();
-                    {
-                      left with
-                      Session.pattern = patterns left.pattern right.pattern;
-                    })
-                  arguments rest
-              in
-              Term.restore_depth e.core depth;
-              let constructors = ids @ others in
-              List.iter (fun _ -> Term.tick e.core) constructors;
-              Session.P_con
-                (List.sort_uniq Int.compare constructors, arguments, origin)
-          | _ -> different ()
-        in
-        {
-          synonym with
-          Session.stands_for = patterns synonym.stands_for candidate.stands_for;
-          Session.copies = distinct_copies (synonym.copies @ candidate.copies);
-        }
-      in
-      List.fold_left merge first alternatives
+      List.fold_left (merge_synonyms e token) first alternatives
 
 (* Match the arguments a synonym is used with against its parameters. A
    hidden parameter takes a hidden argument, given by position or by the
