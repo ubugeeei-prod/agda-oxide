@@ -318,6 +318,27 @@ let severity diagnostic =
   Option.value ~default:1
     (Option.bind (Json.member diagnostic "severity") Json.integer)
 
+(* The line of a symbol that starts it. Constructors and fields inside a
+   declaration have none. *)
+let declaration_line symbol =
+  match Wire.member_at symbol [ "location"; "range"; "start" ] with
+  | None -> None
+  | Some start -> (
+      let field name = Option.bind (Json.member start name) Json.integer in
+      match field "character" with
+      | Some 0 -> field "line"
+      | Some _ | None -> None)
+
+let lens line title =
+  let start = Wire.point line 0 in
+  Wire.object_
+    [
+      ("range", Wire.object_ [ ("start", start); ("end", start) ]);
+      ( "command",
+        Wire.object_
+          [ ("title", Json.string title); ("command", Json.string "") ] );
+    ]
+
 (* One lens above each declared name: whether its lines have an error, how
    many goals they hold, or that they check. A declaration spans the lines
    up to the next declared name. *)
@@ -327,52 +348,31 @@ let code_lenses document ~published ~goals =
     | Json.Array symbols -> symbols
     | _ -> []
   in
-  (* Declarations that start a line, not constructors or fields inside one. *)
-  let start_line symbol =
-    match Wire.member_at symbol [ "location"; "range"; "start" ] with
-    | None -> None
-    | Some start -> (
-        let field name = Option.bind (Json.member start name) Json.integer in
-        match field "character" with
-        | Some 0 -> field "line"
-        | Some _ | None -> None)
-  in
-  let lines = List.sort_uniq compare (List.filter_map start_line symbols) in
   let goal_lines =
     List.map
       (fun (start, _) ->
         (Index.position (Workspace.positions document) ~offset:start).#line)
       goals
   in
-  let lens first =
-    let last =
-      match List.find_opt (fun other -> other > first) lines with
-      | Some next -> next - 1
-      | None -> max_int
-    in
-    let within line = line >= first && line <= last in
-    let failed =
-      List.exists
-        (fun diagnostic ->
-          severity diagnostic = 1
-          && Option.fold ~none:false ~some:within (line diagnostic))
-        published
-    in
-    let holes = List.length (List.filter within goal_lines) in
-    let title =
-      if holes > 0 then
-        Printf.sprintf "◯ %d goal%s" holes (if holes = 1 then "" else "s")
-      else if failed then "✗ does not check"
-      else "✓ checks"
-    in
-    Wire.object_
-      [
-        ( "range",
-          Wire.object_
-            [ ("start", Wire.point first 0); ("end", Wire.point first 0) ] );
-        ( "command",
-          Wire.object_
-            [ ("title", Json.string title); ("command", Json.string "") ] );
-      ]
+  let error_lines =
+    List.filter_map
+      (fun diagnostic ->
+        if severity diagnostic = 1 then line diagnostic else None)
+      published
   in
-  Json.array (List.map lens lines)
+  let title ~first ~past =
+    let within line = line >= first && line < past in
+    let goals = List.length (List.filter within goal_lines) in
+    if goals > 0 then
+      Printf.sprintf "◯ %d goal%s" goals (if goals = 1 then "" else "s")
+    else if List.exists within error_lines then "✗ does not check"
+    else "✓ checks"
+  in
+  let rec lenses = function
+    | [] -> []
+    | first :: rest ->
+        let past = match rest with next :: _ -> next | [] -> max_int in
+        lens first (title ~first ~past) :: lenses rest
+  in
+  List.filter_map declaration_line symbols
+  |> List.sort_uniq Int.compare |> lenses |> Json.array
