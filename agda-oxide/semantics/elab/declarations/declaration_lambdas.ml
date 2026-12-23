@@ -1,347 +1,50 @@
-let map_lambda_tree ~visit ~slot ~offset ~rename_clause =
-  let rec rewrite inner tree =
-    visit ();
-    match tree with
-    | Term.Unreachable -> Term.Unreachable
-    | Term.Copattern _ as tree -> tree
-    | Term.Body term -> Term.Body (rename_clause inner term)
-    | Term.Bind rest -> Term.Bind (rewrite (inner + 1) rest)
-    | Term.Bound (term, rest) ->
-        Term.Bound (rename_clause inner term, rewrite (inner + 1) rest)
-    | Term.Split { slot = split; data; branches; index_refinements } ->
-        let index_refinements =
-          Option.map
-            (fun facts ->
-              Iarray.mapi
-                (fun ordinal refinements ->
-                  visit ();
-                  match Iarray.get branches ordinal with
-                  | None -> []
-                  | Some (fields, _) ->
-                      let inner = inner + fields in
-                      List.map
-                        (fun (index, term) ->
-                          (offset ~inner index, rename_clause inner term))
-                        refinements)
-                facts)
-            index_refinements
-        in
-        let branches =
-          Iarray.map
-            (fun branch ->
-              visit ();
-              Option.map
-                (fun (fields, branch) ->
-                  (fields, rewrite (inner + fields) branch))
-                branch)
-            branches
-        in
-        Term.Split { slot = slot split; data; branches; index_refinements }
-    | Term.Split_literal { slot = split; cases; fallback } ->
-        let cases =
-          Iarray.map (fun (key, branch) -> (key, rewrite inner branch)) cases
-        in
-        Term.Split_literal
-          { slot = slot split; cases; fallback = rewrite inner fallback }
-  in
-  rewrite
-
-(* Strengthen a checked, private helper over the captures used by its tree
-   and type. Each retained binder also retains the captures in its domain. *)
-let lambda_reference e (ctx : Session.ctx) id =
-  let original () = fst (Heads.global_reference e ctx id ctx.Context.level) in
-  let capture_count = ctx.level in
-  let work = min 4_096 (Term.remaining_steps e.Session.core / 4) in
-  if
-    capture_count = 0 || capture_count > work
-    || Term.global_count e.core <> id + 1
-  then original ()
-  else
-    let exception Keep in
-    let work = ref work in
-    let visit () =
-      if !work = 0 then raise Keep;
-      decr work;
-      Term.tick e.core
-    in
-    let live = Array.make capture_count (-1) in
-    let mark slot =
-      if slot < 0 then raise Keep;
-      if slot < capture_count then live.(slot) <- 0
-    in
-    let capture ~outer ~inner offset =
-      if offset >= inner then mark (outer + inner - 1 - offset)
-    in
-    let rec inspect ~outer inner term =
-      visit ();
-      match term with
-      | Term.Var offset -> capture ~outer ~inner offset
-      | Term.Meta _ -> raise Keep
-      (* Zonk can replace an inferred receiver with its eta constructor.
-         Under a recursive copattern that exposes an unapplied auxiliary
-         instead of the field call on its argument. Keep the original
-         helper so termination can recover the instance search witness. *)
-      | Term.Def found
-        when found = id
-             || List.exists
-                  (fun owner ->
-                    visit ();
-                    match
-                      Session.Ids.find_opt e.session.copattern_fields owner
-                    with
-                    | Some (_, fields) ->
-                        Array.exists
-                          (fun field ->
-                            visit ();
-                            field = found)
-                          fields
-                    | None -> false)
-                  e.active_copatterns ->
-          raise Keep
-      | Term.Def _ | Term.Con _ | Term.Lit _
-      | Term.Sort
-          ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-          | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
-        ->
-          ()
-      | Term.Lam (_, body) -> inspect ~outer (inner + 1) body
-      | Term.Pi (_, domain, body) ->
-          inspect ~outer inner domain;
-          inspect ~outer (inner + 1) body
-      | Term.App (head, argument) ->
-          inspect ~outer inner head;
-          inspect ~outer inner argument
-      | Term.Proj (value, _, _)
-      | Term.Sort
-          (Term.Universe value | Term.Proposition value | Term.Strict value) ->
-          inspect ~outer inner value
-    in
-    let inspect_clause = inspect ~outer:capture_count in
-    let rec examine inner tree =
-      visit ();
-      match tree with
-      | Term.Unreachable -> ()
-      (* The functions of the fields take every capture. *)
-      | Term.Copattern _ -> raise Keep
-      | Term.Body term -> inspect_clause inner term
-      | Term.Bind rest -> examine (inner + 1) rest
-      | Term.Bound (term, rest) ->
-          inspect_clause inner term;
-          examine (inner + 1) rest
-      | Term.Split { slot; branches; index_refinements; _ } ->
-          mark slot;
-          Iarray.iteri
-            (fun ordinal branch ->
-              visit ();
-              match branch with
-              | None -> ()
-              | Some (fields, branch) ->
-                  let inner = inner + fields in
-                  (match index_refinements with
-                  | None -> ()
-                  | Some facts ->
-                      List.iter
-                        (fun (offset, term) ->
-                          capture ~outer:capture_count ~inner offset;
-                          inspect_clause inner term)
-                        (Iarray.get facts ordinal));
-                  examine inner branch)
-            branches
-      | Term.Split_literal { slot; cases; fallback } ->
-          mark slot;
-          Iarray.iter (fun (_, branch) -> examine inner branch) cases;
-          examine inner fallback
-    in
-    let rec telescope slot bindings type_ tree =
-      if slot = capture_count then (bindings, type_, tree)
-      else (
-        visit ();
-        match (type_, tree) with
-        | Term.Pi (binder, domain, rest), Term.Bind body ->
-            telescope (slot + 1) ((slot, binder, domain) :: bindings) rest body
-        | _ -> raise Keep)
-    in
-    try
-      let global = Term.global e.core id in
-      let fn, tree =
-        match global.Term.definition with
-        | Term.Function
-            ({
-               Term.tree = Some tree;
-               Term.constant = None;
-               Term.builtin = None;
-             } as fn) ->
-            (fn, tree)
-        | _ -> raise Keep
-      in
-      (* Metavariables solved since the helper was checked take every
-         capture as an argument; their solutions show which are used. *)
-      let zonk inner term =
-        let env =
-          List.init inner (fun index ->
-              { Term.operand_raw = Term.VRigid (inner - 1 - index, []) })
-        in
-        Generalization.zonk e
-          { ctx with Context.level = inner; Context.env }
-          term
-      in
-      let rec zonk_tree inner = function
-        | (Term.Unreachable | Term.Copattern _) as tree -> tree
-        | Term.Body term -> Term.Body (zonk inner term)
-        | Term.Bind rest -> Term.Bind (zonk_tree (inner + 1) rest)
-        | Term.Bound (term, rest) ->
-            Term.Bound (zonk inner term, zonk_tree (inner + 1) rest)
-        | Term.Split ({ branches; _ } as split) ->
-            Term.Split
-              {
-                split with
-                branches =
-                  Iarray.map
-                    (Option.map (fun (fields, branch) ->
-                         (fields, zonk_tree (inner + fields) branch)))
-                    branches;
-              }
-        | Term.Split_literal { slot; cases; fallback } ->
-            Term.Split_literal
-              {
-                slot;
-                cases =
-                  Iarray.map
-                    (fun (key, branch) -> (key, zonk_tree inner branch))
-                    cases;
-                fallback = zonk_tree inner fallback;
-              }
-      in
-      let tree = zonk_tree 0 tree in
-      let bindings, type_, tree = telescope 0 [] (zonk 0 global.type_) tree in
-      inspect_clause 0 type_;
-      examine 0 tree;
-      List.iter
-        (fun (slot, _, domain) ->
-          if live.(slot) >= 0 then inspect ~outer:slot 0 domain)
-        bindings;
-      let retained = ref 0 in
-      for slot = 0 to capture_count - 1 do
-        if live.(slot) >= 0 then (
-          live.(slot) <- !retained;
-          incr retained)
-      done;
-      if !retained = capture_count then raise Keep;
-      let retained = !retained in
-      let capture_slot slot =
-        let position = live.(slot) in
-        if position < 0 then raise Keep;
-        position
-      in
-      let slot position =
-        if position < capture_count then capture_slot position
-        else retained + (position - capture_count)
-      in
-      let offset ~outer ~kept ~inner index =
-        if index < inner then index
-        else inner + kept - 1 - capture_slot (outer + inner - 1 - index)
-      in
-      let rec rename ~outer ~kept inner term =
-        visit ();
-        let same = rename ~outer ~kept in
-        match term with
-        | Term.Var index -> Term.Var (offset ~outer ~kept ~inner index)
-        | Term.Lam (binder, body) -> Term.Lam (binder, same (inner + 1) body)
-        | Term.Pi (binder, domain, body) ->
-            Term.Pi
-              ( Term.map_binder_terms (same inner) binder,
-                same inner domain,
-                same (inner + 1) body )
-        | Term.App (head, argument) ->
-            Term.App (same inner head, same inner argument)
-        | Term.Proj (value, field, projection) ->
-            Term.Proj (same inner value, field, projection)
-        | Term.Sort (Term.Universe level) ->
-            Term.Sort (Term.Universe (same inner level))
-        | Term.Sort (Term.Proposition level) ->
-            Term.Sort (Term.Proposition (same inner level))
-        | Term.Sort (Term.Strict level) ->
-            Term.Sort (Term.Strict (same inner level))
-        | ( Term.Def _ | Term.Con _ | Term.Meta _ | Term.Lit _
-          | Term.Sort
-              ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
-              | Term.Interval_universe | Term.Level_universe
-              | Term.Size_universe ) ) as term ->
-            term
-      in
-      let rename_clause = rename ~outer:capture_count ~kept:retained in
-      let rewrite =
-        map_lambda_tree ~visit ~slot
-          ~offset:(offset ~outer:capture_count ~kept:retained)
-          ~rename_clause
-      in
-      let closed =
-        List.fold_left
-          (fun body (slot, binder, domain) ->
-            let kept = live.(slot) in
-            if kept < 0 then body
-            else
-              Term.Pi
-                ( Term.map_binder_terms (rename ~outer:slot ~kept 0) binder,
-                  rename ~outer:slot ~kept 0 domain,
-                  body ))
-          (rename_clause 0 type_) bindings
-      in
-      let tree = Definitions.wrap retained (rewrite 0 tree) in
-      let type_value = Eval.eval e.core [] closed in
-      let reference = ref (Term.Def id) in
-      for slot = 0 to capture_count - 1 do
-        if live.(slot) >= 0 then
-          reference := Term.App (!reference, Term.Var (capture_count - 1 - slot))
-      done;
-      global.type_ <- closed;
-      global.type_value <- type_value;
-      fn.Term.tree <- Some tree;
-      !reference
-    with Keep -> original ()
+(* A pattern-matching lambda is an auxiliary function over the context. *)
 
 (* A clause lambda in a signature can mention generalizable variables
    in the branches even when its type mentions none. Insert their
    binders after the enclosing section and apply them at the use. *)
-let signature_lambda e (ctx : Session.ctx) id (g : Session.generalization) =
-  let global = Term.global e.Session.core id in
-  match global.Term.definition with
-  | Term.Function
-      ({ Term.tree = Some tree; Term.constant = None; Term.builtin = None } as
-       fn)
+let generalize_helper (e : Session.state) (ctx : Session.ctx) id generalization
+    (fn : Term.function_) tree =
+  let global = Term.global e.core id in
+  let rec strip n type_ tree =
+    if n = 0 then (type_, tree)
+    else
+      match (type_, tree) with
+      | Term.Pi (_, _, body), Term.Bind rest -> strip (n - 1) body rest
+      | _ -> raise (Term.Internal "lambda context")
+  in
+  let type_, tree = strip ctx.level global.type_ tree in
+  let rename_clause, close_type, arguments =
+    Generalization.signature_scope e ctx generalization
+  in
+  let count = List.length arguments in
+  if count = 0 then Lambda_captures.reference e ctx id
+  else
+    let prefix = generalization.Session.outer.level in
+    let slot i = if i < prefix then i else i + count in
+    let offset ~inner i =
+      if i < ctx.level - prefix + inner then i else i + count
+    in
+    let type_ = close_type type_ in
+    let tree =
+      Lambda_trees.rename
+        ~visit:(fun () -> Term.tick e.core)
+        ~slot ~offset ~rename_clause 0 tree
+    in
+    let type_value = Eval.eval e.core [] type_ in
+    global.type_ <- type_;
+    global.type_value <- type_value;
+    fn.tree <- Some (Definitions.wrap (ctx.level + count) tree);
+    Session.signature_reference e ctx id prefix arguments
+
+let signature_reference (e : Session.state) (ctx : Session.ctx) id
+    (generalization : Session.generalization) =
+  match Lambda_trees.checked (Term.global e.core id) with
+  | Some (fn, tree)
     when Term.global_count e.core = id + 1
-         && ctx.Context.level >= g.Session.outer.level ->
-      let rec strip n type_ tree =
-        if n = 0 then (type_, tree)
-        else
-          match (type_, tree) with
-          | Term.Pi (_, _, body), Term.Bind rest -> strip (n - 1) body rest
-          | _ -> raise (Term.Internal "lambda context")
-      in
-      let type_, tree = strip ctx.level global.type_ tree in
-      let rename_clause, close_type, arguments =
-        Generalization.signature_scope e ctx g
-      in
-      let count = List.length arguments in
-      if count = 0 then lambda_reference e ctx id
-      else
-        let prefix = g.outer.level in
-        let slot i = if i < prefix then i else i + count in
-        let offset ~inner i =
-          if i < ctx.level - prefix + inner then i else i + count
-        in
-        let closed = close_type type_ in
-        let tree =
-          map_lambda_tree
-            ~visit:(fun () -> Term.tick e.core)
-            ~slot ~offset ~rename_clause 0 tree
-        in
-        let type_value = Eval.eval e.core [] closed in
-        global.type_ <- closed;
-        global.type_value <- type_value;
-        fn.Term.tree <- Some (Definitions.wrap (ctx.level + count) tree);
-        Session.signature_reference e ctx id prefix arguments
-  | _ -> lambda_reference e ctx id
+         && ctx.level >= generalization.outer.level ->
+      generalize_helper e ctx id generalization fn tree
+  | _ -> Lambda_captures.reference e ctx id
 
 (* In [apply (step x) (case y of λ where …)], the application result
    can select [step]. Its input type is the result type of the branches.
@@ -419,190 +122,198 @@ let remember_records (e : Session.state) (ctx : Session.ctx) id reference =
         (id, Iarray.of_array (Lazy.force captures)) :: e.termination_captures);
   reference
 
-(* A pattern-matching lambda is an auxiliary function over the context.
-   Its signature keeps the family calls of the expected type for lossy
-   inference, as a split's signature does. *)
-let extended_lambda e ctx (expr : Parse.expr) expected =
-  e.Session.auxiliaries <- e.Session.auxiliaries + 1;
+(* Clauses that project the result define a record value by copatterns, as
+   the clauses of a function do. *)
+
+let copattern_clause e ctx (expr : Parse.expr) name (clause : Parse.lam_clause)
+    =
+  let token =
+    match clause.patterns with atom :: _ -> atom.first | [] -> expr.first
+  in
+  let lhs =
+    Patterns.applied e ctx
+      (Patterns.Lhs_name (name, expr.first, []))
+      (Operators.resolve_pattern_arguments e ctx clause.patterns)
+  in
+  let where_ =
+    Option.map
+      (fun declarations -> Parse.Local_where declarations)
+      clause.local_where
+  in
+  ( token,
+    {
+      Parse.lhs = expr;
+      catchall = None;
+      with_patterns = [];
+      rewrites = [];
+      using_ = [];
+      withs = [];
+      rhs = clause.body;
+      where_;
+    },
+    lhs )
+
+(* A size bound on a copattern can still depend on the enclosing
+   application's result. Its declaration owns the helper's metas. *)
+let has_open_size (e : Session.state) expected =
+  let is_open = function
+    | Term.EApp operand -> (
+        Term.tick e.core;
+        match Eval.force e.core (Eval.force_operand e.core operand) with
+        | Term.VFlex (meta, _) -> Sizes.constrained e meta
+        | _ -> false)
+    | Term.EProj _ -> false
+  in
+  !(e.size_constraints) <> []
+  &&
+  match Eval.force e.core expected with
+  | Term.VDef (_, spine) -> List.exists is_open spine
+  | _ -> false
+
+let define_by_copatterns e ctx (expr : Parse.expr) expected id name clauses =
+  let clauses = List.map (copattern_clause e ctx expr name) clauses in
+  Definitions.define_group ~allow_named:false
+    ~defer_metas:(has_open_size e expected) e ctx id name expr.first clauses;
+  fst (Session.global_reference e ctx id ctx.Context.level)
+
+(* Other clauses only match arguments. *)
+
+let node token patterns body =
+  {
+    Session.token;
+    Session.catchall = Session.Unmarked;
+    Session.patterns;
+    Session.with_patterns = [];
+    Session.rewrites = [];
+    Session.using_ = [];
+    Session.withs = [];
+    Session.body;
+    Session.where_ = None;
+    Session.children = [];
+    Session.used = false;
+  }
+
+let clause_nodes e ctx (expr : Parse.expr) =
+  let token = expr.first in
+  let node_of (clause : Parse.lam_clause) =
+    if Option.is_some clause.local_where then
+      Session.unsupported e token "a local block outside a copattern lambda";
+    let arguments = Operators.resolve_pattern_arguments e ctx clause.patterns in
+    node token
+      (List.map (Patterns.argument_pattern e ctx) arguments)
+      clause.body
+  in
+  match expr.form with
+  | Parse.Absurd_lambda visibility ->
+      let absurd =
+        {
+          Session.visibility = Operators.visibility_of visibility;
+          Session.argument = None;
+          Session.pattern = Session.P_absurd token;
+          Session.origin = token;
+        }
+      in
+      [ node token [ absurd ] None ]
+  | Parse.Ext_lambda (_, clauses) -> List.map node_of clauses
+  | _ -> raise (Term.Internal "not a pattern-matching lambda")
+
+(* A branch placeholder can get its type from a later dependent
+   field. Check coverage now and leave its obligation to the enclosing
+   definition, whose metavariable range includes this helper. *)
+let rec awaits_result (e : Session.state) ~signature level type_ =
+  Term.tick e.core;
+  match Eval.force e.core type_ with
+  | Term.VPi (_, _, body) ->
+      awaits_result e ~signature (level + 1)
+        (Eval.instantiate e.core body (Term.VRigid (level, [])))
+  | Term.VFlex _ -> not signature
+  (* Comparing a type family with the other endpoint of an
+     equality can determine levels in its branches. The helper
+     has to be available before conversion can open them. *)
+  | Term.VSort (Term.VUniverse _) -> true
+  (* A record law can be replayed before the operation it mentions.
+     The enclosing definition retries the equations after installing
+     the operation and still checks every remaining hole. *)
+  | result -> (not signature) && Metas.solution_has_meta e level result
+
+let has_placeholder_body (node : Session.node) =
+  match node.body with
+  | Some { Parse.form = Parse.Underscore; _ } -> true
+  | _ -> false
+
+(* Whether the enclosing declaration settles the metavariables in the
+   branches. *)
+let defers_metas (e : Session.state) (ctx : Session.ctx) expected nodes =
+  (* With a known domain the family is checked in the signature
+     itself. Its levels are still in the signature's pending range. *)
+  let within_signature () =
+    match e.generalizing with
+    | Some { created = []; _ } when Option.is_none e.quoted_patterns ->
+        awaits_result e ~signature:true ctx.level expected
+    | _ -> false
+  in
+  (* A later operand or the expected result can still select
+     a branch's instance. Its obligations remain due in the
+     enclosing declaration. *)
+  let within_body () =
+    (Term.postponed e.core <> [] && feeds_constructor e ctx expected)
+    || Option.is_none e.generalizing
+       && awaits_result e ~signature:false ctx.level expected
+    || List.exists has_placeholder_body nodes
+  in
+  within_signature () || (e.nesting > 0 && within_body ())
+
+(* The private helper belongs to the enclosing nonterminating
+   function. Withhold its checked tree before returning a reference,
+   leaving uncompiled and unrelated group members alone. *)
+let withhold_non_terminating (e : Session.state) id =
+  if
+    e.non_terminating_body && e.nesting > 0 && (not e.shadowing)
+    && e.sealing = Session.Transparent
+    && Option.is_none e.generalizing
+    && Option.is_none e.quoted_patterns
+    && Option.is_some (Lambda_trees.checked (Term.global e.core id))
+  then
+    Session.withhold e id
+      { Session.owner = Session.Non_terminating; withheld = None; eta = false }
+
+let define_by_matching (e : Session.state) (ctx : Session.ctx)
+    (expr : Parse.expr) expected id =
+  let nodes = clause_nodes e ctx expr in
+  let equations = Term.postponed e.core in
+  let defer_metas = defers_metas e ctx expected nodes in
+  Definitions.define_function ~defer_metas e ctx id expr.first nodes;
+  withhold_non_terminating e id;
+  Option.iter
+    (fun quoted ->
+      Session.Ids.replace quoted id
+        (List.map (fun (node : Session.node) -> node.patterns) nodes))
+    e.quoted_patterns;
+  (match expr.form with
+  | Parse.Absurd_lambda _ -> (Term.global e.core id).absurd_lambda <- true
+  | _ -> ());
+  match e.generalizing with
+  | Some ({ created = _ :: _; _ } as generalization) ->
+      signature_reference e ctx id generalization
+  (* A path boundary can already have saved a call to the helper
+     with every capture. Keep its arity until those equations run. *)
+  | _ when Term.postponed e.core != equations ->
+      remember_records e ctx id
+        (fst (Heads.global_reference e ctx id ctx.level))
+  | _ -> remember_records e ctx id (Lambda_captures.reference e ctx id)
+
+(* The helper's signature keeps the family calls of the expected type for
+   lossy inference, as a split's signature does. *)
+let extended_lambda (e : Session.state) (ctx : Session.ctx) (expr : Parse.expr)
+    expected =
+  e.auxiliaries <- e.auxiliaries + 1;
   let name = Printf.sprintf "λ-%d" e.auxiliaries in
   let id =
     Session.add_function e ctx name
-      (Eval.quote_signature e.core ctx.Context.level expected)
+      (Eval.quote_signature e.core ctx.level expected)
   in
   match expr.form with
   | Parse.Ext_lambda (_, clauses)
     when List.exists (Patterns.clause_projects e ctx) clauses ->
-      (* Clauses that project the result define a record value by
-         copatterns, as the clauses of a function do. *)
-      let mine =
-        List.map
-          (fun (clause : Parse.lam_clause) ->
-            let token =
-              match clause.patterns with
-              | atom :: _ -> atom.first
-              | [] -> expr.first
-            in
-            let lhs =
-              Patterns.applied e ctx
-                (Patterns.Lhs_name (name, expr.first, []))
-                (Operators.resolve_pattern_arguments e ctx clause.patterns)
-            in
-            ( token,
-              {
-                Parse.lhs = expr;
-                catchall = None;
-                with_patterns = [];
-                rewrites = [];
-                using_ = [];
-                withs = [];
-                rhs = clause.body;
-                where_ =
-                  Option.map (fun ds -> Parse.Local_where ds) clause.local_where;
-              },
-              lhs ))
-          clauses
-      in
-      (* A size bound on a copattern can still depend on the enclosing
-         application's result. Its declaration owns the helper's metas. *)
-      let defer_metas =
-        !(e.size_constraints) <> []
-        &&
-        match Eval.force e.core expected with
-        | Term.VDef (_, spine) ->
-            List.exists
-              (function
-                | Term.EApp arg -> (
-                    Term.tick e.core;
-                    match Eval.force e.core (Eval.force_operand e.core arg) with
-                    | Term.VFlex (meta, _) -> Sizes.constrained e meta
-                    | _ -> false)
-                | Term.EProj _ -> false)
-              spine
-        | _ -> false
-      in
-      Definitions.define_group ~allow_named:false ~defer_metas e ctx id name
-        expr.first mine;
-      fst (Session.global_reference e ctx id ctx.Context.level)
-  | _ -> (
-      let node patterns body =
-        {
-          Session.token = expr.first;
-          Session.catchall = Session.Unmarked;
-          Session.patterns;
-          Session.with_patterns = [];
-          Session.rewrites = [];
-          Session.using_ = [];
-          Session.withs = [];
-          Session.body;
-          Session.where_ = None;
-          Session.children = [];
-          Session.used = false;
-        }
-      in
-      let nodes =
-        match expr.form with
-        | Parse.Absurd_lambda visibility ->
-            [
-              node
-                [
-                  {
-                    Session.visibility = Operators.visibility_of visibility;
-                    Session.argument = None;
-                    Session.pattern = Session.P_absurd expr.first;
-                    Session.origin = expr.first;
-                  };
-                ]
-                None;
-            ]
-        | Parse.Ext_lambda (_, clauses) ->
-            List.map
-              (fun (clause : Parse.lam_clause) ->
-                if Option.is_some clause.local_where then
-                  Session.unsupported e expr.first
-                    "a local block outside a copattern lambda";
-                node
-                  (List.map
-                     (Patterns.argument_pattern e ctx)
-                     (Operators.resolve_pattern_arguments e ctx clause.patterns))
-                  clause.body)
-              clauses
-        | _ -> raise (Term.Internal "not a pattern-matching lambda")
-      in
-      let before = Term.postponed e.core in
-      (* A branch placeholder can get its type from a later dependent
-         field. Check coverage now and leave its obligation to the enclosing
-         definition, whose metavariable range includes this helper. *)
-      let rec awaits_result ~signature level type_ =
-        Term.tick e.core;
-        match Eval.force e.core type_ with
-        | Term.VPi (_, _, body) ->
-            awaits_result ~signature (level + 1)
-              (Eval.instantiate e.core body (Term.VRigid (level, [])))
-        | Term.VFlex _ -> not signature
-        (* Comparing a type family with the other endpoint of an
-           equality can determine levels in its branches. The helper
-           has to be available before conversion can open them. *)
-        | Term.VSort (Term.VUniverse _) -> true
-        (* A record law can be replayed before the operation it mentions.
-           The enclosing definition retries the equations after installing
-           the operation and still checks every remaining hole. *)
-        | result -> (not signature) && Metas.solution_has_meta e level result
-      in
-      let defer_metas =
-        (* With a known domain the family is checked in the signature
-           itself. Its levels are still in the signature's pending range. *)
-        (match e.generalizing with
-        | Some { created = []; _ } when Option.is_none e.quoted_patterns ->
-            awaits_result ~signature:true ctx.level expected
-        | _ -> false)
-        || e.nesting > 0
-           && ((before <> [] && feeds_constructor e ctx expected)
-              (* A later operand or the expected result can still select
-              a branch's instance. Its obligations remain due in the
-              enclosing declaration. *)
-              || Option.is_none e.generalizing
-                 && awaits_result ~signature:false ctx.level expected
-              || List.exists
-                   (fun (clause : Session.node) ->
-                     match clause.body with
-                     | Some { Parse.form = Parse.Underscore; _ } -> true
-                     | _ -> false)
-                   nodes)
-      in
-      Definitions.define_function ~defer_metas e ctx id expr.first nodes;
-      (* The private helper belongs to the enclosing nonterminating
-         function. Withhold its checked tree before returning a reference,
-         leaving uncompiled and unrelated group members alone. *)
-      (if
-         e.non_terminating_body && e.nesting > 0 && (not e.shadowing)
-         && e.sealing = Session.Transparent
-         && Option.is_none e.generalizing
-         && Option.is_none e.quoted_patterns
-       then
-         match (Term.global e.core id).definition with
-         | Term.Function { tree = Some _; builtin = None; constant = None } ->
-             Session.withhold e id
-               {
-                 Session.owner = Session.Non_terminating;
-                 withheld = None;
-                 eta = false;
-               }
-         | _ -> ());
-      (match e.quoted_patterns with
-      | None -> ()
-      | Some patterns ->
-          Session.Ids.replace patterns id
-            (List.map (fun (node : Session.node) -> node.patterns) nodes));
-      (match expr.form with
-      | Parse.Absurd_lambda _ ->
-          (Term.global e.core id).Term.absurd_lambda <- true
-      | _ -> ());
-      match e.generalizing with
-      | Some ({ Session.created = _ :: _; _ } as g) ->
-          signature_lambda e ctx id g
-      (* A path boundary can already have saved a call to the helper
-         with every capture. Keep its arity until those equations run. *)
-      | _ when Term.postponed e.core != before ->
-          remember_records e ctx id
-            (fst (Heads.global_reference e ctx id ctx.level))
-      | _ -> remember_records e ctx id (lambda_reference e ctx id))
+      define_by_copatterns e ctx expr expected id name clauses
+  | _ -> define_by_matching e ctx expr expected id

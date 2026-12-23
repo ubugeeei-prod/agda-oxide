@@ -374,6 +374,8 @@
   declaration_order
   declaration_blocks
   declaration_modules
+  lambda_trees
+  lambda_captures
   declaration_lambdas)
  (libraries
   agx-semantics.declaration_warnings

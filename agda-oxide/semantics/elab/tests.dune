@@ -488,6 +488,7 @@
   block_grouping_test
   declaration_order_test
   declaration_lambdas_test
+  lambda_captures_test
   declaration_modules_test
   declarations_mutual_differential_test
   declarations_sealing_differential_test)

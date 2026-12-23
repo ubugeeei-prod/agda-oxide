@@ -38,6 +38,8 @@
   (clauses/copatterns_path_fields.agda as copatterns_path_fields.agda)
   (datatypes/datatypes.agda as datatypes.agda)
   (declarations/declaration_blocks.agda as declaration_blocks.agda)
+  (declarations/lambda_trees.agda as lambda_trees.agda)
+  (declarations/lambda_captures.agda as lambda_captures.agda)
   (declarations/declaration_lambdas.agda as declaration_lambdas.agda)
   (declarations/declaration_modules.agda as declaration_modules.agda)
   (declarations/face_systems.agda as face_systems.agda)

@@ -658,6 +658,4 @@ let local_block ~shadowing ~defer_types e ctx (list : Parse.declaration list)
   e.scoped_instances <- scoped_instances;
   result
 
-let map_lambda_tree, lambda_reference, signature_lambda, extended_lambda =
-  Declaration_lambdas.
-    (map_lambda_tree, lambda_reference, signature_lambda, extended_lambda)
+let extended_lambda = Declaration_lambdas.extended_lambda
