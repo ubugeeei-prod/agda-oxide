@@ -29,53 +29,50 @@ type outcome = {
   error : string option;
 }
 
+let outcome ~line ~millis = function
+  | Ok (result : Fill.t) ->
+      let reason (rejection : Fill.rejection) =
+        rejection.candidate ^ ": " ^ rejection.reason
+      in
+      {
+        line;
+        millis;
+        fills =
+          List.map (fun (fill : Fill.fill) -> fill.expression) result.fills;
+        rejected = List.length result.rejected;
+        reasons = List.map reason result.rejected;
+        exhausted = result.exhausted;
+        error = None;
+      }
+  | Error (diagnostic : Check.diagnostic) ->
+      {
+        line;
+        millis;
+        fills = [];
+        rejected = 0;
+        reasons = [];
+        exhausted = false;
+        error = Some diagnostic.message;
+      }
+
 let fill_goals ~includes path =
   let source = Source.of_string (read path) in
   match Check.scan ~path source with
   | Error diagnostic -> Error diagnostic.message
   | Ok tokens ->
       let roots = Filename.dirname path :: includes in
-      Ok
-        (List.map
-           (fun (goal : Fill.goal) ->
-             let start = Unix.gettimeofday () in
-             let load = loader roots in
-             let result =
-               Fill.run ~path
-                 ~check:(Fill.checker ~path ~load ())
-                 source ~offset:goal.start
-             in
-             let millis = milliseconds start in
-             let line = Lex.line tokens goal.token in
-             match result with
-             | Ok result ->
-                 {
-                   line;
-                   millis;
-                   fills =
-                     List.map
-                       (fun (fill : Fill.fill) -> fill.expression)
-                       result.fills;
-                   rejected = List.length result.rejected;
-                   reasons =
-                     List.map
-                       (fun (rejection : Fill.rejection) ->
-                         rejection.candidate ^ ": " ^ rejection.reason)
-                       result.rejected;
-                   exhausted = result.exhausted;
-                   error = None;
-                 }
-             | Error diagnostic ->
-                 {
-                   line;
-                   millis;
-                   fills = [];
-                   rejected = 0;
-                   reasons = [];
-                   exhausted = false;
-                   error = Some diagnostic.message;
-                 })
-           (Fill.goals tokens))
+      let fill (goal : Fill.goal) =
+        let start = Unix.gettimeofday () in
+        let load = loader roots in
+        let result =
+          Fill.run ~path
+            ~check:(Fill.checker ~path ~load ())
+            source ~offset:goal.start
+        in
+        let millis = milliseconds start in
+        outcome ~line:(Lex.line tokens goal.token) ~millis result
+      in
+      Ok (List.map fill (Fill.goals tokens))
 
 (* One interaction process: load, then auto at goals [0, count). *)
 let agda_session ~agda ~includes path ~count =
@@ -125,11 +122,68 @@ let gives text =
   in
   scan 0 []
 
+(* What auto gave each goal, and its time beyond loading the file. *)
+let agda_auto ~includes path ~count = function
+  | None -> ([], 0.)
+  | Some agda ->
+      let load, _ = agda_session ~agda ~includes path ~count:0 in
+      let total, text = agda_session ~agda ~includes path ~count in
+      (gives text, total -. load)
+
 (* One table cell: Agda breaks long terms over lines. *)
 let cell text =
   String.split_on_char '\n' text
   |> List.map String.trim |> String.concat " " |> String.split_on_char '|'
   |> String.concat "\\|"
+
+let print_header () =
+  print_endline
+    "| File | Line | ag2o ms | ag2o fill | fills | rejected | Agda auto |";
+  print_endline "| --- | ---: | ---: | --- | ---: | ---: | --- |"
+
+let print_row path outcome ~agda_text =
+  let answer =
+    match (outcome.fills, outcome.error) with
+    | fill :: _, _ -> fill
+    | [], Some error -> "error: " ^ error
+    | [], None -> if outcome.exhausted then "none (budget)" else "none"
+  in
+  Printf.printf "| %s | %d | %.1f | %s | %d | %d | %s |\n"
+    (Filename.basename path) outcome.line outcome.millis (cell answer)
+    (List.length outcome.fills)
+    outcome.rejected (cell agda_text)
+
+type totals = {
+  mutable goals : int;
+  mutable solved : int;
+  mutable millis : float;
+  mutable agda_solved : int;
+  mutable agda_millis : float;
+}
+
+let compare_file ~agda ~includes ~verbose totals path =
+  match fill_goals ~includes path with
+  | Error message -> Printf.printf "| %s | | | %s | | | |\n" path message
+  | Ok outcomes ->
+      let agda_gives, agda_millis =
+        agda_auto ~includes path ~count:(List.length outcomes) agda
+      in
+      totals.agda_millis <- totals.agda_millis +. agda_millis;
+      List.iteri
+        (fun index (outcome : outcome) ->
+          totals.goals <- totals.goals + 1;
+          totals.millis <- totals.millis +. outcome.millis;
+          if outcome.fills <> [] then totals.solved <- totals.solved + 1;
+          let agda_text =
+            match List.assoc_opt index agda_gives with
+            | Some text ->
+                totals.agda_solved <- totals.agda_solved + 1;
+                text
+            | None -> if agda = None then "" else "no solution"
+          in
+          print_row path outcome ~agda_text;
+          if verbose then List.iter prerr_endline outcome.reasons)
+        outcomes
 
 let () =
   let agda = ref None and includes = ref [] and files = ref [] in
@@ -144,57 +198,16 @@ let () =
     ]
     (fun file -> files := !files @ [ file ])
     "synthesis [--agda AGDA] [--include DIR]... FILE...";
-  let solved = ref 0 and agda_solved = ref 0 and goals = ref 0 in
-  let ag2o_millis = ref 0. and agda_auto_millis = ref 0. in
-  print_endline
-    "| File | Line | ag2o ms | ag2o fill | fills | rejected | Agda auto |";
-  print_endline "| --- | ---: | ---: | --- | ---: | ---: | --- |";
+  let totals =
+    { goals = 0; solved = 0; millis = 0.; agda_solved = 0; agda_millis = 0. }
+  in
+  print_header ();
   List.iter
-    (fun path ->
-      match fill_goals ~includes:!includes path with
-      | Error message -> Printf.printf "| %s | | | %s | | | |\n" path message
-      | Ok outcomes ->
-          let count = List.length outcomes in
-          let agda_gives, auto_millis =
-            match !agda with
-            | None -> ([], 0.)
-            | Some agda ->
-                let load, _ =
-                  agda_session ~agda ~includes:!includes path ~count:0
-                in
-                let total, text =
-                  agda_session ~agda ~includes:!includes path ~count
-                in
-                (gives text, total -. load)
-          in
-          agda_auto_millis := !agda_auto_millis +. auto_millis;
-          List.iteri
-            (fun index outcome ->
-              incr goals;
-              ag2o_millis := !ag2o_millis +. outcome.millis;
-              if outcome.fills <> [] then incr solved;
-              let agda_text =
-                match List.assoc_opt index agda_gives with
-                | Some text ->
-                    incr agda_solved;
-                    text
-                | None -> if !agda = None then "" else "no solution"
-              in
-              Printf.printf "| %s | %d | %.1f | %s | %d | %d | %s |\n"
-                (Filename.basename path) outcome.line outcome.millis
-                (cell
-                   (match (outcome.fills, outcome.error) with
-                   | fill :: _, _ -> fill
-                   | [], Some error -> "error: " ^ error
-                   | [], None ->
-                       if outcome.exhausted then "none (budget)" else "none"))
-                (List.length outcome.fills)
-                outcome.rejected (cell agda_text);
-              if !verbose then List.iter prerr_endline outcome.reasons)
-            outcomes)
+    (compare_file ~agda:!agda ~includes:!includes ~verbose:!verbose totals)
     !files;
   Printf.printf
     "\n\
      ag2o filled %d of %d goals in %.0f ms; Agda auto filled %d in %.0f ms \
      beyond loading.\n"
-    !solved !goals !ag2o_millis !agda_solved !agda_auto_millis
+    totals.solved totals.goals totals.millis totals.agda_solved
+    totals.agda_millis
