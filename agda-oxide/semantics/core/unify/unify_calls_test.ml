@@ -127,7 +127,7 @@ let register it =
               assert_eq ~expected:6 !visits)));
   it "should limit optional inspection of a discarded neutral argument"
     (fun () ->
-      let st = Term.create ~max_steps:32768 () in
+      let st = Term.create ~max_steps:49152 () in
       st.call_inference <- Term.Unique;
       st.retain_calls <- true;
       let set = Unify_fixture_test.set in
@@ -143,6 +143,14 @@ let register it =
         Eval.apply_global st duplicate [ tree 16; Term.VRigid (i, []) ]
       in
       let left = call 0 and right = call 1 in
+      let start = st.fuel in
+      Unify.equate st 2 left (call 0);
+      Test.require
+        (start - st.fuel >= 16384)
+        "did not reach the inspection limit";
+      assert_eq ~expected:0 st.depth;
+      assert_eq ~expected:0 st.argument_depth;
+      assert_eq ~expected:[] st.postponed;
       (match Unify.equate st 2 left right with
       | () -> fail "a partial inspection certified unequal images"
       | exception Term.Mismatch -> ());
