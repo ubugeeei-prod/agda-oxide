@@ -1,0 +1,80 @@
+let register it =
+  let modes = [ Term.Reference; Term.Cached; Term.Projection; Term.Native ] in
+  it "should certify only complete dependency trees of local record fields"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        let hole = Term.fresh_meta st in
+        let binder = Term.explicit "x" in
+        let lambda env body = Term.VLam (binder, { env; body }) in
+        let cell operand_raw = { Term.operand_raw } in
+        let variable = cell (Term.VRigid (0, [])) in
+        let field body = cell (lambda [ variable ] body) in
+        let record body = Term.VCon (0, [ field body; field body ]) in
+        let closed ?(block = -1) v =
+          Metas.Dependencies.closed_record st ~block (( = ) hole) v
+        in
+        let global body =
+          Term.add_global st ~name:"helper"
+            ~type_:(Term.Sort Term.Level_universe) ~type_value:Term.set_zero
+            (Term.Function
+               { tree = Some (Term.Body body); constant = None; builtin = None })
+        in
+        let helper = global (Term.Meta hole) in
+        let dependent = record (Term.Def helper) in
+        Test.assert_eq ~expected:true (closed (record (Term.Var 1)));
+        Test.assert_eq ~expected:false (closed dependent);
+        let captured =
+          Term.VCon
+            ( 0,
+              [
+                field (Term.Var 0);
+                cell (lambda [ cell (Term.VFlex (hole, [])) ] (Term.Var 1));
+              ] )
+        in
+        Test.assert_eq ~expected:false (closed captured);
+        st.scope.completed_metas <- Term.meta_count st;
+        Test.assert_eq ~expected:false (closed (record (Term.Var 0)));
+        st.scope.completed_metas <- 0;
+        st.metas.(hole).solution <- Some (lambda [] (Term.Var 0));
+        Test.assert_eq ~expected:true (closed dependent);
+        Test.assert_eq ~expected:false (closed ~block:1 dependent);
+        st.solution_trail <- Some [];
+        Test.assert_eq ~expected:false (closed dependent);
+        st.solution_trail <- None;
+        (Term.global st helper).sealed <- true;
+        Test.assert_eq ~expected:false (closed dependent);
+        (Term.global st helper).sealed <- false;
+        st.faces <- { Term.no_faces with path = 0 };
+        Test.assert_eq ~expected:false (closed dependent);
+        st.faces <- Term.no_faces;
+        let recursive = Term.global_count st in
+        let cycle = global (Term.Def recursive) in
+        Test.assert_eq ~expected:false (closed (record (Term.Def cycle)));
+        let deep =
+          List.fold_left
+            (fun t _ -> Term.App (Term.Var 0, t))
+            (Term.Var 0) (List.init 257 Fun.id)
+        in
+        Test.assert_eq ~expected:false (closed (record deep));
+        Term.retract st [ (hole, None) ] ~count:(Term.meta_count st);
+        Test.assert_eq ~expected:false (closed dependent);
+        Test.assert_eq ~expected:0 (Term.depth st);
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        let older = Term.fresh_meta st in
+        Term.keep_meta st older;
+        st.scope.completed_metas <- Term.meta_count st;
+        let fresh = Term.fresh_meta st in
+        let check_alias () =
+          Metas.Dependencies.closed_record st ~block:(-1) (( = ) fresh)
+            (record (Term.Meta older))
+        in
+        Test.assert_eq ~expected:false (check_alias ());
+        Term.freeze_meta st older;
+        Test.assert_eq ~expected:true (check_alias ());
+        st.metas.(older).solution <- Some (Term.VFlex (fresh, []));
+        Test.assert_eq ~expected:false (check_alias ())
+      in
+      List.iter check modes)

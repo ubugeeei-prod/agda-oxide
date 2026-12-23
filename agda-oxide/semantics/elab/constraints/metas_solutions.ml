@@ -320,7 +320,7 @@ let adopt_record_fields (e : Session.state) ~checked ~covered obligation
                          | _ -> false
                     then
                       adopt
-                        (Metas_checks.field_path path index)
+                        (Metas_checked_fields.field_path path index)
                         mode field domain;
                     type_ := Eval.instantiate e.core closure field
                 | _ -> raise (Term.Internal "record constructor arity"))
@@ -415,18 +415,17 @@ let inherit_local_levels (e : Session.state) mark =
 let settle_obligations (e : Session.state) =
   let checked =
     let fields =
-      if Metas_dependencies.ordinary_retries e then
-        Metas_dependencies.check_field
+      if Metas_readback.ordinary_retries e then Metas_checked_fields.check_field
       else if e.core.call_inference = Term.Unique && e.core.faces.path < 0 then
-        Metas_dependencies.check_rigid_field
-      else Metas_checks.field_checks
+        Metas_checked_fields.check_rigid_field
+      else Metas_checked_fields.check_function_field
     in
     fields e.core (fun obligation value expected ->
         conform e obligation.Session.obligation_ctx obligation.obligation_token
           value expected)
   in
   let closed =
-    Metas_checks.closed_store e.core (Session.Ids.mem e.session.kept_types)
+    Metas_readback.closed_store e.core (Session.Ids.mem e.session.kept_types)
   in
   let progress = ref true in
   while !progress do
@@ -506,10 +505,9 @@ let settle_obligations (e : Session.state) =
                    sort of such a solution when it solves the type. *)
                 && ((not (closed ~block:e.unfolding.block solution))
                     && Metas_checks.may_refine_solution e solution
-                    && Metas_checks.retry_solution e
+                    && Metas_readback.retry_solution e
                          obligation.obligation_ctx.level solution
-                    && not
-                         (Metas_dependencies.settled_pair e obligation solution)
+                    && not (Metas_readback.settled_pair e obligation solution)
                    ||
                    match Eval.force e.core solution with
                    | Term.VPi _ -> true

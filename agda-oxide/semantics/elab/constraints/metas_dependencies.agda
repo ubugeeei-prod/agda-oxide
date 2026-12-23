@@ -4,43 +4,36 @@ module metas_dependencies where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
 
--- A finite dependency tree represents the code and captures inspected
--- at one instant. Reuse within this model refers to the same subtree.
--- A cycle or a missing body has no certificate.
-data Dependency : Set where
-  inert unknown pending : Dependency
-  named : Dependency → Dependency
-  both : Dependency → Dependency → Dependency
+_∨_ : Bool → Bool → Bool
+true ∨ _ = true
+false ∨ y = y
 
-data Reaches : Dependency → Set where
-  here : Reaches pending
-  through : ∀ {x} → Reaches x → Reaches (named x)
-  left : ∀ {x y} → Reaches x → Reaches (both x y)
-  right : ∀ {x y} → Reaches y → Reaches (both x y)
+-- A solution whose subtrees may be certified before they are read.
+data Solution : Set where
+  leaf : Bool → Solution
+  both : Solution → Solution → Solution
 
-_∧_ : Bool → Bool → Bool
-true ∧ y = y
-false ∧ _ = false
+-- The full query: whether a pending variable occurs.
+pending : Solution → Bool
+pending (leaf occurs) = occurs
+pending (both x y) = pending x ∨ pending y
 
-closed : ℕ → Dependency → Bool
-closed zero _ = false
-closed (suc _) inert = true
-closed (suc _) unknown = false
-closed (suc _) pending = false
-closed (suc n) (named x) = closed n x
-closed (suc n) (both x y) = closed n x ∧ closed n y
+module Shortcut
+  (certified : Solution → Bool)
+  (sound : ∀ x → certified x ≡ true → pending x ≡ false)
+  where
 
--- Regardless of the depth bound, no pending dependency is certified.
-retain : ∀ {x} → Reaches x → ∀ n → closed n x ≡ false
-retain _ zero = refl
-retain here (suc n) = refl
-retain (through reach) (suc n) = retain reach n
-retain (left reach) (suc n) rewrite retain reach n = refl
-retain (right {x} reach) (suc n) with closed n x
-... | true = retain reach n
-... | false = refl
+  visit : Solution → Bool
+  visit x with certified x
+  ... | true = false
+  visit (leaf occurs) | false = occurs
+  visit (both x y) | false = visit x ∨ visit y
 
-shared : ∀ x n → closed n x ≡ true → closed (suc n) (both x x) ≡ true
-shared x n eq rewrite eq = refl
+  -- Skipping a certified subtree never changes the answer, so trying
+  -- certificates on a few subtrees only affects the cost.
+  agrees : ∀ x → visit x ≡ pending x
+  agrees x with certified x in found
+  agrees x | true rewrite sound x found = refl
+  agrees (leaf occurs) | false = refl
+  agrees (both x y) | false rewrite agrees x | agrees y = refl

@@ -131,7 +131,19 @@
 (library
  (name metas)
  (public_name agx-semantics.metas)
- (modules metas metas_erasure metas_function_clause metas_dependencies metas_checks metas_refinement metas_solutions metas_section_levels metas_universes)
+ (modules
+  metas
+  metas_erasure
+  metas_function_clause
+  metas_closed
+  metas_dependencies
+  metas_checked_fields
+  metas_readback
+  metas_checks
+  metas_refinement
+  metas_solutions
+  metas_section_levels
+  metas_universes)
  (libraries
   agx-mixfix
   agx-syntax.lex

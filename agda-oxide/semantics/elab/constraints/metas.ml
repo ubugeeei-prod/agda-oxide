@@ -1,3 +1,5 @@
+include Metas_checked_fields
+include Metas_readback
 include Metas_checks
 include Metas_solutions
 include Metas_refinement

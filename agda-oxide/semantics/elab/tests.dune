@@ -88,6 +88,8 @@
  (modules
   metas_test
   metas_readback_test
+  metas_closed_test
+  metas_checked_fields_test
   metas_dependencies_test
   metas_map_test
   metas_refinement_test

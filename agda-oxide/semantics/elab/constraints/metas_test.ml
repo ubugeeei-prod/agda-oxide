@@ -1,6 +1,8 @@
 let () =
   Test.describe "metas" @@ fun it ->
   Metas_readback_test.register it;
+  Metas_closed_test.register it;
+  Metas_checked_fields_test.register it;
   it "should distinguish rigid solutions from exposed holes in retained calls"
     (fun () ->
       let check eval_mode =
@@ -30,128 +32,6 @@ let () =
         core.retain_calls <- true;
         core.faces <- { Term.no_faces with path = 0 };
         Test.assert_eq ~expected:false (rigid args)
-      in
-      List.iter check
-        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
-  it "should reuse only finished comparisons at the same field in a settlement"
-    (fun () ->
-      let st = Term.create ~max_steps:500_000 () in
-      st.faces <- { Term.no_faces with path = 0 };
-      st.call_inference <- Term.Lossy;
-      let domain = Term.set_zero in
-      let expected =
-        Term.VPi
-          (Term.explicit "x", domain, { Term.env = []; body = Term.Var 0 })
-      in
-      let calls = ref 0 in
-      let checked =
-        Metas.field_checks st (fun _ run _ ->
-            incr calls;
-            Term.charge st 16384;
-            run ())
-      in
-      let parent = ref 0 in
-      let a = Metas.field_path 1 0 and b = Metas.field_path 1 1 in
-      let check path = checked parent path (fun () -> true) expected in
-      check a;
-      check a;
-      Test.assert_eq ~expected:1 !calls;
-      check b;
-      checked (ref 0) a (fun () -> true) expected;
-      Test.assert_eq ~expected:3 !calls;
-      Term.withhold_definitions st;
-      checked parent a (fun () -> false) expected;
-      check a;
-      Test.assert_eq ~expected:5 !calls;
-      let deep = Metas.field_path max_int 0 in
-      Test.assert_eq ~expected:0 (Metas.field_path 1 63);
-      Test.assert_eq ~expected:0 (Metas.field_path deep 2);
-      check deep;
-      check deep;
-      Test.assert_eq ~expected:7 !calls;
-      let nested = Metas.field_path a 0 in
-      checked parent nested
-        (fun () ->
-          st.postponed <-
-            {
-              Term.level = 0;
-              left = domain;
-              right = domain;
-              origin = 0;
-              inversion = 0;
-              arguments = 0;
-              guarded = false;
-            }
-            :: st.postponed;
-          true)
-        expected;
-      check nested;
-      Test.assert_eq ~expected:9 !calls;
-      let later = Metas.field_path b 0 in
-      checked parent later
-        (fun () ->
-          st.solved <- st.solved + 1;
-          true)
-        expected;
-      check later;
-      Test.assert_eq ~expected:11 !calls);
-  it
-    "should recheck rigid fields after changing the completed prefix or \
-     rolling back" (fun () ->
-      let check eval_mode =
-        let st = Term.create ~eval_mode ~max_steps:1_000_000 () in
-        let id =
-          Term.add_global st ~name:"f" ~type_:(Term.Sort Term.Level_universe)
-            ~type_value:Term.set_zero Term.Axiom
-        in
-        let parent =
-          {
-            Session.obligation_ctx = Context.empty ();
-            obligation_meta = Term.VFlex (0, []);
-            obligation_type = Term.set_zero;
-            obligation_token = 0;
-            obligation_mode = Session.Compile_time;
-            obligation_irrelevant = false;
-            obligation_binder = false;
-            obligation_unused_sort = false;
-            obligation_field = Null;
-          }
-        in
-        let calls = ref 0 in
-        let visit ?(ok = true) ?(cost = 8192) blocker =
-          let field =
-            Term.VBlocked (id, Term.spine_of [ Term.VRigid (0, []) ], blocker)
-          in
-          Metas.Dependencies.check_rigid_field st
-            (fun _ _ _ ->
-              incr calls;
-              Term.charge st cost;
-              ok)
-            parent (Metas.field_path 1 1) field
-            (Term.VDef (id, []))
-        in
-        st.scope.completed_globals <- id;
-        visit Term.rigid;
-        st.scope.completed_globals <- id + 1;
-        visit ~ok:false Term.rigid;
-        visit Term.rigid;
-        visit Term.rigid;
-        Test.equal_int ~expected:3 !calls;
-        visit (Term.undefined id);
-        visit (Term.fresh_meta st);
-        Test.equal_int ~expected:5 !calls;
-        Term.withhold_definitions st;
-        visit Term.rigid;
-        visit Term.rigid;
-        Test.equal_int ~expected:6 !calls;
-        st.scope.completed_globals <- id;
-        visit Term.rigid;
-        Test.equal_int ~expected:7 !calls;
-        Term.withhold_definitions st;
-        st.scope.completed_globals <- id + 1;
-        visit ~cost:8191 Term.rigid;
-        visit ~cost:8191 Term.rigid;
-        Test.equal_int ~expected:9 !calls
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
@@ -423,40 +303,6 @@ lemma = empty %s (λ{()}) .snd
       in
       Source_cases.accepts ~bare:true (source "_");
       Source_cases.rejects ~bare:true (source "(λ x → x)") "!=<");
-  it "should reuse absence only in the same closed meta store" (fun () ->
-      let st = Term.create ~max_steps:500_000 () in
-      st.faces <- { Term.no_faces with path = 0 };
-      let kept = Term.fresh_meta st and solved = Term.fresh_meta st in
-      st.metas.(solved).solution <- Some Term.set_zero;
-      let closed = Metas.closed_store st (( = ) kept) ~block:(-1) in
-      Test.assert_eq ~expected:false (closed Term.set_zero);
-      Term.charge st 65536;
-      Test.assert_eq ~expected:true (closed Term.set_zero);
-      let after = Term.remaining_steps st in
-      Test.assert_eq ~expected:true (closed Term.set_zero);
-      Test.assert_eq ~expected:after (Term.remaining_steps st);
-      let fresh = Term.fresh_meta st in
-      Term.freeze_meta st fresh;
-      Test.assert_eq ~expected:false (closed Term.set_zero);
-      Term.charge st 65536;
-      Test.assert_eq ~expected:false (closed Term.set_zero);
-      st.metas.(fresh).solution <- Some Term.set_zero;
-      Term.charge st 65536;
-      Test.assert_eq ~expected:true (closed Term.set_zero);
-      Term.retract st [ (fresh, None) ] ~count:(Term.meta_count st);
-      Test.assert_eq ~expected:false (closed Term.set_zero);
-      Term.charge st 65536;
-      Test.assert_eq ~expected:false (closed Term.set_zero));
-  it "should charge a store survey before certifying closure" (fun () ->
-      let st = Term.create ~max_steps:65536 () in
-      st.faces <- { Term.no_faces with path = 0 };
-      let kept = Term.fresh_meta st in
-      let closed = Metas.closed_store st (( = ) kept) ~block:(-1) in
-      Term.charge st 65536;
-      Test.raises ~expected:"step budget"
-        ~matches:(function
-          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
-        (fun () -> ignore (closed Term.set_zero)));
   it "should retain an ordinary lossy retry under a neutral field" (fun () ->
       let source index =
         Printf.sprintf

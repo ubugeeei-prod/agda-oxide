@@ -106,4 +106,80 @@ let register it =
         Test.assert_eq ~expected:false (scan (-1) 1 goal);
         Test.assert_eq ~expected:0 (Term.depth core)
       in
-      List.iter check modes)
+      List.iter check modes);
+  it "should reuse absence only in the same closed meta store" (fun () ->
+      let st = Term.create ~max_steps:500_000 () in
+      st.faces <- { Term.no_faces with path = 0 };
+      let kept = Term.fresh_meta st and solved = Term.fresh_meta st in
+      st.metas.(solved).solution <- Some Term.set_zero;
+      let closed = Metas.closed_store st (( = ) kept) ~block:(-1) in
+      Test.assert_eq ~expected:false (closed Term.set_zero);
+      Term.charge st 65536;
+      Test.assert_eq ~expected:true (closed Term.set_zero);
+      let after = Term.remaining_steps st in
+      Test.assert_eq ~expected:true (closed Term.set_zero);
+      Test.assert_eq ~expected:after (Term.remaining_steps st);
+      let fresh = Term.fresh_meta st in
+      Term.freeze_meta st fresh;
+      Test.assert_eq ~expected:false (closed Term.set_zero);
+      Term.charge st 65536;
+      Test.assert_eq ~expected:false (closed Term.set_zero);
+      st.metas.(fresh).solution <- Some Term.set_zero;
+      Term.charge st 65536;
+      Test.assert_eq ~expected:true (closed Term.set_zero);
+      Term.retract st [ (fresh, None) ] ~count:(Term.meta_count st);
+      Test.assert_eq ~expected:false (closed Term.set_zero);
+      Term.charge st 65536;
+      Test.assert_eq ~expected:false (closed Term.set_zero));
+  it "should charge a store survey before certifying closure" (fun () ->
+      let st = Term.create ~max_steps:65536 () in
+      st.faces <- { Term.no_faces with path = 0 };
+      let kept = Term.fresh_meta st in
+      let closed = Metas.closed_store st (( = ) kept) ~block:(-1) in
+      Term.charge st 65536;
+      Test.raises ~expected:"step budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (closed Term.set_zero)));
+  it "should verify every solution before skipping an applied pair" (fun () ->
+      let check image eval_mode =
+        let st = Term.create ~eval_mode () in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        let m = Term.fresh_meta st in
+        let x = { Term.operand_raw = Term.VFlex (m, []) } in
+        let map v = { Term.operand_raw = Term.VCall (0, [ Term.EApp x ], v) } in
+        let left = map (Term.VDef (Term.erased, [])) in
+        let right = map (image x) in
+        let pair = Term.VCon (1, [ left; right ]) in
+        let closed = Metas.closed_store st (( = ) m) in
+        let scan () = closed ~block:(-1) pair in
+        st.solved <- 1;
+        Test.assert_eq ~expected:false (scan ());
+        st.metas.(m).solution <- Some Term.set_zero;
+        Test.assert_eq ~expected:true (scan ());
+        let after = st.fuel in
+        Test.assert_eq ~expected:true (scan ());
+        Test.assert_eq ~expected:after st.fuel;
+        Test.assert_eq ~expected:false (closed ~block:0 pair);
+        Test.assert_eq ~expected:false (closed ~block:(-1) left.operand_raw);
+        let partial = Term.VCon (1, [ left; left ]) in
+        Test.assert_eq ~expected:false (closed ~block:(-1) partial);
+        st.call_inference <- Term.Lossy;
+        Test.assert_eq ~expected:false (scan ());
+        st.call_inference <- Term.Unique;
+        st.faces <- { Term.no_faces with path = 0 };
+        Test.assert_eq ~expected:false (scan ());
+        st.faces <- Term.no_faces;
+        Term.retract st [ (m, None) ] ~count:1;
+        Test.assert_eq ~expected:false (scan ());
+        st.metas.(m).solution <- Some Term.set_zero;
+        Test.assert_eq ~expected:true (scan ());
+        ignore (Term.fresh_meta st);
+        Test.assert_eq ~expected:false (scan ())
+      in
+      List.iter
+        (fun mode ->
+          check (fun x -> Term.VCon (1, [ x ])) mode;
+          check (fun x -> Term.VDef (Term.erased, [ Term.EApp x ])) mode)
+        [ Term.Reference; Term.Cached; Term.Projection; Term.Native ])
