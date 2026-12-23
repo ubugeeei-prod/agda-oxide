@@ -1,8 +1,6 @@
 let describe, equal_int = Test.(describe, equal_int)
-let same, fail = Test.(same, fail)
-
-let cursor, expression, rejects =
-  Grammar_support_test.(cursor, expression, rejects)
+let fail = Test.fail
+let expression, rejects = Grammar_support_test.(expression, rejects)
 
 let () =
   describe "grammar" @@ fun it ->
@@ -34,110 +32,10 @@ let () =
           ()
       | _ -> fail "the parenthesized domain was flattened");
   Grammar_tokens_test.register it;
+  Binding_lookahead_test.register it;
+  Binders_test.register it;
   Lambda_test.register it;
   Atom_forms_test.register it;
-  it "should retain erasure on visible, hidden, and instance binders" (fun () ->
-      match
-        (expression "λ (@erased x) {@0 y z} {{@0 instanceArg}} → x").form
-      with
-      | Concrete.Lambda
-          ( [
-              { visibility = Explicit; erasure = Some _; irrelevant = false; _ };
-              { visibility = Implicit; erasure = Some both; _ };
-              { visibility = Implicit; erasure = Some other; _ };
-              { visibility = Instance; erasure = Some _; _ };
-            ],
-            _ ) ->
-          same both other
-      | _ -> fail "erased domain-free binders were lost or reclassified");
-  it "should distinguish explicit unrestricted quantities from inferred ones"
-    (fun () ->
-      (match (expression "λ {@ω p q : A} (@plenty _ : A) x → p").form with
-      | Concrete.Lambda
-          ( [
-              {
-                visibility = Implicit;
-                names = [ _; _ ];
-                erasure = Some { quantity = Omega; _ };
-                _;
-              };
-              {
-                visibility = Explicit;
-                erasure = Some { quantity = Omega; _ };
-                _;
-              };
-              { erasure = None; _ };
-            ],
-            _ ) ->
-          ()
-      | _ -> fail "unrestricted binder quantities were lost");
-      List.iter
-        (fun source -> rejects source "conflicting erasure annotations")
-        [
-          "λ (@ω @0 x : A) → x";
-          "λ (@0 @plenty x : A) → x";
-          "λ (@ω @ω x : A) → x";
-        ];
-      rejects "λ (@ωx : A) → x" "unsupported syntax: expected @0 or @erased");
-  it "should read idiom brackets standing alone" (fun () ->
-      let atom text = (Grammar.atom (cursor text)).form in
-      (match atom "⦇ f a b ⦈" with
-      | Concrete.Idiom [ { form = Concrete.Raw_app [ _; _; _ ]; _ } ] -> ()
-      | _ -> fail "an idiom bracket around an application");
-      (match atom "⦇ f ⦈" with
-      | Concrete.Idiom [ { form = Concrete.Ident; _ } ] -> ()
-      | _ -> fail "an idiom bracket around a name");
-      (* Joined to other characters the brackets are part of a name. *)
-      (match atom "⦇f" with Concrete.Ident -> () | _ -> fail "a name with ⦇");
-      (match (expression "f ⦇ g a ⦈ b").form with
-      | Concrete.Raw_app [ _; { form = Concrete.Idiom _; _ }; _ ] -> ()
-      | _ -> fail "an idiom bracket as an argument");
-      (match (expression "f (| g (| h a |) b |)").form with
-      | Concrete.Raw_app
-          [
-            _;
-            {
-              form =
-                Concrete.Idiom
-                  [
-                    {
-                      form =
-                        Concrete.Raw_app
-                          [ _; { form = Concrete.Idiom _; _ }; _ ];
-                      _;
-                    };
-                  ];
-              _;
-            };
-          ] ->
-          ()
-      | _ -> fail "nested ASCII idiom brackets");
-      List.iter
-        (fun text ->
-          match atom text with
-          | Concrete.Idiom [] -> ()
-          | _ -> fail "an idiom bracket without alternatives")
-        [ "(|)"; "⦇⦈" ];
-      (match atom "⦇ x | (| f a | g b |) | y ⦈" with
-      | Concrete.Idiom
-          [
-            { form = Ident; _ };
-            {
-              form = Idiom [ { form = Raw_app _; _ }; { form = Raw_app _; _ } ];
-              _;
-            };
-            { form = Ident; _ };
-          ] ->
-          ()
-      | _ -> fail "alternatives with nested ASCII and Unicode delimiters");
-      rejects "(| f a )" "expected |) to close the idiom bracket";
-      rejects "(| f a | )" "expected |) to close the idiom bracket";
-      rejects "(| f a | |)" "expected an expression";
-      rejects "(| λ a → a | f |)" "parenthesize this expression";
-      rejects "(| |)" "expected an expression";
-      rejects "(| )" "expected an expression";
-      rejects "⦇ f a" "expected ⦈ to close the idiom bracket";
-      rejects "⦇ ⦈" "expected an expression");
   Statements_test.register it;
   it "should keep reflection keywords as atoms of an application" (fun () ->
       match
@@ -193,84 +91,6 @@ let () =
       rejects "λ (x , y)" "expected arrow";
       rejects "∀ (x , y) → x" "unsupported syntax: pattern-matching binder";
       rejects "∀ () → x" "unsupported syntax: pattern-matching binder");
-  it "should keep binder relevance separate from quantity" (fun () ->
-      (match (expression "@irr F x → B").form with
-      | Concrete.Arrow ({ form = Dot { form = Raw_app [ _; _ ]; _ }; _ }, _) ->
-          ()
-      | _ -> fail "irrelevance did not cover the domain application");
-      (match (expression "@0 @irrelevant A → B").form with
-      | Concrete.Erased_arrow (_, { form = Dot _; _ }, _) -> ()
-      | _ -> fail "lost the irrelevant erased domain");
-      (match (expression "{@irr @0 x : A} → B").form with
-      | Concrete.Pi
-          ( [ { visibility = Implicit; irrelevant = true; erasure = Some _; _ } ],
-            _ ) ->
-          ()
-      | _ -> fail "lost relevance on a hidden binder");
-      (match (expression "λ (@irrelevant x) → y").form with
-      | Concrete.Lambda ([ { irrelevant = true; erasure = None; _ } ], _) -> ()
-      | _ -> fail "lost relevance on a domain-free lambda binder");
-      rejects "@irr @irrelevant A → B" "conflicting relevance annotations";
-      rejects ".(@irr x : A) → B" "conflicting relevance annotations";
-      rejects "(@0 @irr @0 x : A) → B" "conflicting erasure annotations");
-  it "should read the default relevance and quantity on arrows" (fun () ->
-      (match (expression "@relevant A → B").form with
-      | Concrete.Arrow ({ form = Ident; _ }, _) -> ()
-      | _ -> fail "@relevant changed the domain");
-      (match (expression "@ω @relevant A → B").form with
-      | Concrete.Erased_arrow ({ quantity = Omega; _ }, { form = Ident; _ }, _)
-        ->
-          ()
-      | _ -> fail "lost the unrestricted quantity of an arrow");
-      (match (expression "@plenty A → B").form with
-      | Concrete.Erased_arrow ({ quantity = Omega; _ }, _, _) -> ()
-      | _ -> fail "@plenty was not read as unrestricted");
-      (match (expression "(@relevant @0 x : A) → B").form with
-      | Concrete.Pi
-          ( [ { irrelevant = false; erasure = Some { quantity = Zero; _ }; _ } ],
-            _ ) ->
-          ()
-      | _ -> fail "@relevant changed a binder");
-      List.iter
-        (fun source -> rejects source "conflicting relevance annotations")
-        [
-          "@irr @relevant A → B";
-          "@relevant @relevant A → B";
-          ".(@relevant x : A) → B";
-          "(@relevant @irrelevant x : A) → B";
-        ];
-      rejects "@ω @0 A → B" "conflicting erasure annotations");
-  it "should read tactic attributes with erasure in any order" (fun () ->
-      (match (expression "{@0 @(tactic t x) i : A} → B").form with
-      | Concrete.Pi
-          ( [
-              {
-                visibility = Implicit;
-                erasure = Some _;
-                tactic =
-                  Some
-                    {
-                      form = Concrete.Paren { form = Concrete.Raw_app _; _ };
-                      _;
-                    };
-                _;
-              };
-            ],
-            _ ) ->
-          ()
-      | _ -> fail "the tactic attribute was not kept");
-      (match (expression "λ {@(tactic t) @0 i} → i").form with
-      | Concrete.Lambda ([ { tactic = Some _; erasure = Some _; _ } ], _) -> ()
-      | _ -> fail "the lambda binder's tactic was not kept");
-      rejects "{@(tactic t) @(tactic u) i : A} → B"
-        "unsupported syntax: a second tactic attribute";
-      rejects "(@(tactic) x : A) → A" "expected an expression");
-  it "should reject unknown quantities and incomplete annotations" (fun () ->
-      rejects "@1 A → A" "unsupported syntax: expected @0 or @erased";
-      rejects "(@linear x : A) → A" "unsupported syntax: expected @0 or @erased";
-      rejects "@0 A" "expected arrow";
-      rejects "λ {@0} → A" "expected a hidden binder name";
-      rejects "λ (@erased) → A" "expected a hidden binder name");
   it "should reject unsupported and excessively long do blocks" (fun () ->
       rejects "do" "a do block needs a statement";
       rejects "do x ←" "a do bind needs an expression";

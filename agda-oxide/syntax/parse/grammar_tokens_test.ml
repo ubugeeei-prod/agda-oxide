@@ -1,80 +1,57 @@
-let require, equal_int = Test.(require, equal_int)
-let assert_eq, fail = Test.(assert_eq, fail)
+let fail = Test.fail
 let expression, rejects = Grammar_support_test.(expression, rejects)
 
 let register it =
-  it "should bind telescopes before their codomain" (fun () ->
-      match (expression "(x y : A) {z : B} .(w : C) → D").form with
-      | Concrete.Pi ([ first; second; third ], _) ->
-          equal_int ~expected:2 (List.length first.names);
-          assert_eq ~expected:Concrete.Explicit first.visibility;
-          assert_eq ~expected:Concrete.Implicit second.visibility;
-          require (third.irrelevant && not first.irrelevant) "irrelevance";
-          require (third.type_ <> None) "a typed binder lost its type"
-      | _ -> fail "the telescope was not parsed");
-  it "should read a name in parentheses as a quantified binder" (fun () ->
-      rejects "∀ (x y) → B" "unsupported syntax: pattern-matching binder";
-      match (expression "∀ (x) (_) {y} → B").form with
+  it "should keep binder relevance separate from quantity" (fun () ->
+      (match (expression "@irr F x → B").form with
+      | Concrete.Arrow ({ form = Dot { form = Raw_app [ _; _ ]; _ }; _ }, _) ->
+          ()
+      | _ -> fail "irrelevance did not cover the domain application");
+      (match (expression "@0 @irrelevant A → B").form with
+      | Concrete.Erased_arrow (_, { form = Dot _; _ }, _) -> ()
+      | _ -> fail "lost the irrelevant erased domain");
+      (match (expression "{@irr @0 x : A} → B").form with
       | Concrete.Pi
-          ( [
-              { visibility = Explicit; names = [ _ ]; type_ = None; _ };
-              { visibility = Explicit; names = [ _ ]; type_ = None; _ };
-              { visibility = Implicit; names = [ _ ]; _ };
-            ],
+          ( [ { visibility = Implicit; irrelevant = true; erasure = Some _; _ } ],
             _ ) ->
           ()
-      | _ -> fail "the parenthesized names were not binders");
-  it "should allow untyped binders in quantifiers" (fun () ->
-      match (expression "∀ {n} m (k : A) → B").form with
-      | Concrete.Pi ([ hidden; plain; typed ], _) ->
-          require
-            (hidden.visibility = Concrete.Implicit && hidden.type_ = None)
-            "hidden";
-          require
-            (plain.visibility = Concrete.Explicit && plain.type_ = None)
-            "plain";
-          require (typed.type_ <> None) "typed"
-      | _ -> fail "the quantifier was not parsed");
-  it "should preserve relevance in untyped binders" (fun () ->
-      let show modes =
-        List.map
-          (fun (visibility, irrelevant, type_) ->
-            let visibility =
-              match visibility with
-              | Concrete.Explicit -> "explicit"
-              | Concrete.Implicit -> "implicit"
-              | Concrete.Instance -> "instance"
-            in
-            Printf.sprintf "%s %b %b" visibility irrelevant (type_ = None))
-          modes
-        |> String.concat ", "
-      in
-      let modes bindings =
-        List.map
-          (fun (binder : Concrete.binding) ->
-            (binder.visibility, binder.irrelevant, binder.type_))
-          bindings
-      in
-      (match (expression "∀ .x .(y z) .{n} .{{i}} .⦃ j ⦄ → T").form with
-      | Concrete.Pi (bindings, _) ->
-          assert_eq ~show
-            ~expected:
-              [
-                (Concrete.Explicit, true, None);
-                (Concrete.Explicit, true, None);
-                (Concrete.Explicit, true, None);
-                (Concrete.Implicit, true, None);
-                (Concrete.Instance, true, None);
-                (Concrete.Instance, true, None);
-              ]
-            (modes bindings)
-      | _ -> fail "the quantifier was not parsed");
-      match (expression "λ .{x} .y → z").form with
-      | Concrete.Lambda (bindings, _) ->
-          assert_eq ~show
-            ~expected:
-              [
-                (Concrete.Implicit, true, None); (Concrete.Explicit, true, None);
-              ]
-            (modes bindings)
-      | _ -> fail "the lambda was not parsed")
+      | _ -> fail "lost relevance on a hidden binder");
+      (match (expression "λ (@irrelevant x) → y").form with
+      | Concrete.Lambda ([ { irrelevant = true; erasure = None; _ } ], _) -> ()
+      | _ -> fail "lost relevance on a domain-free lambda binder");
+      rejects "@irr @irrelevant A → B" "conflicting relevance annotations";
+      rejects ".(@irr x : A) → B" "conflicting relevance annotations";
+      rejects "(@0 @irr @0 x : A) → B" "conflicting erasure annotations");
+  it "should read the default relevance and quantity on arrows" (fun () ->
+      (match (expression "@relevant A → B").form with
+      | Concrete.Arrow ({ form = Ident; _ }, _) -> ()
+      | _ -> fail "@relevant changed the domain");
+      (match (expression "@ω @relevant A → B").form with
+      | Concrete.Erased_arrow ({ quantity = Omega; _ }, { form = Ident; _ }, _)
+        ->
+          ()
+      | _ -> fail "lost the unrestricted quantity of an arrow");
+      (match (expression "@plenty A → B").form with
+      | Concrete.Erased_arrow ({ quantity = Omega; _ }, _, _) -> ()
+      | _ -> fail "@plenty was not read as unrestricted");
+      (match (expression "(@relevant @0 x : A) → B").form with
+      | Concrete.Pi
+          ( [ { irrelevant = false; erasure = Some { quantity = Zero; _ }; _ } ],
+            _ ) ->
+          ()
+      | _ -> fail "@relevant changed a binder");
+      List.iter
+        (fun source -> rejects source "conflicting relevance annotations")
+        [
+          "@irr @relevant A → B";
+          "@relevant @relevant A → B";
+          ".(@relevant x : A) → B";
+          "(@relevant @irrelevant x : A) → B";
+        ];
+      rejects "@ω @0 A → B" "conflicting erasure annotations");
+  it "should reject unknown quantities and incomplete annotations" (fun () ->
+      rejects "@1 A → A" "unsupported syntax: expected @0 or @erased";
+      rejects "(@linear x : A) → A" "unsupported syntax: expected @0 or @erased";
+      rejects "@0 A" "expected arrow";
+      rejects "λ {@0} → A" "expected a hidden binder name";
+      rejects "λ (@erased) → A" "expected a hidden binder name")

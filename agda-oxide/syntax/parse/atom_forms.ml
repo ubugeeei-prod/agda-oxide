@@ -110,3 +110,71 @@ let braced ~expression (cursor : Cursor.cursor) =
         Cursor.node cursor first (Concrete.Named (inner.first, value))
     | _ -> Cursor.fail cursor "expected a named argument"
   else inner
+
+(* A form that extends as far as possible would swallow the next bar. *)
+let rec needs_parentheses (expression : Concrete.expr) =
+  match expression.form with
+  | Lambda _ | Absurd_lambda _ | Ext_lambda _ | Pi _ | Let _ | Do _ -> true
+  | Raw_app atoms -> List.exists needs_parentheses atoms
+  | _ -> false
+
+(* The alternatives of [⦇ f a | g b ⦈] and its closing bracket, which is [|)]
+   when [ascii]. *)
+let idiom_branches ~application cursor first ~ascii =
+  let closes, expected =
+    if ascii then
+      (Tokens.closes_ascii_idiom, "expected |) to close the idiom bracket")
+    else (Tokens.closes_idiom, "expected ⦈ to close the idiom bracket")
+  in
+  let at_separator () =
+    Cursor.kind cursor = Lex.Bar
+    && Cursor.raw_kind cursor (cursor.position + 1) <> Lex.Right_paren
+  in
+  let rec gather reversed =
+    let alternative = application cursor in
+    let reversed = alternative :: reversed in
+    if closes cursor then (
+      ignore (Cursor.take cursor);
+      if ascii then ignore (Cursor.take cursor);
+      Cursor.node cursor first (Concrete.Idiom (List.rev reversed)))
+    else if not (at_separator ()) then Cursor.fail cursor expected
+    else if needs_parentheses alternative then
+      Cursor.fail cursor
+        "parenthesize this expression before the next idiom alternative"
+    else (
+      ignore (Cursor.take cursor);
+      gather reversed)
+  in
+  gather []
+
+(* [⦇ … ⦈], [(| … |)], or the empty [(|)], from its opening bracket. *)
+let idiom ~application cursor first ~ascii =
+  ignore (Cursor.take cursor);
+  if ascii then ignore (Cursor.take cursor);
+  if
+    ascii
+    && Cursor.adjacent cursor (cursor.position - 1)
+    && Cursor.accept cursor Lex.Right_paren
+  then Cursor.node cursor first (Concrete.Idiom [])
+  else idiom_branches ~application cursor first ~ascii
+
+(* [{e}], [{{e}}], or the absurd [{}]. *)
+let hidden_argument ~expression cursor first =
+  let visibility = Tokens.hidden_open cursor in
+  let inner : Concrete.expr =
+    if Tokens.closes_group cursor visibility then
+      { first; last = first; form = Absurd }
+    else braced ~expression cursor
+  in
+  Tokens.close_group cursor visibility;
+  Cursor.node cursor first
+    (if visibility = Instance then Double_braces inner else Braces inner)
+
+(* A name, or the pattern [x@p] that names what [p] matches. *)
+let name_or_alias ~atom cursor first =
+  let name : Concrete.expr = Tokens.qualified_name cursor in
+  if Cursor.kind cursor = Lex.At && name.first = name.last then (
+    ignore (Cursor.take cursor);
+    let pattern = atom cursor in
+    Cursor.node cursor first (Concrete.As (name.first, pattern)))
+  else name

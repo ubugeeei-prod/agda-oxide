@@ -1,5 +1,4 @@
-let equal_string = Test.equal_string
-let fail = Test.fail
+let equal_string, fail = Test.(equal_string, fail)
 
 let cursor, expression, rejects =
   Grammar_support_test.(cursor, expression, rejects)
@@ -78,4 +77,63 @@ let register it =
           ()
       | _ -> fail "the Unicode binders did not survive the telescope");
       rejects "⦃ x } }" "expected adjacent closing instance braces";
-      rejects "{ x ⦄" "expected right_brace")
+      rejects "{ x ⦄" "expected right_brace");
+  it "should read idiom brackets standing alone" (fun () ->
+      let atom text = (Grammar.atom (cursor text)).form in
+      (match atom "⦇ f a b ⦈" with
+      | Concrete.Idiom [ { form = Concrete.Raw_app [ _; _; _ ]; _ } ] -> ()
+      | _ -> fail "an idiom bracket around an application");
+      (match atom "⦇ f ⦈" with
+      | Concrete.Idiom [ { form = Concrete.Ident; _ } ] -> ()
+      | _ -> fail "an idiom bracket around a name");
+      (* Joined to other characters the brackets are part of a name. *)
+      (match atom "⦇f" with Concrete.Ident -> () | _ -> fail "a name with ⦇");
+      (match (expression "f ⦇ g a ⦈ b").form with
+      | Concrete.Raw_app [ _; { form = Concrete.Idiom _; _ }; _ ] -> ()
+      | _ -> fail "an idiom bracket as an argument");
+      (match (expression "f (| g (| h a |) b |)").form with
+      | Concrete.Raw_app
+          [
+            _;
+            {
+              form =
+                Concrete.Idiom
+                  [
+                    {
+                      form =
+                        Concrete.Raw_app
+                          [ _; { form = Concrete.Idiom _; _ }; _ ];
+                      _;
+                    };
+                  ];
+              _;
+            };
+          ] ->
+          ()
+      | _ -> fail "nested ASCII idiom brackets");
+      List.iter
+        (fun text ->
+          match atom text with
+          | Concrete.Idiom [] -> ()
+          | _ -> fail "an idiom bracket without alternatives")
+        [ "(|)"; "⦇⦈" ];
+      (match atom "⦇ x | (| f a | g b |) | y ⦈" with
+      | Concrete.Idiom
+          [
+            { form = Ident; _ };
+            {
+              form = Idiom [ { form = Raw_app _; _ }; { form = Raw_app _; _ } ];
+              _;
+            };
+            { form = Ident; _ };
+          ] ->
+          ()
+      | _ -> fail "alternatives with nested ASCII and Unicode delimiters");
+      rejects "(| f a )" "expected |) to close the idiom bracket";
+      rejects "(| f a | )" "expected |) to close the idiom bracket";
+      rejects "(| f a | |)" "expected an expression";
+      rejects "(| λ a → a | f |)" "parenthesize this expression";
+      rejects "(| |)" "expected an expression";
+      rejects "(| )" "expected an expression";
+      rejects "⦇ f a" "expected ⦈ to close the idiom bracket";
+      rejects "⦇ ⦈" "expected an expression")

@@ -2,7 +2,7 @@
 
 module grammar where
 
-open import Agda.Builtin.Nat using (zero; suc) renaming (Nat to ℕ)
+open import Agda.Builtin.Nat using (suc) renaming (Nat to ℕ)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.Sigma using (Σ; _,_)
@@ -14,24 +14,6 @@ local-pair n _ = refl
 
 local-pair-β : local-pair 2 refl ≡ refl
 local-pair-β = refl
-
--- A shared annotation keeps the type in scope before any binder shadows it.
-Number : Set
-Number = ℕ
-
-pick-hidden : (Number {x y} ⦃ instance-value ⦄ : Number) → ℕ
-pick-hidden Number {x} {y} ⦃ instance-value ⦄ = x
-
-pick-hidden-β : pick-hidden 1 {2} {3} ⦃ 4 ⦄ ≡ 2
-pick-hidden-β = refl
-
--- Two hidden pattern aliases can share the same parameter type.
-module Pairs {left@(a , b) right@(c , d) : Σ ℕ (λ _ → ℕ)} where
-  endpoints : Σ ℕ (λ _ → ℕ)
-  endpoints = a , d
-
-endpoints-β : Pairs.endpoints {left = 1 , 2} {right = 3 , 4} ≡ (1 , 4)
-endpoints-β = refl
 
 module Family (A : Set) where
   Carrier : Set
@@ -128,38 +110,6 @@ swap p = do
 swap-β : swap (1 , 2) ≡ (2 , 1)
 swap-β = refl
 
--- A hidden lambda binder may take its argument apart as well.
-second-hidden : ({p : Σ ℕ (λ _ → ℕ)} → ℕ) → ℕ
-second-hidden k = k {1 , 2}
-
-second-hidden-β : second-hidden (λ {(a , b)} → b) ≡ 2
-second-hidden-β = refl
-
--- Names alone in parentheses are untyped binders of a quantifier.
-const-flip : ∀ (b) {c : ℕ} → ℕ → ℕ
-const-flip b _ = b
-
-const-flip-β : const-flip 1 {2} 3 ≡ 1
-const-flip-β = refl
-
--- (| f a |) is the ASCII spelling of ⦇ f a ⦈.
-module Idioms where
-  pure : {A : Set} → A → A
-  pure x = x
-
-  _<*>_ : {A B : Set} → (A → B) → A → B
-  f <*> x = f x
-
-  ascii-idiom : (| suc (| suc 1 |) |) ≡ ⦇ suc ⦇ suc 1 ⦈ ⦈
-  ascii-idiom = refl
-
--- λ {B = b} binds the hidden argument named B and skips the one before it.
-pick-named : ({A : Set} {B : ℕ} → ℕ) → ℕ
-pick-named k = k {ℕ} {7}
-
-pick-named-β : pick-named (λ {B = b} → b) ≡ 7
-pick-named-β = refl
-
 -- A let statement in a do block scopes over the statements after it.
 let-do : ℕ → ℕ
 let-do n = do
@@ -170,17 +120,3 @@ let-do n = do
 
 let-do-β : let-do 1 ≡ 3
 let-do-β = refl
-
--- λ p@(a , b) names the pair and its parts.
-swap-named : Σ ℕ (λ _ → ℕ) → Σ (Σ ℕ (λ _ → ℕ)) (λ _ → ℕ)
-swap-named = λ p@(a , b) → p , b
-
-swap-named-β : swap-named (1 , 2) ≡ ((1 , 2) , 2)
-swap-named-β = refl
-
--- Both relevance attributes ignore their arguments independently of quantity.
-discard : @irr ℕ → (@irrelevant y : ℕ) → ℕ
-discard = λ (@irr x) y → zero
-
-discard-β : discard 1 2 ≡ zero
-discard-β = refl

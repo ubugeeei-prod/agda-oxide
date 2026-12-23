@@ -27,8 +27,23 @@
 (library
  (name grammar)
  (public_name agx-syntax.grammar)
- (modules grammar grammar_tokens lambda statements markup atom_forms)
- (private_modules grammar_tokens lambda statements markup atom_forms)
+ (modules
+  grammar
+  grammar_tokens
+  binding_lookahead
+  binders
+  lambda
+  statements
+  markup
+  atom_forms)
+ (private_modules
+  grammar_tokens
+  binding_lookahead
+  binders
+  lambda
+  statements
+  markup
+  atom_forms)
  (libraries
   agx-syntax.lex
   agx-syntax.concrete
@@ -85,6 +100,8 @@
   grammar_test
   grammar_support_test
   grammar_tokens_test
+  binding_lookahead_test
+  binders_test
   lambda_test
   atom_forms_test
   statements_test
@@ -104,6 +121,8 @@
   directives.agda
   grammar.agda
   grammar_tokens.agda
+  binding_lookahead.agda
+  binders.agda
   lambda.agda
   atom_forms.agda
   statements.agda

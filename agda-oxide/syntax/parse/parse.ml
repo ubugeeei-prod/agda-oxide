@@ -207,7 +207,7 @@ and declaration_in ~interleaved cursor =
         ignore (Cursor.take cursor);
         { token = first; decl = Pragma }
     | Lex.At ->
-        let _, erasure, tactic =
+        let { Grammar.erasure; tactic; _ } =
           Grammar.attributes ~binder:false ~irrelevant:false cursor
         in
         clause_or_signature ~erasure ~tactic cursor first

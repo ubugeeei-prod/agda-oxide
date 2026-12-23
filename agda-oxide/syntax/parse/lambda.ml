@@ -1,30 +1,24 @@
 module Tokens = Grammar_tokens
 
+(* Whether the brace at the cursor opens clauses rather than a hidden binder.
+   A colon at the top level starts a hidden binder's type. Otherwise a
+   clause has a top-level arrow or contains an absurd pattern, which may
+   be nested inside a constructor pattern. *)
 let extended_lambda_follows (cursor : Cursor.cursor) =
-  (* A colon at the top level starts a hidden binder's type. Otherwise a
-     clause has a top-level arrow or contains an absurd pattern, which may
-     be nested inside a constructor pattern. *)
-  let depth = ref 0 in
-  let position = ref (cursor.position + 1) in
-  let found = ref false in
-  let running = ref true in
-  while !running && not !found do
-    (match Cursor.raw_kind cursor !position with
-    | Lex.End -> running := false
-    | Lex.Colon when !depth = 0 -> running := false
-    | Lex.Left_paren
-      when Cursor.raw_kind cursor (!position + 1) = Lex.Right_paren ->
-        found := true
-    | Lex.Left_paren | Lex.Left_brace -> incr depth
-    | Lex.Right_paren -> decr depth
-    | Lex.Left_instance -> depth := !depth + 2
-    | Lex.Right_instance -> depth := !depth - 2
-    | Lex.Right_brace -> if !depth = 0 then running := false else decr depth
-    | Lex.Arrow -> if !depth = 0 then found := true
-    | _ -> ());
-    incr position
-  done;
-  !found
+  let rec clause_follows position ~depth =
+    let next = position + 1 in
+    match Cursor.raw_kind cursor position with
+    | Lex.End -> false
+    | (Lex.Colon | Lex.Right_brace) when depth = 0 -> false
+    | Lex.Arrow when depth = 0 -> true
+    | Lex.Left_paren when Cursor.raw_kind cursor next = Lex.Right_paren -> true
+    | Lex.Left_paren | Lex.Left_brace -> clause_follows next ~depth:(depth + 1)
+    | Lex.Right_paren | Lex.Right_brace -> clause_follows next ~depth:(depth - 1)
+    | Lex.Left_instance -> clause_follows next ~depth:(depth + 2)
+    | Lex.Right_instance -> clause_follows next ~depth:(depth - 2)
+    | _ -> clause_follows next ~depth
+  in
+  clause_follows (cursor.position + 1) ~depth:0
 
 let lambda_clause ~atom ~expression cursor ~closing : Concrete.lam_clause =
   let patterns = ref [] in
@@ -57,75 +51,81 @@ let absurd_lambda_visibility (cursor : Cursor.cursor) =
   | Lex.Left_brace when closes Lex.Right_brace -> Some Concrete.Implicit
   | _ -> None
 
+(* [()] or [{}], which has no body. *)
+let absurd_lambda cursor first visibility =
+  ignore (Cursor.take cursor);
+  ignore (Cursor.take cursor);
+  Cursor.node cursor first (Concrete.Absurd_lambda visibility)
+
+(* [{ c x → e ; … }]. *)
+let braced_clauses ~lambda_clause cursor =
+  ignore (Cursor.take cursor);
+  let clauses = ref [ lambda_clause cursor ~closing:Lex.Right_brace ] in
+  while Cursor.accept cursor Lex.Semicolon do
+    clauses := lambda_clause cursor ~closing:Lex.Right_brace :: !clauses
+  done;
+  Cursor.expect cursor Lex.Right_brace;
+  List.rev !clauses
+
+let ignore_attribute (cursor : Cursor.cursor) attribute =
+  cursor.ignored_attributes <- attribute :: cursor.ignored_attributes
+
+(* The tokens of the attributes after the first one. *)
+let further_erasures cursor =
+  let rec read reversed =
+    match Tokens.optional_erasure cursor with
+    | Some (erasure : Concrete.erasure) -> read (erasure.at :: reversed)
+    | None -> List.rev reversed
+  in
+  read []
+
 let lambda ~expression ~lambda_clause ~where_clause ~bindings
     (cursor : Cursor.cursor) =
   let first = Cursor.take cursor in
   let erasure = Tokens.optional_erasure cursor in
-  (* On an absurd lambda every attribute is ignored. A lambda with
-     clauses keeps the first one and warns once for the rest. *)
-  let rec more reversed =
-    match Tokens.optional_erasure cursor with
-    | Some quantity -> more (quantity.at :: reversed)
-    | None -> List.rev reversed
+  let further = if erasure = None then [] else further_erasures cursor in
+  (* A lambda with clauses keeps the first attribute and warns once for the
+     rest. On an absurd lambda every attribute is ignored. *)
+  let extended clauses =
+    Cursor.node cursor first (Concrete.Ext_lambda (erasure, clauses))
   in
-  let extras = if erasure = None then [] else more [] in
-  let repeated () =
-    match extras with
+  let warn_repeated () =
+    match further with
+    | token :: _ -> ignore_attribute cursor (Repeated_erasure token)
     | [] -> ()
-    | token :: _ ->
-        cursor.ignored_attributes <-
-          Concrete.Repeated_erasure token :: cursor.ignored_attributes
   in
   if Cursor.kind cursor = Lex.Left_brace && extended_lambda_follows cursor then (
-    repeated ();
-    ignore (Cursor.take cursor);
-    let clauses = ref [ lambda_clause cursor ~closing:Lex.Right_brace ] in
-    while Cursor.accept cursor Lex.Semicolon do
-      clauses := lambda_clause cursor ~closing:Lex.Right_brace :: !clauses
-    done;
-    Cursor.expect cursor Lex.Right_brace;
-    Cursor.node cursor first (Concrete.Ext_lambda (erasure, List.rev !clauses)))
+    warn_repeated ();
+    extended (braced_clauses ~lambda_clause cursor))
   else if Cursor.accept_keyword cursor "where" then (
-    repeated ();
+    warn_repeated ();
     let clauses = Cursor.block cursor where_clause in
     if clauses = [] then Cursor.fail cursor "expected lambda clauses";
-    Cursor.node cursor first (Concrete.Ext_lambda (erasure, clauses)))
-  else if
-    Cursor.kind cursor = Lex.Left_paren
-    && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Right_paren
-  then (
-    Option.iter
-      (fun (quantity : Concrete.erasure) ->
-        List.iter
-          (fun token ->
-            cursor.ignored_attributes <-
-              Concrete.Absurd_attribute token :: cursor.ignored_attributes)
-          (quantity.at :: extras))
-      erasure;
-    ignore (Cursor.take cursor);
-    ignore (Cursor.take cursor);
-    Cursor.node cursor first (Concrete.Absurd_lambda Concrete.Explicit))
-  else if erasure <> None then
-    Cursor.fail cursor "an erased pattern-matching lambda needs clauses"
-  else if
-    Cursor.kind cursor = Lex.Left_brace
-    && Cursor.raw_kind cursor (cursor.position + 1) = Lex.Right_brace
-  then (
-    ignore (Cursor.take cursor);
-    ignore (Cursor.take cursor);
-    Cursor.node cursor first (Concrete.Absurd_lambda Concrete.Implicit))
+    extended clauses)
   else
-    let bindings = bindings cursor in
-    if bindings = [] then Cursor.fail cursor "a lambda needs a binder";
-    (* [λ x ()] binds [x] and is then absurd in its next argument. *)
-    let body =
-      match absurd_lambda_visibility cursor with
-      | Some visibility ->
-          let absurd = Cursor.take cursor in
-          ignore (Cursor.take cursor);
-          Cursor.node cursor absurd (Concrete.Absurd_lambda visibility)
-      | None ->
-          Cursor.expect cursor Lex.Arrow;
-          expression cursor
-    in
-    Cursor.node cursor first (Concrete.Lambda (bindings, body))
+    match (absurd_lambda_visibility cursor, erasure) with
+    | Some Explicit, erasure ->
+        Option.iter
+          (fun ({ at; _ } : Concrete.erasure) ->
+            List.iter
+              (fun token -> ignore_attribute cursor (Absurd_attribute token))
+              (at :: further))
+          erasure;
+        absurd_lambda cursor first Explicit
+    | _, Some _ ->
+        Cursor.fail cursor "an erased pattern-matching lambda needs clauses"
+    | Some visibility, None -> absurd_lambda cursor first visibility
+    | None, None ->
+        let bindings = bindings cursor in
+        if bindings = [] then Cursor.fail cursor "a lambda needs a binder";
+        (* [λ x ()] binds [x] and is then absurd in its next argument. *)
+        let body =
+          match absurd_lambda_visibility cursor with
+          | Some visibility ->
+              let first = Cursor.token_at cursor cursor.position in
+              absurd_lambda cursor first visibility
+          | None ->
+              Cursor.expect cursor Lex.Arrow;
+              expression cursor
+        in
+        Cursor.node cursor first (Concrete.Lambda (bindings, body))
