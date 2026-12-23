@@ -1,7 +1,8 @@
 (library
  (name size_change)
  (public_name agx-size-change)
- (modules size_change)
+ (modules size_change order matrix strict_cycles)
+ (private_modules order matrix strict_cycles)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
@@ -12,7 +13,7 @@
 
 (install
  (section lib)
- (files size_change.agda))
+ (files size_change.agda order.agda matrix.agda strict_cycles.agda))
 
 (install
  (section share)
