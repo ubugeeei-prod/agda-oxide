@@ -1,0 +1,1 @@
+checked .x/fixtures/git/type_topology/source/EffectfulForcing/MFPSAndVariations/index.lagda (0 definitions)
