@@ -266,4 +266,58 @@ let run () =
         Test.assert_eq ~expected:0 core.depth
       in
       List.iter check
-        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ])
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should keep the reserve for the arguments after an interrupted one"
+    (fun () ->
+      let core = Term.create ~max_depth:16 ~max_steps:200_000 () in
+      core.call_inference <- Term.Lossy;
+      let member =
+        Term.add_global core ~name:"member" ~type_:(Term.Sort (Term.Omega 1))
+          ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+      in
+      let binder = Term.explicit "x" in
+      let solved value =
+        let id = Term.fresh_meta core in
+        core.metas.(id).solution <- Some value;
+        Term.Meta id
+      in
+      let rec evidence depth =
+        if depth = 0 then Term.Var 0
+        else
+          let half = evidence (depth - 1) in
+          Term.Pi (binder, half, half)
+      in
+      let captured =
+        solved (Term.VLam (binder, { env = []; body = evidence 23 }))
+      in
+      let ignore_both =
+        solved
+          (Term.VLam
+             ( binder,
+               {
+                 env = [];
+                 body =
+                   Term.Lam (binder, Term.Lam (binder, Term.Def Term.level_type));
+               } ))
+      in
+      (* The member stops the scan of the syntax before it is spent. The value
+         keeps a capture that no scan can finish and that quotation drops. *)
+      let interrupted =
+        Term.App (Term.App (ignore_both, Term.Def member), captured)
+      in
+      (* The reserve covers this value. Its quotation exceeds the depth. *)
+      let rec nest depth =
+        if depth = 0 then Term.VRigid (0, [])
+        else Term.VCon (0, [ { Term.operand_raw = nest (depth - 1) } ])
+      in
+      let later = solved (nest 32) in
+      let last = solved (Term.VDef (member, [])) in
+      let members term =
+        Termination.clause_members ~bounded:true core member
+          [ (member, (), (), ()) ]
+          1 [] term
+      in
+      let body = Term.App (Term.App (Term.Var 0, interrupted), later) in
+      Test.assert_eq ~expected:[] (members body);
+      Test.assert_eq ~expected:[ member ] (members (Term.App (body, last)));
+      Test.assert_eq ~expected:0 core.depth)

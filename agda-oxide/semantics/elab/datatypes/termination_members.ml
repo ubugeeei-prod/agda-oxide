@@ -93,7 +93,8 @@ let needs_reading clause meta term =
 
 (* Collect the calls in a value from its raw form, and return whether some may
    remain. If the syntax scan runs out in the middle of an applied value,
-   retry that value with the same shared reserve as later arguments.
+   that value goes on to the dense scan. The smaller reserve stays for later
+   arguments, which one large value would otherwise leave to quotation.
    Collection is idempotent. *)
 let leaves_calls clause size value =
   let { core; scan; _ } = clause in
@@ -107,8 +108,7 @@ let leaves_calls clause size value =
   in
   match scan with
   | Reachability.Retained _ ->
-      (Reachability.is_spent scan || inspect scan)
-      && ((not (Reachability.is_spent scan)) || inspect clause.applied)
+      inspect (if Reachability.is_spent scan then clause.applied else scan)
       && inspect clause.dense
   | Reachability.Instances _ ->
       (* Once the raw scan is spent, collect calls during shared
