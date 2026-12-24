@@ -122,7 +122,8 @@ let rec take e (ctx : Session.ctx) (g : Session.generalization) parent count =
           Session.keep_meta_type e meta ~level:ctx.level ~arity type_;
           Session.Ids.replace e.session.meta_names meta name;
           g.created <- (meta, name, type_) :: g.created;
-          take e ctx g name 0 (Terms.open_metas e (Session.quote e ctx type_));
+          take e ctx g name 0
+            (Terms.open_metas e (Session.quote_type e ctx type_));
           take e ctx g parent (count + 1) rest)
 
 (* A variable solved to a term with open metavariables passes them on, as

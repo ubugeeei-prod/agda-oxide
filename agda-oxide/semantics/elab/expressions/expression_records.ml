@@ -109,7 +109,9 @@ and update_record (rules : Expression_context.checker) e (ctx : Context.t)
       let body = construct inner ctx.level in
       e.Session.auxiliaries <- e.auxiliaries + 1;
       let name = Printf.sprintf "update-%d" e.auxiliaries in
-      let id = Session.add_function e ctx name (Session.quote e ctx type_) in
+      let id =
+        Session.add_function e ctx name (Session.quote_type e ctx type_)
+      in
       let rec bind_prefix count tree =
         if count = 0 then tree else bind_prefix (count - 1) (Term.Bind tree)
       in

@@ -253,7 +253,7 @@ and binder_domain (rules : Expression_context.checker) ~shared e ctx
       let term, sort, domain =
         match shared with
         | Some (previous, (domain, sort)) when previous == annotation ->
-            (Session.quote e ctx domain, sort, domain)
+            (Session.quote_type e ctx domain, sort, domain)
         | _ when has_other_sorts e && annotation.form = Parse.Underscore ->
             Term.set_origin e.core annotation.first;
             open_domain ()

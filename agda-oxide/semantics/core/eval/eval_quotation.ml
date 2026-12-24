@@ -147,8 +147,11 @@ end
 type quote_table = Below_threshold of Quoted.policy | Sharing of Quoted.t
 type retention = Unfold | Families | Local_families | Records | Completed
 
+(* A large constant older than [named] is written by its name, not by its
+   value. *)
 type quotation = {
   calls : retention;
+  named : int;
   mutable remaining : int;
   mutable table : quote_table;
 }
@@ -189,6 +192,7 @@ let readback_matches (engine : Operands.engine) st level query value =
   let quotation =
     {
       calls = Unfold;
+      named = 0;
       remaining = Quoted.threshold;
       table =
         (if cubical_read st then Below_threshold Faces
@@ -234,33 +238,6 @@ let quote_binder (engine : Operands.engine) st level binder closure =
 
 exception Escaping_argument
 
-(* A solved instance can be a constant function returning a checked
-   dictionary. Keep its closed name just as for a direct call. Any
-   extra argument, projection or other body requires normal readback. *)
-let completed_solution st meta spine =
-  let done_ id =
-    if
-      id >= 0
-      && id < st.Term.scope.completed_globals
-      && not (Term.global st id).sealed
-    then (
-      Term.tick st;
-      This id)
-    else Null
-  in
-  let rec unwrap fuel term spine =
-    match (term, spine) with
-    | Term.Def id, [] -> done_ id
-    | Term.Lam (_, inner), Term.EApp _ :: tail when fuel > 0 ->
-        unwrap (fuel - 1) inner tail
-    | _ -> Null
-  in
-  match (st.metas.(meta).solution, spine) with
-  | Some (Term.VLam (_, { body; env = [] })), Term.EApp _ :: tail ->
-      unwrap 31 body tail
-  | Some (Term.VCall (id, [], _)), [] -> done_ id
-  | _ -> Null
-
 let rec quote_shared (engine : Operands.engine) st quotation level value =
   match value with
   | Term.VRigid (variable, _)
@@ -278,11 +255,17 @@ let rec quote_shared (engine : Operands.engine) st quotation level value =
   | Term.VSort Term.VLevel_universe -> Term.Sort Term.Level_universe
   | Term.VSort Term.VSize_universe -> Term.Sort Term.Size_universe
   | Term.VLit literal -> Term.Lit literal
-  | _ ->
-      share_read quotation level value
-        (fun () -> read_back engine st quotation level value)
-        (fun table hash term -> Quoted.add table ~hash value level term)
-        Fun.id
+  | _ -> (
+      match
+        if quotation.named = 0 then Null
+        else Eval_retained.Constants.name st value
+      with
+      | This id when id < quotation.named -> Term.Def id
+      | _ ->
+          share_read quotation level value
+            (fun () -> read_back engine st quotation level value)
+            (fun table hash term -> Quoted.add table ~hash value level term)
+            Fun.id)
 
 and read_back (engine : Operands.engine) st quotation level value =
   Term.enter st;
@@ -311,7 +294,7 @@ and read_back (engine : Operands.engine) st quotation level value =
               exposed
           | _ -> Readback.force_for_quote engine st exposed)
       | Term.VFlex (meta, spine) when quotation.calls = Completed -> (
-          match completed_solution st meta spine with
+          match Eval_retained.completed_solution st meta spine with
           | This id -> Term.VDef (id, [])
           | Null -> Readback.force_for_quote engine st value)
       | _ -> Readback.force_for_quote engine st value
@@ -414,28 +397,40 @@ type shared = { mutable reader : quotation or_null }
 
 let shared () = { reader = Null }
 
-let reader shared calls policy =
+let reader ?(named = 0) st shared calls policy =
+  (* Most modules have no large constant. Their reads skip the test. *)
+  let named = if Eval_retained.Constants.any_name st then named else 0 in
   let fresh () =
-    { calls; remaining = Quoted.threshold; table = Below_threshold policy }
+    {
+      calls;
+      named;
+      remaining = Quoted.threshold;
+      table = Below_threshold policy;
+    }
   in
   match shared with
   | None -> fresh ()
-  | Some { reader = This reader } when reader.calls = calls -> reader
+  | Some { reader = This reader }
+    when reader.calls = calls && reader.named = named ->
+      reader
   | Some shared ->
       let reader = fresh () in
       shared.reader <- This reader;
       reader
 
-let quote ?shared (engine : Operands.engine) st level value =
+let quote ?named ?shared (engine : Operands.engine) st level value =
   let policy = if cubical_read st then Quoted.Faces else Quoted.Primary in
-  quote_shared engine st (reader shared Unfold policy) level value
+  quote_shared engine st (reader ?named st shared Unfold policy) level value
 
 (* Preserve family calls used by lossy inference. In unique mode,
    split domains can also request record calls so abstraction sees
    only the supplied arguments. Inferred let types can refer to checked
    definitions by name. A discarded argument can mention a
    level outside the telescope. In that case restart ordinary readback
-   without sharing entries from the speculative traversal. *)
+   without sharing entries from the speculative traversal.
+   The type of a parameter is evaluated again at every use of its
+   definition. A large constant in it keeps its name, so that each use gets
+   the one shared value and not another copy. *)
 let quote_signature ?shared ?(unique = Unfold) (engine : Operands.engine) st
     level value =
   let calls =
@@ -458,7 +453,10 @@ let quote_signature ?shared ?(unique = Unfold) (engine : Operands.engine) st
   if reopen || (calls <> Unfold && st.operand_capture = None) then (
     let depth = st.depth in
     let policy = if reopen then Quoted.Faces else Quoted.Siblings in
-    try quote_shared engine st (reader shared calls policy) level value
+    try
+      quote_shared engine st
+        (reader ~named:max_int st shared calls policy)
+        level value
     with Escaping_argument ->
       st.depth <- depth;
       quote engine st level value)
@@ -468,6 +466,7 @@ let quote_faces (engine : Operands.engine) st level value =
   quote_shared engine st
     {
       calls = Unfold;
+      named = 0;
       remaining = Quoted.threshold;
       table = Below_threshold Faces;
     }

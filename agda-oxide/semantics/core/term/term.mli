@@ -225,6 +225,7 @@ type constant_read = {
   constant_id : int;
   constant_tree : tree;
   constant_epoch : int;
+  constant_completed : int;
   constant_inference : call_inference;
   constant_retains : bool;
   constant_value : value;
@@ -269,6 +270,7 @@ type evaluation_scope = {
   mutable constants : constant_read or_null array;
   mutable kept_constants : constant_read or_null array;
   mutable large_constants : constant_read list;
+  mutable large_constructions : constant_read list;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -461,7 +463,7 @@ val unsettle_meta : t -> int -> unit
 (** Lower [settled_metas] to at most the given meta. Every write to a solution
     or frozen flag must call this first. *)
 
-val drop_kept_constants : t -> unit
+val drop_kept_constants : t -> int -> unit
 
 val withhold_definitions : t -> unit
 (** Record that a definition was withheld or replaced. Like a retraction, it

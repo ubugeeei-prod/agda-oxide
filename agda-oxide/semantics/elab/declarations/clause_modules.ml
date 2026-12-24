@@ -102,7 +102,7 @@ let add_wrapper (e : Session.state) token ~outer { context; arguments } id =
   let body, type_ =
     List.fold_left apply (Session.global_reference e context id outer) arguments
   in
-  let type_ = Context.close context (Session.quote e context type_) in
+  let type_ = Context.close context (Session.quote_type e context type_) in
   let rec bind_slots count tree =
     if count = 0 then tree else bind_slots (count - 1) (Term.Bind tree)
   in

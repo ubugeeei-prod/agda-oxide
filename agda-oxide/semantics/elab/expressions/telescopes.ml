@@ -77,7 +77,7 @@ let generalized_type (e : Session.state) (ctx : Context.t) variable dependencies
         Generalization.abstract_metas
           ~arity:(Generalization.bound_arity ctx)
           (List.map fst levels)
-          (Session.quote e ctx (Session.eval e ctx type_))
+          (Session.quote_type e ctx (Session.eval e ctx type_))
       in
       (* The metavariables themselves are of no further use. *)
       List.iter

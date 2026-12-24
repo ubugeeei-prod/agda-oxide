@@ -52,7 +52,7 @@ let solve_argument_levels (datatype : Targets.datatype) ~first type_ sort =
   let rec visit (ctx : Session.ctx) type_ =
     match Eval.force core type_ with
     | Term.VPi (binder, domain, closure) ->
-        (match Kernel.infer_sort e ctx (Eval.quote core ctx.level domain) with
+        (match Kernel.infer_sort e ctx (Session.quote_type e ctx domain) with
         | domain_sort ->
             Unify.solve_sort_leq
               ~open_sort:(Sizes.open_sort_level e ~first)
@@ -182,7 +182,7 @@ let hidden_parameters (datatype : Targets.datatype) =
 let add_global (datatype : Targets.datatype) ~ordinal ~fields spelling type_
     ~written =
   let e = datatype.state in
-  let type_ = Session.quote e datatype.parameters type_ in
+  let type_ = Session.quote_type e datatype.parameters type_ in
   let index_fields =
     Headers.linear_index_fields e datatype.id datatype.info fields type_
   in

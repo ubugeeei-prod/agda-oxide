@@ -1,5 +1,11 @@
 let variable level = { Term.operand_raw = Term.VRigid (level, []) }
 
+(* A constant that predates the block mentions nothing of it, so the scan
+   finds the same occurrences in its name as in its value. The value of a
+   chain of definitions can be exponentially large. *)
+let read (e : Session.state) ~first_open level value =
+  Eval.quote_before e.core ~before:first_open level value
+
 (* Whether a definition predates the open block. *)
 let is_earlier ~first_open id = id >= 0 && id < first_open
 
@@ -75,7 +81,7 @@ let compact_field (e : Session.state) ~first_open level env domain =
   in
   let normalize argument =
     if is_compact argument then argument
-    else Eval.quote e.core level (Eval.eval e.core env argument)
+    else read e ~first_open level (Eval.eval e.core env argument)
   in
   match Term.spine_view [] domain with
   | Term.Def head, arguments when is_earlier ~first_open head -> (
@@ -118,7 +124,7 @@ let with_compact_first (e : Session.state) ~first_open (info : Term.constructor)
           let split field =
             let body = Eval.eval e.core body_env body in
             split_fields (info.fields - 1) [ field ]
-              (Eval.quote e.core (level + 1) body)
+              (read e ~first_open (level + 1) body)
           in
           Option.map split (compact_field e ~first_open level env domain)
         else
@@ -133,17 +139,18 @@ let with_compact_first (e : Session.state) ~first_open (info : Term.constructor)
 (* The telescope with [field] as its last domain. A final field cannot occur
    in any later domain. Read every earlier field and the target normally with
    the original variable levels. *)
-let with_last_field (e : Session.state) (info : Term.constructor) type_ field =
+let with_last_field (e : Session.state) ~first_open (info : Term.constructor)
+    type_ field =
   let last = info.parameters + info.fields - 1 in
   let rec visit level env fields = function
     | Term.Pi (_, _, target) when level = last ->
         let target = Eval.eval e.core (variable level :: env) target in
-        Some (List.rev (field :: fields), Eval.quote e.core (level + 1) target)
+        Some (List.rev (field :: fields), read e ~first_open (level + 1) target)
     | Term.Pi (_, domain, body) ->
         Term.tick e.core;
         let fields =
           if level < info.parameters then fields
-          else Eval.quote e.core level (Eval.eval e.core env domain) :: fields
+          else read e ~first_open level (Eval.eval e.core env domain) :: fields
         in
         visit (level + 1) (variable level :: env) fields body
     | _ -> None
@@ -159,7 +166,7 @@ let with_compact_last (e : Session.state) ~first_open (info : Term.constructor)
     | Term.Pi (_, domain, _) ->
         Option.bind
           (built_field e.core ~first_open last domain)
-          (with_last_field e info type_)
+          (with_last_field e ~first_open info type_)
     | _ -> None
   in
   find 0 type_
@@ -186,6 +193,6 @@ let telescope (e : Session.state) ~first_open constructor type_ =
   match compact with
   | Some telescope -> telescope
   | None ->
-      Eval.quote e.core 0 (Eval.eval e.core [] type_)
+      read e ~first_open 0 (Eval.eval e.core [] type_)
       |> drop_parameters info.parameters
       |> split_fields info.fields []

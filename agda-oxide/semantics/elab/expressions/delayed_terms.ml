@@ -26,7 +26,8 @@ let delay (rules : Expression_context.checker) (e : Session.state) ctx token
   in
   let arity = ctx.level + List.length arguments in
   let helper name type_ =
-    Session.add_closed_function e name (close_type (Session.quote e ctx type_))
+    Session.add_closed_function e name
+      (close_type (Session.quote_type e ctx type_))
   in
   let forced = helper (name ^ "-♭") content in
   Session.install e forced (bound arity (Term.Body body));

@@ -108,3 +108,36 @@ module KeptConstants (Constant Value : Set) (run : Constant → Value)
   solve-agrees (kept c w done ∷ rest) v with same w v
   solve-agrees (kept c w done ∷ rest) .w | just refl = done
   ... | nothing = solve-agrees rest v
+
+-- Sealing a definition replaces its value. A kept value stays when it was
+-- saved while only definitions older than the sealed one were complete.
+-- [Below c] is a value expression that refers only to definitions below [c],
+-- as all complete definitions do. Two states of the definitions that agree
+-- below [c] give it the same value, so sealing one from [c] on changes
+-- nothing, and the name of the constant still stands for the kept value.
+module Seals (Value : Set) (apply : Value → Value → Value) where
+  open import Agda.Builtin.Nat using (Nat; suc)
+
+  data _<_ : Nat → Nat → Set where
+    here : ∀ {n} → n < suc n
+    there : ∀ {m n} → m < n → m < suc n
+
+  data Below (c : Nat) : Set where
+    refers : (id : Nat) → id < c → Below c
+    applies : Below c → Below c → Below c
+
+  value : ∀ {c} → (Nat → Value) → Below c → Value
+  value state (refers id _) = state id
+  value state (applies f a) = apply (value state f) (value state a)
+
+  Agree : Nat → (before after : Nat → Value) → Set
+  Agree c before after = ∀ id → id < c → before id ≡ after id
+
+  cong₂ : ∀ {f g a b} → f ≡ g → a ≡ b → apply f a ≡ apply g b
+  cong₂ refl refl = refl
+
+  kept-stays : ∀ {c} before after → Agree c before after →
+    (e : Below c) → value before e ≡ value after e
+  kept-stays before after agree (refers id older) = agree id older
+  kept-stays before after agree (applies f a) =
+    cong₂ (kept-stays before after agree f) (kept-stays before after agree a)

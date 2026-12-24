@@ -442,7 +442,12 @@ let read_back st quotation level value =
   Quotation.read_back engine st quotation level value
 
 let quote st level value = Quotation.quote engine st level value
-let quote_slot shared st = Quotation.quote ~shared engine st
+
+(* Keep the names of large constants older than [before]. *)
+let quote_before st ~before level value =
+  Quotation.quote ~named:before engine st level value
+
+let quote_slot shared st = Quotation.quote ~named:max_int ~shared engine st
 let quote_type shared unique = Quotation.quote_signature ~shared ~unique engine
 let quote_for_split st = Quotation.quote_signature ~unique:Records engine st
 let quote_signature st level v = Quotation.quote_signature engine st level v

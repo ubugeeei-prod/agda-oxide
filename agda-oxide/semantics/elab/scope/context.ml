@@ -258,7 +258,8 @@ let hide names ctx =
 (* Re-evaluate a value after slots were given definitions: variables that now
    have definitions are replaced by them. *)
 let refresh core ctx value =
-  Eval.eval core ctx.env (Eval.quote core ctx.level value)
+  Eval.eval core ctx.env
+    (Eval.quote_before core ~before:max_int ctx.level value)
 
 (* The oldest of [slot] and the slots that no longer stand for themselves,
    which are the definitions and the variables refined earlier. *)

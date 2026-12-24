@@ -295,7 +295,7 @@ let in_irrelevant_body (e : Session.state) compile =
    telescope before publishing the auxiliary function. *)
 let resolve_type (e : Session.state) outer token auxiliary type_ =
   Metas.settle e;
-  let type_ = Session.quote e outer (Session.eval e outer type_) in
+  let type_ = Session.quote_type e outer (Session.eval e outer type_) in
   if not (sort_is_known e outer token type_) then
     ill_formed e token "an unsolved metavariable";
   let global = Term.global e.core auxiliary in

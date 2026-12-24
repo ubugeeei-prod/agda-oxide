@@ -125,7 +125,7 @@ let local_type e (ctx : Session.ctx) type_ =
   else if
     core.faces.path >= 0 || core.scope.reading_line
     || not (e.shadowing || (e.defer_local_types && e.where_prefix > 0))
-  then Session.quote e ctx type_
+  then Session.quote_type e ctx type_
   else if
     core.call_inference = Term.Lossy
     && (not e.shadowing) && e.nesting > 1 && e.unfolding.block < 0
@@ -137,8 +137,8 @@ let local_type e (ctx : Session.ctx) type_ =
       else
         match solved_records core type_ with
         | Some relation -> Eval.quote_let core ctx.level relation
-        | None -> Session.quote e ctx type_
-    else if core.solution_trail <> None then Session.quote e ctx type_
+        | None -> Session.quote_type e ctx type_
+    else if core.solution_trail <> None then Session.quote_type e ctx type_
     else
       match type_ with
       (* Once the function type is exposed, preserve the predicates
@@ -156,8 +156,8 @@ let local_type e (ctx : Session.ctx) type_ =
                  && id < core.scope.completed_globals
                  && Term.eta_record core id ->
               Eval.quote_let core ctx.level record
-          | _ -> Session.quote e ctx type_)
-      | _ -> Session.quote e ctx type_
+          | _ -> Session.quote_type e ctx type_)
+      | _ -> Session.quote_type e ctx type_
   else if
     core.call_inference = Term.Unique
     || e.shadowing
@@ -177,7 +177,7 @@ let local_type e (ctx : Session.ctx) type_ =
            && Session.builtin e "EQUALITY" = Some id
        | _ -> false
   then Eval.quote_let core ctx.level type_
-  else Session.quote e ctx type_
+  else Session.quote_type e ctx type_
 
 (* Build the codomain before closing an inferred local lambda. Once
    its indices have expanded, local_type cannot recover the calls. *)
@@ -191,4 +191,4 @@ let lambda_codomain e ctx type_ =
        && Session.Ids.length e.session.macros = 0)
     && (not e.shadowing) && indexed_relation e type_
   then local_type e ctx type_
-  else Session.quote e ctx type_
+  else Session.quote_type e ctx type_

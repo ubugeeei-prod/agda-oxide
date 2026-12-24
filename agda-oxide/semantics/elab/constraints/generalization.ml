@@ -24,8 +24,8 @@ let telescope e ctx g variables metas term =
     | [] -> []
     | (meta, name, type_) :: rest ->
         ( binder_for g meta name,
-          abstract_metas ~arity (List.rev earlier) (Session.quote e ctx type_)
-        )
+          abstract_metas ~arity (List.rev earlier)
+            (Session.quote_type e ctx type_) )
         :: binders (meta :: earlier) rest
   in
   List.fold_right

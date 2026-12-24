@@ -20,7 +20,7 @@ let index_sorts e inner token type_ sort =
     match Eval.force e.Session.core type_ with
     | Term.VPi (binder, domain, closure) ->
         let index_sort =
-          try Kernel.core_sort e ctx (Session.quote e ctx domain)
+          try Kernel.core_sort e ctx (Session.quote_type e ctx domain)
           with Kernel.Ill_typed reason ->
             Session.fail e token
               ("the sort of the index " ^ Session.show e ctx domain

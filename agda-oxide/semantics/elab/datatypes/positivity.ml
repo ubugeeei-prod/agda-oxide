@@ -61,7 +61,8 @@ let scan_index_transport e g id (info : Term.datatype) ctx at =
           let ctx =
             if size < info.parameters then ctx
             else (
-              scan e g id ctx size at (Eval.quote e.core size domain);
+              scan e g id ctx size at
+                (Telescope.read e ~first_open:g.first_open size domain);
               Other :: ctx)
           in
           indices ctx (size + 1)
@@ -84,7 +85,7 @@ let scan_path e g id ctx size ~fields_at ~endpoint family left right =
   (match Eval.force e.core (Eval.apply e.core family (variable size)) with
   | Term.VPi (_, domain, _) ->
       scan e g id (Other :: ctx) (size + 1) fields_at
-        (Eval.quote e.core (size + 1) domain)
+        (Telescope.read e ~first_open:g.first_open (size + 1) domain)
   | _ -> ());
   scan e g id ctx size endpoint left;
   scan e g id ctx size endpoint right

@@ -83,7 +83,8 @@ let graph_of e ctx entries =
   in
   Array.iteri
     (fun index (_, _, type_) ->
-      add_dependencies e.Session.core graph index (Session.quote e ctx type_))
+      add_dependencies e.Session.core graph index
+        (Session.quote_type e ctx type_))
     entries;
   graph
 

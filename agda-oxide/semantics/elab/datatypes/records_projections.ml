@@ -52,12 +52,12 @@ let field_term (e : Session.state) receiver transport ~index
     Quotation.map_variables ~lambda_annotations:true e.core
       (fun depth index -> Term.Var (depth + index + 1))
       field.type_
-  else Session.quote e receiver.with_record field_type
+  else Session.quote_type e receiver.with_record field_type
 
 let add_projection (record : Telescope.record) receiver spelling field_term =
   let e = record.state in
   let record_name = Session.text e record.name in
-  let domain = Session.quote e record.parameters receiver.record_type in
+  let domain = Session.quote_type e record.parameters receiver.record_type in
   let projection =
     Datatypes.add_global e
       ~name:(record_name ^ "." ^ spelling)

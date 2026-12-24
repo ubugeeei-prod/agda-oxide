@@ -120,5 +120,9 @@ let register it =
       Term.withhold_definitions st;
       assert_eq ~expected:true (read large == value);
       equal_int ~expected:large (named value);
-      Term.drop_kept_constants st;
+      (* The value cannot mention a definition that came after it. *)
+      Term.drop_kept_constants st (Term.global_count st);
+      equal_int ~expected:large (named value);
+      assert_eq ~expected:true (read large == value);
+      Term.drop_kept_constants st small;
       equal_int ~expected:(-1) (named value))

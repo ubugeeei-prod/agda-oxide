@@ -68,6 +68,15 @@ let save st ~epoch id arguments value =
 module Constants = struct
   let buckets = 128
 
+  (* The termination check evaluates without retaining calls, between
+     declarations that retain them. In the table that outlives a declaration
+     each mode has its own buckets, so neither replaces the values of the
+     other. *)
+  let[@inline] bucket st ~kept id =
+    if kept then
+      ((2 * id) + Bool.to_int st.Term.retain_calls) land ((2 * buckets) - 1)
+    else id land (buckets - 1)
+
   let shares st id =
     id < st.Term.scope.completed_globals
     && st.operand_capture = None
@@ -79,7 +88,7 @@ module Constants = struct
     && not (Eval_operands.rewriting_active st)
 
   let matching st table ~kept id tree =
-    match table.(id land (buckets - 1)) with
+    match table.(bucket st ~kept id) with
     | This read
       when read.Term.constant_id = id && read.constant_tree == tree
            && (kept || read.constant_epoch = st.Term.retractions)
@@ -125,22 +134,47 @@ module Constants = struct
   (* The name of a large constant whose value is this very object. A solution
      that names it stays small and evaluates to the same object, where a copy
      grows with the value written out. *)
-  let find_name st value =
+  let find_name st constants value =
     let rec find = function
       | [] -> Null
       | read :: rest ->
           if read.Term.constant_value == value then This read.constant_id
           else find rest
     in
-    match value with
-    | (Term.VDef (_, _ :: _) | Term.VCon (_, _ :: _)) when shares st (-1) ->
-        find st.Term.scope.large_constants
-    | _ -> Null
+    if shares st (-1) then find constants else Null
+
+  let any_name st =
+    match st.Term.scope with
+    | { large_constants = []; large_constructions = []; _ } -> false
+    | _ -> true
 
   let[@inline always] name st value =
-    match st.Term.scope.large_constants with
-    | [] -> Null
-    | _ :: _ -> find_name st value
+    match value with
+    | Term.VDef (_, _ :: _) -> (
+        match st.Term.scope.large_constants with
+        | [] -> Null
+        | constants -> find_name st constants value)
+    | Term.VCon (_, _ :: _) -> (
+        match st.Term.scope.large_constructions with
+        | [] -> Null
+        | constants -> find_name st constants value)
+    | _ -> Null
+
+  (* A name stays with the mode that read it first. The other mode reads whole
+     chains again and would push the names in use out of the list. So would
+     the terms of a chain of types if they shared the list of the types. *)
+  let remember_name st (read : Term.constant_read) =
+    let scope = st.Term.scope in
+    match
+      scope.kept_constants.(bucket st ~kept:true read.constant_id lxor 1)
+    with
+    | This known when known.constant_id = read.constant_id -> ()
+    | _ -> (
+        match read.constant_value with
+        | Term.VCon _ ->
+            scope.large_constructions <-
+              read :: take 15 scope.large_constructions
+        | _ -> scope.large_constants <- read :: take 15 scope.large_constants)
 
   (* [epoch] is the retraction count when the evaluation started. *)
   let save st ~epoch id tree value =
@@ -153,16 +187,44 @@ module Constants = struct
           Term.constant_id = id;
           constant_tree = tree;
           constant_epoch = epoch;
+          constant_completed = scope.completed_globals;
           constant_inference = st.call_inference;
           constant_retains = st.retain_calls;
           constant_value = value;
         }
       in
-      scope.constants.(id land (buckets - 1)) <- This read;
+      scope.constants.(bucket st ~kept:false id) <- This read;
       (* A trial may take back the solutions this value went through. *)
       if st.solution_trail = None && uncounted large value <= 0 then (
         if Array.length scope.kept_constants = 0 then
-          scope.kept_constants <- Array.make buckets Null;
-        scope.kept_constants.(id land (buckets - 1)) <- This read;
-        scope.large_constants <- read :: take 15 scope.large_constants))
+          scope.kept_constants <- Array.make (2 * buckets) Null;
+        scope.kept_constants.(bucket st ~kept:true id) <- This read;
+        remember_name st read))
 end
+
+(* A solved instance can be a constant function returning a checked
+   dictionary. Keep its closed name just as for a direct call. Any
+   extra argument, projection or other body requires normal readback. *)
+let completed_solution st meta spine =
+  let done_ id =
+    if
+      id >= 0
+      && id < st.Term.scope.completed_globals
+      && not (Term.global st id).sealed
+    then (
+      Term.tick st;
+      This id)
+    else Null
+  in
+  let rec unwrap fuel term spine =
+    match (term, spine) with
+    | Term.Def id, [] -> done_ id
+    | Term.Lam (_, inner), Term.EApp _ :: tail when fuel > 0 ->
+        unwrap (fuel - 1) inner tail
+    | _ -> Null
+  in
+  match (st.metas.(meta).solution, spine) with
+  | Some (Term.VLam (_, { body; env = [] })), Term.EApp _ :: tail ->
+      unwrap 31 body tail
+  | Some (Term.VCall (id, [], _)), [] -> done_ id
+  | _ -> Null

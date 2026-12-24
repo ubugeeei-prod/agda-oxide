@@ -214,6 +214,12 @@ let define e ctx name binder type_ value =
 let eval e ctx term = Context.eval e.core ctx term
 let quote e ctx value = Context.quote e.core ctx value
 
+(* Read back a type that is stored and evaluated again later. A large constant
+   keeps its name. Its value written out would become a separate copy at each
+   use, and two copies share nothing when they are compared. *)
+let quote_type e (ctx : Context.t) value =
+  Eval.quote_before e.core ~before:max_int ctx.level value
+
 let render_term e names term =
   let projections : Print.projection_style =
     if Options.postfix_projections e.options then Print.Postfix

@@ -293,6 +293,7 @@ type constant_read = {
   constant_id : int;
   constant_tree : tree;
   constant_epoch : int;
+  constant_completed : int;
   constant_inference : call_inference;
   constant_retains : bool;
   constant_value : value;
@@ -354,10 +355,12 @@ type evaluation_scope = {
   mutable constants : constant_read or_null array;
   (* Those with large values, across declarations. Types of finished
      definitions hold these values too, so both stay one object. Dropped when
-     a definition is sealed or unsealed. *)
+     a definition that they can mention is sealed or unsealed. *)
   mutable kept_constants : constant_read or_null array;
   (* The newest of them, whose names can stand for their values. *)
   mutable large_constants : constant_read list;
+  (* The same for values that are constructor applications. *)
+  mutable large_constructions : constant_read list;
   mutable opening_at : int;
   mutable bounds_at : int;
   mutable reading_line : bool;
@@ -434,6 +437,7 @@ let evaluation_scope () =
     retained_at = -1;
     constants = [||];
     large_constants = [];
+    large_constructions = [];
     kept_constants = [||];
     opening_at = -1;
     bounds_at = -1;
@@ -602,10 +606,19 @@ let release_instances st =
    current scope may no longer see. *)
 let withhold_definitions st = st.retractions <- st.retractions + 1
 
-(* Call when a definition is sealed or unsealed. *)
-let drop_kept_constants st =
-  st.scope.kept_constants <- [||];
-  st.scope.large_constants <- []
+(* Call when definition [id] is sealed or unsealed. A value saved when only
+   older definitions were complete cannot have unfolded [id]. *)
+let drop_kept_constants st id =
+  let scope = st.scope in
+  let stays read = read.constant_completed <= id in
+  Array.iteri
+    (fun i entry ->
+      match entry with
+      | This read when not (stays read) -> scope.kept_constants.(i) <- Null
+      | _ -> ())
+    scope.kept_constants;
+  scope.large_constants <- List.filter stays scope.large_constants;
+  scope.large_constructions <- List.filter stays scope.large_constructions
 
 let rec drop_settled_open boundary = function
   | id :: rest when id >= boundary -> drop_settled_open boundary rest
