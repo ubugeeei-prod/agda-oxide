@@ -223,6 +223,18 @@ let needs_result (argument : Operators.argument) =
       atom_needs_result atom
   | _ -> false
 
+(* In [eq/ _ _ (u , solve R)], the path between the two sides determines the
+   relation, and with it the goal that the macro inspects. Split the proof
+   from the sides, so the result is compared before the proof is checked. *)
+let relation_proof e ctx (arguments : Operators.argument list) expected =
+  match List.rev arguments with
+  | ({ arg_visibility = Term.Explicit; arg_name = None; _ } as proof)
+    :: (_ :: _ as sides)
+    when Head_macros.contains_macro e ctx proof
+         && Option.is_some (Session.path_type e expected) ->
+      Some (List.rev sides, proof)
+  | _ -> None
+
 (* A rigid record result can determine the carrier of a hidden function
    before its field is checked. Otherwise [f] in [(f , q) : Choice ?b]
    can be specialized at one hidden argument while the carrier is open.
@@ -290,12 +302,19 @@ let check_candidate ~apply ~check (e : Session.state) ctx token ~use ids
   let result_first = has_recursive_index e id type_ arguments expected in
   if target_blocked && arguments <> [] then
     compare_record_result e ctx id type_ arguments expected;
+  let head = Term.Con id in
   if result_first || List.exists needs_result arguments then
-    Head_application.check_application ~check ~apply e ctx token (Term.Con id)
-      type_ arguments expected
+    Head_application.check_application ~check ~apply e ctx token head type_
+      arguments expected
   else
-    let term, type_ = apply e ctx token (Term.Con id) type_ arguments in
-    Head_elimination.check_implicit e ctx token term type_ expected
+    match relation_proof e ctx arguments expected with
+    | Some (sides, proof) ->
+        let term, type_ = apply e ctx token head type_ sides in
+        Head_application.check_application ~check ~apply e ctx token term type_
+          [ proof ] expected
+    | None ->
+        let term, type_ = apply e ctx token head type_ arguments in
+        Head_elimination.check_implicit e ctx token term type_ expected
 
 (* {1 The choice} *)
 

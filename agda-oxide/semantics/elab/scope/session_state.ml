@@ -425,6 +425,8 @@ type state = {
      first token, and the constructors that name can stand for there. *)
   fixed_constructors : (int, scoped_constructor list) Hashtbl.t;
   mutable nesting : int;
+  (* The nesting of a body whose definition can wait for its uses, or -1. *)
+  mutable awaiting_body : int;
   mutable auxiliaries : int;
   (* Keep source order and binder names only while checking a quoteTerm.
      Case trees retain the checked bodies but erase this syntax. *)

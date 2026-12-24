@@ -107,6 +107,22 @@ let proof_operand e ctx (argument : Operators.argument) =
         arguments
   | tree -> macro_consumer e ctx tree
 
+(* Whether a proof macro occurs in an operand or in a tuple such as
+   [(u , solve R)]. *)
+let contains_macro (e : Session.state) ctx (argument : Operators.argument) =
+  let rec contains = function
+    | Mixfix.Leaf { Parse.form = Parse.Paren inner; _ } ->
+        Term.tick e.core;
+        contains (Operators.tree_of e ctx inner)
+    | Mixfix.Leaf atom | Mixfix.Apply (Mixfix.Leaf atom, _) ->
+        macro_head e ctx atom
+    | Mixfix.Operator (_, _, arguments) -> List.exists contains arguments
+    | _ -> false
+  in
+  Session.Ids.length e.session.macros > 0
+  && argument.arg_checker = None
+  && contains argument.arg_tree
+
 let equality_goal e domain =
   Option.is_some (Session.path_type e domain)
   ||

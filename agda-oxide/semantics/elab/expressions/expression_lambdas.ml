@@ -318,4 +318,6 @@ let check_operand (rules : Expression_context.checker) (e : Session.state) ctx
   else
     match Heads.pending_macro e ctx tree expected with
     | Some atom -> postpone_lambda ~tree e ctx atom expected
-    | None -> rules.check_tree ~as_operand:true e ctx tree expected
+    | None ->
+        Heads.await_use e ctx tree expected;
+        rules.check_tree ~as_operand:true e ctx tree expected

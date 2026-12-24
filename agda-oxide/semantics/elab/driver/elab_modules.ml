@@ -57,6 +57,7 @@ let initial_state session ~hooks ~root ~navigation ~path ~name tokens
     sections = [];
     fixed_constructors = Hashtbl.create 8;
     nesting = 0;
+    awaiting_body = -1;
     auxiliaries = 0;
     quoted_patterns = None;
     parameter_domains = [];

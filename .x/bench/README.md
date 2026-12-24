@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Check a local proof after its use when its macro needs the goal](history/2026_12_25_localisation_base/README.md) checks `Localisation/Base`, and Cubical reaches 1,073 of 1,257.
+
 [Pass the free fields of partly fixed records](history/2026_12_25_fields_of_fixed_records/README.md) checks three more modules of graded-type-theory. The additional projects reach 6,585 of 6,760.
 
 [Keep expensive proofs that tactics build as calls](history/2026_12_24_named_tactic_proofs/README.md): one ring solver call needs 0.36 million steps instead of 24.5 million, and Cubical reaches 1,072 of 1,257.

@@ -128,6 +128,10 @@ type diagnostic = {
 
 exception Error of diagnostic
 
+(* The macro at this token inspects a goal that the use of the definition
+   being checked can still determine. *)
+exception Open_macro_goal of int
+
 (* A module of Agda's own library bound a builtin that a module the session
    checked earlier, but that it does not import, had bound. Agda loads its
    library precompiled and reports the binding where the module is imported. *)

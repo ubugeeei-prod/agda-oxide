@@ -226,11 +226,22 @@ let define_function ?(trailing = Session.As_written) ?written_in ?field_modules
   if not postpone then finish_function e checked (compile ())
   else
     let restore = Postponement.save_obligations e in
-    match Unify.undo_on_error e.core compile with
+    let outer_body = e.awaiting_body in
+    e.awaiting_body <- e.nesting;
+    let postpone stuck =
+      restore ();
+      postpone_definition e checked ~trailing ~written stuck
+    in
+    match
+      Fun.protect
+        ~finally:(fun () -> e.awaiting_body <- outer_body)
+        (fun () -> Unify.undo_on_error e.core compile)
+    with
     | tree -> finish_function e checked tree
     | exception Clauses.Stuck_split (stuck_token, message) ->
-        restore ();
-        postpone_definition e checked ~trailing ~written (stuck_token, message)
+        postpone (stuck_token, message)
+    | exception Session.Open_macro_goal token ->
+        postpone (token, "undetermined goal of a macro")
 
 (* Check the definitions that wait for their signatures again: those whose
    signatures have fewer open metavariables, or all of them when the block
