@@ -111,6 +111,7 @@ let rec apply_parameters e ctx term ty = function
               Term.visibility = Term.Implicit;
               irrelevant = false;
               erased = false;
+              flat = false;
               tactic = None;
               _;
             },

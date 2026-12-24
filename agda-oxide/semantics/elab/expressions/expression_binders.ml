@@ -126,7 +126,7 @@ and under_arrows e ctx count term =
       term
 
 and arrow_type (rules : Expression_context.checker) e ctx count
-    (expr : Parse.expr) ~erased (domain : Parse.expr) codomain =
+    (expr : Parse.expr) ~erased ~flat (domain : Parse.expr) codomain =
   let domain, irrelevant =
     match domain.form with
     | Parse.Dot inner -> (inner, true)
@@ -143,13 +143,16 @@ and arrow_type (rules : Expression_context.checker) e ctx count
     | _ -> (domain, Term.Explicit)
   in
   let domain_term, domain_sort =
+    let ctx = Context.argument_scope { (Term.explicit "_") with flat } ctx in
     Session.erased_position e erased (fun () -> check_type rules e ctx domain)
   in
   let domain_value = Session.eval e ctx domain_term in
   let irrelevant =
     irrelevant || Session.proposition_domain e ctx domain_sort domain_value
   in
-  let binder = { (Term.explicit "_") with visibility; irrelevant; erased } in
+  let binder =
+    { (Term.explicit "_") with visibility; irrelevant; erased; flat }
+  in
   let codomain_term, codomain_sort =
     arrow_tail rules e ctx (count + 1) codomain
   in
@@ -168,9 +171,11 @@ and arrow_tail rules e ctx count (expr : Parse.expr) =
   | Parse.Erased_arrow (quantity, domain, codomain) ->
       (* [@ω A → B] is the plain arrow. *)
       let erased = Parse.is_erased (Some quantity) in
-      arrow_type rules e ctx count expr ~erased domain codomain
+      let flat = Parse.is_flat (Some quantity) in
+      arrow_type rules e ctx count expr ~erased ~flat domain codomain
   | Parse.Arrow (domain, codomain) ->
-      arrow_type rules e ctx count expr ~erased:false domain codomain
+      arrow_type rules e ctx count expr ~erased:false ~flat:false domain
+        codomain
   | _ when count > 0 ->
       let term, sort = check_type rules e ctx expr in
       (under_arrows e ctx count term, sort)
@@ -283,6 +288,7 @@ and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
       let { Operators.token = name; spelling; visibility; _ } = bound in
       Term.set_origin e.Session.core name;
       let erased = Parse.is_erased bound.quantity in
+      let flat = Parse.is_flat bound.quantity in
       (* Agda's [checkTacticAttribute]: a tactic is checked against
          [Term → TC ⊤] before the domain, in the context of the binder. *)
       let tactic =
@@ -294,6 +300,7 @@ and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
       in
       (* The domain of an erased argument is checked in compile-time mode. *)
       let domain_term, known_sort, domain, shared =
+        let ctx = Context.argument_scope { (Term.explicit "") with flat } ctx in
         Session.erased_position e erased (fun () ->
             binder_domain rules ~shared e ctx bound rest)
       in
@@ -311,7 +318,14 @@ and pi_type (rules : Expression_context.checker) ?(shared = None) e ctx names
         | pattern -> (spelling, pattern)
       in
       let binder =
-        { (Term.explicit label) with visibility; irrelevant; erased; tactic }
+        {
+          (Term.explicit label) with
+          visibility;
+          irrelevant;
+          erased;
+          flat;
+          tactic;
+        }
       in
       Metas.refuse_tactic_binder e name binder;
       let inner =

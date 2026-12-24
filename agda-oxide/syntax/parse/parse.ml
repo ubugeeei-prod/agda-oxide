@@ -345,6 +345,7 @@ let file (cursor : Cursor.cursor) ~preamble ~header declarations =
     declarations;
     has_imports_or_pragmas = cursor.has_imports_or_pragmas;
     first_erasure = cursor.first_erasure;
+    first_cohesion = cursor.first_cohesion;
     relevance_attributes = List.rev cursor.relevance_attributes;
     ignored_attributes = List.rev cursor.ignored_attributes;
   }

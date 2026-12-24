@@ -157,6 +157,7 @@ let project_known_instance ~check e ctx token origin projection_type principal
             in
             (if matches then
                let supplied =
+                 let ctx = Context.argument_scope binder ctx in
                  Session.erased_position e binder.erased (fun () ->
                      check e ctx argument domain)
                in

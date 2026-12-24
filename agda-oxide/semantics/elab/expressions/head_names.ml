@@ -36,6 +36,37 @@ let relevant_use ?parameter e ctx token index =
          "[VariableIsErased] Variable %s is declared erased, so it cannot be \
           used here"
          (name ()))
+  else if not (Context.flat_use ctx (ctx.level - 1 - index)) then
+    Session.fail e token
+      (Printf.sprintf
+         "[VariableIsOfUnusableCohesion] Variable %s is not flat, so it cannot \
+          be used in a flat argument"
+         (name ()))
+
+(* A definition of an enclosing module takes the module's parameters. Agda
+   reports the first one that this position cannot use. *)
+let usable_parameters e (ctx : Context.t) token id prefix =
+  if ctx.flat_from > 0 then (
+    (* A value of a let expression is an ordinary variable. One that a flat
+       argument binds itself cannot be told from the last one outside it
+       while neither has a variable in between: refuse both. *)
+    if
+      prefix <= ctx.flat_from && Session.Ids.mem e.Session.session.let_values id
+    then
+      Session.fail e token
+        (Printf.sprintf
+           "[VariableIsOfUnusableCohesion] Variable %s is not flat, so it \
+            cannot be used in a flat argument"
+           (Session.text e token));
+    for slot = 0 to min prefix ctx.flat_from - 1 do
+      Term.tick e.core;
+      if not (Context.flat_use ctx slot) then
+        Session.fail e token
+          (Printf.sprintf
+             "[InvalidModalTelescopeUse] The module parameter %s is used here \
+              indirectly, but it is not flat"
+             (List.nth ctx.names (ctx.level - 1 - slot)))
+    done)
 
 (* Agda's [DefinitionIsErased]: an erased definition, constructor, or
    projection is usable only in compile-time mode. *)
@@ -267,6 +298,7 @@ let rec head_of_entity ?last e ctx token entity =
             (Printf.sprintf
                "%s is declared irrelevant, so it cannot be used here"
                (Session.text e token));
+      usable_parameters e ctx token id prefix;
       let term, type_ = global_reference e ctx id prefix in
       Head_term (term, type_)
   | Session.Constructors uses -> (

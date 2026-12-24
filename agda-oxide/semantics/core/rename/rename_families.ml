@@ -7,6 +7,7 @@ let composition = function
       ( {
           visibility = Term.Explicit;
           erased = false;
+          flat = false;
           irrelevant = false;
           tactic = None;
           transport_levels = Term.Unknown_levels | Term.Closed_levels _;

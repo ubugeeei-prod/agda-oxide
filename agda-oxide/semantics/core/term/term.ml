@@ -19,6 +19,7 @@ let explicit name =
     visibility = Explicit;
     irrelevant = false;
     erased = false;
+    flat = false;
     tactic = None;
     transport_levels = Unknown_levels;
   }

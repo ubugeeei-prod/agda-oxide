@@ -59,6 +59,7 @@
   (clauses/clauses_reachable_rows.agda as clauses_reachable_rows.agda)
   (scope/context.agda as context.agda)
   (scope/context_quantities.agda as context_quantities.agda)
+  (scope/context_cohesion.agda as context_cohesion.agda)
   (clauses/copatterns.agda as copatterns.agda)
   (clauses/copatterns_sibling_arguments.agda
    as

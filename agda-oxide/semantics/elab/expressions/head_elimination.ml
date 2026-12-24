@@ -44,6 +44,7 @@ let constructor_fields ~check ?(fixed = 0) (e : Session.state) ctx id known
             match (given, expected) with
             | Some argument, _ ->
                 let value =
+                  let ctx = Context.argument_scope binder ctx in
                   Session.erased_position e binder.erased (fun () ->
                       Session.eval e ctx (check e ctx argument domain))
                 in
@@ -283,6 +284,7 @@ let settle_partial_family e ctx inferred expected =
             Term.visibility = Term.Explicit;
             irrelevant = true;
             erased = false;
+            flat = false;
             _;
           },
           domain,

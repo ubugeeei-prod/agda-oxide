@@ -126,6 +126,8 @@ let hidden_argument_puns options =
 
 let qualified_instances options = value options Qualified_instances
 let erasure options = value options Erasure
+let cohesion options = value options Cohesion
+let flat_split options = value options Flat_split
 let erase_record_parameters options = value options Erase_record_parameters
 let erased_matches options = value options Erased_matches
 let projection_like options = value options Projection_like
@@ -435,7 +437,8 @@ let honoured = function
   | Backtracking_instance_search | Prop | Erasure | Erased_matches
   | Erase_record_parameters | Projection_like | Rewriting | Two_level
   | Irrelevant_projections | Infer_absurd_clauses | Cumulativity
-  | Omega_in_omega | Termination_check | Positivity_check ->
+  | Omega_in_omega | Termination_check | Positivity_check | Cohesion
+  | Flat_split ->
       true
   | Require_unique_meta_solutions ->
       (* In Agda 2.8.0, Conversion.compareAs consults this setting only for

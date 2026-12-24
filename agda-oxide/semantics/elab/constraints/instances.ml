@@ -58,6 +58,7 @@ let resolve ?meta e ctx token ~irrelevant domain =
 (* Capture the binder's quantity when creating the obligation. A deferred
    search restores this mode even after the application has been checked. *)
 let resolve_binder ?meta e ctx token (binder : Term.binder) domain =
+  let ctx = Context.argument_scope binder ctx in
   Session.erased_position e binder.erased (fun () ->
       resolve ?meta e ctx token ~irrelevant:binder.irrelevant domain)
 

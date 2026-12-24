@@ -237,6 +237,7 @@ let rec equal_terms left right =
       left_binder.visibility = right_binder.visibility
       && left_binder.irrelevant = right_binder.irrelevant
       && left_binder.erased = right_binder.erased
+      && left_binder.flat = right_binder.flat
       && equal_terms left_domain right_domain
       && equal_terms left right
   | App (left_fn, left), App (right_fn, right) ->

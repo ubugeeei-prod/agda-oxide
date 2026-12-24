@@ -326,7 +326,7 @@ let note_projections (e : Session.state) projections fields =
 let omitted_field ?inherit_field (e : Session.state) ctx token projection
     (binder : Term.binder) domain closure =
   match (inherit_field, binder.visibility) with
-  | Some inherited, Term.Explicit ->
+  | Some inherited, Term.Explicit when not binder.flat ->
       Session.erased_position e binder.erased (fun () ->
           inherited projection domain)
   | _, Term.Instance -> Instances.resolve_binder e ctx token binder domain
@@ -376,6 +376,7 @@ let check_record ?inherit_field ~check ~check_member (e : Session.state) ctx
   note_projections e info.projections fields;
   let written = index_record_fields e fields in
   let given (binder : Term.binder) domain value =
+    let ctx = Context.argument_scope binder ctx in
     Session.erased_position e binder.erased @@ fun () ->
     match value with
     | Written_field value -> check e ctx value domain

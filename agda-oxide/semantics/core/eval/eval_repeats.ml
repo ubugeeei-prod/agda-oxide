@@ -66,7 +66,7 @@ and same_whnf (engine : Operands.engine) st first_order sides =
   | Term.VLevel (a, []), Term.VLevel (b, []) when a = b -> Matched
   | Term.VLam (a, l), Term.VLam (b, r)
     when a.visibility = b.visibility
-         && a.erased = b.erased
+         && a.erased = b.erased && a.flat = b.flat
          && a.irrelevant = b.irrelevant ->
       same_body engine st l r
   | Term.VLit left, Term.VLit right ->

@@ -35,6 +35,7 @@ let register ~options ~unsupported it =
           ("two-level", false);
           ("cumulativity", false);
           ("omega-in-omega", false);
+          ("cohesion", false);
           ("positivity-check", true);
           ("termination-check", true);
         ]
@@ -44,7 +45,6 @@ let register ~options ~unsupported it =
           ("unicode", true);
           ("allow-incomplete-matches", false);
           ("type-in-type", false);
-          ("cohesion", false);
           ("polarity", false);
           ("injective-type-constructors", false);
           ("experimental-irrelevance", false);

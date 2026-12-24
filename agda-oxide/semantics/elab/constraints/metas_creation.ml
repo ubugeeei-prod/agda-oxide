@@ -85,6 +85,7 @@ let refuse_tactic_binder e token (binder : Term.binder) =
    a tactic. *)
 let omitted_with_result ~expected e ctx token (binder : Term.binder)
     (closure : Term.closure) type_ =
+  let ctx = Context.argument_scope binder ctx in
   Session.erased_position e binder.erased (fun () ->
       let meta = typed_meta e ctx token type_ in
       (match binder.tactic with

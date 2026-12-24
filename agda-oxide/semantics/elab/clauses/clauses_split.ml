@@ -210,6 +210,11 @@ let branch_context split ~indexed ~fields ctx value =
   let { state = e; problem = p; variable; _ } = split in
   (* What a match on an erased argument binds is erased too. *)
   let ctx = if split.erased then Context.erase_from p.ctx.level ctx else ctx in
+  let ctx =
+    if (Context.slot_binder p.ctx variable).Term.flat then
+      Context.flatten_from p.ctx.level ctx
+    else ctx
+  in
   (* A first direct split without index equations opens the fields from
      parameters predating the argument. No type in that telescope can mention
      the new slot. *)
@@ -324,7 +329,9 @@ let split ~compile ?source (e : Session.state) (p : Session.problem) row
   let split =
     { state = e; problem = p; row; variable; source; absurd; token; erased }
   in
-  match find_cases split with
+  let flat = (Context.slot_binder p.ctx variable).Term.flat in
+  if flat then Refinement.require_flat_split e p.ctx variable token;
+  match Session.flat_equations e flat (fun () -> find_cases split) with
   | Some (id, cases) -> split_datatype ~compile split id cases
   | None when absurd && Indices.is_one_empty e (slot_type p variable) ->
       Branches.other_absurd_patterns ~compile e p row token;

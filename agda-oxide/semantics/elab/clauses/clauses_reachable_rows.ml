@@ -14,6 +14,7 @@ let check_dots (e : Session.state) ctx (row : Session.row) =
       | Parse.Underscore -> ()
       | _ ->
           let binder = Context.slot_binder ctx slot in
+          let ctx = Context.argument_scope binder ctx in
           Session.erased_position e binder.erased (fun () ->
               let term =
                 Expression.check e ctx expr (Context.slot_type ctx slot)

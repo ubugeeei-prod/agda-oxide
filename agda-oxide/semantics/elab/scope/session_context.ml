@@ -272,6 +272,14 @@ let erased_position e erased f =
     Fun.protect ~finally:(fun () -> e.compile_time <- e.compile_time - 1) f)
   else f ()
 
+(* Run [f] where the index equations come from a flat argument, or not. *)
+let flat_equations e flat f =
+  let outer = e.flat_equations in
+  if flat = outer then f ()
+  else (
+    e.flat_equations <- flat;
+    Fun.protect ~finally:(fun () -> e.flat_equations <- outer) f)
+
 let lexical_state e =
   {
     lexical_scope = e.scope;

@@ -449,6 +449,7 @@ and unify_functions engine st (mode @ local) level (left_binder : Term.binder)
     left_binder.visibility <> right_binder.visibility
     || left_binder.irrelevant <> right_binder.irrelevant
     || left_binder.erased <> right_binder.erased
+    || left_binder.flat <> right_binder.flat
   then raise Term.Mismatch;
   unify engine st mode level left_domain right_domain;
   let fresh = Term.VRigid (level, []) in

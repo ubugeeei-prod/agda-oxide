@@ -101,8 +101,8 @@ let variable_type (e : Session.state) (p : Session.problem) ctx domain
 
 (* Bind one more field of the value, whose type is the next domain of the
    constructor's type or, for a path constructor, the interval. *)
-let bind_field (e : Session.state) p ~erased (info : Term.constructor) token
-    telescope operand =
+let bind_field (e : Session.state) p ~erased ~flat (info : Term.constructor)
+    token telescope operand =
   let field = Eval.force_operand e.core operand in
   let { ctx; bounds; outer_binders; _ } = telescope in
   let slots = ctx.level :: telescope.slots in
@@ -117,7 +117,11 @@ let bind_field (e : Session.state) p ~erased (info : Term.constructor) token
       let bounds = quote_field e ctx binder value :: bounds in
       let domain, binder = variable_type e p ctx domain binder value in
       let binder =
-        if erased then { binder with Term.erased = true } else binder
+        {
+          binder with
+          Term.erased = binder.erased || erased;
+          flat = binder.flat || flat;
+        }
       in
       {
         ctx = Session.define e ctx "" binder domain value;
@@ -248,6 +252,8 @@ let open_known (e : Session.state) (p : Session.problem) bounds known =
   let erased =
     (Context.slot_binder p.ctx slot).Term.erased && e.compile_time = 0
   in
+  let flat = (Context.slot_binder p.ctx slot).Term.flat in
+  if flat then Refinement.require_flat_split e p.ctx slot token;
   if erased then
     Refinement.erased_match e p.ctx slot token info.datatype ~possible:1;
   let parameters = known_parameters e p known info in
@@ -257,7 +263,7 @@ let open_known (e : Session.state) (p : Session.problem) bounds known =
   in
   let { ctx; bounds; slots; outer_binders; _ } =
     List.fold_left
-      (bind_field e p ~erased info token)
+      (bind_field e p ~erased ~flat info token)
       { ctx = p.ctx; type_; bounds; slots = []; outer_binders = [] }
       fields
   in

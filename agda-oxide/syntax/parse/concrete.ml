@@ -1,8 +1,11 @@
 type visibility = Explicit | Implicit | Instance
-type quantity = Zero | Omega
+
+(* [Flat] is the cohesion [@♭]. A binder has at most one of the three. *)
+type quantity = Zero | Omega | Flat
 type erasure = { at : int; annotation : int; quantity : quantity }
 
 let is_erased = function Some { quantity = Zero; _ } -> true | _ -> false
+let is_flat = function Some { quantity = Flat; _ } -> true | _ -> false
 
 type expr = { first : int; last : int; form : form }
 
@@ -284,6 +287,7 @@ type t = {
   declarations : declaration list;
   has_imports_or_pragmas : bool;
   first_erasure : int option;
+  first_cohesion : int option;
   relevance_attributes : int list;
   ignored_attributes : ignored_attribute list;
 }
@@ -318,6 +322,7 @@ let preamble file = file.preamble
 (* The module's declarations, after the header when there is one. *)
 let declarations file = file.declarations
 let first_erasure file = file.first_erasure
+let first_cohesion file = file.first_cohesion
 let relevance_attributes file = file.relevance_attributes
 
 (* Copy the exact source spelling of a node's token interval. *)

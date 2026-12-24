@@ -194,6 +194,7 @@ and search_arguments position instances =
       let position =
         {
           position with
+          ctx = Context.argument_scope binder ctx;
           depth = depth + 1;
           relevant = relevant && not binder.irrelevant;
         }
@@ -323,7 +324,12 @@ and commit position candidate goal =
         else argument
       in
       let position =
-        { position with depth = depth + 1; relevant = not binder.irrelevant }
+        {
+          position with
+          ctx = Context.argument_scope binder ctx;
+          depth = depth + 1;
+          relevant = not binder.irrelevant;
+        }
       in
       Session.erased_position e binder.erased (fun () ->
           require position ~deferred:false meta domain))

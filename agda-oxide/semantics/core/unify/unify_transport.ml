@@ -383,7 +383,7 @@ let rec compare (engine : Spines.engine) st (mode @ local) level projections
         not
           (family == family'
           || (not (x.Term.irrelevant || y.Term.irrelevant))
-             && x.erased = y.erased
+             && x.erased = y.erased && x.flat = y.flat
              && x.visibility = y.visibility
              && st.Term.depth < st.max_depth
              && Faces.same_transport_line st level ~nested:(projections >= 2) l

@@ -191,6 +191,7 @@ let apply_irrelevant { rules; state = e; ctx; uses; _ } applied argument
     (binder : Term.binder) domain (closure : Term.closure) =
   e.erasing <- e.erasing + 1;
   let proof =
+    let ctx = Context.argument_scope binder ctx in
     Session.erased_position e binder.erased (fun () ->
         check_argument rules e ctx argument domain)
   in
@@ -437,6 +438,7 @@ and apply_operand application applied argument rest binder domain closure =
   let first_meta = Term.meta_count e.core in
   let solved = Term.solved_count e.core in
   let value =
+    let ctx = Context.argument_scope binder ctx in
     Session.erased_position e binder.Term.erased (fun () ->
         Heads.check_operand rules.check_argument e ctx applied.term argument
           domain)

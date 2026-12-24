@@ -337,8 +337,9 @@ let remaining_declarations checkpoint ~path ~library ~navigating ~imports_only
     && same_tokens checkpoint.tokens tokens checkpoint.token
   in
   let erasure_allowed () =
-    Option.is_none file.first_erasure
-    || Options.erasure checkpoint.prologue.options
+    let options = checkpoint.prologue.options in
+    (Option.is_none file.first_erasure || Options.erasure options)
+    && (Option.is_none file.first_cohesion || Options.cohesion options)
   in
   (* Without a header, the leading OPTIONS pragmas are the first
      declarations: the boundary must come after them. *)

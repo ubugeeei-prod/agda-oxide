@@ -79,6 +79,7 @@ let initial_state session ~hooks ~root ~navigation ~path ~name tokens
     macro_block = None;
     erasing = 0;
     compile_time = 0;
+    flat_equations = false;
     irrelevant_body = false;
     captured_patterns = 0;
     deferred = [];
@@ -140,7 +141,15 @@ let apply_options (e : Session.state) ~root ~library file =
   Session.update_call_inference e;
   e.core.max_inversion_depth <- Options.inversion_max_depth e.options;
   if Options.import_sorts e.options then import_sorts e;
-  (* Agda's [AttributeKindNotEnabled]: erasure annotations need --erasure. *)
+  (* Agda's [AttributeKindNotEnabled]: erasure annotations need --erasure,
+     and cohesion annotations --cohesion. *)
+  (match Parse.first_cohesion file with
+  | Some token when not (Options.cohesion e.options) ->
+      raise
+        (source_error e.path e.tokens token
+           "[AttributeKindNotEnabled] Cohesion attributes have not been \
+            enabled (use --cohesion to enable them)")
+  | Some _ | None -> ());
   match Parse.first_erasure file with
   | Some token when not (Options.erasure e.options) ->
       raise

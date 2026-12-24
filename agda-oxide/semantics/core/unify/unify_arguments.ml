@@ -428,7 +428,7 @@ struct
     | Term.VPi (a, domain, body), Term.VPi (b, other, result)
       when a.Term.visibility = b.Term.visibility
            && a.irrelevant = b.irrelevant
-           && a.erased = b.erased ->
+           && a.erased = b.erased && a.flat = b.flat ->
         Term.tick st;
         Term.enter st;
         equate_types st ~variable_type level domain other;

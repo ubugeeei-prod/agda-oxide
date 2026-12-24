@@ -164,6 +164,7 @@ let is_fixed_head core ~split_pairs (value : Term.value) =
       ( {
           visibility = Explicit;
           erased = false;
+          flat = false;
           irrelevant = false;
           tactic = None;
           transport_levels = Unknown_levels | Closed_levels _;

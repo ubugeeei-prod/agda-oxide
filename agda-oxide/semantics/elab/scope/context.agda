@@ -569,3 +569,4 @@ module ConstantRefinement where
     infer d same-index = d same-index
 
 open import context_quantities public using (module Quantities)
+open import context_cohesion public using (module Cohesion)

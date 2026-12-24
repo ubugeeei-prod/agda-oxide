@@ -2,6 +2,9 @@ type t = {
   level : int;
   (* A partially refined record may refer to later constructor fields. *)
   first_partial : int;
+  (* Inside a flat argument, the slots below this one must be flat to be
+     used. Zero elsewhere. *)
+  flat_from : int;
   env : Term.operand list;
   types : Term.value list;
   names : string list;
@@ -15,6 +18,7 @@ let empty () =
   {
     level = 0;
     first_partial = max_int;
+    flat_from = 0;
     env = [];
     types = [];
     names = [];
@@ -82,6 +86,7 @@ let bind ?written ?(accessible = true) ?(quote = Eval.quote_signature) core ctx
   {
     level = ctx.level + 1;
     first_partial = ctx.first_partial;
+    flat_from = ctx.flat_from;
     env = { Term.operand_raw = Term.VRigid (ctx.level, []) } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
@@ -103,6 +108,7 @@ let define core ctx name binder type_ value =
   {
     level = ctx.level + 1;
     first_partial = ctx.first_partial;
+    flat_from = ctx.flat_from;
     env = { Term.operand_raw = value } :: ctx.env;
     types = type_ :: ctx.types;
     names = name :: ctx.names;
@@ -219,6 +225,40 @@ let erase_from level ctx =
         :: mark (slot - 1) rest
   in
   { ctx with binders = mark (ctx.level - 1) ctx.binders }
+
+(* The same context with the slots from [level] on flat. *)
+let flatten_from level ctx =
+  let rec mark slot = function
+    | [] -> []
+    | (binder : Term.binder) :: rest ->
+        (if slot >= level then { binder with Term.flat = true } else binder)
+        :: mark (slot - 1) rest
+  in
+  { ctx with binders = mark (ctx.level - 1) ctx.binders }
+
+(* The scope of an argument with this binder. A flat argument may only use
+   flat variables, and so may the solutions of its metavariables. *)
+let argument_scope (binder : Term.binder) ctx =
+  if binder.flat then
+    {
+      ctx with
+      flat_from = ctx.level;
+      bound =
+        List.map2
+          (fun bound (binder : Term.binder) -> bound && binder.flat)
+          ctx.bound ctx.binders;
+    }
+  else ctx
+
+(* Whether the current position can use the slot: outside flat arguments any,
+   inside them a flat one, or one that a match identified with it. *)
+let flat_use ctx slot =
+  slot >= ctx.flat_from || (slot_binder ctx slot).Term.flat
+  ||
+  match (List.nth ctx.env (ctx.level - 1 - slot)).Term.operand_raw with
+  | Term.VRigid (other, []) when other <> slot ->
+      (slot_binder ctx other).Term.flat
+  | _ -> false
 
 (* The same context with its erased variables out of the scope of new
    metavariables. *)
@@ -413,6 +453,7 @@ let truncate ctx level =
     level;
     first_partial =
       (if ctx.first_partial < level then ctx.first_partial else max_int);
+    flat_from = ctx.flat_from;
     env = drop count ctx.env;
     types = drop count ctx.types;
     names = drop count ctx.names;

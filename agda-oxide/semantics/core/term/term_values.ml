@@ -136,12 +136,14 @@ module Values = struct
    available at run time. [tactic] is the metaprogram of a function type's
    [@(tactic t)] domain, of type [Term → TC ⊤], scoped like the domain. In a
    [VPi] it is a term in the environment of the codomain's closure. The
-   elaborator runs it to solve an omitted argument; conversion ignores it. *)
+   elaborator runs it to solve an omitted argument; conversion ignores it.
+   [flat] marks the cohesion [@♭]: the argument may only use flat variables. *)
   type binder = {
     name : string;
     visibility : visibility;
     irrelevant : bool;
     erased : bool;
+    flat : bool;
     tactic : term option;
     transport_levels : transport_levels;
   }

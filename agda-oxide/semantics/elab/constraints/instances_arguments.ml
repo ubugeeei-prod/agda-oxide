@@ -54,6 +54,7 @@ let non_rigid_argument (e : Session.state) goal =
 (* An instance argument is solved by search, never by eta expansion, so it is
    no obligation of the ordinary kind. *)
 let argument_meta e ctx token (binder : Term.binder) domain =
+  let ctx = Context.argument_scope binder ctx in
   if binder.visibility = Term.Instance then
     Context.fresh_meta e.Session.core ctx
   else if binder.erased then
@@ -70,6 +71,7 @@ let run_tactic e ctx token ((binder : Term.binder), env, action, hole, domain) =
     Session.unsupported e token "an instance tactic in a speculative search";
   if core.postponed <> [] then Metas.retry_equations e;
   Term.enter core;
+  let ctx = Context.argument_scope binder ctx in
   Session.erased_position e binder.erased (fun () ->
       e.hooks.run_tactic ~result:None e ctx token
         (Eval.eval core env action)

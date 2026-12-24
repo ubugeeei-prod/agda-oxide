@@ -27,6 +27,12 @@ type application = {
 let check application argument domain =
   application.check application.state application.ctx argument domain
 
+(* Check the operand where only flat variables can be used. *)
+let check_flat application ~flat argument domain =
+  let binder = { (Term.explicit "") with flat } in
+  let ctx = Context.argument_scope binder application.ctx in
+  check { application with ctx } argument domain
+
 let apply application term type_ arguments =
   application.apply application.state application.ctx application.token term
     type_ arguments
@@ -50,11 +56,13 @@ let resolve application operand =
   | Erased_instance { token; binder; domain; evidence } ->
       ignore (Instances.resolve_binder ~meta:evidence e ctx token binder domain);
       Term.App (Term.Def Term.erased, evidence)
-  | Waiting (argument, domain, Irrelevant { erased }) ->
+  | Waiting (argument, domain, Flat) ->
+      check_flat application ~flat:true argument domain
+  | Waiting (argument, domain, Irrelevant { erased; flat }) ->
       e.erasing <- e.erasing + 1;
       let proof =
         Session.erased_position e erased (fun () ->
-            check application argument domain)
+            check_flat application ~flat argument domain)
       in
       e.erasing <- e.erasing - 1;
       Term.App (Term.Def Term.erased, proof)
@@ -65,10 +73,10 @@ let resolve application operand =
               Head_macros.check_operand application.check e ctx head argument
                 domain
           | _ -> check application argument domain)
-  | Constrained { argument; domain; placeholder; erased } -> (
+  | Constrained { argument; domain; placeholder; erased; flat } -> (
       let term =
         Session.erased_position e erased (fun () ->
-            check application argument domain)
+            check_flat application ~flat argument domain)
       in
       let token = Operators.tree_token e argument.arg_tree in
       Term.set_origin e.core token;

@@ -50,6 +50,7 @@ let hidden_level e ctx name =
       visibility = Term.Implicit;
       irrelevant = false;
       erased = false;
+      flat = false;
       tactic = None;
       transport_levels = Term.Unknown_levels;
     }
@@ -248,6 +249,7 @@ let bind_name ?written (e : Session.state) ctx (binding : Parse.binding)
       visibility = Operators.visibility_of binding.visibility;
       irrelevant = binding.irrelevant;
       erased = Parse.is_erased binding.erasure;
+      flat = Parse.is_flat binding.erasure;
     }
     type_
 

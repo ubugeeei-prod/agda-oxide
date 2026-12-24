@@ -182,6 +182,7 @@ let rec open_path constructor depth path =
             Term.visibility = Term.Explicit;
             irrelevant = false;
             erased = false;
+            flat = false;
             _;
           },
           _,

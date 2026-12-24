@@ -20,6 +20,8 @@ let check_literal_split e (p : Session.problem) variable token =
       "cannot match on a variable that is bound outside this definition";
   if binder.Term.irrelevant && e.Session.erasing = 0 then
     Session.fail e token "cannot match on an irrelevant argument";
+  if binder.flat then
+    Clauses_refinement.require_flat_split e p.ctx variable token;
   if binder.erased && e.compile_time = 0 && not (erased_split e p variable) then
     Session.unsupported e token "a match on an erased argument"
 

@@ -73,6 +73,17 @@ let select_literal e (p : Session.problem) slot literal =
       retain [] row.Session.active)
     p.rows
 
+(* Agda's [SplitOnUnusableCohesion]. *)
+let require_flat_split e ctx variable token =
+  if not (Options.flat_split e.Session.options) then
+    Session.fail e token
+      ("[SplitOnUnusableCohesion] Cannot pattern match against flat argument \
+        of type "
+      ^ Session.show e ctx (Context.slot_type ctx variable))
+  else if Options.cubical e.options <> `None then
+    (* Agda's function would not compute on transports. *)
+    Session.unsupported e token "a match on a flat argument in Cubical Agda"
+
 (* Agda's rule for a match on an erased argument at run time: at most one
    case may be possible. Without K, the datatype must not be indexed, and
    unless it is a record with eta-equality, --erased-matches must be on. *)

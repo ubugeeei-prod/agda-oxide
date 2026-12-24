@@ -24,6 +24,7 @@ let record_value e obligation inner (info : Term.datatype) spine =
   Term.tick e.Session.core;
   let constructor = info.constructors.(0) in
   let fresh_field binder domain =
+    let inner = Context.argument_scope binder inner in
     let erased =
       binder.Term.erased || obligation.obligation_mode = Session.Compile_time
     in

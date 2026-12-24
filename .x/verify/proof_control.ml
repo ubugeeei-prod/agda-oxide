@@ -96,7 +96,8 @@ let files =
 
 let siblings = function
   | "clauses/patterns.agda" -> [ "clauses/patterns_arguments.agda" ]
-  | "scope/context.agda" -> [ "scope/context_quantities.agda" ]
+  | "scope/context.agda" ->
+      [ "scope/context_quantities.agda"; "scope/context_cohesion.agda" ]
   | _ -> []
 
 let unique_line lines target =

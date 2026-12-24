@@ -233,7 +233,7 @@ let () =
         (unsupported [ "--syntactic-equality=3" ]);
       assert_eq ~expected:(Some "--profile") (unsupported [ "--profile=all" ]);
       (* Options that imply another are named by what they imply. *)
-      assert_eq ~expected:(Some "--cohesion") (unsupported [ "--flat-split" ]);
+      assert_eq ~expected:None (unsupported [ "--flat-split" ]);
       assert_eq ~expected:None
         (unsupported
            [ "--no-require-unique-meta-solutions --lossy-unification" ]);

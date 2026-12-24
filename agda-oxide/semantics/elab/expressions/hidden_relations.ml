@@ -85,6 +85,7 @@ let specialize e ctx token term type_ expected =
                 Term.visibility = Term.Implicit;
                 irrelevant = false;
                 erased = false;
+                flat = false;
                 tactic = None;
                 _;
               },

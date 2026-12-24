@@ -91,6 +91,7 @@ let equality_motive (e : Session.state) (ctx : Context.t) expected domain
             visibility = Term.Implicit;
             irrelevant = false;
             erased = false;
+            flat = false;
             tactic = None;
             _;
           },
@@ -142,7 +143,13 @@ let transport (e : Session.state) ctx token domain closure family proof
       let motive =
         checked
           (Head_plan.Constrained
-             { argument = family; domain; placeholder; erased = false })
+             {
+               argument = family;
+               domain;
+               placeholder;
+               erased = false;
+               flat = false;
+             })
       in
       let result = Eval.instantiate e.core body (Session.eval e ctx q) in
       (motive, x, y, q, result)

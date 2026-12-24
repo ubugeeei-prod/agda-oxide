@@ -158,7 +158,7 @@ let with_comparison st ~depth ~budget
     a == b
     || a.Term.visibility = b.Term.visibility
        && a.irrelevant = b.irrelevant
-       && a.erased = b.erased
+       && a.erased = b.erased && a.flat = b.flat
        && (match (a.tactic, b.tactic) with
           | None, None -> true
           | Some a, Some b -> term d a b

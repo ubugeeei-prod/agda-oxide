@@ -49,6 +49,15 @@ let register it =
           "(@relevant @irrelevant x : A) → B";
         ];
       rejects "@ω @0 A → B" "conflicting erasure annotations");
+  it "should read flat domains and binders" (fun () ->
+      List.iter
+        (fun source ->
+          match (expression source).form with
+          | Concrete.Pi ([ { Concrete.erasure = Some erasure; _ } ], _) ->
+              if not (Concrete.is_flat (Some erasure)) then
+                fail "the binder is not flat"
+          | _ -> fail "the flat binder was lost")
+        [ "(@♭ x : A) → B"; "{@flat x : A} → B" ]);
   it "should reject unknown quantities and incomplete annotations" (fun () ->
       rejects "@1 A → A" "unsupported syntax: expected @0 or @erased";
       rejects "(@linear x : A) → A" "unsupported syntax: expected @0 or @erased";

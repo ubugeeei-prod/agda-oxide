@@ -174,6 +174,7 @@ let field_binder e token signature sort tactic =
       visibility = Operators.visibility_of signature.visibility;
       irrelevant = signature.irrelevant || proof;
       erased = signature.erased;
+      flat = false;
       tactic;
       transport_levels = Term.Unknown_levels;
     }

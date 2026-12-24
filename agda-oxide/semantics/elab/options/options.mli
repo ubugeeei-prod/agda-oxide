@@ -86,6 +86,12 @@ val prop : t -> bool
 
 (** Whether [Prop ℓ] and [Propω] can be formed, [--prop]. *)
 
+val cohesion : t -> bool
+(** Whether [@♭] and [@flat] annotations may be written, [--cohesion]. *)
+
+val flat_split : t -> bool
+(** Whether a pattern may split a flat argument, [--flat-split]. *)
+
 val erasure : t -> bool
 (** Whether [@0] and [@erased] annotations may be written, [--erasure]. *)
 

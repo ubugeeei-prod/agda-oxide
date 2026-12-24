@@ -4,7 +4,13 @@ let depends_through_types = Index_dependencies.depends_through_types
 
 (* Shared by every step of one run. Slots from [flexible] on can be solved.
    A [strict] run deletes and decomposes equations even without K. *)
-type solver = { state : Session.state; strict : bool; flexible : int }
+type solver = {
+  state : Session.state;
+  strict : bool;
+  flexible : int;
+  flat_pairs : (Term.value * Term.value) list ref;
+      (** Equations between flat fields of a constructor. *)
+}
 
 type equation = {
   ctx : Session.ctx;
@@ -13,6 +19,7 @@ type equation = {
   left_call : Term.value;  (** [left] before its reduction. *)
   right_call : Term.value;
   domain : Term.value option;  (** The type of both sides, when known. *)
+  flat : bool;  (** Whether the equation can solve a flat slot. *)
   fresh : int option;  (** The first slot that the current clause introduced. *)
   rest : (Term.value * Term.value) list;
 }
@@ -64,6 +71,10 @@ let expand_neutral solver domain id fields neutral =
 
 let read_equation ?domain ?fresh solver ctx (left, right) rest =
   let e = solver.state in
+  let flat =
+    e.flat_equations
+    || List.exists (fun (l, r) -> l == left && r == right) !(solver.flat_pairs)
+  in
   let read value =
     let call = Index_parameters.refresh e ctx value in
     #(call, Index_constructors.eta_index_variable e ctx (Eval.force e.core call))
@@ -80,16 +91,18 @@ let read_equation ?domain ?fresh solver ctx (left, right) rest =
         #(expand id fields left, right)
     | _ -> #(left, right)
   in
-  { ctx; left; right; left_call; right_call; domain; fresh; rest }
+  { ctx; left; right; left_call; right_call; domain; flat; fresh; rest }
 
 (* Between two flexible variables, prefer to solve an erased one, then the
    later one. *)
-let prefers_left (e : Session.state) ctx left right =
+let prefers_left (e : Session.state) ctx ~flat:flat_equation left right =
+  let flat slot = (Context.slot_binder ctx slot).Term.flat in
   let erased slot = (Context.slot_binder ctx slot).Term.erased in
   if
     Options.erasure e.options && e.compile_time = 0
     && erased left <> erased right
   then erased left
+  else if (not flat_equation) && flat left <> flat right then flat right
   else left > right
 
 let saturated e id fields =
@@ -210,7 +223,7 @@ and unify_equation solver equation =
       delete_reflexive solver equation
   | Term.VRigid (x, []), Term.VRigid (y, []) when x >= flexible && y >= flexible
     ->
-      if prefers_left e ctx x y && fits x then solve_left x
+      if prefers_left e ctx ~flat:equation.flat x y && fits x then solve_left x
       else if fits y then solve_right y
       else if fits x then solve_left x
       else undecided solver equation
@@ -426,6 +439,10 @@ and solve_variable solver equation slot ~value ~call =
       stuck
         (Printf.sprintf "%s depends on %s through a variable type" (show value)
            (show_slot ()))
+    else if (not equation.flat) && (Context.slot_binder ctx slot).Term.flat then
+      stuck
+        (Printf.sprintf "%s is flat, but its equation with %s is not"
+           (show_slot ()) (show value))
     else if not (Metas.usable_index_solution e ctx slot value) then
       stuck
         (Printf.sprintf "cannot use %s as a run-time solution for %s"
@@ -435,6 +452,10 @@ and solve_variable solver equation slot ~value ~call =
 (* A fully determined slot is a definition for new metavariables. *)
 and refine_record solver equation slot = function
   | None -> undecided solver equation
+  | Some _
+    when (not equation.flat)
+         && (Context.slot_binder equation.ctx slot).Term.flat ->
+      undecided solver equation
   | Some value ->
       let { state = e; flexible; _ } = solver in
       let ctx =
@@ -448,11 +469,33 @@ and solve_projection solver equation slot field value =
   refine_record solver equation slot
     (Index_projections.from_value (projected solver equation slot field value))
 
+(* The operands of a flat equation are flat, and so are those of any other
+   whose binder is flat. [id] is the constructor or datatype applied. *)
+and note_flat_fields { state = e; flat_pairs; _ } ~flat id parameters equations
+    =
+  let rec note pairs type_ =
+    match (pairs, type_) with
+    | pair :: pairs, Term.Pi (binder, _, body) ->
+        Term.tick e.core;
+        if flat || binder.flat then flat_pairs := pair :: !flat_pairs;
+        note pairs body
+    | _ -> ()
+  in
+  let rec fields count type_ =
+    match type_ with
+    | Term.Pi (_, _, body) when count > 0 -> fields (count - 1) body
+    | _ -> type_
+  in
+  note equations (fields parameters (Term.global e.core id).Term.type_)
+
 (* Both sides apply the constructor [id] to all its fields. *)
 and unify_fields solver equation id left_fields right_fields =
   let { state = e; _ } = solver in
   let { ctx; domain; rest; _ } = equation in
   let info = Session.constructor_of e id in
+  if Options.cohesion e.options then
+    note_flat_fields solver ~flat:equation.flat id info.Term.parameters
+      (List.rev (Eval.combine_values e.core left_fields right_fields));
   if not (needs_k solver) then
     unify_all solver ctx
       (List.rev_append
@@ -518,6 +561,10 @@ and unify_natural solver { ctx; rest; _ } number constructor fields =
 
 and unify_dependent solver ctx telescope =
   let e = solver.state in
+  if Options.cohesion e.options then
+    note_flat_fields solver ~flat:false telescope.family
+      (List.length telescope.parameters)
+      telescope.equations;
   (* Subtyping lets an endpoint inhabit a larger type than its own.
      Only a variable at the equation's exact type can be instantiated. *)
   let typed =
@@ -595,11 +642,11 @@ and unify_typed solver { index_fields; first_fresh = fresh; _ } ctx ~solved
   | _ -> unify_equation solver (read_equation ?domain ?fresh solver ctx pair [])
 
 let unify_indices ~strict state ctx ~flexible equations =
-  unify_all { state; strict; flexible } ctx equations
+  unify_all { state; strict; flexible; flat_pairs = ref [] } ctx equations
 
 let unify_telescope ?fresh ~strict state ctx ~flexible family parameters
     equations =
   unify_dependent
-    { state; strict; flexible }
+    { state; strict; flexible; flat_pairs = ref [] }
     ctx
     { family; parameters; equations; index_fields = None; first_fresh = fresh }

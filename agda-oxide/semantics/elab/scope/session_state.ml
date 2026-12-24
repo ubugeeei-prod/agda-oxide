@@ -468,6 +468,9 @@ type state = {
   (* Above zero in compile-time mode, where erased variables and definitions
      can be used: in types, erased arguments, and erased definitions. *)
   mutable compile_time : int;
+  (* While the constructors of a flat argument are compared with its indices.
+     Only such an equation can solve a flat variable. *)
+  mutable flat_equations : bool;
   (* Within the clauses of an irrelevant definition, which can use other
      irrelevant definitions but not irrelevant variables. *)
   mutable irrelevant_body : bool;

@@ -43,6 +43,10 @@ let check_modalities e (name : Operators.bound_name) (binder : Term.binder) =
        else
          "[WrongQuantityInLambda] an erased lambda binder for an argument that \
           is not erased");
+  if Parse.is_flat name.quantity && not binder.flat then
+    Session.fail e name.token
+      "[WrongCohesionInLambda] a flat lambda binder for an argument that is \
+       not flat";
   if name.irrelevant && not binder.irrelevant then
     Session.fail e name.token
       "[WrongIrrelevanceInLambda] an irrelevant lambda binder cannot bind a \
@@ -96,6 +100,7 @@ let rec check_names lambda ~shared e (ctx : Session.ctx) names expected =
               (Term.explicit label) with
               visibility = name.visibility;
               erased = Parse.is_erased name.quantity;
+              flat = Parse.is_flat name.quantity;
             }
           in
           match Metas.refine_to_function e ctx name.token binder flexible with
@@ -254,6 +259,7 @@ let rec infer_names lambda ~shared e (ctx : Session.ctx) names =
           visibility = name.visibility;
           irrelevant = name.irrelevant;
           erased = Parse.is_erased name.quantity;
+          flat = Parse.is_flat name.quantity;
         }
       in
       let inner = bind_name e ctx name.spelling binder domain in

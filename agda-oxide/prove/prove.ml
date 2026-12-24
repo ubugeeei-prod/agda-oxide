@@ -50,6 +50,7 @@ let rec synthesize remaining goal =
                     visibility;
                     irrelevant = false;
                     erased = false;
+                    flat = false;
                     tactic = None;
                     transport_levels = Term.Unknown_levels;
                   },

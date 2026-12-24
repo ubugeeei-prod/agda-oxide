@@ -58,15 +58,19 @@ let erased ?(binder = false) ?(unrestricted = binder) cursor : Concrete.erasure
     else if
       unrestricted && (Cursor.word cursor "ω" || Cursor.word cursor "plenty")
     then Concrete.Omega
+    else if unrestricted && (Cursor.word cursor "♭" || Cursor.word cursor "flat")
+    then Concrete.Flat
     else if binder then
       Cursor.fail_at at
         "unsupported syntax: expected @0 or @erased for an erased binder, @ω \
-         or @plenty for an unrestricted binder"
+         or @plenty for an unrestricted binder, @♭ or @flat for a flat binder"
     else Cursor.fail_at at "unsupported syntax: expected @0 or @erased"
   in
   let annotation = Cursor.take cursor in
   if quantity = Zero && cursor.first_erasure = None then
     cursor.first_erasure <- Some at;
+  if quantity = Flat && cursor.first_cohesion = None then
+    cursor.first_cohesion <- Some at;
   { at; annotation; quantity }
 
 let optional_erasure cursor =

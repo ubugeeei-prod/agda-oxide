@@ -133,6 +133,11 @@
  (libraries agx-source-cases agx-semantics.check agx-test))
 
 (test
+ (name flat_arguments_test)
+ (modules flat_arguments_test)
+ (libraries agx-source-cases agx-semantics.check agx-test))
+
+(test
  (name head_targets_test)
  (modules head_targets_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
@@ -520,6 +525,7 @@
   datatypes/datatypes.agda
   scope/context.agda
   scope/context_quantities.agda
+  scope/context_cohesion.agda
   clauses/patterns.agda
   clauses/patterns_arguments.agda
   datatypes/records.agda

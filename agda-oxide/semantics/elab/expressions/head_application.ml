@@ -419,12 +419,20 @@ and check_open_domain planner plan binder domain closure
     Term.set_origin e.core origin;
     let meta = Term.meta_count e.core in
     let placeholder =
+      let ctx = Context.argument_scope binder ctx in
       Session.erased_position e binder.erased (fun () ->
           Session.eval e ctx (Metas.typed_meta e ctx origin domain))
     in
     let result = Eval.instantiate e.core closure placeholder in
     let operand =
-      Constrained { argument; domain; placeholder; erased = binder.erased }
+      Constrained
+        {
+          argument;
+          domain;
+          placeholder;
+          erased = binder.erased;
+          flat = binder.flat;
+        }
     in
     let next = record plan operand ~result ~rest in
     match kind with
@@ -516,7 +524,7 @@ and check_dependent planner plan forced =
       let term = Build.build application plan.term plan.operands in
       let argument =
         Session.erased_position e binder.erased (fun () ->
-            Build.check application argument domain)
+            Build.check_flat application ~flat:binder.flat argument domain)
       in
       check_plan planner
         {

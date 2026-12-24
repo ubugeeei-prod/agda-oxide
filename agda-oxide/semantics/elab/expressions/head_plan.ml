@@ -1,13 +1,18 @@
 (* The operands of one application, as the planner records them. *)
 
 (* How the binder of an operand restricts its use. *)
-type usage = Unrestricted | Erased | Irrelevant of { erased : bool }
+type usage =
+  | Unrestricted
+  | Erased
+  | Flat
+  | Irrelevant of { erased : bool; flat : bool }
 
 let usage (binder : Term.binder) =
   match binder with
-  | { irrelevant = false; erased = false; _ } -> Unrestricted
-  | { irrelevant = false; erased = true; _ } -> Erased
-  | { irrelevant = true; erased; _ } -> Irrelevant { erased }
+  | { irrelevant = true; erased; flat; _ } -> Irrelevant { erased; flat }
+  | { flat = true; _ } -> Flat
+  | { erased = false; _ } -> Unrestricted
+  | { erased = true; _ } -> Erased
 
 (* An operand has a term or waits for its domain. *)
 type operand =
@@ -19,6 +24,7 @@ type operand =
       domain : Term.value;
       placeholder : Term.value;  (** Stands for the operand in its result. *)
       erased : bool;
+      flat : bool;
     }
   | Erased_instance of {
       token : int;  (** The call that omits the instance. *)

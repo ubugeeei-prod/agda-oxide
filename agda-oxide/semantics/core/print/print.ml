@@ -233,6 +233,7 @@ module Printer = struct
   and function_type printer names binder domain codomain =
     if binder.Term.irrelevant then add printer ".";
     if binder.erased then add printer "@0 ";
+    if binder.flat then add printer "@♭ ";
     if binder.visibility = Term.Explicit && not (Term.free_in 0 codomain) then (
       term printer names Operator domain;
       add printer " → ";

@@ -89,7 +89,7 @@ let syntax st limit size wide short =
         p == q && p.tactic = None && term (d + 1) f a b
     | Term.Pi (p, t, a), Term.Pi (q, u, b) ->
         p.visibility = q.visibility
-        && p.erased = q.erased
+        && p.erased = q.erased && p.flat = q.flat
         && p.irrelevant = q.irrelevant
         && p.tactic = None && q.tactic = None
         && levels d f p.transport_levels q.transport_levels
