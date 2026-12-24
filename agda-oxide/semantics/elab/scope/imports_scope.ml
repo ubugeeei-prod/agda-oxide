@@ -133,8 +133,12 @@ let points_to e path view =
    re-exports them. A module [from] that takes no parameters of its own any
    more, such as one applied to them, passes its submodules on as they are: what
    their definitions still take are the submodules' own parameters, as a
-   record module's. *)
-let foreign ~(from : Session.entity Scope.t) scope =
+   record module's.
+
+   The submodules of a module that the re-exporting one declares keep their
+   telescopes: with [open Outer public] after [module Outer (a : A)],
+   [module Inner] still takes [a] before its own parameters. *)
+let foreign e ~(from : Session.entity Scope.t) scope =
   let rec entity = function
     | Session.Global ({ parameters; _ } as entry) when parameters > 0 ->
         Session.Global { entry with parameters = 0; reexported = true }
@@ -162,7 +166,21 @@ let foreign ~(from : Session.entity Scope.t) scope =
       ~names:(fun _ (entry : Session.entity Scope.entry) ->
         { entry with entity = entity entry.entity })
       ~modules:(fun _ inner -> inner)
-  else Scope.map scope entity
+  else
+    let declared_here =
+      match from.telescope with
+      | Some { sections = _ :: outer; _ } ->
+          List.equal Int.equal outer (List.map fst e.Session.sections)
+      | _ -> false
+    in
+    if declared_here then
+      Scope.rebind scope
+        ~names:(fun _ (entry : Session.entity Scope.entry) ->
+          { entry with entity = entity entry.entity })
+        ~modules:(fun _ (inner : Session.entity Scope.t) ->
+          if Option.is_some inner.telescope then inner
+          else Scope.map inner entity)
+    else Scope.map scope entity
 
 (* Whether two entries of one name are the same thing, or may stand side by
    side: a definition reached a second way is itself, constructors share a
@@ -382,7 +400,7 @@ let merge_scope e token ~public contents =
    In the local scope the same submodule is still directly applicable,
    for example [open M public using (module R)] followed by [open R r]. *)
 let reexport e token ~from contents =
-  let exported = foreign ~from contents in
+  let exported = foreign e ~from contents in
   merge_names e token ~public:true exported;
   Scope.fold_modules contents () (fun name inner () ->
       bind_module e ~public:false name inner);

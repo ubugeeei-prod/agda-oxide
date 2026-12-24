@@ -97,6 +97,39 @@ check = refl
           Source_cases.accepts ~bare:true (source member 2);
           Source_cases.rejects ~bare:true (source member 1) "!=<")
         [ ""; "  a : Nat\n  a = 4" ]);
+  it "should keep the outer parameters of a submodule under a public open"
+    (fun () ->
+      let source expected =
+        Printf.sprintf
+          {|
+module Library (base : ℕ) where
+  module Outer (p : ℕ) where
+    sum : ℕ
+    sum = base + p
+    module Inner (q : ℕ) where
+      all : ℕ
+      all = base + p + q
+  open Outer public
+  inside : Inner.all 1 2 ≡ base + 1 + 2
+  inside = refl
+
+module Whole = Library.Inner 1 2 4
+whole : Whole.all ≡ %d
+whole = refl
+module Applied = Library 1
+sum : Applied.sum 2 ≡ 3
+sum = refl
+module Rest = Applied.Inner 2 4
+rest : Rest.all ≡ 7
+rest = refl
+module Part = Applied.Inner 2
+part : Part.all 4 ≡ 7
+part = refl
+|}
+          expected
+      in
+      accepts (source 7);
+      rejects (source 8) "!=<");
   it "should preserve a foreign record parameter under a public open" (fun () ->
       let source result =
         {|
