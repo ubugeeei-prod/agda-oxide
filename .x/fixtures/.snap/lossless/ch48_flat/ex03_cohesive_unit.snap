@@ -1,5 +1,5 @@
 == features/ch48_flat/ex03_cohesive_unit.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..407
@@ -69,5 +69,30 @@ tree
     space/whitespace 404..405 " "
     text/name 405..406 "x"
     space/newline 406..407 "\n"
-concrete unavailable
-features/ch48_flat/ex03_cohesive_unit.agda:12:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 149..177
+  open_import anchor 312..316
+    module/ident 324..352
+  signature explicit anchor 354..358
+    name 354..358
+    type/pi 361..391
+      binding implicit
+        erasure 362..363
+        quantity 363..366
+        name 367..368
+        type/ident 371..374
+      body/arrow 380..391
+        domain/ident 380..381
+        codomain/raw_app 386..391
+          argument/ident 386..389
+          argument/ident 390..391
+  clause anchor 392..396
+    lhs/raw_app 392..398
+      argument/ident 392..396
+      argument/ident 397..398
+    rhs/raw_app 401..406
+      argument/ident 401..404
+      argument/ident 405..406

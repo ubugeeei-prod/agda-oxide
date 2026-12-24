@@ -85,4 +85,4 @@ tree
     text/name 546..547 "B"
     space/newline 547..548 "\n"
 concrete unavailable
-features/ch36_modalities/ex07_pure_definition_unsupported.agda:11:11: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch36_modalities/ex07_pure_definition_unsupported.agda:11:11: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a flat binder

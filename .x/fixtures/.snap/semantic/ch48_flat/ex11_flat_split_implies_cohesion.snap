@@ -1,3 +1,24 @@
 == features/ch48_flat/ex11_flat_split_implies_cohesion.agda
-exit 1
-features/ch48_flat/ex11_flat_split_implies_cohesion.agda:11:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+exit 0
+agx-ir hir v2
+module ch48_flat.ex11_flat_split_implies_cohesion [bytes=330, own=1, checked=4]
+
+data @Agda.Builtin.Bool.Bool : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#Agda.Builtin.Bool.false, #Agda.Builtin.Bool.true]
+}
+
+ctor #Agda.Builtin.Bool.false : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=0, params=0, fields=0]
+
+ctor #Agda.Builtin.Bool.true : @Agda.Builtin.Bool.Bool [data=@Agda.Builtin.Bool.Bool, ordinal=1, params=0, fields=0]
+
+fn @ch48_flat.ex11_flat_split_implies_cohesion.crispNot : (b : @Agda.Builtin.Bool.Bool) → @Agda.Builtin.Bool.Bool {
+  bind
+  split $0 : @Agda.Builtin.Bool.Bool {
+    | #Agda.Builtin.Bool.false [ordinal=0, fields=0] → {
+      return #Agda.Builtin.Bool.true
+    }
+    | #Agda.Builtin.Bool.true [ordinal=1, fields=0] → {
+      return #Agda.Builtin.Bool.false
+    }
+  }
+}

@@ -1,3 +1,3 @@
 == features/ch48_flat/ex10_cohesive_equality_proof.agda
 exit 1
-features/ch48_flat/ex10_cohesive_equality_proof.agda:11:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch48_flat/ex10_cohesive_equality_proof.agda:12:16: typing: cannot decide whether the constructor refl applies: y is flat, but its equation with x is not

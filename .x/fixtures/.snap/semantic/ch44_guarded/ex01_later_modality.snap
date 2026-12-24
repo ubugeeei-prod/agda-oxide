@@ -1,3 +1,3 @@
 == features/ch44_guarded/ex01_later_modality.agda
 exit 1
-features/ch44_guarded/ex01_later_modality.agda:16:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch44_guarded/ex01_later_modality.agda:16:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a flat binder

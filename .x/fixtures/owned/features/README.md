@@ -42,7 +42,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch24_copatterns`](ch24_copatterns/README.md) — Copatterns | 19 | 12 | 7 | 12 | 7 |  |  |  |  |  |
 | [`ch25_coverage_checking`](ch25_coverage_checking/README.md) — Coverage Checking | 28 | 15 | 13 | 14 | 13 | 1 |  |  |  |  |
 | [`ch26_termination_checking`](ch26_termination_checking/README.md) — Termination Checking | 40 | 21 | 19 | 21 | 19 |  |  |  |  |  |
-| [`ch27_positivity_checking`](ch27_positivity_checking/README.md) — Positivity Checking | 31 | 13 | 18 | 8 | 17 | 6 |  |  |  |  |
+| [`ch27_positivity_checking`](ch27_positivity_checking/README.md) — Positivity Checking | 31 | 13 | 18 | 12 | 18 | 1 |  |  |  |  |
 | [`ch28_universe_levels`](ch28_universe_levels/README.md) — Universe Levels | 25 | 12 | 13 | 10 | 12 | 3 |  |  |  |  |
 | [`ch29_sort_system`](ch29_sort_system/README.md) — Sort System | 15 | 9 | 6 | 9 | 6 |  |  |  |  |  |
 | [`ch30_cumulativity`](ch30_cumulativity/README.md) — Cumulativity | 9 | 5 | 4 | 5 | 4 |  |  |  |  |  |
@@ -51,7 +51,7 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch33_safe_agda`](ch33_safe_agda/README.md) — Safe Agda | 29 | 4 | 25 | 4 | 25 |  |  |  |  |  |
 | [`ch34_irrelevance`](ch34_irrelevance/README.md) — Irrelevance | 19 | 8 | 11 | 8 | 11 |  |  |  |  |  |
 | [`ch35_runtime_irrelevance`](ch35_runtime_irrelevance/README.md) — Run-time Irrelevance | 17 | 9 | 8 | 9 | 8 |  |  |  |  |  |
-| [`ch36_modalities`](ch36_modalities/README.md) — Modalities | 11 | 6 | 5 | 3 | 2 | 6 |  |  |  |  |
+| [`ch36_modalities`](ch36_modalities/README.md) — Modalities | 11 | 6 | 5 | 4 | 3 | 4 |  |  |  |  |
 | [`ch37_polarity`](ch37_polarity/README.md) — Polarity Annotations | 14 | 5 | 9 |  |  | 14 |  |  |  |  |
 | [`ch38_instancearguments`](ch38_instancearguments/README.md) — Instance Arguments | 22 | 13 | 9 | 13 | 9 |  |  |  |  |  |
 | [`ch39_lossy_unification`](ch39_lossy_unification/README.md) — Lossy Unification | 8 | 5 | 3 | 5 | 3 |  |  |  |  |  |
@@ -63,10 +63,10 @@ unlisted wrong acceptance fails the parity gate, so it never appears here.
 | [`ch45_cubical`](ch45_cubical/README.md) — Cubical | 53 | 24 | 29 | 24 | 29 |  |  |  |  |  |
 | [`ch46_cubical_compatible`](ch46_cubical_compatible/README.md) — Cubical compatible | 9 | 5 | 4 | 5 | 4 |  |  |  |  |  |
 | [`ch47_two_level`](ch47_two_level/README.md) — Two-Level Type Theory | 14 | 8 | 6 | 8 | 6 |  |  |  |  |  |
-| [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 |  |  | 12 |  |  |  |  |
+| [`ch48_flat`](ch48_flat/README.md) — Flat Modality | 12 | 7 | 5 | 6 | 5 | 1 |  |  |  |  |
 | [`ch49_reflection`](ch49_reflection/README.md) — Reflection | 34 | 19 | 15 | 19 | 14 | 1 |  |  |  |  |
 | [`ch50_foreign_function_interface`](ch50_foreign_function_interface/README.md) — Foreign Function Interface | 16 | 14 | 2 | 14 | 2 |  |  |  |  |  |
-| **Total** | 1076 | 610 | 466 | 577 | 438 | 61 |  |  |  |  |
+| **Total** | 1076 | 610 | 466 | 588 | 445 | 43 |  |  |  |  |
 
 ## Wrongly accepted (known)
 

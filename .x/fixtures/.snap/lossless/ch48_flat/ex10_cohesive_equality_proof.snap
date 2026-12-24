@@ -1,5 +1,5 @@
 == features/ch48_flat/ex10_cohesive_equality_proof.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..431
@@ -113,5 +113,51 @@ tree
     space/whitespace 428..429 " "
     text/name 429..430 "p"
     space/newline 430..431 "\n"
-concrete unavailable
-features/ch48_flat/ex10_cohesive_equality_proof.agda:11:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 173..211
+  open_import anchor 281..285
+    module/ident 293..314
+  signature explicit anchor 316..325
+    name 316..325
+    type/pi 328..404
+      binding implicit
+        erasure 329..330
+        quantity 330..333
+        name 334..335
+        type/ident 338..341
+      binding implicit
+        name 344..345
+        type/arrow 348..357
+          domain/ident 348..349
+          codomain/ident 354..357
+      binding explicit
+        erasure 360..361
+        quantity 361..364
+        name 365..366
+        name 367..368
+        type/ident 371..372
+      binding explicit
+        name 375..377
+        type/raw_app 380..387
+          argument/ident 380..381
+          argument/ident 382..385
+          argument/ident 386..387
+      body/arrow 393..404
+        domain/raw_app 393..396
+          argument/ident 393..394
+          argument/ident 395..396
+        codomain/raw_app 401..404
+          argument/ident 401..402
+          argument/ident 403..404
+  clause anchor 405..414
+    lhs/raw_app 405..426
+      argument/ident 405..414
+      argument/ident 415..416
+      argument/dot 417..419
+        body/ident 418..419
+      argument/ident 420..424
+      argument/ident 425..426
+    rhs/ident 429..430

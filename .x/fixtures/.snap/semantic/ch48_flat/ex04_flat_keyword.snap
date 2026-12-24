@@ -1,3 +1,33 @@
 == features/ch48_flat/ex04_flat_keyword.agda
-exit 1
-features/ch48_flat/ex04_flat_keyword.agda:10:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+exit 0
+agx-ir hir v2
+module ch48_flat.ex04_flat_keyword [bytes=261, own=1, checked=4]
+
+data @ch48_flat.ex01_flat_modality.♭ : {l : @Level} → (A : Set[%0]) → Set[%1] [params=2, indices=0, eta=false, defined=true] {
+  constructors [#ch48_flat.ex01_flat_modality.con]
+  positive [true, true]
+}
+
+ctor #ch48_flat.ex01_flat_modality.con : {l : @Level} → {A : Set[%0]} → (x : %0) → @ch48_flat.ex01_flat_modality.♭ %2 %1 [data=@ch48_flat.ex01_flat_modality.♭, ordinal=0, params=2, fields=1]
+
+fn @ch48_flat.ex01_flat_modality.counit : {l : @Level} → {A : Set[%0]} → (_ : @ch48_flat.ex01_flat_modality.♭ (?0 %1 %0) %0) → %1 {
+  bind
+  bind
+  bind
+  split $2 : @ch48_flat.ex01_flat_modality.♭ {
+    | #ch48_flat.ex01_flat_modality.con [ordinal=0, fields=1] → {
+      bind = %0
+      return %0
+    }
+  }
+}
+
+fn @ch48_flat.ex04_flat_keyword.unit : {A : Set[@lzero]} → (x : %0) → @ch48_flat.ex01_flat_modality.♭ (?1 %1 %0) %1 {
+  bind
+  bind
+  return #ch48_flat.ex01_flat_modality.con %0
+}
+
+?0 [token=120, frozen=false, kept=false] = λ (x) → ⟨λ (x) → %1 | []⟩
+
+?1 [token=55, frozen=false, kept=false] = λ (x) → ⟨λ (x) → @lzero | []⟩

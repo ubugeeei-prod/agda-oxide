@@ -1,3 +1,3 @@
 == features/ch36_modalities/ex09_flat_needs_option.agda
 exit 1
-features/ch36_modalities/ex09_flat_needs_option.agda:7:21: syntax: unsupported syntax: expected @0 or @erased
+features/ch36_modalities/ex09_flat_needs_option.agda:7:21: typing: [AttributeKindNotEnabled] Cohesion attributes have not been enabled (use --cohesion to enable them)

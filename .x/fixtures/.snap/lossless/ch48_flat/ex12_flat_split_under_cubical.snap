@@ -1,5 +1,5 @@
 == features/ch48_flat/ex12_flat_split_under_cubical.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..510
@@ -120,5 +120,53 @@ tree
     space/whitespace 507..508 " "
     text/name 508..509 "p"
     space/newline 509..510 "\n"
-concrete unavailable
-features/ch48_flat/ex12_flat_split_under_cubical.agda:13:14: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..38
+  module_header
+    name/ident 150..189
+  open_import anchor 355..359
+    module/ident 367..388
+  signature explicit anchor 390..399
+    name 390..399
+    type/pi 402..483
+      binding implicit
+        erasure 403..404
+        quantity 404..407
+        name 408..409
+        type/ident 412..415
+      binding implicit
+        name 418..419
+        type/arrow 422..431
+          domain/ident 422..423
+          codomain/ident 428..431
+      binding explicit
+        erasure 434..435
+        quantity 435..438
+        name 439..440
+        name 441..442
+        type/ident 445..446
+      binding explicit
+        erasure 449..450
+        quantity 450..453
+        name 454..456
+        type/raw_app 459..466
+          argument/ident 459..460
+          argument/ident 461..464
+          argument/ident 465..466
+      body/arrow 472..483
+        domain/raw_app 472..475
+          argument/ident 472..473
+          argument/ident 474..475
+        codomain/raw_app 480..483
+          argument/ident 480..481
+          argument/ident 482..483
+  clause anchor 484..493
+    lhs/raw_app 484..505
+      argument/ident 484..493
+      argument/ident 494..495
+      argument/dot 496..498
+        body/ident 497..498
+      argument/ident 499..503
+      argument/ident 504..505
+    rhs/ident 508..509

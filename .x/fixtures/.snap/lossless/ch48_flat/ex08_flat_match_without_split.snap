@@ -1,5 +1,5 @@
 == features/ch48_flat/ex08_flat_match_without_split.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..381
@@ -69,5 +69,29 @@ tree
     space/whitespace 375..376 " "
     text/name 376..380 "true"
     space/newline 380..381 "\n"
-concrete unavailable
-features/ch48_flat/ex08_flat_match_without_split.agda:11:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 151..190
+  open_import anchor 269..273
+    module/ident 281..298
+  signature explicit anchor 300..308
+    name 300..308
+    type/pi 311..335
+      binding explicit
+        erasure 312..313
+        quantity 313..316
+        name 317..318
+        type/ident 321..325
+      body/ident 331..335
+  clause anchor 336..344
+    lhs/raw_app 336..349
+      argument/ident 336..344
+      argument/ident 345..349
+    rhs/ident 353..358
+  clause anchor 359..367
+    lhs/raw_app 359..373
+      argument/ident 359..367
+      argument/ident 368..373
+    rhs/ident 376..380

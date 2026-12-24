@@ -58,9 +58,9 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 
 <!-- feature-matrix:start -->
 The [feature suite](.x/fixtures/owned/features/README.md) agrees with Agda 2.8.0
-on **1015 / 1076 cases (94.33%)** across 50 chapters.
-Ag2O accepts 577 of 610 positive cases and rejects 438 of 466 negative cases.
-There are 61 unsupported cases, 0 exhausted, 0 other mismatches,
+on **1033 / 1076 cases (96.00%)** across 50 chapters.
+Ag2O accepts 588 of 610 positive cases and rejects 445 of 466 negative cases.
+There are 43 unsupported cases, 0 exhausted, 0 other mismatches,
 0 known wrong acceptances and 0 unrecorded cases.
 <!-- feature-matrix:end -->
 

@@ -1,3 +1,3 @@
 == features/ch48_flat/ex11_flat_split_implies_cohesion.agda
 exit 1
-features/ch48_flat/ex11_flat_split_implies_cohesion.agda:11:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch48_flat/ex11_flat_split_implies_cohesion.agda:1:1: native: expected a top-level main

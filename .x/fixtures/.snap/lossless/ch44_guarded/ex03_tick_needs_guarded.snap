@@ -73,4 +73,4 @@ tree
     text/name 353..354 "A"
     space/newline 354..355 "\n"
 concrete unavailable
-features/ch44_guarded/ex03_tick_needs_guarded.agda:15:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch44_guarded/ex03_tick_needs_guarded.agda:15:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a flat binder

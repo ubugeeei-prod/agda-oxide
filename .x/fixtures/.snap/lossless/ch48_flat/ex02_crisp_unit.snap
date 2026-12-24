@@ -1,5 +1,5 @@
 == features/ch48_flat/ex02_crisp_unit.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..311
@@ -74,5 +74,33 @@ tree
     space/whitespace 308..309 " "
     text/name 309..310 "x"
     space/newline 310..311 "\n"
-concrete unavailable
-features/ch48_flat/ex02_crisp_unit.agda:11:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 78..103
+  open_import anchor 209..213
+    module/ident 221..249
+  signature explicit anchor 251..255
+    name 251..255
+    type/pi 258..295
+      binding implicit
+        erasure 259..260
+        quantity 260..263
+        name 264..265
+        type/ident 268..271
+      binding explicit
+        erasure 274..275
+        quantity 275..278
+        name 279..280
+        type/ident 283..284
+      body/raw_app 290..295
+        argument/ident 290..293
+        argument/ident 294..295
+  clause anchor 296..300
+    lhs/raw_app 296..302
+      argument/ident 296..300
+      argument/ident 301..302
+    rhs/raw_app 305..310
+      argument/ident 305..308
+      argument/ident 309..310

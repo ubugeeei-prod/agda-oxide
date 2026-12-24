@@ -4,8 +4,8 @@ ex03_stronger_use_rejected	reject	rejected	ch36_modalities/ex03_stronger_use_rej
 ex04_positional_projections_on	accept	unsupported	ch36_modalities/ex04_positional_projections_on.agda:10:3: syntax: unsupported syntax: expected @0 or @erased
 ex05_positional_projections_off	reject	unsupported	ch36_modalities/ex05_positional_projections_off.agda:9:3: syntax: unsupported syntax: expected @0 or @erased
 ex06_erased_boxed_unboxing	accept	accepted
-ex07_pure_definition_unsupported	reject	unsupported	ch36_modalities/ex07_pure_definition_unsupported.agda:11:11: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
-ex08_flat_annotation	accept	unsupported	ch36_modalities/ex08_flat_annotation.agda:8:10: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
-ex09_flat_needs_option	reject	unsupported	ch36_modalities/ex09_flat_needs_option.agda:7:21: syntax: unsupported syntax: expected @0 or @erased
+ex07_pure_definition_unsupported	reject	unsupported	ch36_modalities/ex07_pure_definition_unsupported.agda:11:11: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a fla
+ex08_flat_annotation	accept	accepted
+ex09_flat_needs_option	reject	rejected	ch36_modalities/ex09_flat_needs_option.agda:7:21: typing: [AttributeKindNotEnabled] Cohesion attributes have not been enabled (use --cohesion to enable them)
 ex10_positional_erased_parameter	accept	accepted
 ex11_positional_erased_misused	reject	rejected	ch36_modalities/ex11_positional_erased_misused.agda:11:7: typing: [VariableIsErased] Variable A is declared erased, so it cannot be used here

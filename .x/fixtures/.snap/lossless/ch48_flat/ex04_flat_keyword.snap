@@ -1,5 +1,5 @@
 == features/ch48_flat/ex04_flat_keyword.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..261
@@ -72,5 +72,33 @@ tree
     space/whitespace 258..259 " "
     text/name 259..260 "x"
     space/newline 260..261 "\n"
-concrete unavailable
-features/ch48_flat/ex04_flat_keyword.agda:10:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 78..105
+  open_import anchor 157..161
+    module/ident 169..197
+  signature explicit anchor 199..203
+    name 199..203
+    type/pi 206..245
+      binding implicit
+        erasure 207..208
+        quantity 208..212
+        name 213..214
+        type/ident 217..220
+      binding explicit
+        erasure 223..224
+        quantity 224..228
+        name 229..230
+        type/ident 233..234
+      body/raw_app 240..245
+        argument/ident 240..243
+        argument/ident 244..245
+  clause anchor 246..250
+    lhs/raw_app 246..252
+      argument/ident 246..250
+      argument/ident 251..252
+    rhs/raw_app 255..260
+      argument/ident 255..258
+      argument/ident 259..260

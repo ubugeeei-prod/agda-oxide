@@ -1,3 +1,23 @@
 == features/ch27_positivity_checking/ex19_skip_inside_block.agda
-exit 1
-features/ch27_positivity_checking/ex19_skip_inside_block.agda:12:3: typing: unsupported: pragma NO_POSITIVITY_CHECK
+exit 0
+agx-ir hir v2
+module ch27_positivity_checking.ex19_skip_inside_block [bytes=490, own=5, checked=5]
+
+data @ch27_positivity_checking.ex19_skip_inside_block.D : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex19_skip_inside_block.lam]
+}
+
+record @ch27_positivity_checking.ex19_skip_inside_block.U : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex19_skip_inside_block.U.constructor]
+  projections [@ch27_positivity_checking.ex19_skip_inside_block.U.ap]
+  irrelevant [false]
+}
+
+ctor #ch27_positivity_checking.ex19_skip_inside_block.lam : (_ : (_ : @ch27_positivity_checking.ex19_skip_inside_block.D) → @ch27_positivity_checking.ex19_skip_inside_block.D) → @ch27_positivity_checking.ex19_skip_inside_block.D [data=@ch27_positivity_checking.ex19_skip_inside_block.D, ordinal=0, params=0, fields=1]
+
+ctor #ch27_positivity_checking.ex19_skip_inside_block.U.constructor : (ap : (_ : @ch27_positivity_checking.ex19_skip_inside_block.U) → @ch27_positivity_checking.ex19_skip_inside_block.U) → @ch27_positivity_checking.ex19_skip_inside_block.U [data=@ch27_positivity_checking.ex19_skip_inside_block.U, ordinal=0, params=0, fields=1]
+
+fn @ch27_positivity_checking.ex19_skip_inside_block.U.ap : (r : @ch27_positivity_checking.ex19_skip_inside_block.U) → (_ : @ch27_positivity_checking.ex19_skip_inside_block.U) → @ch27_positivity_checking.ex19_skip_inside_block.U {
+  bind
+  return %0 .[@ch27_positivity_checking.ex19_skip_inside_block.U.ap, 0]
+}

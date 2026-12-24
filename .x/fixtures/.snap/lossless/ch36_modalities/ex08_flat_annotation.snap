@@ -1,5 +1,5 @@
 == features/ch36_modalities/ex08_flat_annotation.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..310
@@ -56,5 +56,26 @@ tree
     space/whitespace 307..308 " "
     text/name 308..309 "x"
     space/newline 309..310 "\n"
-concrete unavailable
-features/ch36_modalities/ex08_flat_annotation.agda:8:10: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 214..250
+  signature explicit anchor 258..263
+    name 258..263
+    type/pi 266..297
+      binding implicit
+        erasure 267..268
+        quantity 268..271
+        name 272..273
+        type/ident 276..279
+      body/erased_arrow 285..297
+        erasure 285..286
+        quantity 286..289
+        domain/ident 290..291
+        codomain/ident 296..297
+  clause anchor 298..303
+    lhs/raw_app 298..305
+      argument/ident 298..303
+      argument/ident 304..305
+    rhs/ident 308..309

@@ -1,5 +1,5 @@
 == features/ch48_flat/ex07_flat_split_sum.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..559
@@ -165,5 +165,83 @@ tree
     text/name 556..557 "x"
     text/right_paren 557..558 ")"
     space/newline 558..559 "\n"
-concrete unavailable
-features/ch48_flat/ex07_flat_split_sum.agda:16:12: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..39
+  module_header
+    name/ident 156..185
+  open_import anchor 311..315
+    module/ident 323..351
+  data anchor 353..357
+    name 358..363
+    binding explicit
+      name 365..366
+      name 367..368
+      type/ident 371..374
+    type/ident 378..381
+    constructors
+      signature explicit anchor 390..393
+        name 390..393
+        type/arrow 396..409
+          domain/ident 396..397
+          codomain/raw_app 402..409
+            argument/ident 402..403
+            argument/ident 404..407
+            argument/ident 408..409
+      signature explicit anchor 412..415
+        name 412..415
+        type/arrow 418..431
+          domain/ident 418..419
+          codomain/raw_app 424..431
+            argument/ident 424..425
+            argument/ident 426..429
+            argument/ident 430..431
+  signature explicit anchor 433..440
+    name 433..440
+    type/pi 443..498
+      binding implicit
+        erasure 444..445
+        quantity 445..448
+        name 449..450
+        name 451..452
+        type/ident 455..458
+      binding explicit
+        erasure 461..462
+        quantity 462..465
+        name 466..467
+        type/raw_app 470..477
+          argument/ident 470..471
+          argument/ident 472..475
+          argument/ident 476..477
+      body/raw_app 483..498
+        argument/ident 483..486
+        argument/ident 487..488
+        argument/ident 489..492
+        argument/ident 493..496
+        argument/ident 497..498
+  clause anchor 499..506
+    lhs/raw_app 499..514
+      argument/ident 499..506
+      argument/paren 507..514
+        body/raw_app 508..513
+          argument/ident 508..511
+          argument/ident 512..513
+    rhs/raw_app 517..528
+      argument/ident 517..520
+      argument/paren 521..528
+        body/raw_app 522..527
+          argument/ident 522..525
+          argument/ident 526..527
+  clause anchor 529..536
+    lhs/raw_app 529..544
+      argument/ident 529..536
+      argument/paren 537..544
+        body/raw_app 538..543
+          argument/ident 538..541
+          argument/ident 542..543
+    rhs/raw_app 547..558
+      argument/ident 547..550
+      argument/paren 551..558
+        body/raw_app 552..557
+          argument/ident 552..555
+          argument/ident 556..557

@@ -1,3 +1,29 @@
 == features/ch27_positivity_checking/ex17_skip_single_type.agda
-exit 1
-features/ch27_positivity_checking/ex17_skip_single_type.agda:11:1: typing: unsupported: pragma NO_POSITIVITY_CHECK
+exit 0
+agx-ir hir v2
+module ch27_positivity_checking.ex17_skip_single_type [bytes=622, own=6, checked=6]
+
+data @ch27_positivity_checking.ex17_skip_single_type.⊥ : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+}
+
+data @ch27_positivity_checking.ex17_skip_single_type.D : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex17_skip_single_type.lam]
+}
+
+ctor #ch27_positivity_checking.ex17_skip_single_type.lam : (_ : (_ : @ch27_positivity_checking.ex17_skip_single_type.D) → @ch27_positivity_checking.ex17_skip_single_type.D) → @ch27_positivity_checking.ex17_skip_single_type.D [data=@ch27_positivity_checking.ex17_skip_single_type.D, ordinal=0, params=0, fields=1]
+
+data @ch27_positivity_checking.ex17_skip_single_type.Bad : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex17_skip_single_type.bad]
+}
+
+ctor #ch27_positivity_checking.ex17_skip_single_type.bad : (_ : (_ : @ch27_positivity_checking.ex17_skip_single_type.Bad) → @ch27_positivity_checking.ex17_skip_single_type.⊥) → @ch27_positivity_checking.ex17_skip_single_type.Bad [data=@ch27_positivity_checking.ex17_skip_single_type.Bad, ordinal=0, params=0, fields=1]
+
+fn @ch27_positivity_checking.ex17_skip_single_type.unbad : (_ : @ch27_positivity_checking.ex17_skip_single_type.Bad) → @ch27_positivity_checking.ex17_skip_single_type.⊥ {
+  bind
+  split $0 : @ch27_positivity_checking.ex17_skip_single_type.Bad {
+    | #ch27_positivity_checking.ex17_skip_single_type.bad [ordinal=0, fields=1] → {
+      bind = %0
+      return %0 (#ch27_positivity_checking.ex17_skip_single_type.bad %0)
+    }
+  }
+}

@@ -1,3 +1,23 @@
 == features/ch27_positivity_checking/ex21_skip_forward_declared.agda
-exit 1
-features/ch27_positivity_checking/ex21_skip_forward_declared.agda:14:1: typing: unsupported: pragma NO_POSITIVITY_CHECK
+exit 0
+agx-ir hir v2
+module ch27_positivity_checking.ex21_skip_forward_declared [bytes=489, own=5, checked=5]
+
+record @ch27_positivity_checking.ex21_skip_forward_declared.U : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex21_skip_forward_declared.U.constructor]
+  projections [@ch27_positivity_checking.ex21_skip_forward_declared.U.ap]
+  irrelevant [false]
+}
+
+data @ch27_positivity_checking.ex21_skip_forward_declared.D : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex21_skip_forward_declared.lam]
+}
+
+ctor #ch27_positivity_checking.ex21_skip_forward_declared.U.constructor : (ap : (_ : @ch27_positivity_checking.ex21_skip_forward_declared.U) → @ch27_positivity_checking.ex21_skip_forward_declared.U) → @ch27_positivity_checking.ex21_skip_forward_declared.U [data=@ch27_positivity_checking.ex21_skip_forward_declared.U, ordinal=0, params=0, fields=1]
+
+fn @ch27_positivity_checking.ex21_skip_forward_declared.U.ap : (r : @ch27_positivity_checking.ex21_skip_forward_declared.U) → (_ : @ch27_positivity_checking.ex21_skip_forward_declared.U) → @ch27_positivity_checking.ex21_skip_forward_declared.U {
+  bind
+  return %0 .[@ch27_positivity_checking.ex21_skip_forward_declared.U.ap, 0]
+}
+
+ctor #ch27_positivity_checking.ex21_skip_forward_declared.lam : (_ : (_ : @ch27_positivity_checking.ex21_skip_forward_declared.D) → @ch27_positivity_checking.ex21_skip_forward_declared.D) → @ch27_positivity_checking.ex21_skip_forward_declared.D [data=@ch27_positivity_checking.ex21_skip_forward_declared.D, ordinal=0, params=0, fields=1]

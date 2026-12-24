@@ -1,3 +1,17 @@
 == features/ch27_positivity_checking/ex18_skip_single_rec.agda
-exit 1
-features/ch27_positivity_checking/ex18_skip_single_rec.agda:7:1: typing: unsupported: pragma NO_POSITIVITY_CHECK
+exit 0
+agx-ir hir v2
+module ch27_positivity_checking.ex18_skip_single_rec [bytes=346, own=3, checked=3]
+
+record @ch27_positivity_checking.ex18_skip_single_rec.U : Set[@lzero] [params=0, indices=0, eta=false, defined=true] {
+  constructors [#ch27_positivity_checking.ex18_skip_single_rec.U.constructor]
+  projections [@ch27_positivity_checking.ex18_skip_single_rec.U.ap]
+  irrelevant [false]
+}
+
+ctor #ch27_positivity_checking.ex18_skip_single_rec.U.constructor : (ap : (_ : @ch27_positivity_checking.ex18_skip_single_rec.U) → @ch27_positivity_checking.ex18_skip_single_rec.U) → @ch27_positivity_checking.ex18_skip_single_rec.U [data=@ch27_positivity_checking.ex18_skip_single_rec.U, ordinal=0, params=0, fields=1]
+
+fn @ch27_positivity_checking.ex18_skip_single_rec.U.ap : (r : @ch27_positivity_checking.ex18_skip_single_rec.U) → (_ : @ch27_positivity_checking.ex18_skip_single_rec.U) → @ch27_positivity_checking.ex18_skip_single_rec.U {
+  bind
+  return %0 .[@ch27_positivity_checking.ex18_skip_single_rec.U.ap, 0]
+}

@@ -238,4 +238,4 @@ tree
     text/right_paren 618..619 ")"
     space/newline 619..620 "\n"
 concrete unavailable
-features/ch44_guarded/ex01_later_modality.agda:16:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch44_guarded/ex01_later_modality.agda:16:8: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a flat binder

@@ -1,3 +1,3 @@
 == features/ch27_positivity_checking/ex19_skip_inside_block.agda
 exit 1
-features/ch27_positivity_checking/ex19_skip_inside_block.agda:12:3: typing: unsupported: pragma NO_POSITIVITY_CHECK
+features/ch27_positivity_checking/ex19_skip_inside_block.agda:1:1: native: expected a top-level main

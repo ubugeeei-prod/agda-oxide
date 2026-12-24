@@ -1,5 +1,5 @@
 == features/ch36_modalities/ex09_flat_needs_option.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..248
@@ -51,5 +51,22 @@ tree
     space/whitespace 245..246 " "
     text/name 246..247 "x"
     space/newline 247..248 "\n"
-concrete unavailable
-features/ch36_modalities/ex09_flat_needs_option.agda:7:21: syntax: unsupported syntax: expected @0 or @erased
+concrete
+  module_header
+    name/ident 155..193
+  signature explicit anchor 201..206
+    name 201..206
+    type/pi 209..235
+      binding implicit
+        name 210..211
+        type/ident 214..217
+      body/erased_arrow 223..235
+        erasure 223..224
+        quantity 224..227
+        domain/ident 228..229
+        codomain/ident 234..235
+  clause anchor 236..241
+    lhs/raw_app 236..243
+      argument/ident 236..241
+      argument/ident 242..243
+    rhs/ident 246..247

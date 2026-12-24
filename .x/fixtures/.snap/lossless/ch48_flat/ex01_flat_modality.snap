@@ -1,5 +1,5 @@
 == features/ch48_flat/ex01_flat_modality.agda
-exit 1
+exit 0
 agx-ir lossless v1
 tree
   root 0..490
@@ -143,5 +143,67 @@ tree
     space/whitespace 487..488 " "
     text/name 488..489 "x"
     space/newline 489..490 "\n"
-concrete unavailable
-features/ch48_flat/ex01_flat_modality.agda:12:9: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+concrete
+  preamble
+    pragma anchor 0..26
+  module_header
+    name/ident 141..169
+  open_import anchor 295..299
+    module/ident 307..321
+  data anchor 323..327
+    name 328..331
+    binding implicit
+      erasure 333..334
+      quantity 334..337
+      name 338..339
+      type/ident 342..347
+    binding explicit
+      erasure 350..351
+      quantity 351..354
+      name 355..356
+      type/raw_app 359..364
+        argument/ident 359..362
+        argument/ident 363..364
+    type/raw_app 368..373
+      argument/ident 368..371
+      argument/ident 372..373
+    constructors
+      signature explicit anchor 382..385
+        name 382..385
+        type/pi 388..410
+          binding explicit
+            erasure 389..390
+            quantity 390..393
+            name 394..395
+            type/ident 398..399
+          body/raw_app 405..410
+            argument/ident 405..408
+            argument/ident 409..410
+  signature explicit anchor 412..418
+    name 412..418
+    type/pi 421..470
+      binding implicit
+        erasure 422..423
+        quantity 423..426
+        name 427..428
+        type/ident 431..436
+      binding implicit
+        erasure 439..440
+        quantity 440..443
+        name 444..445
+        type/raw_app 448..453
+          argument/ident 448..451
+          argument/ident 452..453
+      body/arrow 459..470
+        domain/raw_app 459..464
+          argument/ident 459..462
+          argument/ident 463..464
+        codomain/ident 469..470
+  clause anchor 471..477
+    lhs/raw_app 471..485
+      argument/ident 471..477
+      argument/paren 478..485
+        body/raw_app 479..484
+          argument/ident 479..482
+          argument/ident 483..484
+    rhs/ident 488..489

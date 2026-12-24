@@ -1,3 +1,3 @@
 == features/ch37_polarity/ex11_dependent_codomain.agda
 exit 1
-features/ch37_polarity/ex11_dependent_codomain.agda:8:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+features/ch37_polarity/ex11_dependent_codomain.agda:8:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a flat binder

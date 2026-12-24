@@ -8,7 +8,7 @@ ex07_unused_under_domain	accept	unsupported	ch37_polarity/ex07_unused_under_doma
 ex08_fixpoint	accept	unsupported	ch37_polarity/ex08_fixpoint.agda:11:14: syntax: unsupported syntax: expected @0 or @erased
 ex09_fixpoint_unannotated	reject	unsupported	ch37_polarity/ex09_fixpoint_unannotated.agda:1:1: typing: unsupported: option --polarity
 ex10_fixpoint_negative_former	reject	unsupported	ch37_polarity/ex10_fixpoint_negative_former.agda:11:14: syntax: unsupported syntax: expected @0 or @erased
-ex11_dependent_codomain	accept	unsupported	ch37_polarity/ex11_dependent_codomain.agda:8:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder
+ex11_dependent_codomain	accept	unsupported	ch37_polarity/ex11_dependent_codomain.agda:8:13: syntax: unsupported syntax: expected @0 or @erased for an erased binder, @ω or @plenty for an unrestricted binder, @♭ or @flat for a flat binder
 ex12_match_on_annotated	reject	unsupported	ch37_polarity/ex12_match_on_annotated.agda:10:10: syntax: unsupported syntax: expected @0 or @erased
 ex13_checker_uses_annotations	accept	unsupported	ch37_polarity/ex13_checker_uses_annotations.agda:11:45: syntax: unsupported syntax: expected @0 or @erased
 ex14_needs_polarity_option	reject	unsupported	ch37_polarity/ex14_needs_polarity_option.agda:9:21: syntax: unsupported syntax: expected @0 or @erased
