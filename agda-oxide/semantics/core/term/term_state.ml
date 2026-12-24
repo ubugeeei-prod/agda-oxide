@@ -1,11 +1,10 @@
 include Term_values.Values
 
-(* Which environment cells each leaf of a case tree reads, for a function
-   with a clause that discards an argument. It mirrors the nodes that
-   [Eval.run] passes without evaluating a term or observing more than a
-   constructor. [reads] is a mask by de Bruijn index, or [-1] for every
-   cell. [Demand_stop] stands for any other node, where every argument is
-   evaluated as before. Decision 1323 records the scheme. *)
+(* Which environment cells each leaf of a case tree reads, for a function with
+   a clause that discards an argument. It mirrors the nodes that [Eval.run]
+   passes while observing no more than a constructor. [reads] is a mask by de
+   Bruijn index, or [-1] for every cell. At [Demand_stop], any other node, every
+   argument is evaluated. Decision 1323 records the scheme. *)
 type demand =
   | Demand_body of { body : term; reads : int }
   | Demand_bind of demand
@@ -26,12 +25,11 @@ type demand_plan = {
 
 type demand_sites = Sites_unknown | Sites_absent | Sites_present
 
-(* What a checked call with closed arguments may skip. Elaboration records
-   a function once its group has passed termination checking. A function
-   whose result type has exactly one constructor, without fields, also
-   records that constructor and the number of arguments before the result.
-   Whether every definition it can reach is checked is confirmed or
-   refuted at an epoch of [retractions]. *)
+(* What a checked call with closed arguments may skip. Elaboration records a
+   function once its group has passed termination checking. If its result type
+   has exactly one constructor, without fields, it also records that constructor
+   and the number of arguments before the result. An epoch of [retractions]
+   confirms or refutes that every definition it can reach is checked. *)
 type canonical =
   | Unchecked
   | Terminating
