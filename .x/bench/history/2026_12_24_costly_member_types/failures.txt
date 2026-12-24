@@ -1,0 +1,15 @@
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Construction/Spans/Properties.agda
+.x/fixtures/git/agda_categories/src/Categories/Diagram/End/Fubini.agda
+.x/fixtures/git/type_topology/source/Iterative/Finite.lagda
+.x/fixtures/git/type_topology/source/Iterative/index.lagda
+.x/fixtures/git/type_topology/source/Iterative/Ordinals-Addendum.lagda
+.x/fixtures/git/type_topology/source/Iterative/Ordinals.lagda
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Construction.lagda
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/index.lagda
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/Circle/Induction.lagda
+.x/fixtures/git/type_topology/source/SyntheticHomotopyTheory/index.lagda
+.x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesArticle.lagda
+.x/fixtures/git/type_topology/source/TypeTopology/CompactTotallySeparatedTypesExtendedAbstract.lagda
+.x/fixtures/git/type_topology/source/TypeTopology/index.lagda
+.x/fixtures/git/type_topology/source/Various/index.lagda
+.x/fixtures/git/type_topology/source/Various/Types2019.lagda

@@ -116,6 +116,41 @@ let retained_arguments (e : Session.state) (ctx : Session.ctx) prefix count
                else parameter e ctx arguments.(index - prefix)))
     with Other -> None
 
+(* The steps for writing a member type with its calls named, and for
+   writing it unfolded once the first form has turned out expensive. *)
+let named_steps = 65536
+let unfolded_steps = 8388608
+
+(* Read a value back within a part of the remaining budget. *)
+let within core steps (read @ local) value =
+  let saved = core.Term.fuel and depth = core.depth in
+  let limit = min saved steps in
+  core.fuel <- limit;
+  match read value with
+  | term ->
+      core.fuel <- saved - (limit - core.fuel);
+      This term
+  | exception Term.Resource_exhausted Term.Steps when saved > limit ->
+      core.fuel <- saved - limit;
+      core.depth <- depth;
+      Null
+  | exception error ->
+      core.fuel <- saved - (limit - core.fuel);
+      raise error
+
+(* Write a type with its calls named. A call can carry arguments that its
+   value drops, so this form can be the larger one. Unfold a type that is
+   expensive to name, and return to the names when that is expensive too. *)
+let named_type core level type_ =
+  match within core named_steps (Eval.quote_let core level) type_ with
+  | This named -> named
+  | Null -> (
+      match
+        within core unfolded_steps (Eval.quote_signature core level) type_
+      with
+      | This unfolded -> unfolded
+      | Null -> Eval.quote_let core level type_)
+
 (* A complete application inside a section can put the same proof in
    many members. Keep calls to completed definitions in those signatures.
    A local opening can still be waiting for its arguments. Preserve
@@ -132,7 +167,7 @@ let member_quotation e (ctx : Session.ctx) ~complete =
           && core.operand_capture = None
           && not (core.scope.reading_endpoint || Eval.rewriting_active core))
     && List.for_all Fun.id ctx.bound
-  then Eval.quote_let core ctx.level
+  then named_type core ctx.level
   else Eval.quote_signature core ctx.level
 
 (* A projection applied to variables or their fields needs only substitution.

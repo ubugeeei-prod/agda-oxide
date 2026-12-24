@@ -36,6 +36,54 @@ example Q f x = rec %s f x
       accepts ~bare:true ~modules (source "" "{Q}");
       rejects ~bare:true ~modules (source "" "") "unsolved metavariable";
       rejects ~bare:true ~modules (source lossy "{Nat , zero}") "!=<");
+  it "should unfold a type whose dropped arguments are expensive to name"
+    (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Unique;
+      st.retain_calls <- true;
+      let x = Term.explicit "x" in
+      let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let type_ = Term.Pi (x, set, set) in
+      let drop =
+        Term.add_global st ~name:"drop" ~type_
+          ~type_value:(Eval.eval st [] type_)
+          (Term.Function
+             {
+               Term.tree = Some (Term.Bind (Term.Body set));
+               constant = None;
+               builtin = None;
+             })
+      in
+      st.scope.completed_globals <- Term.global_count st;
+      let rec tree depth =
+        if depth = 0 then
+          (* Reading a function back evaluates its body. *)
+          Eval.eval st [] (Term.Lam (x, Term.App (Term.Def drop, Term.Var 0)))
+        else
+          (* Build both sides so that readback cannot share them. *)
+          Term.VRigid (0, Term.spine_of [ tree (depth - 1); tree (depth - 1) ])
+      in
+      let read argument =
+        let spine = Term.spine_of [ argument ] in
+        let call = Term.VCall (drop, spine, Eval.eval st [] set) in
+        let before = st.fuel in
+        let term = Applied_modules.named_type st 1 call in
+        (term, before - st.fuel)
+      in
+      let small, _ = read (Term.VRigid (0, [])) in
+      Test.assert_eq ~expected:(Term.App (Term.Def drop, Term.Var 0)) small;
+      let large, cost = read (tree 17) in
+      Test.assert_eq ~expected:set large;
+      Test.require (cost >= Applied_modules.named_steps) "named a large type";
+      Test.require
+        (cost < 2 * Applied_modules.named_steps)
+        "spent more than one attempt";
+      Test.assert_eq ~expected:0 st.depth;
+      st.fuel <- 100;
+      Test.assert_eq ~expected:true
+        (match read (tree 17) with
+        | _ -> false
+        | exception Term.Resource_exhausted Term.Steps -> true));
   Applied_sections_test.register it;
   it "should check erased modules and aliases under fatal warnings" (fun () ->
       let options = "{-# OPTIONS --safe --erasure -Werror #-}\n" in

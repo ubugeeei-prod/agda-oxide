@@ -176,3 +176,6 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
         Applied_members.copy_scope
           (elaborate_application ~apply_arguments ~namespace e ctx token
              ~contents ~filtered section arguments)
+
+(* The library exposes only this module. *)
+let named_steps, named_type = Applied_arguments.(named_steps, named_type)

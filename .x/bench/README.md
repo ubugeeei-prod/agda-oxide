@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Unfold member types that are expensive to name](history/2026_12_24_costly_member_types/README.md) brings agda-categories to 500 of 502 and corrects TypeTopology to 1,001 of 1,035.
+
 [Keep the image of calls over the whole context](history/2026_12_24_whole_context_calls/README.md) brings agda-categories back from 492 to 499 of 502.
 
 [Recheck every recorded agda-categories module](history/2026_12_24_categories_recheck/README.md) corrects agda-categories to 492 of 502: nine recorded modules now exhaust the budget.
