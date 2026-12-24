@@ -1,0 +1,11 @@
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Identity.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Non-interference.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Resurrectable.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Soundness.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Consequences/Soundness/Erased-matches.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/Examples.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Counterexample.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Pi-Sigma.agda
+.x/fixtures/git/graded_type_theory/Graded/Has-box-cong/Definable.agda
+.x/fixtures/git/graded_type_theory/Graded/Neutral.agda

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Remove five causes that stopped graded-type-theory](history/2026_12_25_graded_type_theory_roots/README.md): eleven more modules check, and the additional projects reach 6,596 of 6,760.
+
 [Check a local proof after its use when its macro needs the goal](history/2026_12_25_localisation_base/README.md) checks `Localisation/Base`, and Cubical reaches 1,073 of 1,257.
 
 [Pass the free fields of partly fixed records](history/2026_12_25_fields_of_fixed_records/README.md) checks three more modules of graded-type-theory. The additional projects reach 6,585 of 6,760.
