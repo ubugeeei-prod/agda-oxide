@@ -13,8 +13,7 @@ let enumeration, function_of, on_nat =
   Unify_fixture_test.(enumeration, function_of, on_nat)
 
 let register it =
-  it
-    "should keep a scoped call when solving a variable pattern through an alias"
+  it "should keep a scoped call when solving a sparse pattern through an alias"
     (fun () ->
       let check eval_mode =
         let st = Term.create ~eval_mode () in
@@ -56,8 +55,9 @@ let register it =
         in
         assert_eq ~expected:false (solve (fun _ -> x));
         assert_eq ~expected:false (solve ~reverse:true (fun _ -> x));
-        assert_eq ~expected:false (solve ~level:2 (fun _ -> x));
-        assert_eq ~expected:false (solve ~level:2 ~reverse:true (fun _ -> x));
+        (* A pattern over the whole context shares the computed image. *)
+        assert_eq ~expected:true (solve ~level:2 (fun _ -> x));
+        assert_eq ~expected:true (solve ~level:2 ~reverse:true (fun _ -> x));
         assert_eq ~expected:true (solve (fun _ -> variable 1));
         let spine = Term.spine_of [ x; variable 2 ] in
         assert_eq ~expected:true (solve (fun m -> Term.VFlex (m, spine)))

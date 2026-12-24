@@ -130,6 +130,10 @@ let constant_reversed_line st level meta spine value =
       | _ -> false)
   | _ -> false
 
+(* Solve a sparse pattern with a deferred call by its name. When the spine
+   covers the whole context the pattern discards nothing. The name would then
+   only lose the image that the call shares, and every use would compute it
+   again. Decision 3856. *)
 let assign_pending st level meta spine id arguments =
   let rec variables = function
     | [] -> true
@@ -143,7 +147,7 @@ let assign_pending st level meta spine id arguments =
        || Term.meta_solved st meta))
   && spine <> []
   && List.compare_length_with spine 32 <= 0
-  && List.compare_length_with spine level <= 0
+  && List.compare_length_with spine level < 0
   && variables spine
   &&
   match Rename.retained_call st meta level spine id arguments with

@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep the image of calls over the whole context](history/2026_12_24_whole_context_calls/README.md) brings agda-categories back from 492 to 499 of 502.
+
 [Recheck every recorded agda-categories module](history/2026_12_24_categories_recheck/README.md) corrects agda-categories to 492 of 502: nine recorded modules now exhaust the budget.
 
 [Delay functions taken from records](history/2026_12_24_delayed_fields/README.md) brings Cubical to 1,071 of 1,257.
