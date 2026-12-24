@@ -32,8 +32,9 @@ million. Whole Cubical modules:
 
 ## Coverage
 
-`Algebra/Determinant/Adjugate` now passes. Cubical reaches 1,072 of 1,257 modules and
-all pinned projects 8,556 of 12,343.
+`Algebra/Determinant/Adjugate` now passes, and upstream Cubical `f92da774` reaches
+1,072 of 1,257 modules. The total of the 52 pinned projects leaves upstream Cubical
+out and stays at 8,555 of 12,343.
 
 | Recheck | Result |
 | --- | --- |

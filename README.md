@@ -41,7 +41,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 - ≥ marks a cumulative count. We have not rechecked all of its modules on the current version, so some may have regressed.
 - The 47 additional projects have 9,424 files. We leave out
   [2,664 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.84%.
-- [All 52 pinned projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#pinned-inventory) together reach 8,556 / 12,343 (69.32%).
+- [All 52 pinned projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#pinned-inventory) together reach 8,555 / 12,343 (69.31%).
   This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
   our own libraries.
 - [16 of the 47 additional projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#coverage-by-project) reach 100%.
