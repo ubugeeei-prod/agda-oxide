@@ -1,0 +1,9 @@
+.x/fixtures/git/agda_categories/src/Categories/Adjoint/Monadic/Crude.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Construction/Spans/Properties.agda
+.x/fixtures/git/agda_categories/src/Categories/Bicategory/Instance/EnrichedCats.agda
+.x/fixtures/git/agda_categories/src/Categories/Category/Construction/EnrichedFunctors.agda
+.x/fixtures/git/agda_categories/src/Categories/Diagram/Colimit/Lan.agda
+.x/fixtures/git/agda_categories/src/Categories/Diagram/Limit/Ran.agda
+.x/fixtures/git/agda_categories/src/Categories/Enriched/NaturalTransformation.agda
+.x/fixtures/git/agda_categories/src/Categories/Enriched/NaturalTransformation/NaturalIsomorphism.agda
+.x/fixtures/git/agda_categories/src/Categories/Pseudofunctor/Instance/EnrichedUnderlying.agda
