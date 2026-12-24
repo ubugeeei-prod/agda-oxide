@@ -59,4 +59,61 @@ mutual
           argument
       in
       accepts ~bare:true (source "n");
-      rejects ~bare:true (source "suc n") "termination checking failed for f")
+      rejects ~bare:true (source "suc n") "termination checking failed for f");
+  it "should read the projection copied by a module inside a record" (fun () ->
+      let source body =
+        Printf.sprintf
+          {|module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Equality using (_≡_; refl)
+record Family (X : Set) : Set where
+  field
+    value : Nat → X
+    same : ∀ n → value n ≡ value n
+    again : ∀ n → value n ≡ value n
+record Wrapper : Set₁ where
+  field
+    Carrier : Set
+    family : Family Carrier
+  module family = Family family
+open Wrapper
+open Family
+module _ (X : Set) (x : X) where
+  w : Nat → Wrapper
+  w m .Carrier = X
+%s
+|}
+          body
+      in
+      let fails = "termination checking failed for w" in
+      (* Another field of the same record is no recursive call. *)
+      accepts ~bare:true
+        (source
+           {|  w m .family .value n = x
+  w m .family .again n = refl
+  w m .family .same n = proof (w m .family.value n)
+    where proof : X → x ≡ x
+          proof y = refl|});
+      (* The clauses for a smaller argument can use their own field. *)
+      accepts ~bare:true
+        (source
+           {|  w m .family .value n = x
+  w zero .family .again n = refl
+  w (suc m) .family .again n = proof (w m .family.again n)
+    where proof : x ≡ x → x ≡ x
+          proof y = refl
+  w m .family .same n = refl|});
+      (* The copy still reads the field that is being defined. *)
+      rejects ~bare:true
+        (source
+           {|  w m .family .value n = x
+  w m .family .again n = refl
+  w m .family .same n = w m .family.same n|})
+        fails;
+      (* Two fields can define each other through their copies. *)
+      rejects ~bare:true
+        (source
+           {|  w m .family .value n = x
+  w m .family .again n = w m .family.same n
+  w m .family .same n = w m .family.again n|})
+        fails)

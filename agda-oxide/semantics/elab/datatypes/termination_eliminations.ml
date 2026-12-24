@@ -1,4 +1,5 @@
 module Group = Termination_group
+module Inline = Termination_inline
 
 let group_member = Termination_terms.group_member
 
@@ -128,6 +129,50 @@ let projected_field (e : Session.state) projection =
           (fun field -> (field, position))
           (Session.Ids.find_opt e.session.fields origin)
 
+(* Whether a term only projects one of [count] bound variables. *)
+let rec projects_variable e count term =
+  Term.tick e.Session.core;
+  match term with
+  | Term.Var index -> index < count
+  | Term.Proj (receiver, _, _) -> projects_variable e count receiver
+  | Term.App _ -> (
+      match Term.spine_view [] term with
+      | Term.Def projection, arguments -> (
+          match projected_field e projection with
+          | Some (_, position)
+            when List.compare_length_with arguments (position + 1) = 0 ->
+              projects_variable e count (List.nth arguments position)
+          | _ -> false)
+      | _ -> false)
+  | _ -> false
+
+(* [module din = Din din] in a record [W] copies the fields of [Din] over a
+   value of [W]. Agda opens such a copy before it reads the calls in a term,
+   so [w .din.α n] projects [w] twice. Answers the application of the
+   copy's body. *)
+let opened_copy (e : Session.state) id arguments =
+  if id < 0 || Session.copied_from e.session id < 0 then None
+  else
+    match Term.global e.core id with
+    | {
+     Term.definition = Term.Function { tree = Some tree; builtin = None; _ };
+     sealed = false;
+     _;
+    } -> (
+        match Inline.inline_body 0 tree with
+        | Some (count, ((Term.Proj _ | Term.App _) as body))
+          when count > 0
+               && List.compare_length_with arguments count >= 0
+               && projects_variable e count body ->
+            let given = Array.of_list (Context.take count arguments) in
+            Some
+              (List.fold_left
+                 (fun fn argument -> Term.App (fn, argument))
+                 (Inline.substitute count given body)
+                 (Context.drop count arguments))
+        | _ -> None)
+    | _ -> None
+
 (* The head of a term and its eliminations in order. A projection is an
    elimination of its record whether it is written as a projection or as the
    application of the projection function. *)
@@ -150,7 +195,10 @@ let rec view (e : Session.state) term =
           let head, eliminations = view e (List.nth arguments position) in
           let rest = Context.drop (position + 1) arguments in
           (head, eliminations @ (Project (record, field) :: apply rest))
-      | _ -> (head, apply arguments))
+      | _ -> (
+          match opened_copy e projection arguments with
+          | Some opened -> view e opened
+          | None -> (head, apply arguments)))
   | _ -> (head, apply arguments)
 
 let is_path_apply core id =

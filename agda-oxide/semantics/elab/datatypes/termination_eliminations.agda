@@ -34,6 +34,29 @@ module FieldFunction {A B C : Set} (apply-function other-function : A → B → 
   as-function : ∀ a b → projection-function apply a b ≡ apply-function a b
   as-function a b = refl
 
+-- A module in a record copies the fields of a nested record over the outer
+-- one. The copy is the two projections in a row, so its call is a call of the
+-- function for the nested field.
+record Outer (B C : Set) : Set where
+  constructor outer
+  field
+    inner : Pack B C
+
+open Outer using (inner)
+
+module CopiedField {A B C : Set} (apply-function other-function : A → B → C)
+  where
+  open FieldFunction apply-function other-function using (packed)
+
+  wrapped : A → Outer B C
+  inner (wrapped a) = packed a
+
+  copied-apply : Outer B C → B → C
+  copied-apply o = apply (inner o)
+
+  copied-call : ∀ a b → copied-apply (wrapped a) b ≡ apply-function a b
+  copied-call a b = refl
+
 infixr 5 _++_
 
 _++_ : ∀ {A : Set} → List A → List A → List A
