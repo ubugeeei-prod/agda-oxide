@@ -26,4 +26,11 @@ now reports an unresolved Coercible instance at System.FilePath.Posix
 line 110. No resource limits changed. Other presentations of addition
 and tails that can still compute stay on the existing evaluator.
 
+A prefix of at most 64 keeps its constructor form. It used to take one call
+for each successor. `Definition.Typed.Consequences.Admissible.List` in
+graded-type-theory runs a type checker for de Bruijn terms and made 15.2
+million calls this way, out of a budget of 100 million steps. Build those
+successors in one call instead
+([measurement](../bench/history/2026_12_25_open_sums/README.md)).
+
 [Differential controls and costs](../bench/history/2026_12_13_open_natural_addition/README.md)

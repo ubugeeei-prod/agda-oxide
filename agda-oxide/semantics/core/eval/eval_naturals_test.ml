@@ -84,6 +84,32 @@ let register it =
         ~matches:(function
           | Term.Resource_exhausted Term.Steps -> true | _ -> false)
         (fun () -> ignore (Eval.force st value)));
+  it "should build the successors of a small open sum in one call" (fun () ->
+      let st = Term.create ~max_depth:16 ~max_steps:256 () in
+      let _, zero, suc, plus = naturals st in
+      Term.bind_naturals st ~zero ~suc;
+      (match (Term.global st plus).Term.definition with
+      | Term.Function fn -> fn.Term.builtin <- Some Term.Nat_plus
+      | _ -> fail "not a function");
+      let sum n =
+        Term.App (Term.App (Term.Def plus, Term.Lit (Term.Nat n)), Term.Var 0)
+      in
+      let rec successors n =
+        if n = 0 then Term.Var 0 else Term.App (Term.Con suc, successors (n - 1))
+      in
+      let steps n =
+        let before = st.Term.fuel in
+        let value =
+          Eval.force st (Eval.eval st (cells [ Term.VRigid (0, []) ]) (sum n))
+        in
+        let used = before - st.Term.fuel in
+        assert_eq ~expected:(successors n) (Eval.quote st 1 value);
+        used
+      in
+      equal_int ~expected:(steps 1) (steps 9);
+      assert_eq ~expected:(sum 65)
+        (Eval.quote st 1
+           (Eval.eval st (cells [ Term.VRigid (0, []) ]) (sum 65))));
   it "should keep right-recursive addition blocked on its open argument"
     (fun () ->
       let st = Term.create ~max_depth:16 ~max_steps:256 () in

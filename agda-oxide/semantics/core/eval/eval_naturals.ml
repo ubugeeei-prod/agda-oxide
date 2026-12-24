@@ -21,6 +21,15 @@ let left_addition st id =
       Term.rewrite_rules_for st id = []
   | _ -> false
 
+let eager_prefix = 64
+
+let rec successors st count tail =
+  if count = 0 then tail
+  else
+    Term.VCon
+      ( st.Term.nat_suc,
+        [ { Term.operand_raw = successors st (count - 1) tail } ] )
+
 let offset id count tail =
   if Term.natural_zero count then tail
   else
@@ -167,15 +176,16 @@ let builtin_nat (engine : Operands.engine) st id builtin arguments =
           match NameWords.name_word_equality engine st x y with
           | Null -> Null
           | This equal -> boolean equal)
-      (* Keep small numerals in their usual constructor form. Beyond the
-         eager prefix, retain a saturated call until a consumer needs the
+      (* Give small numerals their usual constructor form at once. Beyond
+         that prefix, retain a saturated call until a consumer needs the
          next constructor. Rigid tails cannot later become literals. *)
       | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as count),
           (Term.VRigid _ as tail) )
-        when builtin = Term.Nat_plus
-             && Term.compare_literals count (Term.Nat 64) > 0
-             && left_addition st id ->
-          This (offset id count tail)
+        when builtin = Term.Nat_plus && left_addition st id -> (
+          match count with
+          | Term.Nat count when count <= eager_prefix ->
+              This (successors st count tail)
+          | _ -> This (offset id count tail))
       | _ -> Null)
   | (Term.Nat_div_helper | Term.Nat_mod_helper), [ k; m; n; j ] -> (
       match
