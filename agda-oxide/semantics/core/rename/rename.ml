@@ -41,9 +41,6 @@ let rec reject_occurrence st = function
       Term.tick st;
       reject_occurrence st rest
 
-(* Steps for renaming the unfolded value of a call retained in unique mode. *)
-let unfolded_budget = 8192
-
 module Calls = Rename_calls
 
 (* An open family applied to (f , x) can drop the entire pair once its
@@ -135,10 +132,10 @@ let rec rename_with st meta domain codomain (inverse @ local) value =
             match inverse with
             | (Identity | Sparse (_, Direct))
               when Calls.prefer_name st id spine
-                   &&
-                   match inverse with
-                   | Identity -> Calls.prefer_identity id spine result
-                   | _ -> true -> (
+                   && Calls.prefer_smaller st
+                        ~identity:
+                          (match inverse with Identity -> true | _ -> false)
+                        id spine result -> (
                 let depth = st.depth in
                 let remaining = ref family_nodes in
                 let trial =
@@ -287,7 +284,7 @@ and rename_rigid st meta domain codomain (inverse @ local) variable spine =
 and rename_unique_call st meta domain codomain (inverse @ local) id spine result
     =
   let depth = st.Term.depth and saved = st.fuel in
-  let limit = min saved unfolded_budget in
+  let limit = min saved Calls.unfolded_budget in
   st.fuel <- limit;
   (* Already evaluated subterms can be duplicated without spending an
      evaluation step. Bound the expanded syntax of one outer call, too. *)
