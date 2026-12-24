@@ -309,6 +309,40 @@ x m = Magma.Op m
       refused "  B : Set\n  B = A\n    where\n    C = A\n";
       refused "  B : {n : ℕ} → Set\n  B {zero} = A\n  B {suc n} = A\n";
       refused "  B : ⦃ n : ℕ ⦄ → Set\n  B ⦃ zero ⦄ = A\n");
+  it "should take a record apart between fields" (fun () ->
+      let source kind =
+        Printf.sprintf
+          {|
+infix 5 _»_
+%s
+record R : Set₁ where
+  field
+    T : Set
+    tr : ℕ → T
+  both : P ℕ ℕ → P T T
+  both (x » y) = tr x » tr y
+  field
+    law : both (zero » suc zero) ≡ (tr zero » tr (suc zero))
+r : R
+r = record { T = ℕ ; tr = suc ; law = refl }
+|}
+          kind
+      in
+      let record_ =
+        "record P (A B : Set) : Set where\n\
+        \  constructor _»_\n\
+        \  field\n\
+        \    a : A\n\
+        \    b : B\n"
+      in
+      accepts
+        (source record_
+       ^ "s : (q : R) (p : P ℕ ℕ) →\n\
+         \  R.both q p ≡ (R.tr q (P.a p) » R.tr q (P.b p))\n\
+          s q p = refl\n");
+      rejects
+        (source "data P (A B : Set) : Set where\n  _»_ : A → B → P A B\n")
+        "this declaration cannot stand before the last field of a record");
   it "should match a parenthesized postfix name between fields" (fun () ->
       let options = "{-# OPTIONS --safe #-}\n" in
       let source lhs =

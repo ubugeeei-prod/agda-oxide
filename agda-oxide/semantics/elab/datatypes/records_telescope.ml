@@ -281,7 +281,7 @@ let elaborate_waiting record ~between progress =
   match List.rev progress.waiting with
   | [] -> progress
   | declarations ->
-      Records_fields.before_field record.state declarations;
+      Records_fields.before_field record.state progress.context declarations;
       between progress.context declarations;
       { progress with waiting = [] }
 
