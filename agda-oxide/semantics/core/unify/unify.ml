@@ -17,6 +17,7 @@ module ClauseHeads = Unify_clause_heads
 module ClauseResults = Unify_clause_results
 module Conversion = Unify_conversion
 module Faces = Unify_faces
+module FamilyParameters = Unify_family_parameters
 module Flexible = Unify_flexible
 module Inference = Unify_inference
 module Injectivity = Unify_injectivity

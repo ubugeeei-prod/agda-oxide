@@ -30,6 +30,7 @@ let () =
   Unify_lambda_reads_test.register it;
   Unify_evidence_test.register it;
   Unify_arguments_test.register it;
+  Unify_family_parameters_test.register it;
   Unify_polarity_test.register it;
   Unify_variance_test.register it;
   Unify_flexible_test.register it;

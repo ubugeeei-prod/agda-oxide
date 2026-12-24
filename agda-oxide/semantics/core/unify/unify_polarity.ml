@@ -377,10 +377,23 @@ and application st walk slots depth mask call =
              && Term.rewrite_rules_for st walk.owner = [] ->
           let unused = helper st walk (Return_to walk.owner) callee in
           recursive st walk slots depth mask 0 unused arguments
-      | Branch _ | Other -> mentions_spine st walk slots depth mask call)
+      | Branch _ | Other -> passed_to st walk slots depth mask callee call)
+  | Term.Def callee, _ -> passed_to st walk slots depth mask callee call
   | Term.Meta meta, _ when Term.meta_solved st meta ->
       solved st walk slots depth mask call
   | _ -> mentions_spine st walk slots depth mask call
+
+(* A datatype can ignore a parameter. Ask only when its arguments would
+   otherwise add a use. *)
+and passed_to st walk slots depth mask callee call =
+  let found = mentions_spine st walk slots depth mask call in
+  if found = mask then mask
+  else
+    match Unify_family_parameters.unused st callee with
+    | 0 -> found
+    | unused ->
+        let arguments = snd (Term.spine_view [] call) in
+        forwarded st walk slots depth mask unused arguments
 
 (* The nonvariant slots of a lifted helper, kept for the whole walk. *)
 and helper st walk calls callee =

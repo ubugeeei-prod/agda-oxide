@@ -126,6 +126,7 @@
   unify_path_lines
   unify_neighbors
   unify_paths
+  unify_family_parameters
   unify_polarity
   unify_projected_calls
   unify_projected_systems
@@ -285,6 +286,7 @@
   unify_lambda_reads_test
   unify_evidence_test
   unify_arguments_test
+  unify_family_parameters_test
   unify_polarity_test
   unify_variance_test
   unify_flexible_test
@@ -395,6 +397,7 @@
   unify/unify_solutions.agda
   unify/unify_path_lines.agda
   unify/unify_paths.agda
+  unify/unify_family_parameters.agda
   unify/unify_polarity.agda
   unify/unify_patterns.agda
   unify/unify_projected_calls.agda
