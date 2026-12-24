@@ -52,6 +52,70 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should keep many arguments of one callee in a cubical module" (fun () ->
+      let st = Term.create () in
+      let key i = [ Term.VLit (Term.Nat i) ] in
+      let kept count =
+        List.init 512 Fun.id
+        |> List.iter (fun i ->
+               Retained.save st ~epoch:st.retractions 1 (key i)
+                 (Term.VRigid (i, [])));
+        let found =
+          List.filter
+            (fun i ->
+              match Retained.find st 1 (key i) with
+              | This (Term.VRigid (found, [])) ->
+                  equal_int ~expected:i found;
+                  true
+              | _ -> false)
+            (List.init 512 Fun.id)
+        in
+        assert_eq ~expected:true (count (List.length found))
+      in
+      st.call_inference <- Term.Lossy;
+      kept (fun found -> found = Retained.ways);
+      Term.release_instances st;
+      st.faces <- { st.faces with path = 0 };
+      kept (fun found -> found = 512));
+  it "should share the calls of a line only with later line reads" (fun () ->
+      let module Lines = Retained.Lines in
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      st.faces <- { st.faces with path = 0 };
+      let x = Term.VRigid (0, []) and y = Term.VRigid (1, []) in
+      let named image =
+        Term.VCall (3, [ Term.EApp { operand_raw = x } ], image)
+      in
+      let result = Term.VRigid (2, []) in
+      let hit id args =
+        match Lines.find st id args with
+        | This value -> value == result
+        | Null -> false
+      in
+      Lines.save st ~epoch:st.retractions 1 [ named y ] result;
+      assert_eq ~expected:true (hit 1 [ named y ]);
+      assert_eq ~expected:false (hit 1 [ named x; y ]);
+      assert_eq ~expected:false (hit 2 [ named y ]);
+      (match Retained.find st 1 [ named y ] with
+      | Null -> ()
+      | This _ -> Test.fail "a line result left its table");
+      Term.withhold_definitions st;
+      assert_eq ~expected:false (hit 1 [ named y ]));
+  it "should read a call as its image only inside a line" (fun () ->
+      let st = Term.create () in
+      st.call_inference <- Term.Lossy;
+      st.faces <- { st.faces with path = 0 };
+      let x = Term.VRigid (0, []) and y = Term.VRigid (1, []) in
+      let named = Term.VCall (3, [ Term.EApp { operand_raw = x } ], y) in
+      let same a b = Eval.Calls.matches st [ a ] [ b ] in
+      let level atom = Term.VLevel (1, [ (atom, 2) ]) in
+      assert_eq ~expected:false (same named y);
+      assert_eq ~expected:true (same (level x) (level (Term.VRigid (0, []))));
+      assert_eq ~expected:false (same (level x) (level y));
+      st.scope.reading_line <- true;
+      assert_eq ~expected:true (same named y);
+      assert_eq ~expected:true (same y named);
+      assert_eq ~expected:false (same named x));
   it "should make room for distinct callees in one bucket" (fun () ->
       let st = Term.create () in
       let key i = [ Term.VLit (Term.Nat i) ] in

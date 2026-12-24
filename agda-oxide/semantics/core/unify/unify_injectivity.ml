@@ -333,7 +333,11 @@ let compare_calls (engine : Spines.engine) st level left right =
   Term.tick st;
   Term.enter st;
   let solved = st.solved in
-  let x, y = (Eval.expose_solution st left, Eval.expose_solution st right) in
+  let expose value =
+    let image = Eval.expose_solution st value in
+    if image == value then value else Eval.resolve_call st image
+  in
+  let x = expose left and y = expose right in
   let result =
     let #(lhs, rhs) = ClauseHeads.aligned_calls st x y in
     match (lhs, rhs) with

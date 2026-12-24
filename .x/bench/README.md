@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Delay functions taken from records](history/2026_12_24_delayed_fields/README.md) brings Cubical to 1,071 of 1,257.
+
 [Stored types name large finished constants](history/2026_12_24_named_stored_types/README.md): record fields over a type of 20 Fibonacci levels need 1,300 steps instead of 178,712.
 
 [Solutions name large finished constants](history/2026_12_24_named_constants/README.md): a type of 24 Fibonacci levels needs 1,314 steps instead of 878,996.

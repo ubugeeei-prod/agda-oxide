@@ -267,6 +267,7 @@ type evaluation_scope = {
   mutable call_reads : call_read or_null array;
   mutable retained : call_read or_null array;
   mutable retained_at : int;
+  mutable line_calls : call_read or_null array;
   mutable constants : constant_read or_null array;
   mutable kept_constants : constant_read or_null array;
   mutable large_constants : constant_read list;

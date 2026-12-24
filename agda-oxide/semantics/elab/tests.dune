@@ -74,6 +74,7 @@
   session_scope_test
   session_types_test
   session_stored_types_test
+  session_delayed_fields_test
   session_seals_test)
  (libraries agx-source-cases agx-semantics.check agx-test))
 

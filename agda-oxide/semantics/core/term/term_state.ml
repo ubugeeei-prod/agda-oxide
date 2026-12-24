@@ -276,14 +276,6 @@ type function_line = {
   result_line : value;
 }
 
-type call_read = {
-  callee : int;
-  inputs : value list;
-  output : value;
-  call_depth : int;
-  call_bound : int;
-}
-
 module Inference_ids = Set.MakePortable (Int)
 
 type call_inference = Unique | Marked of Inference_ids.t | Lossy
@@ -349,6 +341,9 @@ type evaluation_scope = {
      what they read. Decision 2331. *)
   mutable retained : call_read or_null array;
   mutable retained_at : int;
+  (* Calls made while a transport line is read back, valid at the same
+     count. Their results keep no call names. *)
+  mutable line_calls : call_read or_null array;
   (* Values of definitions without arguments, one per bucket, shared by the
      reads of one declaration while their [constant_epoch] equals the
      retraction count. *)
@@ -435,6 +430,7 @@ let evaluation_scope () =
     call_reads = [||];
     retained = [||];
     retained_at = -1;
+    line_calls = [||];
     constants = [||];
     large_constants = [];
     large_constructions = [];
@@ -599,6 +595,7 @@ let release_instances st =
     st.instanced;
   st.instanced <- [];
   st.scope.retained <- [||];
+  st.scope.line_calls <- [||];
   st.scope.retained_at <- -1;
   if Array.length st.scope.constants > 0 then st.scope.constants <- [||]
 

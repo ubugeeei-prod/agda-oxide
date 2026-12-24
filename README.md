@@ -22,7 +22,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_15_package_replay/README.md#standard-library-v24) | 1,187 / 1,187 | 100.00% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_23_cubical_abbreviated_types/README.md) | ≥1,070 / 1,257 | 85.12% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_24_delayed_fields/README.md) | ≥1,071 / 1,257 | 85.20% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_24_categories_kleisli_restriction/README.md) | ≥501 / 502 | 99.80% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |

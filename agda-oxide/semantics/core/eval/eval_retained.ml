@@ -16,29 +16,55 @@ let ways = 4
 let[@inline] start table id =
   id lxor (id lsr 7) land ((Array.length table / ways) - 1) * ways
 
+(* The nodes of each argument that a key reads. *)
+let hashed_nodes = 64
+
+(* One function can occur with thousands of arguments. The key only selects
+   candidates, which are then compared. *)
+let argument_key id arguments =
+  List.fold_left
+    (fun hash argument ->
+      (hash * 1_000_003)
+      + Hashtbl.hash_param hashed_nodes (2 * hashed_nodes) argument)
+    id arguments
+  land max_int
+
+(* Cubical structures apply a few functions to many arguments. Elsewhere the
+   callee alone selects the bucket, which costs nothing to compute. *)
+let[@inline] keyed_by_arguments st =
+  st.Term.call_inference = Term.Lossy && st.faces.path >= 0
+
+let[@inline] key st id arguments =
+  if keyed_by_arguments st then argument_key id arguments else id
+
 let find st id arguments =
   let table = st.Term.scope.retained in
   if st.scope.retained_at <> st.retractions then Null
   else
-    match Calls.search_at st table (start table id) ways id arguments with
+    let first = start table (key st id arguments) in
+    match Calls.search_at st table first ways id arguments with
     | This value ->
         Term.tick st;
         This value
     | Null -> Null
 
-(* Each new bucket takes entries of one old bucket, in their order. *)
-let grow table =
+(* Each new bucket takes entries of one old bucket, in their order. [key]
+   gives the bucket of an entry. An entry whose bucket is full is dropped. *)
+let grow (key @ local) table =
   let larger = Array.make (4 * Array.length table) Null in
-  let rec place slot entry =
-    match larger.(slot) with
-    | Null -> larger.(slot) <- This entry
-    | This _ -> place (slot + 1) entry
+  let rec place slot stop entry =
+    if slot < stop then
+      match larger.(slot) with
+      | Null -> larger.(slot) <- This entry
+      | This _ -> place (slot + 1) stop entry
   in
-  let move = function
+  for slot = 0 to Array.length table - 1 do
+    match table.(slot) with
     | Null -> ()
-    | This entry -> place (start larger entry.Term.callee) entry
-  in
-  Array.iter move table;
+    | This entry ->
+        let first = start larger (key entry) in
+        place first (first + ways) entry
+  done;
   larger
 
 (* A retraction empties the table. Start small and make room only when
@@ -47,19 +73,72 @@ let rec reserve table id =
   match table.(start table id + ways - 1) with
   | This entry
     when entry.Term.callee <> id && Array.length table < most_buckets * ways ->
-      reserve (grow table) id
+      reserve (grow (fun entry -> entry.Term.callee) table) id
   | _ -> table
+
+let most_keyed_buckets = 32_768
+
+(* The same for a table whose buckets the arguments choose. *)
+let rec reserve_keyed table hash =
+  match table.(start table hash + ways - 1) with
+  | This _ when Array.length table < most_keyed_buckets * ways ->
+      let entry_key entry = argument_key entry.Term.callee entry.inputs in
+      reserve_keyed (grow entry_key table) hash
+  | _ -> table
+
+(* Empty both tables when they belong to an earlier retraction count. *)
+let refresh st epoch =
+  let scope = st.Term.scope in
+  if scope.retained_at <> epoch then (
+    scope.retained <- [||];
+    scope.line_calls <- [||];
+    scope.retained_at <- epoch)
 
 (* [epoch] is the retraction count when the evaluation started. *)
 let save st ~epoch id arguments value =
   let scope = st.Term.scope in
   if epoch = st.retractions then (
-    if scope.retained_at <> epoch || Array.length scope.retained = 0 then (
+    refresh st epoch;
+    if Array.length scope.retained = 0 then
       scope.retained <- Array.make (least_buckets * ways) Null;
-      scope.retained_at <- epoch);
-    let table = reserve scope.retained id in
+    let key = key st id arguments in
+    let table =
+      if keyed_by_arguments st then reserve_keyed scope.retained key
+      else reserve scope.retained key
+    in
     scope.retained <- table;
-    Calls.insert_at st table (start table id) ways id arguments value)
+    Calls.insert_at st table (start table key) ways id arguments value)
+
+(* Reading back a transport line evaluates calls without their names, so its
+   results cannot be exchanged with those above. They can be shared among
+   themselves: a line opens the same structure once for every field that it
+   moves. *)
+module Lines = struct
+  let minimum_cost = 32
+
+  let find st id arguments =
+    let scope = st.Term.scope in
+    let table = scope.line_calls in
+    if Array.length table = 0 || scope.retained_at <> st.retractions then Null
+    else
+      let first = start table (argument_key id arguments) in
+      match Calls.search_at st table first ways id arguments with
+      | This value ->
+          Term.tick st;
+          This value
+      | Null -> Null
+
+  let save st ~epoch id arguments value =
+    let scope = st.Term.scope in
+    if epoch = st.retractions then (
+      refresh st epoch;
+      if Array.length scope.line_calls = 0 then
+        scope.line_calls <- Array.make (least_buckets * ways) Null;
+      let key = argument_key id arguments in
+      let table = reserve_keyed scope.line_calls key in
+      scope.line_calls <- table;
+      Calls.insert_at st table (start table key) ways id arguments value)
+end
 
 (* A definition without arguments has one value while its tree stands.
    Reading it again would build an equal graph that shares nothing with the

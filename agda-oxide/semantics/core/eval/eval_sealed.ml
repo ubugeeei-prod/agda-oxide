@@ -221,6 +221,24 @@ let defers_call st id =
   && Operands.unfolds_without_matching st id
   && not (Levels.returns_level st id)
 
+(* The number of arguments of a projection up to its record, or -1. *)
+let record_position st id =
+  match st.Term.globals.(id).Term.call_plan with
+  | Term.Field_call { remaining_binders; _ } -> remaining_binders + 1
+  | _ -> -1
+
+(* A cubical type can apply a function from a record that takes a whole
+   structure equivalence to compute. Delay that application under lossy
+   inference, which keeps the names of all calls. *)
+let[@inline] delays_field st id arguments =
+  st.Term.call_inference = Term.Lossy
+  && st.faces.path >= 0 && st.retain_calls && st.operand_capture = None
+  && (not st.scope.reading_line)
+  && (not (Operands.rewriting_active st))
+  &&
+  let position = record_position st id in
+  position > 0 && List.compare_length_with arguments position > 0
+
 (* Whether [count] arguments reach the body of [id]. An under-applied call
    is not deferred: its value is the partial application itself. *)
 let saturates st id count =
@@ -346,11 +364,36 @@ and closed_call (engine : Operands.engine) st id arguments =
   | This value -> value
   | Null -> apply_global engine st id arguments
 
+(* Select the function of a record, then delay its application under its own
+   name. Inference reads that name. *)
+and apply_field (engine : Operands.engine) st id arguments =
+  let rec split count taken = function
+    | argument :: rest when count > 0 ->
+        split (count - 1) (argument :: taken) rest
+    | rest -> (List.rev taken, rest)
+  in
+  let receiver, rest = split (record_position st id) [] arguments in
+  let fn = apply_global engine st id receiver in
+  match fn with
+  | Term.VCall (inner, spine, _)
+    when List.for_all (function Term.EApp _ -> true | _ -> false) spine
+         && (not st.globals.(inner).Term.sealed)
+         && (match st.globals.(inner).Term.definition with
+            | Term.Function { Term.builtin = None; _ } -> true
+            | _ -> false)
+         && Operands.unfolds_without_matching st inner
+         && (not (Levels.returns_level st inner))
+         && saturates st inner (List.length spine + List.length rest) ->
+      Operands.deferred_call inner (Operands.arguments_of st spine @ rest)
+  | _ -> engine.apply_all st fn rest
+
 and apply_global (engine : Operands.engine) st id arguments =
   (* A pending reduct asks for its own call once, without deferring it. *)
   let forced = st.Term.scope.undeferred = id in
   st.scope.undeferred <- -1;
-  if
+  if (not forced) && delays_field st id arguments then
+    apply_field engine st id arguments
+  else if
     (not forced) && defers_call st id && saturates st id (List.length arguments)
   then Operands.deferred_call id arguments
   else
@@ -416,6 +459,19 @@ and resume (engine : Operands.engine) st id spine =
 
 and reduce_call (engine : Operands.engine) st id definition arguments =
   match definition with
+  | (Term.Function _ | Term.Primitive (Term.Kan _))
+    when st.scope.reading_line
+         && st.call_inference = Term.Lossy
+         && arguments <> [] && st.operand_capture = None
+         && not (Operands.rewriting_active st) -> (
+      match Retained.Lines.find st id arguments with
+      | This value -> value
+      | Null ->
+          let epoch = st.retractions and before = st.fuel in
+          let value = apply_definition engine st id definition arguments in
+          if before - st.fuel >= Retained.Lines.minimum_cost then
+            Retained.Lines.save st ~epoch id arguments value;
+          value)
   | Term.Function _
     when st.call_inference = Term.Lossy
          && arguments <> [] && st.operand_capture = None

@@ -496,6 +496,15 @@ module Values = struct
     | Datatype of datatype
     | Constructor of constructor
     | Primitive of primitive
+
+  (* A finished call, kept for later equal calls. *)
+  type call_read = {
+    callee : int;
+    inputs : value list;
+    output : value;
+    call_depth : int;
+    call_bound : int;
+  }
 end
 
 module type S = module type of Values

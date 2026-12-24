@@ -471,8 +471,13 @@ module Calls = struct
   let minimum_cost = 512
 
   (* Exact equality only. Compare a bounded prefix of the argument graph,
-     rejecting the candidate if the rest does not share its storage. *)
+     rejecting the candidate if the rest does not share its storage.
+     Reading a line back discards the name of a call, so a call and its
+     image are then the same argument. Cubical images can be whole structure
+     equivalences. There equal arguments of one function decide the calls. *)
   let matches st left right =
+    let images = st.Term.scope.reading_line in
+    let by_name = st.call_inference = Term.Lossy && st.faces.path >= 0 in
     let remaining = ref 96 in
     let step () =
       decr remaining;
@@ -500,15 +505,25 @@ module Calls = struct
          | Term.VBlocked (x, m, u), Term.VBlocked (y, n, v) ->
              x = y && u = v && list elim m n
          | Term.VCall (x, m, u), Term.VCall (y, n, v) ->
-             x = y && list elim m n && same u v
+             (x = y && list elim m n && (by_name || same u v))
+             || (images && same u v)
+         | Term.VCall (_, _, u), v when images -> same u v
+         | u, Term.VCall (_, _, v) when images -> same u v
          | Term.VCon (x, m), Term.VCon (y, n) -> x = y && list cell m n
          | Term.VLam (x, m), Term.VLam (y, n) -> x == y && closure m n
          | Term.VPi (x, d, m), Term.VPi (y, e, n) ->
              x == y && same d e && closure m n
-         | Term.VLevel (i, []), Term.VLevel (j, []) -> i = j
+         | Term.VLevel (i, m), Term.VLevel (j, n) -> i = j && atoms m n
+         | Term.VField_transport (x, m), Term.VField_transport (y, n) ->
+             x = y && list elim m n
          | Term.VSort (Term.VUniverse a), Term.VSort (Term.VUniverse b) ->
              same a b
          | _ -> false
+    and atoms xs ys =
+      match (xs, ys) with
+      | [], [] -> true
+      | (x, i) :: xs, (y, j) :: ys -> i = j && same x y && atoms xs ys
+      | _ -> false
     and closure (m : Term.closure) (n : Term.closure) =
       m.body == n.body && list cell m.env n.env
     and cell a b =

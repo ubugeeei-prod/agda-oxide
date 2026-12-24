@@ -141,3 +141,34 @@ module Seals (Value : Set) (apply : Value → Value → Value) where
   kept-stays before after agree (refers id older) = agree id older
   kept-stays before after agree (applies f a) =
     cong₂ (kept-stays before after agree f) (kept-stays before after agree a)
+
+-- Calls made while a transport line is read back. The result holds no call
+-- names, so it depends on an argument only through its [image]. A saved
+-- result therefore answers every call whose argument has the same image.
+module LineCalls (Callee Argument Image Result : Set)
+    (image : Argument → Image) (read : Callee → Image → Result) where
+
+  run : Callee → Argument → Result
+  run f x = read f (image x)
+
+  shared : ∀ f x y v → image x ≡ image y → run f y ≡ v → run f x ≡ v
+  shared f x y v same done with image x
+  shared f x y v refl done | _ = done
+
+-- A projection that takes more arguments than its record. The evaluator
+-- selects the function first and delays only the application. [force]
+-- computes the delayed value, so it equals the immediate one.
+module DelayedField (Record Function Argument Value : Set)
+    (select : Record → Function) (apply : Function → Argument → Value) where
+
+  data Delayed : Set where
+    pending : Function → Argument → Delayed
+
+  force : Delayed → Value
+  force (pending f x) = apply f x
+
+  delay : Record → Argument → Delayed
+  delay r x = pending (select r) x
+
+  delay-agrees : ∀ r x → force (delay r x) ≡ apply (select r) x
+  delay-agrees r x = refl
