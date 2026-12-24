@@ -621,7 +621,8 @@ let refined_solution ~fixed st meta level spine value @ local =
             with Wait_for_head -> raise Exit)
         | _ -> rename st meta arity level map value
       in
-      exclave_ Some { arity; body }
+      if Rename_refined.mentions_fixed_field st spine body then None
+      else exclave_ Some { arity; body }
 
 let rename_pattern st meta level spine value @ local =
   let width =

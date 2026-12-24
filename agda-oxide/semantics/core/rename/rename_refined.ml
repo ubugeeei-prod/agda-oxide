@@ -88,3 +88,41 @@ let invert ~fixed st spine = exclave_
   in
   if st.Term.operand_capture <> None || Eval.rewriting_active st then None
   else go [] None (arity - 1) spine
+
+(* Whether [body] mentions a constructor that a match put into the record
+   of [spine]. The equation then does not say whether the solution reads
+   that field or is the constant. *)
+let mentions_fixed_field st spine body =
+  let constant field =
+    match Eval.force st (Eval.force_operand st field) with
+    | Term.VCon (id, []) -> Some id
+    | _ -> None
+  in
+  let fixed =
+    List.concat_map
+      (function
+        | Term.EApp argument -> (
+            match Eval.force st (Eval.force_operand st argument) with
+            | Term.VCon (_, fields) -> List.filter_map constant fields
+            | _ -> [])
+        | Term.EProj _ -> [])
+      spine
+  in
+  let rec mentions term =
+    Term.tick st;
+    match term with
+    | Term.Con id -> List.mem id fixed
+    | Term.Lam (_, body) -> mentions body
+    | Term.Pi (_, domain, body) -> mentions domain || mentions body
+    | Term.App (fn, argument) -> mentions argument || mentions fn
+    | Term.Proj (record, _, _) -> mentions record
+    | Term.Sort
+        (Term.Universe level | Term.Proposition level | Term.Strict level) ->
+        mentions level
+    | Term.Sort
+        ( Term.Omega _ | Term.Strict_omega _ | Term.Proposition_omega _
+        | Term.Interval_universe | Term.Level_universe | Term.Size_universe )
+    | Term.Var _ | Term.Def _ | Term.Meta _ | Term.Lit _ ->
+        false
+  in
+  fixed <> [] && mentions body

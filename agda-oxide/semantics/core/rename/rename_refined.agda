@@ -3,7 +3,7 @@
 module rename_refined where
 
 open import Agda.Builtin.Equality using (_≡_; refl)
-open import Agda.Builtin.Bool using (Bool; true)
+open import Agda.Builtin.Bool using (Bool; false; true)
 open import Agda.Builtin.Sigma using (Σ; _,_)
 
 record Config : Set₁ where
@@ -28,3 +28,19 @@ module _ (c : Config) where
   -- A nested family consumes the same record argument under refinement.
   reuse : (F : Config → Set) → flag ≡ true → F c → Σ (F c) (λ _ → Bool)
   reuse F refl x = x , true
+
+-- After a match fixes [flag], an equation whose right side is that constant
+-- has two solutions. They agree wherever the match holds and differ
+-- elsewhere, so neither may be chosen from the equation alone.
+read constant : Config → Bool
+read c = Config.flag c
+constant _ = true
+
+agree : (c : Config) → Config.flag c ≡ true → read c ≡ constant c
+agree c fixed = fixed
+
+data Empty : Set where
+
+differ : ((c : Config) → read c ≡ constant c) → Empty
+differ same with same (record { Carrier = Bool ; flag = false ; Rest = Bool })
+... | ()

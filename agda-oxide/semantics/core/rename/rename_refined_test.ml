@@ -142,6 +142,13 @@ let register it =
         assert_eq
           ~expected:(apply (Term.Proj (Term.Var 2, 0, first)))
           (body (result init));
+        (* The constant may be the fixed field, or the constant itself. *)
+        (match
+           Rename.refined_solution ~fixed:true st meta 2 args
+             (result (Term.VCon (zero, [])))
+         with
+        | None -> ()
+        | Some _ -> Test.fail "chose between a field and its fixed constant");
         List.iter
           (fun rhs -> escapes (fun () -> body rhs))
           [
