@@ -130,11 +130,9 @@ let constant_reversed_line st level meta spine value =
       | _ -> false)
   | _ -> false
 
-(* Solve a sparse pattern with a deferred call by its name. When the spine
-   covers the whole context the pattern discards nothing. The name would then
-   only lose the image that the call shares, and every use would compute it
-   again. Decision 3856. *)
-let assign_pending st level meta spine id arguments =
+(* Solve a pattern of distinct variables with a deferred call by its name.
+   [install] receives the number of variables and the renamed call. *)
+let assign_named st level meta spine id arguments (install @ local) =
   let rec variables = function
     | [] -> true
     | Term.EApp { Term.operand_raw = Term.VRigid (i, []) } :: rest ->
@@ -145,14 +143,38 @@ let assign_pending st level meta spine id arguments =
   && (not
         (st.metas.(meta).kept || Term.meta_frozen st meta
        || Term.meta_solved st meta))
-  && spine <> []
-  && List.compare_length_with spine 32 <= 0
-  && List.compare_length_with spine level < 0
   && variables spine
   &&
   match Rename.retained_call st meta level spine id arguments with
-  | Some { arity; body } -> install st meta arity body
+  | Some { arity; body } -> install arity body
   | None -> false
+
+(* A sparse pattern discards variables, so the name can be much smaller than
+   the image. When the spine covers the whole context the pattern discards
+   nothing. The name would then only lose the image that the call shares, and
+   every use would compute it again. Decision 3856. *)
+let assign_pending st level meta spine id arguments =
+  spine <> []
+  && List.compare_length_with spine 32 <= 0
+  && List.compare_length_with spine level < 0
+  && assign_named st level meta spine id arguments (fun arity body ->
+         install st meta arity body)
+
+(* Give an open hole the call that a tactic built for it. Comparing them first
+   would compute the call. A closed solution keeps one shared result.
+   [false] leaves the equation to the caller. *)
+let assign_call st level hole call =
+  match (Eval.expose_solution st hole, call) with
+  | Term.VFlex (meta, spine), Term.VCall (id, arguments, Term.VPending _)
+    when List.compare_length_with spine 256 <= 0 ->
+      Term.tick st;
+      assign_named st level meta spine id arguments (fun arity body ->
+          st.metas.(meta).syntax <- Term.Named_proof;
+          if arity > 0 then install st meta arity body
+          else (
+            set_solution st meta (Eval.delay_call st [] body);
+            true))
+  | _ -> false
 
 (* Solve a pattern only within the metavariable's scope. *)
 let assign st level meta spine value =

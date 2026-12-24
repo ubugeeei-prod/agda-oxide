@@ -110,6 +110,11 @@ type meta_instance = {
 
 (* A frozen metavariable stands for something that is settled otherwise and
    may no longer be solved: an equation that would need to solve it waits. *)
+(* What the syntax of a solution tells besides its value. It can be the
+   predecessor that inverting a natural literal determined, or the name that
+   a tactic gave a proof that takes long to compute. *)
+type solution_syntax = Plain_solution | Literal_predecessor | Named_proof
+
 type meta = {
   mutable solution : value option;
   mutable instance : meta_instance option;
@@ -125,9 +130,7 @@ type meta = {
   (* An underscore checked in an irrelevant position can use evidence from
      the other side of a conversion. *)
   mutable irrelevant_goal : bool;
-  (* Inverting a natural literal through successor determines the
-     syntax of the predecessor as well as its value. *)
-  mutable literal_predecessor : bool;
+  mutable syntax : solution_syntax;
   (* A level that can default to zero if nothing requires a larger value.
      Its arity gives the number of variables over which zero is closed. *)
   mutable default_level_arity : int;
@@ -585,7 +588,7 @@ let dummy_meta () =
     frozen = false;
     kept = false;
     irrelevant_goal = false;
-    literal_predecessor = false;
+    syntax = Plain_solution;
     default_level_arity = -1;
   }
 
@@ -639,7 +642,7 @@ let retract st trail ~count =
       unsettle_meta st meta;
       let cell = st.metas.(meta) in
       cell.solution <- previous;
-      if Option.is_none previous then cell.literal_predecessor <- false)
+      if Option.is_none previous then cell.syntax <- Plain_solution)
     trail;
   if trail <> [] || st.meta_count > count then (
     st.retractions <- st.retractions + 1;

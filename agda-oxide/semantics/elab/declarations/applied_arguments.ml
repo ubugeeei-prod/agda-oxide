@@ -121,23 +121,6 @@ let retained_arguments (e : Session.state) (ctx : Session.ctx) prefix count
 let named_steps = 65536
 let unfolded_steps = 8388608
 
-(* Read a value back within a part of the remaining budget. *)
-let within core steps (read @ local) value =
-  let saved = core.Term.fuel and depth = core.depth in
-  let limit = min saved steps in
-  core.fuel <- limit;
-  match read value with
-  | term ->
-      core.fuel <- saved - (limit - core.fuel);
-      This term
-  | exception Term.Resource_exhausted Term.Steps when saved > limit ->
-      core.fuel <- saved - limit;
-      core.depth <- depth;
-      Null
-  | exception error ->
-      core.fuel <- saved - (limit - core.fuel);
-      raise error
-
 (* The steps for unfolding the type of an instance before naming its
    arguments instead. *)
 let instance_steps = 65_536
@@ -146,11 +129,15 @@ let instance_steps = 65_536
    value drops, so this form can be the larger one. Unfold a type that is
    expensive to name, and return to the names when that is expensive too. *)
 let named_type core level type_ =
-  match within core named_steps (Eval.quote_let core level) type_ with
+  match
+    Session.within_steps core named_steps (Eval.quote_let core level) type_
+  with
   | This named -> named
   | Null -> (
       match
-        within core unfolded_steps (Eval.quote_signature core level) type_
+        Session.within_steps core unfolded_steps
+          (Eval.quote_signature core level)
+          type_
       with
       | This unfolded -> unfolded
       | Null -> Eval.quote_let core level type_)

@@ -22,7 +22,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 | Package | Checked | Coverage |
 | --- | ---: | ---: |
 | [Agda standard library v2.4](.x/bench/history/2026_12_15_package_replay/README.md#standard-library-v24) | 1,187 / 1,187 | 100.00% |
-| [Cubical upstream `f92da774`](.x/bench/history/2026_12_24_delayed_fields/README.md) | ≥1,071 / 1,257 | 85.20% |
+| [Cubical upstream `f92da774`](.x/bench/history/2026_12_24_named_tactic_proofs/README.md) | ≥1,072 / 1,257 | 85.28% |
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_24_smaller_names/README.md) | 501 / 502 | 99.80% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
@@ -41,7 +41,7 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 - ≥ marks a cumulative count. We have not rechecked all of its modules on the current version, so some may have regressed.
 - The 47 additional projects have 9,424 files. We leave out
   [2,664 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.84%.
-- [All 52 pinned projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#pinned-inventory) together reach 8,555 / 12,343 (69.31%).
+- [All 52 pinned projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#pinned-inventory) together reach 8,556 / 12,343 (69.32%).
   This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
   our own libraries.
 - [16 of the 47 additional projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#coverage-by-project) reach 100%.

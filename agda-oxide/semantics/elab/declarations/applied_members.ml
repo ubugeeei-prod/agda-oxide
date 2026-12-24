@@ -126,7 +126,8 @@ let instance_type { e; named; quote_member; _ } member =
     && (Instances.is_instance e member.id
        || Session.Ids.mem e.session.instance_projections member.id)
   then
-    Applied_arguments.(within e.core instance_steps quote_member member.type_)
+    Session.within_steps e.core Applied_arguments.instance_steps quote_member
+      member.type_
   else Null
 
 let specialized_type application member =

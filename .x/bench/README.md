@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep expensive proofs that tactics build as calls](history/2026_12_24_named_tactic_proofs/README.md): one ring solver call needs 0.36 million steps instead of 24.5 million, and Cubical reaches 1,072 of 1,257.
+
 [Keep the scan reserve for the arguments after an interrupted one](history/2026_12_24_reserve_for_later_arguments/README.md) returns four TypeTopology modules and rechecks the recorded modules of most projects.
 
 [Restore two recorded modules of graded-type-theory](history/2026_12_24_graded_regressions/README.md): the additional projects reach 6,578 of 6,760, and sixteen searches of a copied instance need 3,910 steps instead of 67,520.

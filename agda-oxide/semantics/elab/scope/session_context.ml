@@ -214,6 +214,24 @@ let define e ctx name binder type_ value =
 let eval e ctx term = Context.eval e.core ctx term
 let quote e ctx value = Context.quote e.core ctx value
 
+(* [read input] within a part of the remaining budget, or [Null] when that
+   part is not enough. The steps of an abandoned attempt stay charged. *)
+let within_steps core steps (read @ local) input =
+  let saved = core.Term.fuel and depth = core.depth in
+  let limit = min saved steps in
+  core.fuel <- limit;
+  match read input with
+  | result ->
+      core.fuel <- saved - (limit - core.fuel);
+      This result
+  | exception Term.Resource_exhausted Term.Steps when saved > limit ->
+      core.fuel <- saved - limit;
+      core.depth <- depth;
+      Null
+  | exception error ->
+      core.fuel <- saved - (limit - core.fuel);
+      raise error
+
 (* Read back a type that is stored and evaluated again later. A large constant
    keeps its name. Its value written out would become a separate copy at each
    use, and two copies share nothing when they are compared. *)

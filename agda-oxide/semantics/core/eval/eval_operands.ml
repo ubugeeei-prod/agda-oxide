@@ -144,6 +144,13 @@ let with_operand_capture ?omega_quotation st ~quotation ~return (action @ local)
       };
   Fun.protect ~finally:(fun () -> st.operand_capture <- previous) action
 
+(* Run an action on checked terms within a metaprogram. They contain no
+   operation of it, so evaluation can keep and delay calls as usual. *)
+let without_operand_capture st (action @ local) =
+  let previous = st.Term.operand_capture in
+  st.operand_capture <- None;
+  Fun.protect ~finally:(fun () -> st.operand_capture <- previous) action
+
 let same_operand_key left right =
   match (left, right) with
   | Term.Application_operand left, Term.Application_operand right ->

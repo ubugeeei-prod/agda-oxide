@@ -93,6 +93,8 @@ type meta_instance = {
   forced : value;
 }
 
+type solution_syntax = Plain_solution | Literal_predecessor | Named_proof
+
 type meta = {
   mutable solution : value option;
   mutable instance : meta_instance option;
@@ -101,7 +103,7 @@ type meta = {
   mutable frozen : bool;
   mutable kept : bool;
   mutable irrelevant_goal : bool;
-  mutable literal_predecessor : bool;
+  mutable syntax : solution_syntax;
   mutable default_level_arity : int;
 }
 

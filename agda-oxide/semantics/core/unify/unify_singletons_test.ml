@@ -194,7 +194,7 @@ let register it =
       let hole = Term.VFlex (id, []) in
       let successor = Term.VCon (suc, [ { Term.operand_raw = hole } ]) in
       let two = Term.VLit (Term.Nat 2) in
-      let remembered () = st.metas.(id).literal_predecessor in
+      let remembered () = st.metas.(id).syntax = Term.Literal_predecessor in
       assert_eq ~expected:Unify.Fits
         (Unify.trial ~commit:false st (fun () ->
              Unify.equate st 0 successor two;

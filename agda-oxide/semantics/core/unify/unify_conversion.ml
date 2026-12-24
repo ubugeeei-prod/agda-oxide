@@ -37,7 +37,7 @@ let open_predecessor st = function
 
 let remember_predecessor st meta =
   if meta >= 0 && Term.meta_solved st meta then
-    st.metas.(meta).literal_predecessor <- true
+    st.metas.(meta).syntax <- Term.Literal_predecessor
 
 let[@inline] relevant_argument (binder : Term.binder) =
   binder.visibility = Term.Explicit && not (binder.irrelevant || binder.erased)

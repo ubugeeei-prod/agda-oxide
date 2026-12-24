@@ -250,6 +250,25 @@ let saturates st id count =
   | Term.Function { Term.tree = Some tree; _ } -> binders count tree
   | _ -> false
 
+(* Evaluate a checked term that may only be stored, as the term a tactic
+   gives its hole. Its outermost call waits until something reads it. *)
+let delay_call (engine : Operands.engine) st env term =
+  match Term.spine_view [] term with
+  | Term.Def id, (_ :: _ as arguments)
+    when id >= 0
+         && id < st.Term.scope.completed_globals
+         && Operands.retains_calls st && st.operand_capture = None
+         && (not st.scope.reading_line)
+         && (not (Operands.rewriting_active st))
+         && (let global = st.globals.(id) in
+             match global.Term.definition with
+             | Term.Function { Term.builtin = None; _ } -> not global.sealed
+             | _ -> false)
+         && saturates st id (List.length arguments)
+         && not (Levels.returns_level st id) ->
+      Operands.deferred_call id (List.map (engine.eval st env) arguments)
+  | _ -> engine.eval st env term
+
 let erase_equality (engine : Operands.engine) st id refl left right arguments =
   match Interval.erase_endpoints engine st left right with
   | Repeats.Matched -> Term.VCon (refl, [])

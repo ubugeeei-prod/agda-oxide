@@ -355,7 +355,7 @@ let fresh_meta_born ?(default_level_arity = -1) st birth =
       frozen = false;
       kept = false;
       irrelevant_goal = false;
-      literal_predecessor = false;
+      syntax = Plain_solution;
       default_level_arity;
     };
   st.meta_count <- id + 1;

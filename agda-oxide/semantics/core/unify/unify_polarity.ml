@@ -196,6 +196,12 @@ let rec binds_only_fields = function
   | Term.Copattern _ -> true
   | _ -> false
 
+(* Whether a tactic gave the metavariable at the head the name of a proof. *)
+let rec solves_proof st = function
+  | Term.App (fn, _) -> solves_proof st fn
+  | Term.Meta meta -> st.Term.metas.(meta).syntax = Term.Named_proof
+  | _ -> false
+
 (* [Agda.TypeChecking.Polarity.computePolarity]: a nonvariant slot
    is unused by every clause, later used domain and the result type.
    For eta matches and computed values, only observed fields or terms
@@ -408,12 +414,39 @@ and solved st walk slots depth mask term =
     && Unify_bodies.covered_solution st slots mask term
   then mask
   else
-    mentions st walk slots depth mask
-      (read_solution
-         ~polarity:(mask <> 0 && depth = 0)
-         st
-         (List.length slots + depth)
-         term)
+    match
+      if solves_proof st term then named_proof st walk slots depth term
+      else None
+    with
+    | Some (slots, call) -> mentions st walk slots 0 mask call
+    | None ->
+        mentions st walk slots depth mask
+          (read_solution
+             ~polarity:(mask <> 0 && depth = 0)
+             st
+             (List.length slots + depth)
+             term)
+
+(* The call that a tactic gave a metavariable by its name, with the slots
+   that each of its variables stands for. Upstream inspects this call, and
+   computing it could take most of the budget. Decision 3862. *)
+and named_proof st walk slots depth term =
+  match Term.spine_view [] term with
+  | Term.Meta meta, arguments -> (
+      let rec apply inner body = function
+        | [] -> Some (inner, body)
+        | argument :: rest -> (
+            match body with
+            | Term.Lam (_, body) ->
+                let used = mentions st walk slots depth 0 argument in
+                apply (used :: inner) body rest
+            | _ -> None)
+      in
+      match (st.Term.metas.(meta).solution, arguments) with
+      | Some (Term.VLam (binder, { env = []; body })), _ :: _ ->
+          apply [] (Term.Lam (binder, body)) arguments
+      | _ -> None)
+  | _ -> None
 
 (* Skip the arguments whose bit in [unused] is set. *)
 and forwarded st walk slots depth mask unused = function

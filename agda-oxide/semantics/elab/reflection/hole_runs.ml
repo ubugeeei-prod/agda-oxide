@@ -10,6 +10,7 @@ let start e ctx token : Tc_run.t =
     kit = Quotation.kit e token ~outer:ctx.Context.level;
     holes = ref (Session.Generated.of_list []);
     queried = ref (-1, None);
+    typed = ref [];
     local_domains = ref (Session.Generated.of_list []);
     unit = (Term.datatype_info e.Session.core unit_type).Term.constructors.(0);
     operations =
@@ -62,6 +63,34 @@ let check_generated ({ e; token; _ } as r : Tc_run.t)
         | _ -> ())
     (List.rev generation.told)
 
+(* Checking the solution of a hole against its type again would compute the
+   call that the tactic built. Drop the obligation of a hole that [unify]
+   filled with a checked call, unless a part of the call is still open or the
+   obligation asks for more than the type. *)
+let discharge_typed (r : Tc_run.t) =
+  let e = r.e in
+  let core = e.core in
+  let holds (meta, solution, first, limit) (goal : Session.obligation) =
+    (match goal.obligation_meta with
+    | Term.VFlex (id, _) -> id = meta
+    | _ -> false)
+    && (match core.metas.(meta).Term.solution with
+       | Some current -> current == solution
+       | None -> false)
+    && (not (goal.obligation_binder || goal.obligation_irrelevant))
+    && (not (Metas.needs_erasure_check goal))
+    && not (Metas.has_open_meta e first limit)
+  in
+  let is_open goal =
+    Term.tick core;
+    not (List.exists (fun typed -> holds typed goal) !(r.typed))
+  in
+  if
+    !(r.typed) <> []
+    && Option.is_none core.solution_trail
+    && not (Options.cumulativity e.options)
+  then e.obligations <- List.filter is_open e.obligations
+
 (* Agda's [unquoteTactic]: run [tactic] on [hole], a new metavariable of
    [type_] applied to the context, reflected as [meta x []]. *)
 let execute_on_hole ~omitted ~result (r : Tc_run.t) ctx (tactic @ local) hole
@@ -83,6 +112,7 @@ let execute_on_hole ~omitted ~result (r : Tc_run.t) ctx (tactic @ local) hole
         | Some (source, rest) ->
             ignore (Tc_interpreter.proceed r ctx source rest)
         | None -> ignore (Tc_interpreter.run r ctx (tactic reflected) Done));
+    discharge_typed r;
     if Lazy.is_val r.generation then check_generated r (Lazy.force r.generation)
   in
   let generated = e.Session.generated in

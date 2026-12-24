@@ -69,6 +69,9 @@ type t = {
   kit : Quotation.kit;
   holes : hole Session.Generated.t ref;
   queried : (int * int option) ref;
+  (* The holes that [unify] gave a call checked at their type: the
+     metavariable, its solution and the range of those made meanwhile. *)
+  typed : (int * Term.value * int * int) list ref;
   local_domains : local_hole Session.Generated.t ref;
   unit : int;
   operations : (int * string) list;
@@ -113,6 +116,7 @@ let checkpoint r =
   in
   let holes = kept r.holes
   and queried = kept r.queried
+  and typed = kept r.typed
   and local_domains = kept r.local_domains
   and withheld = kept r.withheld
   and sizes = kept e.size_constraints
@@ -134,6 +138,7 @@ let checkpoint r =
   let restore () =
     holes ();
     queried ();
+    typed ();
     local_domains ();
     withheld ();
     sizes ();

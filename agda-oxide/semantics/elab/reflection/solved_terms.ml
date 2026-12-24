@@ -78,7 +78,7 @@ let check_numbers r meta solution =
   let literal_predecessor =
     match solution with
     | Term.Lit (Term.Nat _ | Term.Wide_nat _) ->
-        r.e.Session.core.metas.(meta).literal_predecessor
+        r.e.Session.core.metas.(meta).syntax = Term.Literal_predecessor
     | _ -> false
   in
   if Terms.mentions_number solution && not literal_predecessor then

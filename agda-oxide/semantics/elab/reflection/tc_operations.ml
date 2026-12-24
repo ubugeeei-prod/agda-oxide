@@ -150,6 +150,65 @@ let remember (r : Tc_run.t) ctx hole term =
       | _ -> ())
   | _ -> ()
 
+(* The steps for computing a proof that a tactic built. A solver can give a
+   call that takes millions, although later checks only need its type. *)
+let proof_steps = 65_536
+
+(* Record a hole just filled with a call of its type. *)
+let record_typed (r : Tc_run.t) hole ~first =
+  let core = r.e.Session.core in
+  match hole with
+  | Term.VFlex (meta, _) ->
+      Option.iter
+        (fun solution ->
+          let limit = Term.meta_count core in
+          r.typed := (meta, solution, first, limit) :: !(r.typed))
+        core.metas.(meta).Term.solution
+  | _ -> ()
+
+(* Compare two checked terms of [type_]. A proof that takes too long to
+   compute stays a call, and an open hole receives it by its name. Data is
+   always computed, since later reductions read it. Decision 3862. *)
+let equate (r : Tc_run.t) (ctx : Session.ctx) type_ ~first left right =
+  let e = r.e in
+  let core = e.Session.core in
+  (* Ordinary inference keeps few calls, and computes such a proof again each
+     time a reduction reads it. *)
+  let is_proof =
+    (core.call_inference = Term.Lossy || core.faces.path >= 0)
+    && (Option.is_some (Session.path_type e type_)
+       ||
+       match Eval.force core type_ with
+       | Term.VDef (id, _) -> Session.builtin e "EQUALITY" = Some id
+       | _ -> false)
+  in
+  let compute term =
+    let value = Session.eval e ctx term in
+    if is_proof then ignore (Eval.force core value);
+    value
+  in
+  let computed term =
+    if is_proof then Session.within_steps core proof_steps compute term
+    else This (compute term)
+  in
+  let assign hole call =
+    let assigned = Unify.Metavariables.assign_call core ctx.level hole call in
+    if assigned then record_typed r hole ~first;
+    assigned
+  in
+  match (computed left, computed right) with
+  | This left, This right -> Unify.equate core ctx.level left right
+  | first_value, second_value ->
+      Eval.without_operand_capture core (fun () ->
+          let value term = function
+            | This value -> value
+            | Null -> Eval.delay_call core ctx.env term
+          in
+          let left = value left first_value in
+          let right = value right second_value in
+          if not (assign left right || assign right left) then
+            Unify.equate core ctx.level left right)
+
 (* Check both sides at a common type. A projected lambda needs the
    record type supplied by the hole on the right. *)
 let unify (r : Tc_run.t) ctx left right =
@@ -171,9 +230,7 @@ let unify (r : Tc_run.t) ctx left right =
         (left, Terms.unreflect r ctx right type_)
   in
   Excluded_definitions.check_hole ~unifying:(ctx.level, right) r left;
-  (try
-     Unify.equate e.core ctx.Context.level (Session.eval e ctx left)
-       (Session.eval e ctx right)
+  (try equate r ctx type_ ~first left right
    with Term.Mismatch ->
      raise
        (Tc_run.Failed
