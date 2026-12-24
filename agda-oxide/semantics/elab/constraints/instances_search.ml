@@ -130,6 +130,7 @@ let obligation_at { e; ctx; token; bound; depth; relevant } ~deferred meta goal
     Session.instance_erasing = e.erasing;
     Session.instance_compile_time = e.compile_time;
     Session.instance_reason = "";
+    Session.instance_found = None;
     (* A child of a generalized search can run immediately. If it has
        to wait, remember the same treatment of frozen variables. *)
     Session.instance_deferred = deferred || bound;
@@ -367,9 +368,19 @@ and search_obligation ~record_from e ~final obligation =
       relevant = obligation.instance_relevant;
     }
   in
-  match search position obligation.instance_goal with
+  let find () =
+    match obligation.instance_found with
+    | Some term -> Found term
+    | None -> search position obligation.instance_goal
+  in
+  match find () with
   | exception Depth_exhausted message ->
       Session.fail e obligation.instance_token message
+  | Found term when (not final) && Witness.awaits_definition e obligation term
+    ->
+      obligation.instance_found <- Some term;
+      obligation.instance_reason <- " (a function has no definition yet)";
+      false
   | Found term ->
       accept ~record_from e obligation term;
       true

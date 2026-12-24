@@ -184,6 +184,8 @@ type instance_obligation = {
   instance_erasing : int;
   instance_compile_time : int;
   mutable instance_reason : string;
+  (* The instance, once only its comparison with the solution is left. *)
+  mutable instance_found : Term.term option;
   (* Asked for while a signature is generalized; searched after. *)
   instance_deferred : bool;
 }
@@ -362,6 +364,11 @@ type pending_constructor_sort = {
 module Binder_tokens = Set.MakePortable (Int)
 module Instance_positions = Map.MakePortable (Int)
 
+type instance_block = {
+  block_nesting : int;
+  block_local : bool;  (** In a where block, whose instances have a scope. *)
+}
+
 type state = {
   session : session;
   hooks : hooks;
@@ -447,10 +454,10 @@ type state = {
   (* Within an application, as in Agda, instance search waits until the
      whole application has been checked against its type. *)
   mutable instance_postponing : int;
-  (* While the declarations of a top-level instance block are checked: its
+  (* While the declarations of an instance block outside let are checked: its
      nesting. A signature there registers its instance at once, as Agda's
      does, so that later definitions of the block can use it. *)
-  mutable instance_block : int option;
+  mutable instance_block : instance_block option;
   (* Names whose instance visibility is already handled, including
      reflected definitions that explicitly chose ordinary visibility. *)
   mutable instance_declared : int list;

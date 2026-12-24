@@ -86,6 +86,30 @@ let equate (e : Session.state) (obligation : Session.instance_obligation) term =
              (Session.show e ctx found)
              (Session.show e ctx obligation.instance_goal))
 
+(* Whether the witness computes only once a declared function has its
+   clauses, while unification has already solved the goal with something
+   else. Agda blocks this comparison on the definition. *)
+let awaits_definition (e : Session.state)
+    (obligation : Session.instance_obligation) term =
+  let core = e.core and ctx = obligation.instance_ctx in
+  let is_unwritten id =
+    let global = Term.global core id in
+    (not global.Term.sealed)
+    &&
+    match global.definition with
+    | Term.Function { tree = None; builtin = None; _ } -> true
+    | _ -> false
+  in
+  match Eval.force core obligation.instance_meta with
+  | Term.VFlex _ -> false
+  | solution -> (
+      let found = Session.eval e ctx term in
+      match Eval.force core found with
+      | Term.VBlocked (_, _, blocker) when Term.is_undefined blocker ->
+          is_unwritten (Term.undefined_function blocker)
+          && not (Unify.convertible core ctx.Context.level solution found)
+      | _ -> false)
+
 (* Snapshot the goal before candidate assignments. A trial can expose
    dependencies of another application through an earlier equation. *)
 type overlap_goal = { ids : int list; mutable independent : bool }

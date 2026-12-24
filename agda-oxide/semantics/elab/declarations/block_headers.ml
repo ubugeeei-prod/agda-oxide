@@ -101,8 +101,9 @@ let rec declare (e : Session.state) ctx ~declare:declare_one inner =
        it is declared, so that a body before it in the block can use it. *)
     | Parse.Block (Parse.Instance_block, inner)
       when e.nesting = 0 && not e.private_ ->
-        Block_instances.within e (Some e.nesting) (fun () ->
-            within Parse.Instance_block inner)
+        Block_instances.within e
+          (Some { Session.block_nesting = 0; block_local = false })
+          (fun () -> within Parse.Instance_block inner)
     | _ -> Some declaration
   in
   List.filter_map header inner

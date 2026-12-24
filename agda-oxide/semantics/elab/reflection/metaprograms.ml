@@ -102,8 +102,10 @@ let bind_generated (e : Session.state) ctx (id, name_token) =
   Declarations.bind_name ~at_signature:false e ctx id name_token;
   (* The reflected argument info decides instance visibility even
      inside an instance block. Its declarations are already handled. *)
-  if e.instance_block = Some e.nesting then
-    e.instance_declared <- id :: e.instance_declared
+  match e.instance_block with
+  | Some { block_nesting; _ } when block_nesting = e.nesting ->
+      e.instance_declared <- id :: e.instance_declared
+  | _ -> ()
 
 (* Agda's [unquoteDecl x₁ … xₙ = m] and [unquoteDef x₁ … xₙ = m]. In [m],
    checked in compile-time mode against [TC ⊤], each [xᵢ] stands for its

@@ -104,6 +104,48 @@ law = refl
       rejects ~options:without_k
         (source ^ "bad : ℕ\nbad = Parent.Hidden.n\n")
         "not in scope: Parent.Hidden.n");
+  it "should use an instance of a where block in its later siblings" (fun () ->
+      let source instances =
+        Printf.sprintf
+          {|
+data Flag : Set where
+  on : ⦃ n : ℕ ⦄ → Flag
+data At : Flag → Set where
+  on : ⦃ n : ℕ ⦄ → At on
+number : ∀ {f} → At f → ℕ
+number (on ⦃ n ⦄) = n
+next : ∀ {f} → At f → ℕ
+next (on ⦃ n ⦄) = suc n
+f : ∀ {b} (x : At b) → At (on ⦃ number x ⦄)
+f x = g
+  where
+  instance
+%s    g : At (on ⦃ number x ⦄)
+    g = on
+|}
+          instances
+      in
+      accepts ~options:without_k (source "    h : ℕ\n    h = number x\n");
+      accepts ~options:without_k
+        (source "    h : ⦃ At (on ⦃ number x ⦄) ⦄ → ℕ\n    h ⦃ q ⦄ = number q\n");
+      rejects ~options:without_k (source "") "No instance of type";
+      (* The comparison waits for [g], and then fails. *)
+      rejects ~options:without_k
+        (source "    h : ⦃ At (on ⦃ number x ⦄) ⦄ → ℕ\n    h ⦃ q ⦄ = next q\n")
+        "!=";
+      rejects ~options:without_k (source "    h : ℕ\n    h = zero\n") "!=";
+      rejects ~options:without_k
+        {|
+it : ⦃ ℕ ⦄ → ℕ
+it ⦃ n ⦄ = n
+f : ℕ
+f = g
+  where
+  instance
+    g : ℕ
+    g = it
+|}
+        "termination");
   it "should make an inferred instance available only to later siblings"
     (fun () ->
       let source =

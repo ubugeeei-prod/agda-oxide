@@ -398,7 +398,7 @@ let check_macro_type e token id =
 
 (* A signature and an inferred definition both introduce a type for
    subsequent declarations. A where helper has a deeper nesting than
-   its enclosing block. Local instances are registered separately. *)
+   its enclosing block. The instances of a let are registered separately. *)
 let register_definition e ctx token id =
   (* Local functions can call each other and the enclosing definition.
      Give each its own withheld tree before any clause is installed. *)
@@ -414,9 +414,15 @@ let register_definition e ctx token id =
       Session.Ids.replace e.session.macros id ()
   | _ -> ());
   match e.instance_block with
-  | Some nesting when nesting = e.nesting ->
+  | Some { block_nesting; block_local = false } when block_nesting = e.nesting
+    ->
       e.instance_declared <- id :: e.instance_declared;
       Instances.register ~prefix:ctx.Context.level e token id
+  | Some { block_nesting; block_local = true } when block_nesting = e.nesting ->
+      let name = Term.short_name (Term.global e.core id).Term.name in
+      if name <> "_" then (
+        e.instance_declared <- id :: e.instance_declared;
+        Instances.register_scoped e ctx token (Some name) id ctx.Context.level)
   | _ -> ()
 
 (* Register each let variable before a sibling can quote it. Only a

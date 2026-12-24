@@ -199,7 +199,10 @@ and instances (e : Session.state) ctx token inner =
   let pending = e.pending and defined = e.defined in
   e.defined <- [];
   let declared = e.instance_declared in
-  let block = if local then e.instance_block else Some e.nesting in
+  let block =
+    if e.shadowing then e.instance_block
+    else Some { Session.block_nesting = e.nesting; block_local = local }
+  in
   let _, names =
     Block_instances.within e block (fun () ->
         (* A preceding open can supply names to a postulate, and its
