@@ -417,4 +417,26 @@ module _ (commute : (m n : ℕ) → m + n ≡ n + m) where
   right : (m : ℕ) {n d : ℕ} → Box d → Holds (m + n) d
   right m {n} rewrite commute m n = left {n} m
 |}
-        "No instance of type Permit")
+        "No instance of type Permit");
+  it "should find an instance field after copying its record module" (fun () ->
+      let source =
+        {|
+postulate
+  Class : ℕ → Set
+  need : ∀ n → ⦃ class : Class n ⦄ → ℕ
+module Library (base : ℕ) where
+  record Evidence (n : ℕ) : Set where
+    no-eta-equality
+    field
+      size : ℕ
+      instance
+        ⦃ class ⦄ : Class n
+module Client (base : ℕ) where
+  open Library base
+  use : ∀ {n} → Evidence n → ℕ
+  use {n} evidence = result
+    where
+|}
+      in
+      accepts (source ^ "    open Evidence evidence\n    result = need n\n");
+      rejects (source ^ "    result = need n\n") "No instance of type Class n")

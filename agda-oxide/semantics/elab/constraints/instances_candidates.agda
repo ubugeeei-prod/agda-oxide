@@ -475,3 +475,32 @@ module NestedInstance where
 
   computes : ∀ B (x : B) → apply B x ≡ x
   computes B x = refl
+
+-- Applying the module of a record copies the record's own module. Its
+-- instance field stays one, and is found once that copy is opened at a record.
+module CopiedInstanceField where
+  record Identity (T : Set) : Set where
+    constructor box
+    field action : T → T
+  open Identity {{...}} using (action)
+
+  module Library (A : Set) where
+    record Evidence (B : Set) : Set where
+      no-eta-equality
+      field
+        default : A
+        instance
+          {{chosen}} : Identity B
+
+  open Library Bool using (Evidence; module Evidence)
+
+  apply : {B : Set} → Evidence B → B → B
+  apply {B} evidence x = run x
+    where
+      open Evidence evidence using (chosen)
+      run : B → B
+      run b = action b
+
+  projects : {B : Set} (evidence : Evidence B) (x : B) →
+    apply evidence x ≡ Identity.action (Evidence.chosen evidence) x
+  projects evidence x = refl

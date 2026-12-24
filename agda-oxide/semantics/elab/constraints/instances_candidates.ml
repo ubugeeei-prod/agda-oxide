@@ -333,12 +333,15 @@ let is_instance e id =
    under the [prefix] variables of the application. *)
 let register_copy e token ~prefix ~member ~copy ~partial =
   let instances = e.Session.session.instance_registrations in
+  let projections = e.session.instance_projections in
   let origin = Session.Ids.find_opt instances member in
-  if
-    Option.is_some origin
-    || Session.Ids.mem e.session.instance_projections member
-  then (
+  let projection = Session.Ids.mem projections member in
+  if Option.is_some origin || projection then (
     register ~prefix ~copy:true e token copy;
+    (* A copy that still takes the record is no candidate yet. Opening the
+       copied record module at a record makes it one. *)
+    if projection && not (Session.Ids.mem instances copy) then
+      Session.Ids.replace projections copy ();
     (* Keep the declaration under unapplied module parameters. Only
        [register] indexes a candidate once its result has a class. *)
     if
