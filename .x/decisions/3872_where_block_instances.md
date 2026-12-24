@@ -18,4 +18,4 @@ Tests cover a sibling, a function of the instance itself, a comparison that fail
 after the definition, a wrong sibling, no candidate, and an instance found by its own
 search. Agda 2.8.0 agrees on each of the nine programs that we compared.
 
-[Measurements](../bench/history/2026_12_25_where_block_instances/README.md).
+[Measurements](../bench/history/2026_12_25_flat_arguments/README.md).

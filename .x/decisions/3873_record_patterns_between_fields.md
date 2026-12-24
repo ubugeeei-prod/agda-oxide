@@ -8,4 +8,4 @@ datatype is still refused, as in Agda 2.8.0 (`ShouldBeRecordPattern`).
 `Graded.Erasure.Consequences.Soundness.Extended-type-theory` defines
 `tr-Cons (∇ » Γ)` this way.
 
-[Measurements](../bench/history/2026_12_25_where_block_instances/README.md).
+[Measurements](../bench/history/2026_12_25_flat_arguments/README.md).

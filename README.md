@@ -26,11 +26,11 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
 | [agda2hs v1.4](.x/bench/history/2026_12_13_package_coverage_014ef8eb/cumulative_agda2hs.json) | 103 / 103 | 100.00% |
 | [agda-categories](.x/bench/history/2026_12_24_smaller_names/README.md) | 501 / 502 | 99.80% |
 | [Owned Agda libraries](.x/bench/history/2026_12_15_branch_fields/README.md#combined-checks-at-b73f4d3c) | 79 / 79 | 100.00% |
-| [47 additional projects](.x/bench/history/2026_12_25_graded_type_theory_roots/README.md#counts) | ≥6,596 / 6,739 | 97.88% |
+| [47 additional projects](.x/bench/history/2026_12_25_flat_arguments/README.md#counts) | ≥6,628 / 6,739 | 98.35% |
 | &emsp;↳ [logrel-MLTT](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#coverage-by-project) | 94 / 94 | 100.00% |
 | &emsp;↳ [agda-core](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#coverage-by-project) | 25 / 25 | 100.00% |
 | &emsp;↳ [Cubical Mini](.x/bench/history/2026_12_21_declaration_operands/README.md) | 546 / 546 | 100.00% |
-| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_24_reserve_for_later_arguments/README.md#recheck-of-the-recorded-modules) | 3,039 / 3,071 | 98.96% |
+| &emsp;↳ [agda-unimath](.x/bench/history/2026_12_25_flat_arguments/README.md#counts) | 3,062 / 3,071 | 99.71% |
 | &emsp;↳ [TypeTopology](.x/bench/history/2026_12_24_reserve_for_later_arguments/README.md) | 1,014 / 1,035 | 97.97% |
 
 <details>
@@ -40,8 +40,8 @@ and [EvalJIT](agda-oxide/jit/eval/README.md) speeds up evaluation inside the typ
   [step budget](.x/decisions/2284_per_module_step_budget.md).
 - ≥ marks a cumulative count. We have not rechecked all of its modules on the current version, so some may have regressed.
 - The 47 additional projects have 9,424 files. We leave out
-  [2,685 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 69.99%.
-- [All 52 pinned projects](.x/bench/history/2026_12_25_graded_type_theory_roots/README.md#counts) together reach 8,569 / 12,343 (69.42%).
+  [2,685 that Agda 2.8.0 rejects](.x/bench/history/2026_12_22_agda_acceptance/README.md). Counting them gives 70.33%.
+- [All 52 pinned projects](.x/bench/history/2026_12_25_flat_arguments/README.md#counts) together reach 8,601 / 12,343 (69.68%).
   This includes Cubical v0.9 and Agda's primitive sources, but not upstream Cubical or
   our own libraries.
 - [16 of the 47 additional projects](.x/bench/history/2026_12_24_graded_fundamental_nat/README.md#coverage-by-project) reach 100%.

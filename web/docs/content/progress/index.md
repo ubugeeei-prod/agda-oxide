@@ -11,7 +11,7 @@ lower bound. Each package links to its results.
 The goal is 100% of the pinned modules that Agda 2.8.0 accepts. Some projects need
 another Agda version or a fork, so Agda 2.8.0 rejects part of their code. For the
 additional projects, the total leaves out 2,685 rejected files. Over all 9,424 files
-the rate is 69.99%.
+the rate is 70.33%.
 
 ## Package coverage {#packages}
 
@@ -63,9 +63,10 @@ counts modules that stopped with a diagnostic.
 </table>
 
 Most of them stop on the cost of checking, so speed decides much of the remaining
-coverage. Among the diagnostics, the largest known causes are cohesion in agda-unimath
-(23 files), one endpoint in Cubical v0.9 (18) and reflection in the standard library's
-metaprogramming package (17). The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_refreshed_measurements/README.md#coverage) lists every file.
+coverage. Among the diagnostics, the largest known causes are one endpoint in Cubical
+v0.9 (18 files) and reflection in the standard library's metaprogramming package (17).
+A third, cohesion in agda-unimath (23), has been
+[fixed](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_25_flat_arguments/README.md) since. The [report](https://github.com/ubugeeei-prod/agda-oxide/blob/main/.x/bench/history/2026_12_23_refreshed_measurements/README.md#coverage) lists every file.
 
 ## Performance {#performance}
 
