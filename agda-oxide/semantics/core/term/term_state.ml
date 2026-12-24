@@ -153,7 +153,7 @@ type rewrite_pattern =
   | Rewrite_opaque_repeat of int * int
   | Rewrite_application of int * rewrite_pattern list
   | Rewrite_function of int * rewrite_pattern list
-  | Rewrite_projection of int * int * int
+  | Rewrite_projection of int * (int * int) list
   | Rewrite_literal of literal
   | Rewrite_closed_record of term
   | Rewrite_lambda of rewrite_pattern

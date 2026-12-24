@@ -314,8 +314,10 @@ let register it =
             (run_with_exit 1 [ "check"; "--safe"; path "Plain.agda" ]).stderr
             "postulates are not allowed with --safe";
           write (path "Leaf.lagda.tex") "Only prose\n";
+          ignore (run_with_exit 0 [ "check"; path "Leaf.lagda.tex" ]);
+          write (path "Leaf.lagda.tex") "\\begin{code}\n\\begin{code}\n";
           containing (run_with_exit 1 [ "check"; path "Plain.agda" ]).stderr
-            "invalid or missing literate Agda code block"));
+            "invalid literate Agda code block"));
   it "should charge alternate formats and reject conflicting imports" (fun () ->
       Exec.with_directory (fun directory ->
           let path name = Filename.concat directory name in

@@ -278,6 +278,30 @@ test = refl
 |}
         )
         "!=<");
+  it "should compare nested and function fields of a bound record" (fun () ->
+      let source left right =
+        relation
+        ^ Printf.sprintf
+            {|
+record Operation : Set where
+  field apply : ℕ → ℕ
+record Structure : Set where
+  field operation : Operation
+open Operation
+open Structure
+postulate
+  f : Structure → Operation → (ℕ → ℕ) → ℕ
+  rule : (s : Structure) → f s (operation s) (apply (operation s)) ≡ 0
+{-# REWRITE rule #-}
+postulate s t : Structure
+test : f s (operation %s) (λ n → apply (operation %s) n) ≡ 0
+test = refl
+|}
+            left right
+      in
+      accepts ~options:rewriting (source "s" "s");
+      rejects ~options:rewriting (source "t" "s") "!=<";
+      rejects ~options:rewriting (source "s" "t") "!=<");
   it "should compare a field of a record bound earlier in the pattern"
     (fun () ->
       let source n =

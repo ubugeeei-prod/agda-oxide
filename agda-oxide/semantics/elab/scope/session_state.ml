@@ -503,6 +503,8 @@ type state = {
   mutable positivity_start : int;
   mutable positivity_group : positivity_member list;
   mutable positivity_hold : int;
+  (* Whether a pragma exempts the open group. *)
+  mutable positivity_exempt : bool;
   (* Inside let, a definition may reuse the name of a variable in scope. *)
   mutable shadowing : bool;
   (* The scope around the innermost let block: a let-bound function sees

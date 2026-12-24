@@ -69,6 +69,14 @@ and same_whnf (engine : Operands.engine) st first_order sides =
          && a.erased = b.erased && a.flat = b.flat
          && a.irrelevant = b.irrelevant ->
       same_body engine st l r
+  (* A function and its eta expansion. *)
+  | Term.VLam (_, body), ((Term.VRigid _ | Term.VDef _) as neutral)
+  | ((Term.VRigid _ | Term.VDef _) as neutral), Term.VLam (_, body) ->
+      let fresh = Term.VRigid (max_int - st.Term.depth, []) in
+      certain_match
+        (same_value engine st false
+           (engine.instantiate st body fresh)
+           (engine.apply st neutral fresh))
   | Term.VLit left, Term.VLit right ->
       if Term.equal_literals left right then Matched else Unmatched
   | ( Term.VLit ((Term.Nat _ | Term.Wide_nat _) as number),
@@ -120,9 +128,10 @@ and same_body (engine : Operands.engine) st left right =
   let fresh = Term.VRigid (max_int - st.Term.depth, []) in
   let x = engine.instantiate st left fresh in
   let y = engine.instantiate st right fresh in
-  match same_value engine st false x y with
-  | Unmatched -> Undecided
-  | outcome -> outcome
+  certain_match (same_value engine st false x y)
+
+(* A difference between two bodies is not certain at an open argument. *)
+and certain_match = function Unmatched -> Undecided | outcome -> outcome
 
 (* Two applications of one head differ when their arguments do, if the
    head cannot compute and their type has no eta. Only then is a mismatch

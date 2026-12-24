@@ -97,9 +97,14 @@ let rec match_rewrite (engine : Operands.engine) st locals bound pattern value =
       same_value engine st
         (Term.rewrite_rules_for st carrier = [])
         bound.(level) value
-  | Term.Rewrite_projection (level, field, projection) ->
-      Term.tick st;
-      let expected = engine.project st bound.(level) field projection in
+  | Term.Rewrite_projection (level, fields) ->
+      let expected =
+        List.fold_left
+          (fun record (field, projection) ->
+            Term.tick st;
+            engine.project st record field projection)
+          bound.(level) fields
+      in
       same_value engine st false expected value
   | Term.Rewrite_literal literal -> match_literal engine st literal value
   | Term.Rewrite_closed_record term -> (

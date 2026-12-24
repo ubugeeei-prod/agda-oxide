@@ -90,6 +90,7 @@ let initial_state session ~hooks ~root ~navigation ~path ~name tokens
     defer_local_types = false;
     headers = [];
     positivity_start = Term.global_count session.core;
+    positivity_exempt = false;
     positivity_group = [];
     positivity_hold = 0;
     shadowing = false;
@@ -226,7 +227,7 @@ let parse_import ~path tokens =
      let message =
        match Lex.diagnostics tokens with
        | { error = Lex.Invalid_literate; _ } :: _ ->
-           "invalid or missing literate Agda code block"
+           "invalid literate Agda code block"
        | _ -> "source contains lexical errors"
      in
      raise (source_error path tokens 0 message));

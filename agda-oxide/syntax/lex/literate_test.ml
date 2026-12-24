@@ -118,7 +118,24 @@ let () =
             ~expected:[ "module"; "M"; "where"; "x"; "="; "0" ]
             (significant tokens))
         [ "M.lagda"; "M.lagda.tex" ]);
-  it "should reject missing code and malformed or unsupported layers" (fun () ->
+  it "should keep a document without code as prose" (fun () ->
+      List.iter
+        (fun (path, text) ->
+          let tokens = literate path text in
+          require (not (Lex.has_errors tokens)) "unexpected diagnostic";
+          equal_int ~expected:0 (Lex.significant_count tokens))
+        [
+          ("M.lagda", "");
+          ("M.lagda.tex", "plain text");
+          ("M.lagda.md", "```agda\n-- comment\n```");
+          ("M.lagda.md", "```other\nx\n```");
+          ("M.lagda.md", "~~~agda\nmodule M where\n~~~");
+          ("M.lagda", "\\begin{code}\n-- comment");
+          ("M.lagda.tex", "\\begin{code}");
+          ("M.lagda.md", "```agda\n-- comment");
+          ("M.lagda.md", "```agda");
+        ]);
+  it "should reject malformed or unsupported layers" (fun () ->
       List.iter
         (fun (path, text) ->
           let tokens = literate path text in
@@ -128,16 +145,7 @@ let () =
                (Lex.diagnostics tokens))
             "expected a literate diagnostic")
         [
-          ("M.lagda", "");
-          ("M.lagda.tex", "plain text");
-          ("M.lagda", "\\begin{code}\n-- comment");
-          ("M.lagda.tex", "\\begin{code}");
-          ("M.lagda.md", "```agda\n-- comment\n```");
-          ("M.lagda.md", "```agda\n-- comment");
-          ("M.lagda.md", "```agda");
-          ("M.lagda.md", "~~~agda\nmodule M where\n~~~");
           ("M.lagda.md", "```agda\nx\n```\n~~~{.quiver}```agda\ny\n```");
-          ("M.lagda.md", "```other\nx\n```");
           ("M.lagda.md", "```\nx\n```\n```other");
           ("M.lagda.md", "```\nx\n```\n``` agda\nbad\n```");
           ("M.lagda.md", "```\nx\n```\n\012");
@@ -164,9 +172,9 @@ let () =
       exhausted Lex.Nesting (fun () -> ignore (check ~max_depth:0 source));
       exhausted Lex.Nesting (fun () ->
           ignore (check ~max_depth:0 (Source.of_string "```agda\nx {- -}")));
-      let empty = check ~max_diagnostics:0 (Source.of_string "") in
-      require (Lex.has_errors empty) "invalid despite suppressed diagnostic";
-      equal_int ~expected:1 (Lex.omitted_diagnostics empty));
+      let malformed = check ~max_diagnostics:0 (Source.of_string "```other") in
+      require (Lex.has_errors malformed) "invalid despite suppressed diagnostic";
+      equal_int ~expected:1 (Lex.omitted_diagnostics malformed));
   it "should tile every literate source built from random lines" (fun () ->
       (* literate.agda proves Layers.layers-tiles and layers-lossless: prose,
          delimiters, foreign blocks and code regions are consumed in order

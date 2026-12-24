@@ -381,6 +381,13 @@ and check_pragma progress pragma following (on_binding @ local) =
         ~finally:(fun () -> e.session.terminating_scope <- false)
         (fun () -> check_all progress [ group ] on_binding);
       check_all progress rest on_binding
+  | { decl = Parse.Data _ | Parse.Record _; _ } :: _
+    when words = [ "NO_POSITIVITY_CHECK" ]
+         && (not (Options.safe e.options))
+         && e.nesting = 0 ->
+      (* Agda exempts the whole mutual block of the marked type. *)
+      e.positivity_exempt <- true;
+      check_all progress following on_binding
   | { decl = Parse.Signature _; _ } :: _
     when Pragmas.non_terminating_signature e token words ->
       let rest = check_non_terminating_signatures progress token following in

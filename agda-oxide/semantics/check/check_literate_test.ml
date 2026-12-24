@@ -28,6 +28,13 @@ let run () =
             Result.get_error (Check.run ~path (Source.of_string text))
           in
           Test.assert_eq ~expected:Check.Lexical error.kind)
+        [ "```agda\n```````\n```\n````agda\n"; "```agda, lagda\nx\n```\n" ];
+      List.iter
+        (fun text ->
+          let checked =
+            Result.get_ok (Check.run ~path (Source.of_string text))
+          in
+          equal_int ~expected:0 (Check.declarations checked))
         [ ""; "Only prose\n"; "```agda\n-- only a comment\n" ]);
   it "should check every declaration through the end of literate code"
     (fun () ->

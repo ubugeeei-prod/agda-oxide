@@ -171,20 +171,39 @@ let abstraction compiler (ctx : Session.ctx) level arguments =
   bind compiler level;
   Term.Rewrite_abstraction (level, indices)
 
-(* A preceding pattern must already have bound the record. *)
-let bound_projection compiler ctx level field projection =
+(* A preceding pattern must already have bound the record. [spine] holds
+   projections only, the outermost first. *)
+let bound_projection compiler ctx level spine =
   let { e; _ } = compiler in
-  match Eval.force e.core (Context.slot_type ctx level) with
-  | Term.VDef (data, _) when data >= 0 -> (
-      match Session.datatype_of e data with
-      | Some info
-        when info.record && field >= 0
-             && field < Array.length info.projections
-             && info.projections.(field) = projection
-             && not (Term.irrelevant_field info field) ->
-          Term.Rewrite_projection (level, field, projection)
-      | _ -> refuse compiler "that compares an unavailable record field")
-  | _ -> refuse compiler "that compares a field of an unknown record"
+  let rec path record type_ = function
+    | [] -> []
+    | Term.EProj (field, projection) :: rest -> (
+        Term.tick e.core;
+        match Eval.force e.core type_ with
+        | Term.VDef (data, parameters) when data >= 0 -> (
+            match Session.datatype_of e data with
+            | Some info
+              when info.record && field >= 0
+                   && field < Array.length info.projections
+                   && info.projections.(field) = projection
+                   && not (Term.irrelevant_field info field) ->
+                let field_type =
+                  Session.field_type e info parameters record field
+                in
+                let value = Eval.project e.core record field projection in
+                (field, projection) :: path value (Option.get field_type) rest
+            | _ -> refuse compiler "that compares an unavailable record field")
+        | _ -> refuse compiler "that compares a field of an unknown record")
+    | _ -> refuse_pattern compiler
+  in
+  Term.Rewrite_projection
+    ( level,
+      path
+        (Term.VRigid (level, []))
+        (Context.slot_type ctx level)
+        (List.rev spine) )
+
+let is_projection = function Term.EProj _ -> true | _ -> false
 
 let closed_record compiler (ctx : Session.ctx) value =
   let term = Session.quote compiler.e ctx value in
@@ -253,6 +272,10 @@ let rec pattern compiler (ctx : Session.ctx) type_ value =
       variable compiler type_ level
   | _, Term.VRigid (level, spine) when level < outer && is_application spine ->
       abstraction compiler ctx level (Eval.arguments_of core spine)
+  (* Also at a function type: the field is compared as a whole. *)
+  | _, Term.VRigid (level, spine)
+    when is_bound compiler level && List.for_all is_projection spine ->
+      bound_projection compiler ctx level spine
   | Term.VPi _, Term.VDef (id, spine)
     when is_free_axiom core id && is_application spine ->
       Term.Rewrite_function (id, applied (global_type id) spine)
@@ -268,9 +291,6 @@ let rec pattern compiler (ctx : Session.ctx) type_ value =
   | _, Term.VRigid (level, spine) when level >= outer && is_application spine ->
       Term.Rewrite_local
         (ctx.level - 1 - level, applied (Context.slot_type ctx level) spine)
-  | _, Term.VRigid (level, [ Term.EProj (field, projection) ])
-    when is_bound compiler level ->
-      bound_projection compiler ctx level field projection
   | _, Term.VLit literal -> Term.Rewrite_literal literal
   | _, Term.VCon _ when compiler.projected && is_eta_record core type_ ->
       closed_record compiler ctx value

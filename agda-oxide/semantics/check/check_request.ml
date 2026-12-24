@@ -268,7 +268,7 @@ let at_token tokens kind index message =
 
 let lexical_message = function
   | Lex.Invalid_utf8 -> "invalid UTF-8 byte sequence"
-  | Lex.Invalid_literate -> "invalid or missing literate Agda code block"
+  | Lex.Invalid_literate -> "invalid literate Agda code block"
   | Lex.Control_character -> "unexpected control character"
   | Lex.Invalid_name -> "invalid Agda name"
   | Lex.Unterminated_comment -> "unterminated block comment"

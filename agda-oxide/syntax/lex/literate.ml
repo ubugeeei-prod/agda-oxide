@@ -144,7 +144,6 @@ let scan (tokens : Tokens.t) format =
   let finish layer ~opened =
     if layer = Code then code tokens length;
     if layer = Foreign then reject tokens opened length
-    else if Tokens.significant_count tokens = 0 then reject tokens 0 length
     else if layer = Prose then prose tokens length
   in
   (* [opened] is the line that opened the current code or foreign block. *)

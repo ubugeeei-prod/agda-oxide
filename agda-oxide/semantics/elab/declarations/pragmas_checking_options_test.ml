@@ -378,10 +378,15 @@ identity-check = refl
          g n = f (n + 0)\n";
       rejects "f : ℕ → ℕ\nf n = f (n + 0)\n" "termination checking failed");
   it "should ensure that pragmas that weaken checking are refused" (fun () ->
+      let mark = "{-# NO_POSITIVITY_CHECK #-}\n" in
+      let value name =
+        Printf.sprintf "data %s : Set where\n  wrap : (%s → ℕ) → %s\n" name name
+          name
+      in
+      accepts (mark ^ value "Value");
+      rejects (mark ^ value "Value" ^ value "Other") "not strictly positive";
       rejects
-        "{-# NO_POSITIVITY_CHECK #-}\n\
-         data Bad : Set where\n\
-        \  bad : (Bad → ℕ) → Bad\n"
+        (mark ^ "f : ℕ → ℕ\nf n = n\n")
         "unsupported: pragma NO_POSITIVITY_CHECK";
       rejects "postulate x : ℕ\n{-# REWRITE x #-}\n" "[NeedOptionRewriting]";
       (* Pragmas for code generation do not affect checking. *)

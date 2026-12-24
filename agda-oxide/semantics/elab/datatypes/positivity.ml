@@ -338,12 +338,9 @@ let refuse e g (members : Session.positivity_member list) id =
 (* Settle whether a member that occurs in itself as [loop] has eta. Only an
    unguarded recursive path disables automatic eta. A datatype such as List
    guards a recursive field, but an intervening record does not. *)
-let settle_eta e (member : Session.positivity_member) loop =
+let settle_eta e ~enforced (member : Session.positivity_member) loop =
   let id = member.member in
-  if
-    (not member.inductive) && loop <> Session.Unused
-    && Options.positivity_check e.Session.options
-  then
+  if (not member.inductive) && loop <> Session.Unused && enforced then
     Session.fail e member.member_token
       ("Recursive record " ^ name e id
      ^ " needs to be declared as either inductive or coinductive");
@@ -365,7 +362,7 @@ let rec member_loops members results =
       (member, loop) :: member_loops members results
   | _ -> raise (Term.Internal "positivity results out of order")
 
-let check_group e start group =
+let check_group e ~exempt start group =
   let members =
     List.sort (fun a b -> compare a.Session.member b.Session.member) group
   in
@@ -375,14 +372,16 @@ let check_group e start group =
   List.iter (record_occurrences e) results;
   let loops = member_loops members results in
   (* Agda's [checkStrictlyPositive] reports neither error under
-     --no-positivity-check, but still infers eta for recursive records. *)
-  if Options.positivity_check e.Session.options then
+     --no-positivity-check or a NO_POSITIVITY_CHECK pragma in the mutual
+     block, but still infers eta for recursive records. *)
+  let enforced = Options.positivity_check e.Session.options && not exempt in
+  if enforced then
     List.iter
       (fun (member, loop) ->
         if not_strictly_positive loop then
           refuse e g members member.Session.member)
       loops;
-  List.iter (fun (member, loop) -> settle_eta e member loop) loops
+  List.iter (fun (member, loop) -> settle_eta e ~enforced member loop) loops
 
 (* Check the open group when none of its declarations is open any more, or
    unconditionally with [force] at the end of a file. *)
@@ -393,6 +392,8 @@ let close ?(force = false) e =
        && e.positivity_hold = 0
   then (
     let group = e.positivity_group and start = e.positivity_start in
+    let exempt = e.positivity_exempt in
+    e.positivity_exempt <- false;
     e.positivity_group <- [];
     e.positivity_start <- Term.global_count e.core;
-    if group <> [] then check_group e start group)
+    if group <> [] then check_group e ~exempt start group)
