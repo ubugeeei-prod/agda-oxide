@@ -27,3 +27,13 @@ file that finished under both builds. Instructions over 28 of the files changed 
 -1.64% in total (geometric mean -1.1%). Single files moved between -12.8%
 (`Equivalents`) and +0.41% (`Complete`). CPU times of single files vary by up to
 a factor of two on a loaded testbox and are not reported.
+
+## Counts
+
+TypeTopology goes from [1,001](../2026_12_24_costly_member_types/README.md#typetopology)
+to 1,010 of 1,035: the nine modules that stopped at `Circle/Induction` pass and
+the four that stop at `Iterative/Ordinals` do not.
+
+The two graded-type-theory modules in the table had been counted since 15 and 21
+December and now fail. Leaving them out, the 47 additional projects reach 6,576
+of 6,760 modules, and all pinned projects 8,549 of 12,343.
