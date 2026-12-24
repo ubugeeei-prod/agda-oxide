@@ -13,6 +13,32 @@ The [ledger](../2026_12_22_cast_deterministic/current.txt) records 6,516 of
 Leaving out the rejected files, Ag2O has recorded **6,516 of 6,760**
 (96.39%). Over every file the rate remains 69.14%.
 
+## Correction of 2026-12-25
+
+Agda rejects 21 of the 65 undetermined files under every setup. They have moved
+to the rejected files in [the ledger](files.tsv), which now has 179 accepted, 44
+undetermined and 2,685 rejected files. The goal is **6,739** files instead of
+6,760. No recorded file is among them. The tables on this page show the original
+run.
+
+| Files | Agda error |
+| --- | --- |
+| 8 in `abstract_binding_trees/src/experimental` | UnequalTerms in `AbstractBindingTree.agda` at 71:31 |
+| 8 in `abstract_binding_trees/src/sub-normal-form` | UnequalTerms in `AbstractBindingTree.agda` at 66:31 |
+| `OldMap`, `junk/CastLogRel` and `junk/StepIndexedLogic` in `abstract_binding_trees`, `misc/scraps/UABetaOnly…` in `licata_hott` | ModuleDefinedInOtherFile |
+| `ial/cruft/int.agda` | AmbiguousTopLevelModuleName |
+
+The two directories are second copies of the library, so each was checked as its
+own source root next to the standard library. Agda reported the error for
+`AbstractBindingTree`, `ABTPredicate`, `MapPreserve` and `GenericSubstitution`
+(with `--without-K`) in the first, and for `AbstractBindingTree`,
+`GenericSubstitution` and `Syntax` in the second. The other nine import the
+rejected `AbstractBindingTree`.
+
+The name in the header of the next four files belongs to a different path, which no
+source root can change. `ial/cruft/int.agda` imports `bool` from a root that has
+another `int.agda`; without that root, `bool` is missing.
+
 ## Method
 
 Each project was copied with its dependencies. A file ran with the project's
