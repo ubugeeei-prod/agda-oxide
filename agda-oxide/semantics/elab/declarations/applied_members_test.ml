@@ -37,4 +37,50 @@ aliased r = V.get 0
 
 unapplied : Base.R ℕ ℕ → ℕ
 unapplied r = Use.Unapplied.R.get r 0
-|})
+|});
+  it "should compute the type of a copied instance once for all searches"
+    (fun () ->
+      let searches count goal =
+        let use index =
+          Printf.sprintf "  use%d : Nat\n  use%d = pick {%d} {%s}\n" index index
+            index goal
+        in
+        Source.of_string
+          ({|{-# OPTIONS --safe --without-K #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+data Unit : Set where
+  unit other : Unit
+slow : Nat → Unit → Unit
+slow zero x = x
+slow (suc n) x = slow n (slow n x)
+record Box : Set where
+  field value : Unit
+box : Box
+box .Box.value = slow 10 unit
+data Witness (n : Nat) (x : Unit) : Set where
+  proof : Witness n x
+module Use (b : Box) where
+  instance
+    found : {n : Nat} → Witness n (Box.value b)
+    found = proof
+pick : {n : Nat} {x : Unit} ⦃ _ : Witness n x ⦄ → Nat
+pick = zero
+answer : Nat
+answer = zero
+  where
+  open module Opened = Use box
+|}
+          ^ String.concat "" (List.init count use))
+      in
+      let check max_steps input =
+        Check.run ~max_steps ~path:"Demo.agda" input
+      in
+      (* Sixteen searches took more than 67,000 steps when each of them
+         computed the field again. *)
+      ignore (Result.get_ok (check 6000 (searches 16 "unit")));
+      let error = Result.get_error (check 6000 (searches 1 "other")) in
+      Test.assert_eq ~expected:Check.Typing error.kind;
+      Test.require
+        (Test.contains error.message "No instance of type")
+        error.message)

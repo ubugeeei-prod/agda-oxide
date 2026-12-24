@@ -138,6 +138,10 @@ let within core steps (read @ local) value =
       core.fuel <- saved - (limit - core.fuel);
       raise error
 
+(* The steps for unfolding the type of an instance before naming its
+   arguments instead. *)
+let instance_steps = 65_536
+
 (* Write a type with its calls named. A call can carry arguments that its
    value drops, so this form can be the larger one. Unfold a type that is
    expensive to name, and return to the names when that is expensive too. *)

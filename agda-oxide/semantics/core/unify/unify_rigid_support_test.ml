@@ -143,6 +143,8 @@ let register it =
         in
         let shared = tree 16 (variable 0) in
         let late = branch (variable 1) shared in
+        (* Reaching this occurrence takes more than 8,192 steps. *)
+        let distant = branch (variable 1) (tree 13 (variable 0)) in
         let prune argument =
           let meta = Term.fresh_meta st in
           let start = st.fuel in
@@ -150,10 +152,12 @@ let register it =
             (Term.spine_of [ argument ])
             (variable 0);
           assert_eq ~expected:0 st.depth;
-          assert_eq ~expected:true (start - st.fuel < 10000);
+          let limit = Unify.RigidSupport.pruning_steps in
+          assert_eq ~expected:true (start - st.fuel < limit + 2000);
           Term.meta_solved st meta
         in
         assert_eq ~expected:false (prune late);
+        assert_eq ~expected:true (prune distant);
         assert_eq ~expected:false (prune shared);
         assert_eq ~expected:true (prune (branch shared (variable 1)));
         assert_eq ~expected:true (Unify.rigid_outside st 2 [ 0 ] late);

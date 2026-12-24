@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Restore two recorded modules of graded-type-theory](history/2026_12_24_graded_regressions/README.md): the additional projects reach 6,578 of 6,760, and sixteen searches of a copied instance need 3,910 steps instead of 67,520.
+
 [Keep only names that are no larger than their image](history/2026_12_24_smaller_names/README.md) brings agda-categories to 501 of 502, checked in one run.
 
 [Unfold member types that are expensive to name](history/2026_12_24_costly_member_types/README.md) brings agda-categories to 500 of 502 and corrects TypeTopology to 1,001 of 1,035.

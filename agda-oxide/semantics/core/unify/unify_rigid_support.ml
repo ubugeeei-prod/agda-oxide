@@ -80,6 +80,11 @@ let within st level mentioned value =
 
 exception Pruning_limit
 
+(* The steps for finding a rigid occurrence that lets pruning drop an
+   argument. A search that stops early keeps the argument, and a hidden
+   argument that depends on it can then stay unsolved. Decision 3859. *)
+let pruning_steps = 65_536
+
 let outside ~floor st level mentioned value =
   (* Whether a variable outside the result occurs definitely rigidly.
      Bound variables of lambdas and function types never count. Arguments
@@ -154,7 +159,7 @@ let prunable st level mentioned value =
   let depth = st.Term.depth in
   let floor =
     if st.retain_calls && st.faces.path < 0 && st.call_inference = Term.Unique
-    then st.fuel - 8192
+    then st.fuel - pruning_steps
     else -1
   in
   try outside ~floor st level mentioned value

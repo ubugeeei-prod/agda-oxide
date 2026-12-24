@@ -117,7 +117,19 @@ let substitutions application member =
       in
       if projects || keeps_calls then Lazy.force application.projected else None
 
-let member_type application member =
+(* The unfolded type of an instance whose arguments are names. A search opens
+   the type of each candidate again, and a type that names a record would
+   compute its fields every time. Decision 3860. *)
+let instance_type { e; named; quote_member; _ } member =
+  if
+    Option.is_some named
+    && (Instances.is_instance e member.id
+       || Session.Ids.mem e.session.instance_projections member.id)
+  then
+    Applied_arguments.(within e.core instance_steps quote_member member.type_)
+  else Null
+
+let specialized_type application member =
   let { e; ctx; named; _ } = application in
   let specialize arguments =
     Member_signatures.specialized e.core ~shift:(ctx.level > 0) arguments
@@ -131,6 +143,11 @@ let member_type application member =
          && e.core.call_inference = Term.Unique ->
       Eval.quote_for_split e.core ctx.level member.type_
   | None -> application.quote_member member.type_
+
+let member_type application member =
+  match instance_type application member with
+  | This type_ -> type_
+  | Null -> specialized_type application member
 
 (* Without its record value the copy still projects. Its own arguments come
    first, then those the member still takes. A copy of a projection given a
