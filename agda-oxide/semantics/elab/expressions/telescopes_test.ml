@@ -615,4 +615,63 @@ keep : (r : Wrapped source) (open Wrapped r) →
 keep r n proof = proof
 |}
         )
-        "!=")
+        "!=");
+  it "should name a nested generalized parameter after its owner" (fun () ->
+      let relation =
+        {|
+postulate
+  Vec : ℕ → Set
+  Rel : ∀ {n} → Vec n → Set → Set
+variable
+  n : ℕ
+  xs : Vec n
+|}
+      in
+      accepts
+        (relation
+       ^ {|
+module M {A} (r : Rel xs A) where
+  f : n ≡ n → n ≡ n
+  f {n = n} proof = proof
+postulate
+  one : Vec 1
+  r : Rel one ℕ
+other : 5 ≡ 5
+other = M.f r {n = 5} refl
+|}
+        );
+      rejects
+        (relation
+       ^ {|
+module M {A} (r : Rel xs A) (ys : Vec n) where
+  f : n ≡ n → n ≡ n
+  f {n = n} proof = proof
+|}
+        )
+        "unexpected hidden argument pattern");
+  it "should generalize what the type of a parameter leaves open" (fun () ->
+      let source =
+        {|
+postulate
+  Vec : ℕ → Set
+  Even : ∀ {n} → Vec n → Set
+  Rel : ∀ {n} {xs : Vec n} → Even xs → Set → Set
+variable
+  even : Even _
+module M {A} (r : Rel even A) where
+  f : A → A
+  f x = x
+postulate
+  xs : Vec 1
+  ys : Even xs
+  r : Rel ys ℕ
+|}
+      in
+      accepts (source ^ {|
+applied : M.f r 3 ≡ 3
+applied = refl
+|});
+      rejects (source ^ {|
+applied : M.f r 3 ≡ 4
+applied = refl
+|}) "!=")

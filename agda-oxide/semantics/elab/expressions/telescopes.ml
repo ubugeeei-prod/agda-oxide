@@ -24,6 +24,18 @@ let is_level e (ctx : Session.ctx) index =
       | _ -> false)
   | _ -> false
 
+(* Whether the type of a variable is written with a hole, as in [d : D _].
+   Only the parameters together show whether they determine it. *)
+let has_hole e variable =
+  let type_ = variable.Session.variable_type in
+  Generalization.in_source e variable (fun origin ->
+      let rec search token =
+        token <= type_.Parse.last
+        && (Lex.kind origin.Session.tokens token = Lex.Underscore
+           || search (token + 1))
+      in
+      search type_.first)
+
 let dependencies e ctx variable =
   Generalization.in_source e variable (fun origin ->
       let captured = Generalization.captured_context origin variable ctx in
@@ -92,8 +104,11 @@ let generalized_type (e : Session.state) (ctx : Context.t) variable dependencies
       (ctx, Session.eval e ctx term)
 
 (* Bind a generalizable variable once for the telescope, after the variables
-   that its type mentions. [bound] maps variables to their slots. *)
-let rec bind_generalized e (ctx : Context.t) aliases bound index =
+   that its type mentions. [bound] maps variables to their slots. A variable
+   that only the type of [owner] mentions belongs to it, as in [Δ.n]. The
+   plain name stays free for a declaration to generalize again. *)
+let rec bind_generalized ?owner e (ctx : Context.t) ~written aliases bound index
+    =
   if List.mem_assoc index !bound then ctx
   else
     let variables = e.Session.session.generalizables in
@@ -105,10 +120,16 @@ let rec bind_generalized e (ctx : Context.t) aliases bound index =
         (fun (index, _) -> is_level e ctx index)
         (dependencies e ctx variable)
     in
-    let spelling = Generalization.variable_spelling aliases index variable in
+    let spelling =
+      let name = Generalization.variable_spelling aliases index variable in
+      match owner with
+      | Some owner when not (List.mem_assoc index written) -> owner ^ "." ^ name
+      | _ -> name
+    in
     let ctx =
       List.fold_left
-        (fun ctx (index, _) -> bind_generalized e ctx aliases bound index)
+        (fun ctx (index, _) ->
+          bind_generalized ~owner:spelling e ctx ~written aliases bound index)
         ctx shared
     in
     let first_own = ctx.level in
@@ -511,14 +532,17 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
   (* A mixed record telescope may still have to infer the carrier of a
      generalized variable. Bind closed named domains directly instead.
      Instance goals waiting for an untyped parameter then keep the same
-     context as the fields that will determine its type. *)
+     context as the fields that will determine its type. A module does the
+     same unless a variable has a hole for the parameters to fill. *)
   let infer_mixed =
     lazy
-      (Option.is_some signature
-      && List.exists
-           (fun ((index, _) as entry) ->
-             needs_inference entry || dependencies e ctx (variable index) <> [])
-           found)
+      (List.exists (fun (index, _) -> has_hole e (variable index)) found
+      || Option.is_some signature
+         && List.exists
+              (fun ((index, _) as entry) ->
+                needs_inference entry
+                || dependencies e ctx (variable index) <> [])
+              found)
   in
   let prefix, trailing =
     if infer_generalized && patterns && found <> [] && Option.is_none signature
@@ -543,7 +567,8 @@ let bind_parameters ?(generalize = false) ?(infer_generalized = false)
       let bound = ref [] in
       let outer =
         List.fold_left
-          (fun ctx (index, _) -> bind_generalized e ctx aliases bound index)
+          (fun ctx (index, _) ->
+            bind_generalized e ctx ~written:found aliases bound index)
           ctx found
       in
       bind_bindings telescope e outer None params

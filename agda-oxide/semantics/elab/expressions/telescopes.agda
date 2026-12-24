@@ -137,3 +137,24 @@ first {ℓ} {k} {X} {Y} = Levels.left {ℓ} {k} X Y
 
 distinct-levels : first 2 ℕ ≡ 2
 distinct-levels = refl
+
+-- A length that only the type of a parameter mentions belongs to that
+-- parameter. The same name in a declaration of the module is a new variable,
+-- so a client can choose it apart from the parameter's length.
+data Vec : ℕ → Set where
+  [] : Vec 0
+  _∷_ : ∀ {n} → ℕ → Vec n → Vec (suc n)
+
+private variable
+  n : ℕ
+  xs : Vec n
+
+data Labels : Vec n → Set → Set₁ where
+  labels : {A : Set} → Labels xs A
+
+module Nested {A} (names : Labels xs A) where
+  length : Vec n → ℕ
+  length {n = n} _ = n
+
+apart : Nested.length (labels {xs = []} {A = ℕ}) (0 ∷ []) ≡ 1
+apart = refl
