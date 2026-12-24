@@ -55,3 +55,16 @@ module Indices {A B C D : Set} (whole : A × (B × C) → D)
   agrees : (pair : A × (B × C)) → fst pair ≡ first → fst (snd pair) ≡ second →
            from-rest (snd (snd pair)) ≡ whole pair
   agrees pair refl refl = refl
+
+-- A match can fix a middle field and what a later field depends on. The
+-- fields that stay free determine the record, whatever else it holds.
+module FixedFields {A K V D : Set} {C : K → Set}
+                   (whole : A × Σ K (λ k → C k × V) → D)
+                   (k : K) (c : C k) where
+
+  from-free : A → V → D
+  from-free a v = whole (a , (k , (c , v)))
+
+  agrees : (a : A) (v : V) (rest : Σ K C) → rest ≡ (k , c) →
+           from-free a v ≡ whole (a , (fst rest , (snd rest , v)))
+  agrees a v .(k , c) refl = refl

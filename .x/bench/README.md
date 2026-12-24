@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Pass the free fields of partly fixed records](history/2026_12_25_fields_of_fixed_records/README.md) checks three more modules of graded-type-theory. The additional projects reach 6,585 of 6,760.
+
 [Keep expensive proofs that tactics build as calls](history/2026_12_24_named_tactic_proofs/README.md): one ring solver call needs 0.36 million steps instead of 24.5 million, and Cubical reaches 1,072 of 1,257.
 
 [Keep the scan reserve for the arguments after an interrupted one](history/2026_12_24_reserve_for_later_arguments/README.md) returns four TypeTopology modules and rechecks the recorded modules of most projects.

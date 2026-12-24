@@ -60,4 +60,37 @@ module Outer (A : Set) ⦃ _ : Box A ⦄ (B : Set) ⦃ _ : Box B ⦄ where
         ("{-# OPTIONS --without-K #-}\n" ^ source "" "B" aligned)
         stuck;
       rejects ~bare:true (source "    inductive\n" "Pair" aligned) stuck;
-      rejects ~bare:true (source "    no-eta-equality\n" "B" aligned) stuck)
+      rejects ~bare:true (source "    no-eta-equality\n" "B" aligned) stuck);
+  it "should infer hidden arguments after a match fixes fields of a record"
+    (fun () ->
+      let source result body =
+        Printf.sprintf
+          {|
+open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+data Vec : Nat → Set where
+  [] : Vec zero
+  _∷_ : ∀ {n} → Nat → Vec n → Vec (suc n)
+data Empty : ∀ {n} → Vec n → Set where
+  empty : Empty []
+record Setup : Set where
+  field
+    label : Nat
+    size : Nat
+    limit : Nat
+    items : Vec size
+    bound : Nat
+module _ (Holds : Nat → Set) (Below : Nat → Nat → Set) (s : Setup)
+         (parts : ∀ {x y} → Below x y → Σ (Holds x) λ _ → Holds y)
+         (below : ∀ {x} → Holds x → Below x (Setup.limit s)) where
+  test : (n : Nat) → Empty (Setup.items s) → Holds n → %s
+  test n empty h = %s
+|}
+          result body
+      in
+      let first = "let r , _ = parts (below h) in r" in
+      let last = "let _ , r = parts (below h) in r" in
+      accepts ~bare:true (source "Holds n" first);
+      accepts ~bare:true (source "Holds (Setup.limit s)" last);
+      rejects ~bare:true (source "Holds (Setup.bound s)" last) "!=<";
+      rejects ~bare:true (source "Holds n" last) "!=<")

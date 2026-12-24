@@ -265,6 +265,59 @@ let free_projection (scope : scope) (pair : pair) ~split_pairs fn
       This (tail last (tail second variable))
   | _ -> Null
 
+(* {2 Records with fixed fields} *)
+
+(* Whether a field that a split has fixed is built only from constructors,
+   literals and other arguments of the metavariable. Look at a bounded part
+   of it and answer [false] beyond that, which keeps the whole record. *)
+let is_supplied (scope : scope) slot (field : Term.operand) =
+  let core = scope.core in
+  let rec supplied fuel (field : Term.operand) =
+    Term.tick core;
+    fuel > 0
+    &&
+    match Eval.observed core (Eval.force_operand core field) with
+    | VLit _ -> true
+    | VRigid (source, []) ->
+        source <> slot && Pair_slots.is_unrefined scope source
+    | VCon (_, fields) -> List.for_all (supplied (fuel - 1)) fields
+    | _ -> false
+  in
+  supplied 8 field
+
+(* A split can fix some fields of a longer eta record, as matching on an
+   empty context fixes its length. Pass each field that is still free, as
+   Agda does after replacing the variable by its fields: the rebuilt record
+   would make the spine a non-pattern. *)
+let apply_free_fields (scope : scope) (pair : pair) fn
+    (fields : Term.operand list) : Term.term or_null =
+  let core = scope.core in
+  let data = (Term.constructor_info core pair.constructor).datatype in
+  match (Term.global core data).definition with
+  | Datatype
+      { record = true; eta = true; defined = true; projections; irrelevant; _ }
+    when is_plain core
+         && List.compare_length_with fields (Array.length projections) = 0
+         && not (Array.exists Fun.id irrelevant) ->
+      let rec apply index ~fixed fn (fields : Term.operand list) =
+        match fields with
+        | [] -> if fixed then This fn else Null
+        | field :: rest -> (
+            Term.tick core;
+            let projection = projections.(index) in
+            match Eval.observed core (Eval.force_operand core field) with
+            | VRigid (owner, [ EProj (position, id) ])
+              when owner = pair.slot && position = index && id = projection ->
+                apply (index + 1) ~fixed
+                  (Term.App (fn, Term.Proj (pair.variable, index, projection)))
+                  rest
+            | _ when is_supplied scope pair.slot field ->
+                apply (index + 1) ~fixed:true fn rest
+            | _ -> Null)
+      in
+      apply 0 ~fixed:false fn (List.rev fields)
+  | _ -> Null
+
 (* {2 Slots} *)
 
 (* Whether matching has replaced the second component of a pair. *)
@@ -285,6 +338,10 @@ let apply_to_slot (scope : scope) ~split_pairs fn ~slot variable cell =
   | VCon (constructor, fields) as value -> (
       let pair = { Pair_slots.slot; variable; constructor } in
       match fields with
+      | _ :: _ :: _ :: _ when split_pairs -> (
+          match apply_free_fields scope pair fn fields with
+          | This applied -> applied
+          | Null -> Term.App (fn, variable))
       | [ second; { operand_raw = VRigid (owner, [ EProj (0, first) ]) } ]
         when owner = slot
              && is_refined second.operand_raw

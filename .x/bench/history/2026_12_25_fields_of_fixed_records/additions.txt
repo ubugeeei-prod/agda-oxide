@@ -1,0 +1,3 @@
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Identity.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Quotient.agda
+.x/fixtures/git/graded_type_theory/Graded/Erasure/LogicalRelation/Fundamental/Unit.agda

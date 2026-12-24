@@ -4,7 +4,8 @@ let pack, tails, head_of, head, tail =
   Pair_slots_test.(pack, tails, head_of, head, tail)
 
 let x, y, z = Pair_slots_test.(x, y, z)
-let y_slot, z_slot, rigid = Pair_slots_test.(y_slot, z_slot, rigid)
+let x_slot, y_slot, z_slot = Pair_slots_test.(x_slot, y_slot, z_slot)
+let rigid, operand = Pair_slots_test.(rigid, operand)
 
 let register ~three ~set it =
   it "should pass the head and the tail around a fixed function" (fun () ->
@@ -107,4 +108,59 @@ let register ~three ~set it =
       constant ~body:(Term.Var 0) false;
       constant ~owner:y_slot false;
       constant ~projection:t.first false;
-      constant ~binder:{ (Term.explicit "x") with erased = true } false)
+      constant ~binder:{ (Term.explicit "x") with erased = true } false);
+  it "should pass the free fields around the fixed fields of a longer record"
+    (fun () ->
+      let t = fixture ~three ~set in
+      let third =
+        Term.add_global t.core ~name:"third" ~type_:(Term.Def t.first)
+          ~type_value:set Term.Axiom
+      in
+      let projections = [| t.first; t.second; third |] in
+      let info = Term.datatype_info t.core t.data in
+      let define ?(irrelevant = false) ?(eta = true) () =
+        (Term.global t.core t.data).definition <-
+          Term.Datatype
+            {
+              info with
+              eta;
+              projections;
+              irrelevant = [| false; irrelevant; false |];
+            }
+      in
+      let field ?(owner = z_slot) ?(id = -1) index =
+        let id = if id < 0 then projections.(index) else id in
+        rigid owner [ Term.EProj (index, id) ]
+      in
+      let literal fields = Term.VCon (t.literal, List.map operand fields) in
+      let read index = Term.Proj (z, index, projections.(index)) in
+      let refined ?hidden first second third =
+        refine t ?hidden
+          (Term.VCon (t.pair, List.map operand [ third; second; first ]))
+      in
+      let splits ctx free = check t ctx (x :: y :: List.map read free) in
+      let keeps ctx = check t ctx [ x; y; z ] in
+      define ();
+      splits (refined (field 0) (literal []) (field 2)) [ 0; 2 ];
+      splits (refined (literal []) (field 1) (field 2)) [ 1; 2 ];
+      splits
+        (refined (field 0) (literal [ rigid x_slot [] ]) (field 2))
+        [ 0; 2 ];
+      splits (refined (literal []) (literal []) (literal [])) [];
+      (* Nothing is fixed, or a field is not where it was. *)
+      keeps (refined (field 0) (field 1) (field 2));
+      keeps (refined (field 0) (literal []) (field ~owner:y_slot 2));
+      keeps (refined (field 0) (literal []) (field ~id:t.first 2));
+      (* A fixed field still mentions the record, or a computed value. *)
+      keeps (refined (field 0) (literal [ field 1 ]) (field 2));
+      keeps (refined (field 0) (literal [ rigid z_slot [] ]) (field 2));
+      keeps (refined (field 0) (Term.VDef (t.first, [])) (field 2));
+      check t
+        (refined ~hidden:[ x_slot ] (field 0)
+           (literal [ rigid x_slot [] ])
+           (field 2))
+        [ y; z ];
+      define ~eta:false ();
+      keeps (refined (field 0) (literal []) (field 2));
+      define ~irrelevant:true ();
+      keeps (refined (field 0) (literal []) (field 2)))
