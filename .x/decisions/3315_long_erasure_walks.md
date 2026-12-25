@@ -18,3 +18,29 @@ argument. The reduced 22-layer control passes Agda 2.8.0 with double
 checking. Does the wider lookup help other large solution checks?
 
 See the [control measurements](../bench/history/2026_12_21_long_erasure_walks/README.md).
+
+## Read the names first
+
+`Container` in Equality mentions nothing erased, but the library passes `--erasure`.
+Each solution was therefore walked with its types. Four solutions of one proof took 13
+to 15 million steps each, and the module ran out of steps. The walk opened every lambda
+and evaluated the type of every head to learn which arguments exist at run time.
+
+Agda's `usableMod` reads the solution as it is written and does not unfold a call, whose
+definition passed its own check.
+[`metas_erasure_names.ml`](../../agda-oxide/semantics/elab/constraints/metas_erasure_names.ml)
+does the same over the value graph without evaluating anything. It reads every
+environment cell and every argument, erased or not. If no erased name, erased variable
+or open metavariable occurs, every position is usable. Otherwise the check with types
+decides as before, so no solution is newly rejected.
+
+The [specification](../../agda-oxide/semantics/elab/constraints/metas_erasure_names.agda)
+proves that a term without erased names is usable, and that a call of a checked
+definition is usable when the argument of its run-time parameter is. Agda 2.8.0 accepts
+it with double checking. It does not cover the traversal of shared nodes.
+
+`Container` now needs fewer than 40 million steps instead of more than 100 million.
+Reading calls by name but still following types saved nothing on the four large
+solutions.
+
+[Measurements](../bench/history/2026_12_26_erasure_names/README.md).

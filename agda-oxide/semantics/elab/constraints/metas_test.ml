@@ -9,6 +9,7 @@ let () =
   Metas_units_test.register it;
   Metas_conformance_test.register it;
   Metas_records_test.register it;
+  Metas_erasure_names_test.register it;
   Metas_erasure_visits_test.register it;
   Metas_checked_fields_test.register it;
   Metas_dependencies_test.register it;

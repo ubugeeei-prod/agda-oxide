@@ -41,6 +41,7 @@
   metas_inversion_test
   metas_datatype_inference_test
   metas_erasure_test
+  metas_erasure_names_test
   metas_erasure_visits_test
   metas_checks_test
   metas_function_clause_test

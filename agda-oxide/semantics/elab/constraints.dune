@@ -24,6 +24,7 @@
  (modules
   metas
   metas_erasure
+  metas_erasure_names
   metas_erasure_visits
   metas_function_clause
   metas_closed

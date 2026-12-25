@@ -1,4 +1,5 @@
 module Visits = Metas_erasure_visits
+module Names = Metas_erasure_names
 
 type erasure_position = Visits.position = Strong | Weak | Undetermined
 type erasure_check = Usable | Waiting | Erasure_constraint
@@ -258,7 +259,7 @@ and check_spine walk ctx ~position head type_ = function
           (Eval.apply_elim walk.core head field)
           type_ rest
 
-let solution_erasure ~index (e : Session.state) ctx position expected solution =
+let check_solution ~index (e : Session.state) ctx position expected solution =
   let core = e.core in
   let depth = Term.depth core in
   let walk =
@@ -278,6 +279,12 @@ let solution_erasure ~index (e : Session.state) ctx position expected solution =
     ~finally:(fun () -> Term.restore_depth core depth)
     (fun () -> check walk ctx ~position (Some expected) solution);
   walk.status
+
+(* Most solutions mention nothing erased. Only the others need the types that
+   tell which positions exist at run time. *)
+let solution_erasure ~index e ctx position expected solution =
+  if Names.all_runtime e ctx solution then Usable
+  else check_solution ~index e ctx position expected solution
 
 (* A partial definition can mention erased locals even when its body
    uses none of them. Try one more argument beneath a short lambda
