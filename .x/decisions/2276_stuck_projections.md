@@ -58,3 +58,40 @@ shows that the projections rebuild the call.
 A read-only comparison has to start again before it may solve. Ask for that only after
 every field turned out to be unknown. Asking for each record that met a call took
 `Ordinals/Omega` in TypeTopology from under 60 million steps to over 100 million.
+
+## Compare the arguments of a known record's field
+
+A field such as `_<_ {{order}}` is a projection, so its arguments were never
+compared first. In Agda `order` is a definition with a copattern clause, and the
+head of `_<_ {{order}} p q` is that definition. Agda's first-order shortcut then
+compares `p` and `q` before it unfolds the relation. The difference shows when the
+relation ignores part of an argument. `p < q` on the rationals only reads the two
+fractions, so the proof that `p` is in lowest terms stayed unsolved in
+`make _ : a < d`.
+
+`same_known_record` allows the trial when the record evaluates to the same
+constructor form on both sides and an argument after it is still unknown. The other
+conditions of the retained-call trial are unchanged. Without an unknown argument there
+is nothing to infer. Comparing the arguments anyway took `Ordinals/Limit` in
+TypeTopology past 300 million steps: `⟨ α ⟩` only reads the carrier of `α`, and its
+argument contains the proof that `α` is well ordered. A record stored in a type is a
+copy of the record in its definition, so a field given by a closed lambda is compared
+by its syntax, with at most 256 steps.
+
+Agda does not always reach the shortcut. When an operand has no arguments,
+`implicitNamedArgs` returns its type reduced, and the relation is already unfolded.
+`use a _ l` with `l : a < b` therefore fails in Agda. `operand_family` in
+[`head_elimination.ml`](../../agda-oxide/semantics/elab/expressions/head_elimination.ml)
+gives up the name of the call in that case.
+
+Ag2O and Agda 2.8.0 agree on 32 of 35 small modules, 15 of them on a two-field example
+and 20 on the rationals of TypeTopology. Three on the rationals differ:
+
+- In `F (make _)` Agda also reduces the type of `make _` and leaves the hole open.
+  Ag2O solves it, and the solution is checked as usual.
+- For `make : {p : Q} → p < d` Agda infers `p` in both `make` and `make x`. Ag2O leaves
+  it unsolved.
+
+Open question: can an omitted argument wait for the comparison of the whole call?
+
+[Measurements](../bench/history/2026_12_25_named_fields/README.md).

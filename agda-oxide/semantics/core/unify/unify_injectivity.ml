@@ -329,6 +329,72 @@ let frozen_eta (engine : Spines.engine) st level left right id spine fn args =
       | _ -> raise Term.Mismatch)
   = Trials.Fits
 
+(* A record stored inside a type is a copy of the record in its definition.
+   Two closed lambdas with the same syntax are equal whatever they captured. *)
+let same_closed_lambda st x y =
+  match (x, y) with
+  | Term.VLam (p, c), Term.VLam (q, d) ->
+      let left = Term.Lam (p, c.Term.body) in
+      let right = Term.Lam (q, d.Term.body) in
+      let closed term =
+        let nodes = ref 256 in
+        let reads = Term.term_reads nodes 0 term in
+        Term.charge st (256 - max 0 !nodes);
+        reads = 0
+      in
+      closed left && closed right
+      && (Unify_bodies.with_comparison st ~depth:64 ~budget:256 (fun same ->
+              same left right)
+         [@nontail])
+  | _ -> false
+
+(* The field of a known record, such as [_<_] of a finished instance, is a
+   projection only in form. In Agda such a call is headed by the definition
+   of the record, so its remaining arguments can guide lossy inference.
+   Without an unknown argument there is nothing to infer, and comparing the
+   arguments can enter proofs that the field never reads. *)
+let same_known_record st id left right =
+  let receiver position spine =
+    match List.nth_opt spine (List.length spine - 1 - position) with
+    | Some (Term.EApp cell) -> (
+        match Eval.force st (Eval.force_operand st cell) with
+        | Term.VCon (constructor, (_ :: _ as fields)) ->
+            Some (constructor, fields)
+        | _ -> None)
+    | _ -> None
+  in
+  let same_field x y =
+    Unify_calls.same_arguments st [ Term.EApp x ] [ Term.EApp y ]
+    || same_closed_lambda st (Eval.force_operand st x) (Eval.force_operand st y)
+  in
+  let unknown = function
+    | Term.EApp cell -> (
+        match Eval.expose_solution st cell.Term.operand_raw with
+        | Term.VFlex (meta, _) -> not (Term.meta_solved st meta)
+        | _ -> false)
+    | Term.EProj _ -> false
+  in
+  let applied position spine =
+    let count = List.length spine in
+    count <= 64 && position + 1 < count
+  in
+  id >= 0
+  && st.Term.call_inference = Term.Lossy
+  && st.faces.path < 0 && st.operand_capture = None
+  && (not (Eval.rewriting_active st))
+  &&
+  match (Term.global st id).Term.projection_status with
+  | Term.Projection_at position
+    when position >= 0 && applied position left && applied position right
+         && (List.exists unknown left || List.exists unknown right) -> (
+      match (receiver position left, receiver position right) with
+      | Some (a, xs), Some (b, ys) ->
+          a = b
+          && List.compare_lengths xs ys = 0
+          && List.for_all2 same_field xs ys
+      | _ -> false)
+  | _ -> false
+
 let compare_calls (engine : Spines.engine) st level left right =
   Term.tick st;
   Term.enter st;
@@ -357,7 +423,8 @@ let compare_calls (engine : Spines.engine) st level left right =
     | (Term.VBlocked (id, xs, _) as a), (Term.VBlocked (other, ys, _) as b)
       when id = other
            && ClauseHeads.infer_call st id x y
-           && not (ClauseHeads.may_be_projection_like st id) ->
+           && ((not (ClauseHeads.may_be_projection_like st id))
+              || same_known_record st id xs ys) ->
         Trials.trial ~commit:true st (fun () ->
             let before = st.postponed and solved = st.solved in
             let metas = st.meta_count in

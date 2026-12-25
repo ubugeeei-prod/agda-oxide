@@ -302,7 +302,7 @@ let check_result { application; first_meta; _ } plan forced =
       Build.in_order application term operands type_ []
   | _ ->
       Metas.settle_call_instances e ~original:type_ forced expected;
-      let inferred = Elimination.comparison_family e type_ forced in
+      let inferred = Elimination.operand_family e term type_ forced expected in
       Metas.prepare_path_endpoints e ~first:first_meta token inferred expected;
       Order.check_result e ctx token term inferred expected;
       Build.build application term operands

@@ -323,4 +323,42 @@ read x = x .unbox
           result
       in
       accepts ~bare:true (source "Nat");
-      rejects ~bare:true (source "Bool") "!=<")
+      rejects ~bare:true (source "Bool") "!=<");
+  it "should compare the arguments of a known record's field as Agda does"
+    (fun () ->
+      let source ?(options = "{-# OPTIONS --lossy-unification #-}") tail =
+        options
+        ^ {|
+open import Agda.Builtin.Nat using (Nat)
+open import Agda.Builtin.Sigma
+data Proof : Nat → Set where
+Q : Set
+Q = Σ Nat Proof
+data Less : Nat → Nat → Set where
+record Order (A : Set) : Set₁ where
+  field _<_ : A → A → Set
+open Order {{...}}
+instance
+  order : Order Q
+  order = record { _<_ = λ p q → Less (fst p) (fst q) }
+other : Order Q
+other = record { _<_ = λ p q → Less (fst q) (fst p) }
+postulate
+  a b d : Q
+  make : (p : Q) → p < d
+  dense : (p q : Q) → p < q → Σ Q λ x → Σ (p < x) λ _ → x < q
+  use : (p q : Q) → p < q → Nat
+|}
+        ^ tail ^ "\n"
+      in
+      let unsolved = "unsolved metavariable" in
+      accepts ~bare:true (source "t : a < d\nt = make _");
+      accepts ~bare:true
+        (source "t : a < b → Σ Q λ x → Σ (a < x) λ _ → x < b\nt l = dense _ _ l");
+      (* The proof in the pair does not occur in the relation. *)
+      rejects ~bare:true (source ~options:"" "t : a < d\nt = make _") unsolved;
+      rejects ~bare:true (source "t : _<_ {{other}} a d\nt = make _") "!=<";
+      (* Agda reduces the type of [l] before it compares it. *)
+      accepts ~bare:true (source "t : a < b → Nat\nt l = use a b l");
+      rejects ~bare:true (source "t : a < b → Nat\nt l = use a _ l") unsolved;
+      rejects ~bare:true (source "t : a < b → Nat\nt l = use _ _ l") unsolved)

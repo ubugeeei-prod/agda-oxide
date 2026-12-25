@@ -103,6 +103,48 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Projection; Term.Native ]);
+  it "should compare the arguments of a known record only to infer one"
+    (fun () ->
+      let st = Term.create ~max_steps:4096 () in
+      let record_type, make =
+        Unify_fixture_test.record_fixture st ~name:"Order" ~parameters:0 set
+          (fun id -> Term.Pi (Term.explicit "below", set, Term.Def id))
+          [ ("below", false, fun _ -> set) ]
+      in
+      let below = (Term.datatype_info st record_type).projections.(0) in
+      (Term.global st below).projection_status <- Term.Projection_at 0;
+      let record value = Term.VCon (make, Unify_fixture_test.cells [ value ]) in
+      let hole () = Term.VFlex (Term.fresh_meta st, []) in
+      let x = variable 0 and y = variable 1 in
+      let same ?(left = record x) ?(right = record x) ?(rest = [ y ]) argument =
+        Unify.same_known_record st below
+          (Term.spine_of (left :: argument :: rest))
+          (Term.spine_of (right :: x :: rest))
+      in
+      assert_eq ~expected:false (same (hole ()));
+      st.call_inference <- Term.Lossy;
+      assert_eq ~expected:true (same (hole ()));
+      assert_eq ~expected:true (same ~rest:[] (hole ()));
+      (* Nothing is unknown, so the arguments can hold unrelated proofs. *)
+      assert_eq ~expected:false (same y);
+      assert_eq ~expected:false (same ~left:(record y) (hole ()));
+      assert_eq ~expected:false (same ~left:(hole ()) (hole ()));
+      (* Two copies of a closed lambda agree. Reading a captured cell or
+         having another body keeps them apart. *)
+      let lambda env index =
+        record
+          (Term.VLam
+             ( Term.explicit "p",
+               {
+                 Term.env = Unify_fixture_test.cells env;
+                 body = Term.App (Term.Var index, Term.Var index);
+               } ))
+      in
+      let lambdas left right = same ~left ~right (hole ()) in
+      assert_eq ~expected:true (lambdas (lambda [ x ] 0) (lambda [] 0));
+      assert_eq ~expected:false (lambdas (lambda [ x ] 1) (lambda [ y ] 1));
+      assert_eq ~expected:false (lambdas (lambda [ x ] 0) (lambda [ x ] 1));
+      equal_int ~expected:0 st.solved);
   it "should compare a call exposed by a solution before computing polarity"
     (fun () ->
       let check eval_mode =

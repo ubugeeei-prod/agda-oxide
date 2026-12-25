@@ -238,3 +238,24 @@ module Injectivity where
 
     h-second : Fires h (suc zero) (suc zero) a
     h-second = there refl (here refl refl)
+
+-- A field of a known record is one fixed function. Equal arguments give equal
+-- results, so solving the arguments first is sound. The converse fails when
+-- the function ignores part of its argument.
+module KnownRecord where
+  record Relation (A : Set) : Set₁ where
+    constructor relation
+    field
+      relate : A → A → Set
+  open Relation using (relate)
+
+  arguments-suffice : ∀ {A} (r : Relation A) {x x′ y y′ : A} →
+                      x ≡ x′ → y ≡ y′ → relate r x y ≡ relate r x′ y′
+  arguments-suffice r refl refl = refl
+
+  by-first : Relation (Σ ℕ (λ _ → ℕ))
+  by-first = relation (λ p q → Σ.fst p ≡ Σ.fst q)
+
+  ignored : (m n k : ℕ) →
+            relate by-first (0 , m) (1 , k) ≡ relate by-first (0 , n) (1 , k)
+  ignored m n k = refl

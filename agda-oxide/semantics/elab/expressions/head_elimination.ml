@@ -273,6 +273,18 @@ let comparison_family e original reduced =
       original
   | _ -> reduced
 
+(* Agda reduces the type of an operand without arguments before it compares
+   that type with the expected one. A field of a known record then no longer
+   names its arguments, so comparing them would solve more than Agda does. *)
+let operand_family e term original reduced expected =
+  match (term, original, expected) with
+  | ( (Term.Var _ | Term.Def _),
+      Term.VCall (id, left, _),
+      Term.VCall (other, right, _) )
+    when id = other && Unify.same_known_record e.Session.core id left right ->
+      reduced
+  | _ -> comparison_family e original reduced
+
 (* PartialP φ A computes to .(p : IsOne φ) → A p. Infer the
    family before comparison on the irrelevant argument loses its head.
    The complete function type is still checked below. *)
@@ -366,7 +378,7 @@ let check_implicit e ctx token term type_ expected =
     settle_partial_family e ctx type_ expected;
   settle_composed_function e token original type_;
   Metas.settle_call_instances e ~original type_ expected;
-  let type_ = comparison_family e original type_ in
+  let type_ = operand_family e term original type_ expected in
   Head_targets.retry_section e type_ expected;
   Sizes.subtype
     ~value:(lazy (Session.eval e ctx term))
