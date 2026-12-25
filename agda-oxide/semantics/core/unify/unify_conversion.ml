@@ -206,6 +206,9 @@ let rec unify (engine : Spines.engine) st (mode @ local) level left right =
     if
       Unify_calls.same_call st left right
       || pending_pattern engine st mode level left right
+      || Unify_pair_solutions.name_fields st
+           (fun () -> Spines.can_solve mode)
+           level left right
       || Unify_calls.inspected_call engine st mode level left right
       || Spines.congruent engine st mode level left right
     then #(true, left, right)

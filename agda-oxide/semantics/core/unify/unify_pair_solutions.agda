@@ -137,3 +137,19 @@ module WrappedPair where
 
   ordered : chosen ≡ 5
   ordered = refl
+
+-- The projections of one finished call, given to unknown fields, rebuild
+-- the value of the call. No other choice of the two fields does.
+module NamedFields {A : Set} {B : A → Set} {I : Set} (call : I → Σ A B) where
+  first : I → A
+  first i = Σ.fst (call i)
+
+  second : (i : I) → B (first i)
+  second i = Σ.snd (call i)
+
+  rebuilt : (i : I) → (first i , second i) ≡ call i
+  rebuilt i = refl
+
+  only : (i : I) (x : A) (y : B x) → (x , y) ≡ call i →
+         (x , y) ≡ (first i , second i)
+  only i x y law = law

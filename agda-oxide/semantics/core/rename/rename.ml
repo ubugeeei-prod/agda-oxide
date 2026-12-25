@@ -535,6 +535,16 @@ let retained_call st meta level spine id arguments @ local =
           st.depth <- depth;
           None)
 
+(* Read an image as ordinary assignment would, but stop with
+   [Wait_for_head] once it is large. *)
+let limited_image st meta level spine value =
+  match invert st spine with
+  | None -> raise Exit
+  | Some (arity, map) ->
+      rename_with st meta arity level
+        (stack_ Sparse (map, Limited (ref family_nodes)))
+        value [@nontail]
+
 (* In [?m Γ r (r.x) = r.y args], only r supplies the distinct field y.
    Forbid every further use of r while reading the arguments. *)
 let sibling_field ~projection st meta level spine value @ local =

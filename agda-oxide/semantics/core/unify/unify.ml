@@ -640,6 +640,7 @@ let retry st =
   !failed
 
 let uses_field = Inference.uses_field
+let name_fields = Unify_pair_solutions.name_fields
 
 let try_stuck_family ?projection st =
   Inference.try_stuck_family ~same ?projection st

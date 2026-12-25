@@ -49,6 +49,15 @@ val rename_pair :
     the inverse. The caller verifies the projection identities. *)
 
 val rename_full : Term.t -> int -> int -> Term.value -> Term.term
+
+exception Wait_for_head
+
+val limited_image :
+  Term.t -> int -> int -> Term.spine -> Term.value -> Term.term
+(** Read a value into the body of a solution in a sparse pattern. Raise
+    [Wait_for_head] once the body is large, and [Exit] or [Term.Mismatch] when
+    there is no such body. *)
+
 (** Rename in the full context. A projected Cubical call may keep a handler in
     scope without normalizing its body. The copy charges each visited node and
     retains no environment or metavariable references. Under an open Cubical

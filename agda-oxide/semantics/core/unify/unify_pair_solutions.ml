@@ -201,3 +201,108 @@ let unpack_pair st projection level meta spine source constructor first second =
     when a = source && b = source ->
       if i = 0 && j = 1 then expand p q else i = 1 && j = 0 && expand q p
   | _ -> false
+
+let image_steps = 8192
+
+(* Whether ordinary assignment would copy a large image into [meta]. The
+   steps of an abandoned read stay charged. *)
+let large_image st meta level spine value =
+  let saved = st.Term.fuel and depth = st.depth in
+  let limit = min saved image_steps in
+  st.fuel <- limit;
+  let settle large =
+    st.fuel <- saved - (limit - st.fuel);
+    st.depth <- depth;
+    large
+  in
+  match Rename.limited_image st meta level spine value with
+  | _ -> settle false
+  | exception Rename.Wait_for_head -> settle true
+  | exception Term.Resource_exhausted Term.Steps when saved > limit ->
+      st.fuel <- 0;
+      settle true
+  | exception (Exit | Term.Mismatch) -> settle false
+  | exception error ->
+      ignore (settle false);
+      raise error
+
+(* Give the unknown fields of a record the projections of a finished call,
+   by its name. Reading its image back instead can repeat a whole proof in
+   every field. A small image is copied as usual, since a later comparison
+   can then read its fields without evaluating the call again. *)
+let assign_fields st (can_solve @ local) level constructor fields id arguments
+    image =
+  let unknown field =
+    match Eval.expose_solution st (Eval.force_operand st field) with
+    | Term.VFlex (meta, spine)
+      when Term.meta_birth st meta >= st.Term.scope.completed_metas
+           && not
+                (st.metas.(meta).kept || Term.meta_frozen st meta
+               || Term.meta_solved st meta) ->
+        Some (meta, spine)
+    | _ -> None
+  in
+  let data = (Term.constructor_info st constructor).datatype in
+  let info = Term.datatype_info st data in
+  let count = List.length fields in
+  let rec unknowns acc = function
+    | [] -> acc
+    | field :: rest -> (
+        Term.tick st;
+        match unknown field with
+        | Some (meta, _) when List.mem_assoc meta acc -> []
+        | Some hole -> unknowns (hole :: acc) rest
+        | None -> [])
+  in
+  let rec named = function
+    | [] -> Some []
+    | (meta, spine) :: rest -> (
+        match Rename.retained_call st meta level spine id arguments with
+        | Some { Rename.arity; Rename.body } ->
+            Option.map (fun rest -> (meta, arity, body) :: rest) (named rest)
+        | None -> None)
+  in
+  let large holes =
+    match Eval.force st image with
+    | Term.VCon (other, values)
+      when other = constructor && List.compare_lengths values holes = 0 ->
+        List.exists2
+          (fun (meta, spine) value ->
+            large_image st meta level spine (Eval.force_operand st value))
+          holes (List.rev values)
+    | _ -> true
+  in
+  info.defined && Term.eta_record st data
+  && count = Array.length info.projections
+  && count > 1
+  && (not (List.exists (Term.irrelevant_field info) (List.init count Fun.id)))
+  &&
+  match unknowns [] fields with
+  | [] -> false
+  | holes -> (
+      (* Asking a read-only comparison makes it start again. *)
+      can_solve ()
+      &&
+      match named holes with
+      | Some solutions when large holes ->
+          List.iteri
+            (fun index (meta, arity, body) ->
+              ignore
+                (Metavariables.install st meta arity
+                   (Term.Proj (body, index, info.projections.(index)))))
+            solutions;
+          true
+      | _ -> false)
+
+let name_fields st (can_solve @ local) level left right =
+  match (left, right) with
+  | Term.VCon (constructor, fields), Term.VCall (id, arguments, image)
+  | Term.VCall (id, arguments, image), Term.VCon (constructor, fields) ->
+      st.Term.call_inference = Term.Lossy
+      && st.faces.path < 0 && st.retain_calls && st.operand_capture = None
+      && id >= 0
+      && id < st.scope.completed_globals
+      && (not (st.scope.reading_line || st.scope.reading_endpoint))
+      && (not (Eval.rewriting_active st || (Term.global st id).sealed))
+      && assign_fields st can_solve level constructor fields id arguments image
+  | _ -> false

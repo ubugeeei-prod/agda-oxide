@@ -169,4 +169,75 @@ let register it =
       check ~preserve:true false;
       check ~escape:true false;
       check ~wrong:true false;
-      check ~swapped:true false)
+      check ~swapped:true false);
+  it "should give the unknown fields of a record the name of a finished call"
+    (fun () ->
+      let check ?(lossy = true) ?(completed = true) ?(eta = true)
+          ?(irrelevant = false) ?(frozen = false) ?(same = false)
+          ?(known = false) ?(repeated = false) ?(reverse = false)
+          ?(large = true) expected =
+        let st = Term.create ~max_steps:65536 () in
+        if lossy then st.call_inference <- Term.Lossy;
+        st.retain_calls <- true;
+        let nat, _, _ = naturals st in
+        let constructor, _, _ = pair st ~irrelevant in
+        let data = (Term.constructor_info st constructor).Term.datatype in
+        (Term.datatype_info st data).eta <- eta;
+        let build =
+          Unify_fixture_test.function_of st "build"
+            (Term.Pi (Term.explicit "n", Term.Def nat, Term.Def data))
+            (Term.Bind
+               (Term.Body
+                  (Term.App
+                     (Term.App (Term.Con constructor, Term.Var 0), Term.Var 0))))
+        in
+        if completed then st.scope.completed_globals <- Term.global_count st;
+        let x = variable 0 and y = variable 1 in
+        let args = Term.spine_of [ x ] in
+        (* The size of the image decides, so it need not be the real one. *)
+        let field = if large then Unify_fixture_test.rigid_tree 13 else x in
+        let image =
+          Term.VCon (constructor, Unify_fixture_test.cells [ field; field ])
+        in
+        let call = Term.VCall (build, args, image) in
+        let first = Term.fresh_meta st in
+        let second = if same then first else Term.fresh_meta st in
+        if frozen then Term.freeze_meta st second;
+        let hole meta =
+          Term.VFlex
+            (meta, Term.spine_of (if repeated then [ x; x ] else [ x; y ]))
+        in
+        let pending = if known then variable 0 else hole second in
+        let written =
+          Term.VCon
+            (constructor, Unify_fixture_test.cells [ pending; hole first ])
+        in
+        let left, right =
+          if reverse then (call, written) else (written, call)
+        in
+        let count = st.solved in
+        assert_eq ~expected (Unify.name_fields st (fun () -> true) 2 left right);
+        assert_eq ~expected (Term.meta_solved st first);
+        equal_int ~expected:0 (Term.depth st);
+        Test.require
+          (Term.remaining_steps st > 32768)
+          "should keep part of the step budget";
+        if expected then (
+          equal_int ~expected:(count + 2) st.solved;
+          (* The solutions follow the definition, not the copied image. *)
+          assert_eq ~expected:x (Eval.force st (hole first));
+          assert_eq ~expected:x (Eval.force st (hole second));
+          assert_eq ~expected:[] st.postponed)
+        else equal_int ~expected:count st.solved
+      in
+      check true;
+      check ~reverse:true true;
+      check ~large:false false;
+      check ~lossy:false false;
+      check ~completed:false false;
+      check ~eta:false false;
+      check ~irrelevant:true false;
+      check ~frozen:true false;
+      check ~same:true false;
+      check ~known:true false;
+      check ~repeated:true false)
