@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Read the names of a solution before its types](history/2026_12_26_erasure_names/README.md): `Container` in Equality needs fewer than 40 million steps, and the additional projects reach 6,646 of 6,739.
+
 [Name the fields of large calls and infer from the arguments of record fields](history/2026_12_25_named_fields/README.md): the real numbers of TypeTopology check, and the additional projects reach 6,639 of 6,739.
 
 [Compare short calls by their arguments and settle a finished store once](history/2026_12_25_pisano_periods/README.md): `pisano-periods` in agda-unimath and five modules that import it check, and the additional projects reach 6,635 of 6,739.

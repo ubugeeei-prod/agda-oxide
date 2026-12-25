@@ -1,0 +1,7 @@
+.x/fixtures/git/equality/src/Container.agda
+.x/fixtures/git/equality/src/Container/List.agda
+.x/fixtures/git/equality/src/Container/Stream.agda
+.x/fixtures/git/equality/src/Container/Tree.agda
+.x/fixtures/git/equality/src/Container/Tree-sort.agda
+.x/fixtures/git/equality/src/Container/Tree-sort/Example.agda
+.x/fixtures/git/equality/src/Quotient/Families-of-equivalence-classes.agda
