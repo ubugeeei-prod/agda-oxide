@@ -9,7 +9,7 @@ let call id arguments unfolded =
 let register it =
   it "should limit inspection of a deferred record before any solve" (fun () ->
       let check eval_mode =
-        let compare max_steps depth last =
+        let compare ?(width = 5) max_steps depth last =
           let st = Term.create ~eval_mode ~max_steps () in
           st.call_inference <- Term.Unique;
           st.retain_calls <- true;
@@ -21,18 +21,13 @@ let register it =
                 (Term.Pi (Term.explicit "x", set, ty))
                 (Term.Bind tree)
           in
-          let callee = bind 5 pair (Term.Body (both (Term.Var 0))) in
+          let callee = bind width pair (Term.Body (both (Term.Var 0))) in
           st.scope.completed_globals <- Term.global_count st;
           let make i =
+            let shared = List.init (width - 2) (fun _ -> variable 0) in
             let arguments =
               Term.spine_of
-                [
-                  Unify_fixture_test.rigid_tree 15;
-                  variable 0;
-                  variable 0;
-                  variable 0;
-                  variable i;
-                ]
+                ((Unify_fixture_test.rigid_tree 15 :: shared) @ [ variable i ])
             in
             let reduct = Atomic.make None in
             let image = Term.VPending { callee; arguments; reduct } in
@@ -51,10 +46,13 @@ let register it =
           assert_eq ~expected:[] st.postponed;
           (same, Option.is_some (Atomic.get l), Option.is_some (Atomic.get r))
         in
-        assert_eq ~expected:(true, false, false) (compare 4_194_304 3 0);
-        assert_eq ~expected:(false, true, true) (compare 4_194_304 3 2);
-        assert_eq ~expected:(true, true, true) (compare 4_194_304 4 0);
-        assert_eq ~expected:(false, true, true) (compare 4_194_304 4 2);
+        assert_eq ~expected:(true, false, false) (compare 4_194_304 7 0);
+        assert_eq ~expected:(false, true, true) (compare 4_194_304 7 2);
+        assert_eq ~expected:(true, true, true) (compare 4_194_304 8 0);
+        assert_eq ~expected:(false, true, true) (compare 4_194_304 8 2);
+        assert_eq ~expected:(true, false, false)
+          (compare ~width:2 4_194_304 3 0);
+        assert_eq ~expected:(false, true, true) (compare ~width:2 4_194_304 3 2);
         assert_eq ~expected:(false, true, true) (compare 65_536 0 2);
         assert_eq ~expected:(true, true, true) (compare 65_536 0 0)
       in

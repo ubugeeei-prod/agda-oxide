@@ -485,7 +485,7 @@ let deferred_pair id xs ys x y =
   match (x, y) with
   | Term.VPending a, Term.VPending b ->
       a.callee = id && b.callee = id && a.arguments == xs && b.arguments == ys
-      && List.compare_length_with xs 5 >= 0
+      && List.compare_length_with xs 2 >= 0
       && List.compare_length_with xs 32 <= 0
       && List.compare_length_with ys 32 <= 0
   | _ -> false
@@ -496,7 +496,7 @@ let deferred_pair id xs ys x y =
    near exhaustion and inside deeply nested comparisons. *)
 let inspection_limit (st : Term.t) depth id xs ys x y =
   if
-    depth < 4 && st.fuel >= 2_097_152 && st.scope.opening_at >= 0
+    depth < 8 && st.fuel >= 2_097_152 && st.scope.opening_at >= 0
     && Unify_bodies.can_project st
     && (not st.scope.reading_endpoint)
     && deferred_pair id xs ys x y

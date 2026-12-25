@@ -30,3 +30,18 @@ Keep the file outside coverage. Can the second argument comparison be
 completed without repeating the same conversions inside its proof?
 
 See the [control measurements](../bench/history/2026_12_24_shallow_deferred_inspection/README.md).
+
+## Narrower and deeper calls
+
+The large allowance applied to calls of at least five arguments at depths zero
+through three. In agda-unimath's `pisano-periods`, the costly calls have two or three
+arguments, such as the composition of a successor with a pair of Fibonacci numbers,
+and sit up to seven levels below the start of a comparison. Conversion unfolded the
+same product on both sides in every field.
+
+Two arguments and a depth below eight now suffice. The other conditions stay the
+same: at most an eighth of the remaining fuel, no more than 8,388,608 steps, and only
+a success without a replay discharges the equation. Fifteen other expensive modules
+stop at the same place or pass as before.
+
+See the [measurements](../bench/history/2026_12_25_pisano_periods/README.md).
