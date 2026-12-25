@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Name the fields of large calls and infer from the arguments of record fields](history/2026_12_25_named_fields/README.md): the real numbers of TypeTopology check, and the additional projects reach 6,639 of 6,739.
+
 [Compare short calls by their arguments and settle a finished store once](history/2026_12_25_pisano_periods/README.md): `pisano-periods` in agda-unimath and five modules that import it check, and the additional projects reach 6,635 of 6,739.
 
 [Build the successors of a small open sum in one call](history/2026_12_25_open_sums/README.md): `Admissible/List` in graded-type-theory checks, and the additional projects reach 6,629 of 6,739.

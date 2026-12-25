@@ -1,0 +1,4 @@
+.x/fixtures/git/type_topology/source/DedekindReals/Extension.lagda
+.x/fixtures/git/type_topology/source/DedekindReals/Functions.lagda
+.x/fixtures/git/type_topology/source/MetricSpaces/DedekindReals.lagda
+.x/fixtures/git/type_topology/source/MetricSpaces/index.lagda
