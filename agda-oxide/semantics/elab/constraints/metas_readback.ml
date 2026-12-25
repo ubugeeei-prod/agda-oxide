@@ -89,15 +89,33 @@ let retry_solution e level solution =
 (* Whether every meta of the store is solved, so that no solution can wait
    for one. Store witnesses expire on extension or retraction during this
    settlement. With paths, scan the store again only after enough steps to
-   pay for it. *)
+   pay for it. In an ordinary file the completed groups are already settled,
+   so inspect the newer metas once for each change of the store. Reading a
+   solution instead can expand a proof far larger than the store. *)
 let[@inline always] closed_store (core : Term.t) kept =
   let last_scan = ref core.fuel and ordinary = core.faces.path < 0 in
   let closed_count = ref (-1) and closed_epoch = ref (-1) in
+  let settled_count = ref (-1) and settled_at = ref (-1) in
+  let settled_epoch = ref (-1) and settled = ref false in
+  let settled_file ~block count =
+    Metas_dependencies.plain_file core ~block
+    &&
+    let solved = Term.solved_count core in
+    if
+      !settled_count <> count || !settled_at <> solved
+      || !settled_epoch <> core.retractions
+    then (
+      settled := Metas_closed.settled_store core (fun id -> not (kept id));
+      settled_count := count;
+      settled_at := solved;
+      settled_epoch := core.retractions);
+    !settled
+  in
   fun ~block solution ->
     let count = Term.meta_count core in
-    if
-      ordinary <> (core.faces.path < 0)
-      || (ordinary && not (Metas_dependencies.costly_map core ~block solution))
+    if ordinary <> (core.faces.path < 0) then false
+    else if ordinary && settled_file ~block count then true
+    else if ordinary && not (Metas_dependencies.costly_map core ~block solution)
     then false
     else if !closed_count = count && !closed_epoch = core.retractions then true
     else if

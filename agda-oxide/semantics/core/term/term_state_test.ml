@@ -83,6 +83,19 @@ let register ~axiom it =
       child.scope.completed_globals <- Term.global_count child;
       child.scope.completed_metas <- Term.meta_count child;
       assert_eq ~expected:prefix (completed st));
+  it "should fork the settled prefix without sharing later changes" (fun () ->
+      let st = Term.create () in
+      let first = Term.fresh_meta st in
+      ignore (Term.fresh_meta st);
+      Term.freeze_meta st first;
+      st.scope.settled_metas <- 1;
+      st.scope.settled_open <- [ first ];
+      let child = Term.fork st ~fuel:100 in
+      let settled st = (st.Term.scope.settled_metas, st.scope.settled_open) in
+      assert_eq ~expected:(1, [ first ]) (settled child);
+      Term.unsettle_meta child first;
+      assert_eq ~expected:(0, []) (settled child);
+      assert_eq ~expected:(1, [ first ]) (settled st));
   it "should keep the evaluation mode but isolate a fork's family cache"
     (fun () ->
       let cache st =

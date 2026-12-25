@@ -131,6 +131,31 @@ let register it =
       Test.assert_eq ~expected:false (closed Term.set_zero);
       Term.charge st 65536;
       Test.assert_eq ~expected:false (closed Term.set_zero));
+  it "should survey a settled ordinary store once for each change" (fun () ->
+      let st = Term.create () in
+      let kept = Term.fresh_meta st in
+      Term.freeze_meta st kept;
+      st.scope.completed_metas <- Term.meta_count st;
+      let solved = Term.fresh_meta st in
+      let closed = Metas.closed_store st (( = ) kept) in
+      let scan () = closed ~block:(-1) Term.set_zero in
+      Test.assert_eq ~expected:false (scan ());
+      let before = Term.remaining_steps st in
+      Test.assert_eq ~expected:false (scan ());
+      Test.assert_eq ~expected:before (Term.remaining_steps st);
+      Unify.set_solution st solved Term.set_zero;
+      Test.assert_eq ~expected:true (scan ());
+      let after = Term.remaining_steps st in
+      Test.assert_eq ~expected:true (after < before);
+      Test.assert_eq ~expected:true (scan ());
+      Test.assert_eq ~expected:after (Term.remaining_steps st);
+      Test.assert_eq ~expected:false (closed ~block:0 Term.set_zero);
+      let open_store = Metas.closed_store st (fun _ -> false) in
+      Test.assert_eq ~expected:false (open_store ~block:(-1) Term.set_zero);
+      let fresh = Term.fresh_meta st in
+      Test.assert_eq ~expected:false (scan ());
+      Term.retract st [ (solved, None) ] ~count:fresh;
+      Test.assert_eq ~expected:false (scan ()));
   it "should charge a store survey before certifying closure" (fun () ->
       let st = Term.create ~max_steps:65536 () in
       st.faces <- { Term.no_faces with path = 0 };

@@ -12,11 +12,21 @@ caller's `pending` predicate about the listed metas alone. `set_solution`,
 `freeze_meta` and `retract` are the only writers of the two fields. Each
 lowers the boundary to the meta it changes first. The listed metas are read
 again on each question, so a direct write in a test cannot leave a stale
-answer. Forked sessions start with an empty prefix.
+answer. A forked session copies the prefix together with the metas it
+describes. Resuming a check from a checkpoint then charges the same steps as
+a check from the start.
 
 The scan charged one step per 64 metas on every question. The new scan
 charges the same rate for the metas it visits, so a check spends at most as
 many steps as before.
+
+Settlement asks the same question before it reads a solution back. In an
+ordinary file, when every meta is solved or kept, no solution can wait for
+one. Read a solution only when the store is still open, and ask again only
+after a meta was added, solved or retracted. In agda-unimath's
+`pisano-periods`, one reading took about 300,000 steps and the declarations
+settle dozens of such solutions. See its
+[measurements](../bench/history/2026_12_25_pisano_periods/README.md).
 
 The size-change closure kept its calls in an association list keyed by
 caller and callee. A ring of n functions relates n² pairs, and every update

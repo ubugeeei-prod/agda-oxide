@@ -171,10 +171,14 @@ let fork st ~fuel =
     let meta = metas.(id) in
     metas.(id) <- { meta with solution = meta.solution }
   done;
-  (* Keep both completed boundaries and the stack bound for readback. *)
+  (* Keep both completed boundaries and the stack bound for readback. The
+     copied metas agree with the settled prefix, so the fork need not pay
+     to survey them again. *)
   let scope = evaluation_scope () in
   scope.completed_globals <- st.scope.completed_globals;
   scope.completed_metas <- st.scope.completed_metas;
+  scope.settled_metas <- st.scope.settled_metas;
+  scope.settled_open <- st.scope.settled_open;
   scope.depth_bound <- st.scope.depth_bound;
   {
     evaluation = fresh_evaluation_cache st.evaluation;
