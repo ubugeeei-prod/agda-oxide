@@ -347,6 +347,8 @@ postulate
   a b d : Q
   make : (p : Q) → p < d
   dense : (p q : Q) → p < q → Σ Q λ x → Σ (p < x) λ _ → x < q
+  hidden : {p : Q} → p < d
+  under : {p : Q} → Nat → p < d
   use : (p q : Q) → p < q → Nat
 |}
         ^ tail ^ "\n"
@@ -361,4 +363,6 @@ postulate
       (* Agda reduces the type of [l] before it compares it. *)
       accepts ~bare:true (source "t : a < b → Nat\nt l = use a b l");
       rejects ~bare:true (source "t : a < b → Nat\nt l = use a _ l") unsolved;
-      rejects ~bare:true (source "t : a < b → Nat\nt l = use _ _ l") unsolved)
+      rejects ~bare:true (source "t : a < b → Nat\nt l = use _ _ l") unsolved;
+      accepts ~bare:true (source "t : a < d\nt = hidden");
+      accepts ~bare:true (source "t : a < d\nt = under 0"))

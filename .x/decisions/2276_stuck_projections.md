@@ -82,16 +82,12 @@ Agda does not always reach the shortcut. When an operand has no arguments,
 `implicitNamedArgs` returns its type reduced, and the relation is already unfolded.
 `use a _ l` with `l : a < b` therefore fails in Agda. `operand_family` in
 [`head_elimination.ml`](../../agda-oxide/semantics/elab/expressions/head_elimination.ml)
-gives up the name of the call in that case.
+gives up the name of the call in that case. A plan that still holds its operands, such
+as `make {p}` or `make {p} x`, is an application and keeps the name.
 
-Ag2O and Agda 2.8.0 agree on 32 of 35 small modules, 15 of them on a two-field example
-and 20 on the rationals of TypeTopology. Three on the rationals differ:
-
-- In `F (make _)` Agda also reduces the type of `make _` and leaves the hole open.
-  Ag2O solves it, and the solution is checked as usual.
-- For `make : {p : Q} → p < d` Agda infers `p` in both `make` and `make x`. Ag2O leaves
-  it unsolved.
-
-Open question: can an omitted argument wait for the comparison of the whole call?
+Ag2O and Agda 2.8.0 agree on 34 of 35 small modules, 15 of them on a two-field example
+and 20 on the rationals of TypeTopology. One on the rationals differs: in `F (make _)`
+Agda also reduces the type of `make _` and leaves the hole open. Ag2O solves it, and the
+solution is checked as usual.
 
 [Measurements](../bench/history/2026_12_25_named_fields/README.md).
