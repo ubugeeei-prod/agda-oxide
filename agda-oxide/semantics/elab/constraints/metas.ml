@@ -247,7 +247,12 @@ let abbreviation st id =
    can unfold the entire result. A type that matches on its arguments can
    reduce further once they are known, which changes how later arguments
    are inferred, so leave those to the usual order. Inspect the outer
-   spines only. Subtyping still checks both sides. *)
+   spines only. Subtyping still checks both sides.
+
+   An endpoint of an equality datatype can also be a record that is already
+   built, against a call whose image is the same record. Its fields still
+   contain the pending instance. Without it the two sides differ inside a
+   large proof. *)
 let settle_call_instances (e : Session.state) ~original inferred expected =
   let st = e.core in
   let same_call a b =
@@ -255,15 +260,40 @@ let settle_call_instances (e : Session.state) ~original inferred expected =
     | Term.VCall (i, _, _), Term.VCall (j, _, _) -> i = j
     | _ -> false
   in
+  let built_call a b =
+    match (a.Term.operand_raw, b.Term.operand_raw) with
+    | Term.VCon (_, _ :: _), Term.VCall _ | Term.VCall _, Term.VCon (_, _ :: _)
+      ->
+        true
+    | _ -> same_call a b
+  in
+  let equality id =
+    match Session.datatype_of e id with
+    | Some
+        {
+          record = false;
+          defined = true;
+          indices = 1 | 2;
+          constructors = [| _ |];
+          _;
+        } ->
+        true
+    | _ -> false
+  in
   if
     e.instance_obligations <> []
     && st.call_inference = Term.Lossy
-    && st.faces.path >= 0 && st.solution_trail = None
-    && st.operand_capture = None
+    && st.solution_trail = None && st.operand_capture = None
     && not (Eval.rewriting_active st)
   then
     let due =
       match inferred with
+      | Term.VDef (id, Term.EApp y :: Term.EApp x :: _)
+        when st.faces.path < 0 && equality id -> (
+          match Eval.force st expected with
+          | Term.VDef (other, Term.EApp y' :: Term.EApp x' :: _) ->
+              id = other && (built_call x x' || built_call y y')
+          | _ -> false)
       | Term.VDef (id, [ Term.EApp y; Term.EApp x; Term.EApp _; Term.EApp _ ])
         when id = st.faces.path -> (
           match Eval.force st expected with
@@ -275,7 +305,7 @@ let settle_call_instances (e : Session.state) ~original inferred expected =
       | _ -> (
           match (original, expected) with
           | Term.VCall (i, _, _), Term.VCall (j, _, _) ->
-              i = j && i >= 0 && abbreviation st i
+              st.faces.path >= 0 && i = j && i >= 0 && abbreviation st i
           | _ -> false)
     in
     if due then ignore (settle_instances e)

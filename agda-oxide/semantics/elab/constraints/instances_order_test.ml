@@ -39,6 +39,62 @@ test = use 2 g2
       in
       Test.require (Result.is_ok (check 2)) "expected a shared tree";
       Test.assert_eq ~expected:Check.Typing (Result.get_error (check 3)).kind);
+  it "should settle an instance before comparing a built pair with a call"
+    (fun () ->
+      let builtin = "open import Agda.Builtin.Equality using (_≡_; refl)" in
+      let indexed =
+        "data _≡_ {A : Set} : A → A → Set where\n  refl : {x : A} → x ≡ x"
+      in
+      let check ~max_steps equality (rounds, size) argument =
+        let source =
+          Printf.sprintf
+            {|{-# OPTIONS --safe --without-K --lossy-unification #-}
+module Demo where
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
+open import Agda.Builtin.Sigma using (Σ; _,_)
+%s
+record Canon (A B : Set) : Set where
+  field embed : A → B
+open Canon {{...}} using (embed)
+data Wrap : Set where
+  wrap : Nat → Wrap
+data Other : Set where
+  other : Nat → Other
+instance
+  canon : Canon Nat Wrap
+  canon = record { embed = wrap }
+  second : Canon Nat Other
+  second = record { embed = other }
+unwrap : Wrap → Nat
+unwrap (wrap n) = n
+count : Nat → Wrap → Nat
+count zero w = unwrap w
+count (suc n) w = count n w + count n w
+data Good : Wrap → Set where
+  good : (w : Wrap) → Nat → Good w
+grow : Nat → (w : Wrap) → Good w → Good w
+grow zero w g = g
+grow (suc n) w (good _ k) = grow n w (good w (k + count %d w))
+make : Wrap → Σ Wrap Good
+make w = w , grow %d w (good w (unwrap w))
+opened : (w : Wrap) → (w , grow %d w (good w (unwrap w))) ≡ make w
+opened _ = refl
+test : (p q : Nat) → make (wrap p) ≡ make (wrap p)
+test p q = opened (embed %s)
+|}
+            equality size rounds rounds argument
+        in
+        Check.run ~max_steps ~path:"Demo.agda" (Source.of_string source)
+      in
+      List.iter
+        (fun equality ->
+          Test.require
+            (Result.is_ok (check ~max_steps:40_000 equality (100, 20) "p"))
+            "expected the instance before the proofs";
+          Test.assert_eq ~expected:Check.Typing
+            (Result.get_error (check ~max_steps:100_000 equality (2, 2) "q"))
+              .kind)
+        [ builtin; indexed ]);
   it
     "should let the components of a dependent pair fix a contextual class level"
     (fun () ->

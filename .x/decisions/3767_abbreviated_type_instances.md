@@ -26,3 +26,20 @@ that import it still report the old errors.
 The small test needs more than 12,000 steps without this change. All 1,066
 recorded Cubical files still pass. Five of them timed out while two copies
 of the run shared one machine; alone they pass in the same time as before.
+
+## Endpoints of an equality datatype
+
+The rule for path endpoints had no counterpart for an inductive equality.
+`DedekindReals/Extension` of TypeTopology compares two equations at 789:7. Their
+endpoints contain `ι q`, and its instance was still pending on one side. The two sides
+only differed in that instance and two levels, but the difference sat inside the proof
+that a real is located. One billion steps were not enough.
+
+Try the pending instances first when both types are the same equality datatype and one
+pair of endpoints is either two calls of the same function or a call against a record
+that is already built. An equality datatype has one constructor and one or two indices.
+The rule reads the outer spines only and needs lossy inference, like the others.
+
+`DedekindReals/Extension` then checks in 20 seconds, and `DedekindReals/Functions`
+with it. In the small test the rule lowers the cost from more than 48,000 steps to
+less than 12,000.
