@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Build the successors of a small open sum in one call](history/2026_12_25_open_sums/README.md): `Admissible/List` in graded-type-theory checks, and the additional projects reach 6,629 of 6,739.
+
 [Check flat arguments and use where-block instances](history/2026_12_25_flat_arguments/README.md): 32 more modules check, and the additional projects reach 6,628 of 6,739.
 
 [Remove five causes that stopped graded-type-theory](history/2026_12_25_graded_type_theory_roots/README.md): eleven more modules check, and the additional projects reach 6,596 of 6,760.

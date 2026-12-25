@@ -11,7 +11,7 @@ lower bound. Each package links to its results.
 The goal is 100% of the pinned modules that Agda 2.8.0 accepts. Some projects need
 another Agda version or a fork, so Agda 2.8.0 rejects part of their code. For the
 additional projects, the total leaves out 2,685 rejected files. Over all 9,424 files
-the rate is 70.33%.
+the rate is 70.34%.
 
 ## Package coverage {#packages}
 
