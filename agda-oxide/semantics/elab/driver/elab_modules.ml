@@ -278,6 +278,7 @@ let rec source_hooks ~load ~solve ~interact ~observe ~navigation file =
     Session.solve;
     Session.interact;
     Session.generalize = Generalization.instance;
+    Session.generalize_tree = Generalization.instances;
     Session.capture_signature = Generalization.capture_signature;
     Session.resolve_constructor = Expression.resolve_constructor;
     Session.force_lambda = Expression.force_lambda;

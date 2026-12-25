@@ -99,6 +99,7 @@ let no_hooks : Session.hooks =
     solve = None;
     interact = None;
     generalize = (fun _ _ -> refuse ());
+    generalize_tree = (fun _ _ _ -> refuse ());
     capture_signature = (fun _ _ _ _ -> refuse ());
     resolve_constructor = (fun _ _ -> refuse ());
     force_lambda = (fun _ _ -> refuse ());

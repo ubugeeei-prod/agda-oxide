@@ -426,3 +426,25 @@ let waits_for_hidden_head (e : Session.state) ctx (expr : Parse.expr) =
       | Term.VFlex _ -> true
       | _ -> false)
   | _ -> false
+
+(* In a signature with [f : A] for generalizable [f] and [A], another
+   operand can fix the type of [f]. Check [f x] after it, as Agda does. A
+   function type invented from [f x] alone may depend on [x]. *)
+let waits_for_variable_type (e : Session.state) ctx
+    (tree : Parse.expr Mixfix.tree) =
+  match tree with
+  | Mixfix.Apply
+      (Mixfix.Leaf ({ Parse.form = Parse.Ident; first; last } as head), _ :: _)
+    when Option.is_some e.generalizing
+         && first = last
+         && Context.lookup ctx (Session.text e first) < 0 -> (
+      match Session.find_entity e head with
+      | Some (Session.Generalizable index) -> (
+          let _, type_ = e.hooks.generalize e index in
+          match Eval.force e.core type_ with
+          | Term.VFlex (meta, _) when not (Term.meta_frozen e.core meta) ->
+              e.hooks.generalize_tree e ctx tree;
+              true
+          | _ -> false)
+      | _ -> false)
+  | _ -> false

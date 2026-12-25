@@ -123,4 +123,38 @@ applied = refl
       rejects (source ^ {|
 applied : M.f r 3 ≡ 4
 applied = refl
-|}) "!=")
+|}) "!=");
+  it "should order the variables of a waiting application as written" (fun () ->
+      let source signature patterns =
+        Printf.sprintf
+          {|module test where
+open import Agda.Primitive using (Level)
+open import Agda.Builtin.Nat using (Nat; _+_)
+open import Agda.Builtin.Equality using (_≡_)
+variable
+  a : Level
+  A : Set a
+  f g x y _<_ : A
+postulate
+  Map : (Nat → Nat) → Nat → Set
+  Operation : (Nat → Nat → Nat) → Nat → Set
+t : %s → Set
+t %s = Nat
+|}
+          signature patterns
+      in
+      let accepts signature patterns =
+        accepts ~bare:true (source signature patterns)
+      in
+      let rejects signature patterns =
+        rejects ~bare:true
+          (source signature patterns)
+          "unexpected hidden argument pattern"
+      in
+      (* Each application of [f] waits for the premise after it. *)
+      let sum = "f (x + g y) ≡ f y → Map f x → Map g y" in
+      accepts sum "{f = f} {x = x} {g = g} {y = y} p q r";
+      rejects sum "{f = f} {g = g} {x = x} {y = y} p q r";
+      let operator = "f (x < y) ≡ y → Map f x → Operation _<_ y" in
+      accepts operator "{f = f} {x = x} {_<_ = _<_} {y = y} p q r";
+      rejects operator "{f = f} {_<_ = _<_} {x = x} {y = y} p q r")

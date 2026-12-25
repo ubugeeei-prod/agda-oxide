@@ -88,6 +88,7 @@ let form_waits (e : Session.state) ctx (lambda : Parse.expr) tree expected =
   | Parse.Raw_app _ | Parse.Ident ->
       let operand_waits tree =
         Option.is_some (Heads.pending_macro e ctx tree expected)
+        || Expression_waiting.waits_for_variable_type e ctx tree
         || Expression_waiting.waits_for_map e ctx expected
       in
       let is_section () =

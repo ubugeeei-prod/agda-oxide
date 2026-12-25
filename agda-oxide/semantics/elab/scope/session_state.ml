@@ -600,6 +600,9 @@ and hooks = {
   interact : interaction option;
   (* The metavariable for a generalizable variable, and its type. *)
   generalize : state -> int -> Term.value * Term.value;
+  (* Make the metavariables for the variables of an application that waits.
+     Their order in the source is the order of the hidden arguments. *)
+  generalize_tree : state -> ctx -> Parse.expr Mixfix.tree -> unit;
   (* Close a lifted body and its types over the current signature's
      generalizable variables. Pass these arguments after the outer slots. *)
   capture_signature :

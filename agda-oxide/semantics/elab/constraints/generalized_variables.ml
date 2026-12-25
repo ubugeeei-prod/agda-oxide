@@ -152,3 +152,8 @@ let instance e index =
           let meta = create e g name variable.variable_binder type_ in
           g.instances <- (index, meta, type_) :: g.instances;
           (meta, type_))
+
+let instances e ctx tree =
+  Generalized_names.generalized_tree e ctx tree []
+  |> List.rev
+  |> List.iter (fun (index, _) -> ignore (instance e index))

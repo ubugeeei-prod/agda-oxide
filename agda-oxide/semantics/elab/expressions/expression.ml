@@ -277,6 +277,8 @@ and check e ctx (expr : Parse.expr) expected =
                           reduced
                      && not (predicate_section e ctx side reduced) ->
                   postpone_lambda e ctx expr family
+              | _ when Expression_waiting.waits_for_variable_type e ctx tree ->
+                  postpone_lambda ~tree e ctx expr family
               | _ -> check_tree e ctx tree family)
           | _ ->
               let term, inferred = infer e ctx expr in

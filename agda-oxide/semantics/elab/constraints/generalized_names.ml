@@ -71,3 +71,28 @@ and in_statement e ctx (bound, found) = function
 
 and in_bound_value e ctx bound value found =
   generalized e ctx bound value (add e ctx bound "_>>=_" found)
+
+(* The same for a parsed application, in the order of the source: an infix
+   operator comes after its first operand. *)
+let rec generalized_tree e ctx (tree : Parse.expr Mixfix.tree) found =
+  let operands trees found =
+    List.fold_left
+      (fun found tree -> generalized_tree e ctx tree found)
+      found trees
+  in
+  match tree with
+  | Mixfix.Leaf
+      { form = Parse.Paren ({ form = Parse.Raw_app _; _ } as inner); _ } ->
+      generalized_tree e ctx (Operators.tree_of e ctx inner) found
+  | Mixfix.Leaf expr -> generalized e ctx [] expr found
+  | Mixfix.Apply (head, arguments) -> operands (head :: arguments) found
+  | Mixfix.Operator (name, _, first :: rest)
+  | Mixfix.Section (Mixfix.After, name, _, first :: rest)
+    when String.starts_with ~prefix:"_" name ->
+      generalized_tree e ctx first found |> add e ctx [] name |> operands rest
+  | Mixfix.Operator (name, _, arguments)
+  | Mixfix.Section (_, name, _, arguments)
+  | Mixfix.Section_ends (name, _, _, arguments)
+  | Mixfix.Section_holes (name, _, _, arguments) ->
+      add e ctx [] name found |> operands arguments
+  | Mixfix.Section_operand _ -> found

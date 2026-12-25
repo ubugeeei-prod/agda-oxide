@@ -67,48 +67,48 @@ let waits_for_section ~leading e ctx name origin args expected =
    fixes its type. *)
 let waiting_operand (e : Session.state) ctx (tree : Parse.expr Mixfix.tree)
     expected =
-  if Options.cubical e.options = `None then None
-  else
-    match tree with
-    | Mixfix.Leaf
-        {
-          form = Parse.Paren ({ form = Parse.Raw_app [ _; _; _ ]; _ } as inner);
+  match tree with
+  | Mixfix.Apply (Mixfix.Leaf head, _)
+    when Expression_waiting.waits_for_variable_type e ctx tree ->
+      Some (head, tree)
+  | _ when Options.cubical e.options = `None -> None
+  | Mixfix.Leaf
+      {
+        form = Parse.Paren ({ form = Parse.Raw_app [ _; _; _ ]; _ } as inner);
+        _;
+      }
+    when e.instance_obligations <> []
+         &&
+         match Eval.force e.core expected with
+         | Term.VFlex _ -> true
+         | _ -> false -> (
+      match Operators.tree_of e ctx inner with
+      | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ]) as
+        action
+        when Expression_waiting.waits_for_action e ctx expected arg ->
+          Some (op, action)
+      | _ -> None)
+  | Mixfix.Section (Mixfix.Before, name, ({ form = Parse.Ident; _ } as op), args)
+    when e.defer_local_types
+         && waits_for_section ~leading:true e ctx name op args expected ->
+      Some (op, tree)
+  | Mixfix.Section (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), args)
+    when waits_for_section ~leading:false e ctx name op args expected ->
+      Some (op, tree)
+  | Mixfix.Operator
+      ( _,
+        ({ form = Parse.Ident; _ } as op),
+        [
           _;
-        }
-      when e.instance_obligations <> []
-           &&
-           match Eval.force e.core expected with
-           | Term.VFlex _ -> true
-           | _ -> false -> (
-        match Operators.tree_of e ctx inner with
-        | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ]) as
-          action
-          when Expression_waiting.waits_for_action e ctx expected arg ->
-            Some (op, action)
-        | _ -> None)
-    | Mixfix.Section
-        (Mixfix.Before, name, ({ form = Parse.Ident; _ } as op), args)
-      when e.defer_local_types
-           && waits_for_section ~leading:true e ctx name op args expected ->
-        Some (op, tree)
-    | Mixfix.Section
-        (Mixfix.After, name, ({ form = Parse.Ident; _ } as op), args)
-      when waits_for_section ~leading:false e ctx name op args expected ->
-        Some (op, tree)
-    | Mixfix.Operator
-        ( _,
-          ({ form = Parse.Ident; _ } as op),
-          [
-            _;
-            ( Mixfix.Section (Mixfix.After, _, _, _)
-            | Mixfix.Leaf { form = Parse.Paren { form = Parse.Lambda _; _ }; _ }
-            | Mixfix.Leaf { form = Parse.Lambda _; _ } );
-          ] )
-      when Expression_waiting.open_map e ctx expected ->
-        Some (op, tree)
-    | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ])
-      when Expression_waiting.waits_for_relation e ctx arg
-           || Expression_waiting.waits_for_action e ctx expected arg
-           || Expression_waiting.waits_for_map e ctx expected ->
-        Some (op, tree)
-    | _ -> None
+          ( Mixfix.Section (Mixfix.After, _, _, _)
+          | Mixfix.Leaf { form = Parse.Paren { form = Parse.Lambda _; _ }; _ }
+          | Mixfix.Leaf { form = Parse.Lambda _; _ } );
+        ] )
+    when Expression_waiting.open_map e ctx expected ->
+      Some (op, tree)
+  | Mixfix.Operator (_, ({ form = Parse.Ident; _ } as op), [ _; arg ])
+    when Expression_waiting.waits_for_relation e ctx arg
+         || Expression_waiting.waits_for_action e ctx expected arg
+         || Expression_waiting.waits_for_map e ctx expected ->
+      Some (op, tree)
+  | _ -> None
