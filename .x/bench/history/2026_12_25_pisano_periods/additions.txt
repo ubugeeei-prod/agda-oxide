@@ -1,0 +1,6 @@
+.x/fixtures/git/agda_unimath/src/elementary-number-theory.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/cofibonacci.lagda.md
+.x/fixtures/git/agda_unimath/src/elementary-number-theory/pisano-periods.lagda.md
+.x/fixtures/git/agda_unimath/src/literature.lagda.md
+.x/fixtures/git/agda_unimath/src/literature/introduction-to-homotopy-type-theory.lagda.md
+.x/fixtures/git/agda_unimath/src/literature/oeis.lagda.md

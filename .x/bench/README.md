@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Compare short calls by their arguments and settle a finished store once](history/2026_12_25_pisano_periods/README.md): `pisano-periods` in agda-unimath and five modules that import it check, and the additional projects reach 6,635 of 6,739.
+
 [Build the successors of a small open sum in one call](history/2026_12_25_open_sums/README.md): `Admissible/List` in graded-type-theory checks, and the additional projects reach 6,629 of 6,739.
 
 [Check flat arguments and use where-block instances](history/2026_12_25_flat_arguments/README.md): 32 more modules check, and the additional projects reach 6,628 of 6,739.
