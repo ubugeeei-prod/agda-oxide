@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep the names in a local type that is too large to evaluate](history/2026_12_27_large_local_types/README.md): `DomainTheory/Examples/Ordinals` of TypeTopology and three modules that import it check, and the additional projects reach 6,655 of 6,739.
+
 [Leave a normal form that takes too long to read](history/2026_12_27_unread_normal_forms/README.md): three modules of TypeTopology check within 80 million steps, and the additional projects reach 6,651 of 6,739.
 
 [Read the names of a solution before its types](history/2026_12_26_erasure_names/README.md): `Container` in Equality needs fewer than 40 million steps, and the additional projects reach 6,646 of 6,739.
