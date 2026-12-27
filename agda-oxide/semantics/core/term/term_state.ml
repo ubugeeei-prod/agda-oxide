@@ -539,10 +539,9 @@ type t = {
   (* Upstream's [eInjectivityDepth] and [--inversion-max-depth]: how many
      inversions enclose the current comparison, and how many may. *)
   mutable inversion_depth : int;
-  (* Each ordinary elimination argument opens its own comparison problem
-     inside the original constraint. *)
-  (* Use Unify_trials.observed_arguments for decisions and postponed
-     equations. Direct access is for stack bookkeeping only. *)
+  (* Each ordinary elimination argument opens its own comparison problem in
+     the original constraint. Decisions and postponed equations read it with
+     Unify_trials.observed_arguments. Only stack bookkeeping is direct. *)
   mutable argument_depth : int;
   mutable max_inversion_depth : int;
   (* How many function leaves with demand sites enclose the current
@@ -600,6 +599,7 @@ let release_instances st =
   st.scope.retained <- [||];
   st.scope.line_calls <- [||];
   st.scope.retained_at <- -1;
+  if st.depth = 0 then st.scope.depth_bound <- 255;
   if Array.length st.scope.constants > 0 then st.scope.constants <- [||]
 
 (* Withholding a definition can make a cached reduction unfold what the

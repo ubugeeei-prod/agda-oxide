@@ -217,6 +217,19 @@ let register ~axiom it =
       bound 767;
       Term.enter st;
       equal_int ~expected:1 (Term.depth st));
+  it "should forget the depth that a finished declaration reached" (fun () ->
+      let st = Term.create ~max_depth:1024 () in
+      let bound expected = equal_int ~expected st.scope.depth_bound in
+      for _ = 1 to 256 do
+        Term.enter st
+      done;
+      bound 511;
+      (* The frames of an unfinished evaluation still count. *)
+      Term.release_instances st;
+      bound 511;
+      Term.restore_depth st 0;
+      Term.release_instances st;
+      bound 255);
   it "should ensure that stores and work are bounded" (fun () ->
       let st =
         Term.create ~max_globals:6 ~max_metas:1 ~max_steps:2 ~max_depth:1 ()

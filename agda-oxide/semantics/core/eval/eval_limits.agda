@@ -174,6 +174,45 @@ module ScopeDepth where
   restore {outer = x} {inner = y} (before p) = ≤-trans p (first x y)
   restore {outer = x} {inner = y} (during p) = ≤-trans p (second x y)
 
+-- A declaration raises the recorded depth with each peak it reaches or
+-- reuses. The next one starts from the initial bound again: every later
+-- peak is still covered, and the bound is never above the one that would
+-- also carry the peaks of earlier declarations.
+module DeclarationDepth where
+  open TransportScope using (larger; first; second)
+
+  data _∈_ (peak : ℕ) : List ℕ → Set where
+    here : ∀ {peaks} → peak ∈ (peak ∷ peaks)
+    there : ∀ {other peaks} → peak ∈ peaks → peak ∈ (other ∷ peaks)
+
+  recorded : ℕ → List ℕ → ℕ
+  recorded start [] = start
+  recorded start (peak ∷ peaks) = recorded (larger start peak) peaks
+
+  starts : ∀ start peaks → start ≤ recorded start peaks
+  starts start [] = ≤-refl start
+  starts start (peak ∷ peaks) =
+    ≤-trans (first start peak) (starts (larger start peak) peaks)
+
+  covers : ∀ start {peak peaks} → peak ∈ peaks → peak ≤ recorded start peaks
+  covers start (here {peaks}) = ≤-trans (second start _) (starts _ peaks)
+  covers start (there {other} later) = covers (larger start other) later
+
+  least : ∀ {m n limit} → m ≤ limit → n ≤ limit → larger m n ≤ limit
+  least z≤n q = q
+  least (s≤s p) z≤n = s≤s p
+  least (s≤s p) (s≤s q) = s≤s (least p q)
+
+  monotone : ∀ {low high} → low ≤ high → ∀ peaks →
+             recorded low peaks ≤ recorded high peaks
+  monotone p [] = p
+  monotone {high = high} p (peak ∷ peaks) =
+    monotone (least (≤-trans p (first high peak)) (second high peak)) peaks
+
+  forgets : ∀ start earlier later →
+            recorded start later ≤ recorded (recorded start earlier) later
+  forgets start earlier later = monotone (starts start earlier) later
+
 -- A retained call applies a closed definition to its arguments. Each
 -- argument contributes its own bound. If every free level of the image
 -- is read through some argument, the argument bounds bound the image,

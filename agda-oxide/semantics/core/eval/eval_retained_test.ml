@@ -77,6 +77,24 @@ let register it =
       Term.release_instances st;
       st.faces <- { st.faces with path = 0 };
       kept (fun found -> found = 512));
+  it "should keep reusing calls after many declarations" (fun () ->
+      let st = Term.create ~max_depth:1024 () in
+      st.call_inference <- Term.Lossy;
+      let input = Term.VRigid (0, []) and output = Term.VRigid (1, []) in
+      (* A reuse at depth 100 adds 100 to the recorded depth. Without a
+         release the sixth one no longer fits below the limit. *)
+      for _ = 1 to 64 do
+        Retained.save st ~epoch:st.retractions 1 [ input ] output;
+        st.depth <- 100;
+        let reused =
+          match Retained.find st 1 [ input ] with
+          | This value -> value == output
+          | Null -> false
+        in
+        st.depth <- 0;
+        assert_eq ~expected:true reused;
+        Term.release_instances st
+      done);
   it "should share the calls of a line only with later line reads" (fun () ->
       let module Lines = Retained.Lines in
       let st = Term.create () in
