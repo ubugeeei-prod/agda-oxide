@@ -113,6 +113,24 @@ module Walk
     not-found absent steps m =
       absent (reached-found (steps-reached steps (mentioned-reached m)))
 
+-- The walk can leave out metavariables that are already known. If it finds no
+-- other, every metavariable of every reduct is known.
+module Known
+  {Name : Set} (body : Name → Term Name) (opened known : Name → Bool)
+  (closed : ∀ h → known h ≡ false → ∀ f → opened f ≡ false →
+            Walk.Reaches body opened h (body f) → ⊥)
+  where
+
+  known-suffice : ∀ {t u} →
+    (∀ h → known h ≡ false → Walk.Found body opened h t → ⊥) →
+    ∀ h → Walk._⟶*_ body opened h t u → Walk.Mentions body opened h u →
+    known h ≡ true
+  known-suffice absent h steps m with known h in eq
+  ... | true = refl
+  ... | false
+    with Walk.not-found body opened h (closed h eq) (absent h eq) steps m
+  ...   | ()
+
 -- The converse fails. The body of [constant] discards its argument, which the
 -- walk still reads. A caller can only leave such a value to another check.
 module Discarded where

@@ -267,17 +267,18 @@ let search_steps = 65_536
 
 exception Found
 
-(* Whether evaluating [node] can still meet an open metavariable. Also read the
-   functions of the current group: evaluation can unfold them, and the bodies
-   of completed ones hold no metavariable. An unfinished search says yes. *)
-let may_hold_meta core node =
+(* Whether evaluating [node] can still meet an open metavariable other than the
+   [known] ones. Also read the functions of the current group: evaluation can
+   unfold them, and the bodies of completed ones hold no metavariable. An
+   unfinished search says yes. *)
+let may_hold_meta ?(known = fun _ -> false) core node =
   let completed = core.Term.scope.completed_globals in
   let search () =
     match
       iter core
         {
           ignore_all with
-          open_meta = (fun _ -> raise_notrace Found);
+          open_meta = (fun id -> if not (known id) then raise_notrace Found);
           definition = (fun id -> id >= completed);
         }
         node

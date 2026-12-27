@@ -40,6 +40,54 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should stop reading once every reachable metavariable is known" (fun () ->
+      let core = Term.create () in
+      core.retain_calls <- true;
+      core.call_inference <- Term.Unique;
+      let add name definition =
+        Term.add_global core ~name ~type_:(Term.Sort Term.Level_universe)
+          ~type_value:Term.set_zero definition
+      in
+      let pair = add "pair" Term.Axiom in
+      let left = add "left" Term.Axiom and right = add "right" Term.Axiom in
+      let both x y = Term.App (Term.App (Term.Def pair, x), y) in
+      (* [paths n x] lists the paths of a binary tree. The definitions are
+         short, but no two of the 2^14 leaves are equal. *)
+      let rec paths n =
+        let body =
+          if n = 0 then Term.Var 0
+          else
+            let rest = Term.Def (paths (n - 1)) in
+            let turn way = Term.App (rest, both (Term.Var 0) (Term.Def way)) in
+            both (turn left) (turn right)
+        in
+        add "paths"
+          (Term.Function
+             {
+               tree = Some (Term.Bind (Term.Body body));
+               constant = None;
+               builtin = None;
+             })
+      in
+      let paths = paths 14 in
+      core.scope.completed_globals <- Term.global_count core;
+      core.scope.completed_metas <- Term.meta_count core;
+      let seen = Term.fresh_meta core and late = Term.fresh_meta core in
+      let read argument =
+        core.postponed <- [];
+        let call = Term.App (Term.Def paths, Term.Meta argument) in
+        let left = Term.VFlex (seen, []) in
+        Unify.postpone core Unify.Solve 0 left (Eval.eval core [] call);
+        let before = core.fuel in
+        match Instances.equation_blockers ~waking:true core with
+        | [ (_, ids) ] -> (List.sort Int.compare ids, before - core.fuel)
+        | _ -> Test.fail "lost a postponed equation"
+      in
+      let ids, steps = read seen in
+      Test.assert_eq ~expected:[ seen ] ids;
+      Test.require (steps < 20_000) "read every copy of a known argument";
+      Test.assert_eq ~expected:[ seen; late ] (fst (read late));
+      Test.equal_int ~expected:0 (Term.depth core));
   it "should retain hidden dependencies of a neutral argument across retries"
     (fun () ->
       let core = Term.create () in

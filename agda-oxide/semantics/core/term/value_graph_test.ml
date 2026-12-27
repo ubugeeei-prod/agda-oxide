@@ -167,6 +167,19 @@ let () =
       expect true unfinished;
       core.metas.(hole).solution <- Some (Term.VSort (Term.VOmega 0));
       expect false current);
+  it "should leave out the metavariables that are already known" (fun () ->
+      let core = Term.create () in
+      let known = Term.fresh_meta core and other = Term.fresh_meta core in
+      let flex id = Term.VFlex (id, []) in
+      let expect expected metas =
+        let value = Term.VRigid (0, Term.spine_of (List.map flex metas)) in
+        assert_eq ~expected
+          (Value_graph.may_hold_meta ~known:(( = ) known) core value)
+      in
+      expect false [ known; known ];
+      expect true [ known; other ];
+      core.metas.(other).solution <- Some (flex known);
+      expect false [ known; other ]);
   it "should not decide about a graph that takes too long" (fun () ->
       let core = Term.create () in
       let rec tree depth =

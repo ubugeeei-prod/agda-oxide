@@ -3,6 +3,17 @@
 
 let apply_module, fresh_module = Declaration_modules.(apply_module, fresh_module)
 
+(* The members copied by an [open] or a module application are complete at
+   once. If they waited for the next definition to close, it would matter
+   which other modules had been loaded before. *)
+let complete_copies (e : Session.state) =
+  if
+    e.group = [] && e.pending = [] && e.headers = [] && e.nesting = 0
+    && e.positivity_group = []
+  then (
+    e.positivity_start <- Term.global_count e.core;
+    Metas.remember_completed_group e)
+
 let ignore_binding, require_definitions =
   Declaration_order.(ignore_binding, require_definitions)
 
@@ -136,15 +147,18 @@ and declare_one ?(postulate_mode = `Ordinary) ?before_final_clauses
           module_ e ctx token name params body)
   | Parse.Module_alias { opened; name; params; target; directive; _ } ->
       Declaration_modules.module_alias e ctx token ~opened ~name ~params ~target
-        ~directive
+        ~directive;
+      complete_copies e
   | Parse.Pattern_synonym { name; parameters; body } ->
       pattern_synonym e ctx token ~name ~parameters body
   | Parse.Syntax _ -> Block_frames.syntax e declaration
   | Parse.Import { import_start; opened; name; arguments; alias; directive } ->
       Declaration_modules.import e ctx token ~import_start ~opened ~name
-        ~arguments ~alias ~directive
+        ~arguments ~alias ~directive;
+      complete_copies e
   | Parse.Open { name; arguments; directive } ->
-      Declaration_modules.open_module e ctx token ~name ~arguments ~directive
+      Declaration_modules.open_module e ctx token ~name ~arguments ~directive;
+      complete_copies e
 
 and block e ctx token ~postulate_mode kind inner =
   let check () = ignore (declarations_in_block e ctx inner) in

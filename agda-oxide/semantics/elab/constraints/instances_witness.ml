@@ -216,6 +216,12 @@ let covered core found value =
   List.compare_length_with !found 32 <= 0
   && Metas.Dependencies.closed ~observed:true core pending value
 
+(* Whether the metavariables found so far are all that [value] can reach. The
+   rest of a large normal form then adds none. *)
+let found_all core found value =
+  let known id = List.mem id !found in
+  not (Value_graph.may_hold_meta ~known core value)
+
 let projected_blockers core stable level note found value =
   match value with
   | Term.VCall (id, Term.EApp { operand_raw = Term.VBlocked _ } :: _, _)
@@ -267,7 +273,7 @@ let equation_blockers ?(waking = false) core =
             (compact
             && (waking_blockers core stable equation.level note value
                || projected_blockers core stable equation.level note found value
-               ))
+               || found_all core found value))
         then ignore (Eval.readback_has_meta core equation.level note value)
       in
       side equation.left;
