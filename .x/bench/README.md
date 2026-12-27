@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Leave a normal form that takes too long to read](history/2026_12_27_unread_normal_forms/README.md): three modules of TypeTopology check within 80 million steps, and the additional projects reach 6,651 of 6,739.
+
 [Read the names of a solution before its types](history/2026_12_26_erasure_names/README.md): `Container` in Equality needs fewer than 40 million steps, and the additional projects reach 6,646 of 6,739.
 
 [Name the fields of large calls and infer from the arguments of record fields](history/2026_12_25_named_fields/README.md): the real numbers of TypeTopology check, and the additional projects reach 6,639 of 6,739.

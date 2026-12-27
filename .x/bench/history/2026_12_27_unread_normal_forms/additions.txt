@@ -1,0 +1,5 @@
+.x/fixtures/git/type_topology/source/Groups/MoreGroupsArticle.lagda
+.x/fixtures/git/type_topology/source/Groups/index.lagda
+.x/fixtures/git/type_topology/source/Locales/LawsonLocale/PointsOfPatch.lagda
+.x/fixtures/git/type_topology/source/Locales/Spectrality/LatticeOfCompactOpens-Duality.lagda
+.x/fixtures/git/type_topology/source/Locales/StoneDuality/ForSpectralLocales.lagda
