@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Forget the depth of finished declarations](history/2026_12_28_depth_of_finished_declarations/README.md): `index` of TypeTopology checks, and the additional projects reach 6,660 of 6,739.
+
 [Keep the name of a call with a large image](history/2026_12_28_named_large_images/README.md): `UF/Classifiers-Old` and `UF/index` of TypeTopology check, and the additional projects reach 6,659 of 6,739.
 
 [Complete the copies of a module at once](history/2026_12_27_complete_module_copies/README.md): `Locales/index` and `DedekindReals/index` of TypeTopology check, and the additional projects reach 6,657 of 6,739.
