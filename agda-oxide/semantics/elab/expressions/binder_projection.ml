@@ -19,4 +19,4 @@ let checked_family (core : Term.t) term type_ =
 
 let lambda_pattern_type core level term type_ =
   if checked_family core term type_ then Eval.quote_let core level type_
-  else Eval.quote core level type_
+  else Eval.quote_local Eval.quote core level type_

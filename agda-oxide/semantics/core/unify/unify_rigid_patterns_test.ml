@@ -445,6 +445,39 @@ let register it =
       check ~partial:true false;
       check ~frozen:true false;
       check ~rollback:true false);
+  it "should keep the arguments of a call that takes too long to read back"
+    (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+        let call =
+          Term.add_global st ~name:"call" ~type_:set
+            ~type_value:(Term.VSort (Term.VUniverse Term.zero_level))
+            (Term.Function
+               {
+                 tree = Some (Term.Bind (Term.Body (Term.Var 0)));
+                 constant = None;
+                 builtin = None;
+               })
+        in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        st.scope.completed_globals <- Term.global_count st;
+        let value =
+          Term.VCall
+            (call, Term.spine_of [ Term.VRigid (0, []) ], Term.VRigid (1, []))
+        in
+        let support = Unify.RigidPatterns.support st 2 value in
+        assert_eq ~expected:[ 1 ] (support Eval.quote);
+        let slow st level value =
+          Term.charge st (Unify.RigidPatterns.support_steps + 1);
+          Eval.quote st level value
+        in
+        assert_eq ~expected:[ 0 ] (support slow);
+        assert_eq ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should require a rigid clash with every active decoder pattern" (fun () ->
       let st = Term.create ~max_steps:4096 () in
       let opaque name =

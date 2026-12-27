@@ -95,7 +95,7 @@ let bind ?written ?(accessible = true) ?(quote = Eval.quote_signature) core ctx
     telescope =
       (match written with
       | Some term -> Lazy.from_val term
-      | None -> lazy (quote core ctx.level type_))
+      | None -> lazy (Eval.quote_local quote core ctx.level type_))
       :: ctx.telescope;
     bound = accessible :: ctx.bound;
   }
@@ -115,7 +115,8 @@ let define core ctx name binder type_ value =
     name_indices = push_name ctx.level name ctx.names ctx.name_indices;
     binders = binder :: ctx.binders;
     telescope =
-      lazy (Eval.quote_signature core ctx.level type_) :: ctx.telescope;
+      lazy (Eval.quote_local Eval.quote_signature core ctx.level type_)
+      :: ctx.telescope;
     bound = false :: ctx.bound;
   }
 

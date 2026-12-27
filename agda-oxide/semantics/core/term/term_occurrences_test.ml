@@ -149,6 +149,34 @@ let register ~set ~set_value it =
                 (Term.equal_terms (Term.Sort left) (Term.Sort right)))
             sorts)
         sorts);
+  it "should count a shared part of a term at every occurrence" (fun () ->
+      let rec tree depth =
+        if depth = 0 then Term.Var 0
+        else
+          let part = tree (depth - 1) in
+          Term.App (part, part)
+      in
+      let fits limit term = Term.expands_within ~limit term in
+      assert_eq ~expected:true (fits 15 (tree 3));
+      assert_eq ~expected:false (fits 14 (tree 3));
+      (* This one has 2^61 - 1 nodes. *)
+      assert_eq ~expected:false (fits 65536 (tree 60));
+      let x = Term.explicit "x" and part = tree 1 in
+      let levels =
+        { x with Term.transport_levels = Term.Open_levels (part, part) }
+      in
+      List.iter
+        (fun (nodes, term) ->
+          assert_eq ~expected:true (fits nodes term);
+          assert_eq ~expected:false (fits (nodes - 1) term))
+        [
+          (4, Term.Lam (x, part));
+          (7, Term.Pi (x, part, part));
+          (13, Term.Pi (levels, part, part));
+          (4, Term.Proj (part, 0, 0));
+          (4, Term.Sort (Term.Universe part));
+          (1, Term.Sort (Term.Omega 0));
+        ]);
   it "should ensure that free variables respect binders" (fun () ->
       require (Term.free_in 0 (Term.Var 0)) "a variable is not free in itself";
       require (not (Term.free_in 0 (Term.Var 1))) "another variable is free";

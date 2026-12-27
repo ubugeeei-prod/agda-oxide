@@ -402,11 +402,22 @@ let rigid_quote st spine value =
       Eval.quote_let
   | _ -> Eval.quote
 
+(* The steps for reading back a value only to find its variables. *)
+let support_steps = 1 lsl 22
+
+(* The variables of [value] as [quote] reads it back. If that takes too long,
+   keep every variable that its calls are given. *)
+let support st level value quote =
+  let read quote = Rename.free_variables level (quote st level value) in
+  match Term.attempt st ~steps:support_steps (fun () -> read quote) with
+  | Some variables -> variables
+  | None -> read Eval.quote_let
+
 (* Keep the parameters of the calls in a pair while the application is not
    a pattern. If dropping the inputs that the expanded pair does not use
    makes it a pattern, drop them and let the equation solve. *)
 let pruned_support ~contains st level spine value =
-  let support quote = Rename.free_variables level (quote st level value) in
+  let support = support st level value in
   let retained = support (rigid_quote st spine value) in
   let rec pattern support seen = function
     | [] -> true

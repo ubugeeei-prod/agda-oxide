@@ -48,6 +48,48 @@ let register it =
       in
       List.iter check
         [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
+  it "should name a family whose value is too large to evaluate" (fun () ->
+      let check eval_mode =
+        let st = Term.create ~eval_mode () in
+        let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+        let type_value = Term.VSort (Term.VUniverse Term.zero_level) in
+        let add name definition =
+          Term.add_global st ~name ~type_:set ~type_value definition
+        in
+        let family =
+          add "family"
+            (Term.Function
+               {
+                 tree = Some (Term.Bind (Term.Body set));
+                 constant = None;
+                 builtin = None;
+               })
+        in
+        let node = add "node" Term.Axiom in
+        st.call_inference <- Term.Unique;
+        st.retain_calls <- true;
+        st.scope.completed_globals <- Term.global_count st;
+        let rec tree depth =
+          if depth = 0 then Term.VRigid (0, [])
+          else
+            let part = tree (depth - 1) in
+            Term.VDef (node, Term.spine_of [ part; part ])
+        in
+        let receiver = Term.Var 0 in
+        let read depth =
+          let args = Term.spine_of [ Term.VRigid (0, []) ] in
+          Binders.lambda_pattern_type st 1
+            (Term.Proj (receiver, 0, family))
+            (Term.VCall (family, args, tree depth))
+        in
+        assert_eq
+          ~expected:(Term.App (Term.App (Term.Def node, receiver), receiver))
+          (read 1);
+        assert_eq ~expected:(Term.App (Term.Def family, receiver)) (read 19);
+        assert_eq ~expected:0 (Term.depth st)
+      in
+      List.iter check
+        [ Term.Reference; Term.Cached; Term.Native; Term.Projection ]);
   it "should check a let projection at the index of its own pair" (fun () ->
       let source options index =
         "{-# OPTIONS --without-K" ^ options ^ " #-}\n"

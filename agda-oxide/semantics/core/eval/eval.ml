@@ -469,6 +469,17 @@ let quote_signature st level v = Quotation.quote_signature engine st level v
 let quote_let st = Quotation.quote_signature ~unique:Completed engine st
 let quote_faces st level value = Quotation.quote_faces engine st level value
 
+(* The type of a local name is evaluated again at every use. The term shares
+   its repeated parts, but an evaluation visits each copy of them. *)
+let local_type_nodes = 1 lsl 20
+
+(* Read back the type of a local name with [read]. Keep the calls in it by
+   name if it is too large with their results. *)
+let quote_local read st level type_ =
+  let term = read st level type_ in
+  if Term.expands_within ~limit:local_type_nodes term then term
+  else quote_let st level type_
+
 let apply_tactic ?last st env source hole =
   Quotation.apply_tactic ?last engine st env source hole
 

@@ -518,6 +518,10 @@ val field_at : ('a : value_or_null). 'a list -> int -> 'a
 
 (** Occurrences use de Bruijn indices. The range checks also accept local terms. *)
 
+val expands_within : limit:int -> term -> bool
+(** Whether a term has at most [limit] nodes, counting a shared part at every
+    place where it occurs. *)
+
 val free_in : int -> term -> bool
 val free_in_range : int -> int -> term @ local -> bool [@@zero_alloc strict]
 val free_in_prefix : int -> term @ local -> bool [@@zero_alloc strict]

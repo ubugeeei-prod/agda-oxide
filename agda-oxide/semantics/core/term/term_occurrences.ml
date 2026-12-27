@@ -41,6 +41,30 @@ let binder_uses (test @ local) binder =
   | Open_levels (d, c) -> test d || test c
   | Unknown_levels | Closed_levels _ -> false
 
+(* Whether [term] has at most [limit] nodes, counting a shared part at every
+   place where it occurs. Evaluation visits each of those places. *)
+let expands_within ~limit term =
+  let remaining = ref limit in
+  let rec visit term =
+    !remaining > 0
+    &&
+    (decr remaining;
+     match term with
+     | Var _ | Def _ | Con _ | Meta _ | Lit _ -> true
+     | Lam (_, body) -> visit body
+     | Pi (binder, domain, body) ->
+         (not (binder_uses (fun term -> not (visit term)) binder))
+         && visit domain && visit body
+     | App (fn, argument) -> visit fn && visit argument
+     | Proj (record, _, _) -> visit record
+     | Sort (Universe level | Proposition level | Strict level) -> visit level
+     | Sort
+         ( Omega _ | Strict_omega _ | Proposition_omega _ | Interval_universe
+         | Level_universe | Size_universe ) ->
+         true)
+  in
+  visit term
+
 let rec free_in index = function
   | Var other -> index = other
   | Def _ | Con _ | Meta _ | Lit _ -> false
