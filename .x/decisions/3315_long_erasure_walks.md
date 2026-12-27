@@ -29,10 +29,11 @@ and evaluated the type of every head to learn which arguments exist at run time.
 Agda's `usableMod` reads the solution as it is written and does not unfold a call, whose
 definition passed its own check.
 [`metas_erasure_names.ml`](../../agda-oxide/semantics/elab/constraints/metas_erasure_names.ml)
-does the same over the value graph without evaluating anything. It reads every
-environment cell and every argument, erased or not. If no erased name, erased variable
-or open metavariable occurs, every position is usable. Otherwise the check with types
-decides as before, so no solution is newly rejected.
+does the same with [`value_graph.ml`](../../agda-oxide/semantics/core/term/value_graph.ml),
+which evaluates nothing. It reads every environment cell and every argument, erased or
+not. If no erased name, erased variable or open metavariable occurs, every position is
+usable. Otherwise the check with types decides as before, so no solution is newly
+rejected.
 
 The [specification](../../agda-oxide/semantics/elab/constraints/metas_erasure_names.agda)
 proves that a term without erased names is usable, and that a call of a checked

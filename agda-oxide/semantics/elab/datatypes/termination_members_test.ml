@@ -196,6 +196,50 @@ let run () =
       Test.assert_eq ~expected:[] (members clause);
       Test.assert_eq ~expected:[ member ]
         (members (Term.App (clause, Term.Def member))));
+  it "should find a member behind a solution that is too large to read back"
+    (fun () ->
+      let core = Term.create () in
+      core.call_inference <- Term.Unique;
+      let add name =
+        Term.add_global core ~name ~type_:(Term.Sort (Term.Omega 1))
+          ~type_value:(Term.VSort (Term.VOmega 1)) Term.Axiom
+      in
+      let member = add "member" in
+      let later = add "later" in
+      (* Its [2 ^ depth] leaves share [depth] nodes. *)
+      let rec proof depth =
+        if depth = 0 then Term.VRigid (0, [])
+        else
+          let half = { Term.operand_raw = proof (depth - 1) } in
+          Term.VCon (0, [ half; half ])
+      in
+      let env =
+        List.map
+          (fun operand_raw -> { Term.operand_raw })
+          [ Term.VRigid (0, []); proof 60 ]
+      in
+      let m = Term.fresh_meta core in
+      let members leaf =
+        let body = Term.App (Term.App (Term.Var 1, leaf), Term.Var 2) in
+        core.metas.(m).solution <-
+          Some (Term.VLam (Term.explicit "x", { env; body }));
+        Termination.clause_members ~bounded:true core member
+          [ (member, (), (), ()) ]
+          1 []
+          (Term.App (Term.Meta m, Term.Var 0))
+      in
+      Test.assert_eq ~expected:[ member ] (members (Term.Def member));
+      Test.assert_eq ~expected:[] (members (Term.Def later));
+      (* A later definition can call the member. *)
+      (Term.global core later).definition <-
+        Term.Function
+          {
+            tree = Some (Term.Body (Term.Def member));
+            constant = None;
+            builtin = None;
+          };
+      Test.assert_eq ~expected:[ member ] (members (Term.Def later));
+      Test.assert_eq ~expected:0 core.depth);
   it "should inspect an instance solution after a large captured environment"
     (fun () ->
       let core = Term.create ~max_steps:70_000 () in

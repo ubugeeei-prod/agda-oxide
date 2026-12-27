@@ -52,6 +52,7 @@
   agx-syntax.lex
   agx-syntax.parse
   agx-semantics.term
+  agx-semantics.value-graph
   agx-semantics.eval
   agx-semantics.unify
   agx-semantics.scope

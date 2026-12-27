@@ -46,6 +46,34 @@ let register ~axiom it =
       settle ();
       Term.retract st [] ~count:1;
       expect 1 [ 0 ]);
+  it "should charge a bounded attempt and restore the depth" (fun () ->
+      let st = Term.create ~max_steps:100 () in
+      let work steps () =
+        Term.enter st;
+        for _ = 1 to steps do
+          Term.tick st
+        done;
+        Term.restore_depth st 0;
+        steps
+      in
+      assert_eq ~expected:(Some 10) (Term.attempt st ~steps:20 (work 10));
+      equal_int ~expected:90 st.fuel;
+      assert_eq ~expected:None (Term.attempt st ~steps:20 (work 30));
+      equal_int ~expected:70 st.fuel;
+      equal_int ~expected:0 st.depth;
+      (* Another exception passes, and its steps stay charged. *)
+      (match
+         Term.attempt st ~steps:20 (fun () ->
+             ignore (work 5 ());
+             raise_notrace Exit)
+       with
+      | _ -> Test.fail "expected the exception"
+      | exception Exit -> equal_int ~expected:65 st.fuel);
+      (* The whole budget is no limit of the attempt. *)
+      raises ~expected:"an exhausted budget"
+        ~matches:(function
+          | Term.Resource_exhausted Term.Steps -> true | _ -> false)
+        (fun () -> ignore (Term.attempt st ~steps:100 (work 66))));
   it "should reject unknown references and globals of the wrong kind" (fun () ->
       let st = Term.create () in
       let reject expected lookup =

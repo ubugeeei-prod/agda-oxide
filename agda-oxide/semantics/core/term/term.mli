@@ -451,6 +451,11 @@ val restore_depth : t -> int -> unit @@ stateless
 
 val tick : t -> unit
 val charge : t -> int -> unit
+
+val attempt : t -> steps:int -> (unit -> 'a) -> 'a option
+(** Run within a limit of [steps]. [None] when the limit ended the run. The
+    steps stay charged and the depth is restored. Any other exception passes. *)
+
 val enter : t -> unit
 val fresh_meta_born : ?default_level_arity:int -> t -> int -> int
 val fresh_meta : t -> int

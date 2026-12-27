@@ -13,6 +13,14 @@
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
 (library
+ (name value_graph)
+ (public_name agx-semantics.value-graph)
+ (modules value_graph)
+ (libraries agx-semantics.term)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(library
  (name eval)
  (public_name agx-semantics.eval)
  (modules
@@ -183,6 +191,11 @@
  (libraries agx-semantics.term agx-test))
 
 (test
+ (name value_graph_test)
+ (modules value_graph_test)
+ (libraries agx-semantics.term agx-semantics.value-graph agx-test))
+
+(test
  (name eval_test)
  (modules
   eval_test
@@ -330,6 +343,7 @@
   term/term_values.agda
   term/term_state.agda
   term/term_occurrences.agda
+  term/value_graph.agda
   eval/eval.agda
   eval/eval_abstractions.agda
   eval/eval_application.agda

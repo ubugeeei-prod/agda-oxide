@@ -335,6 +335,23 @@ let charge st steps =
     raise (Resource_exhausted Steps));
   st.fuel <- st.fuel - steps
 
+let attempt st ~steps run =
+  let saved = st.fuel and depth = st.depth in
+  let limit = min saved steps in
+  let spend () = st.fuel <- saved - (limit - st.fuel) in
+  st.fuel <- limit;
+  match run () with
+  | result ->
+      spend ();
+      Some result
+  | exception Resource_exhausted Steps when saved > limit ->
+      st.fuel <- saved - limit;
+      st.depth <- depth;
+      None
+  | exception error ->
+      spend ();
+      raise error
+
 let enter st =
   if st.depth >= st.max_depth then raise (Resource_exhausted Depth);
   st.depth <- st.depth + 1;

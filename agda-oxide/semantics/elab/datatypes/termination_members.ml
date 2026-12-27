@@ -53,6 +53,8 @@ type ('declaration, 'arity, 'tree) clause = {
           through the same readback as before. *)
   mutable read_instance : bool;
   mutable found : int list;
+  mutable graph : Value_graph.walk or_null;
+      (** What the solutions reach, read across the clause. *)
 }
 
 let collect clause id =
@@ -120,6 +122,29 @@ let leaves_calls clause size value =
   | Reachability.Shape | Reachability.Clause | Reachability.Local _ ->
       inspect scan
 
+let exact_steps = 1 lsl 20
+
+(* Collect every member that the normal form of [value] can mention. A member
+   that it does not mention only joins a larger component: the calls of a
+   component are read from its clauses later. *)
+let collect_reachable clause value =
+  let definition id =
+    collect clause id;
+    id >= clause.first_member && not (group_member id clause.functions)
+  in
+  let graph =
+    match clause.graph with
+    | This graph -> graph
+    | Null ->
+        let graph =
+          Value_graph.start clause.core
+            { Value_graph.ignore_all with definition }
+        in
+        clause.graph <- This graph;
+        graph
+  in
+  Value_graph.read graph value
+
 let read_solution clause size term =
   let core = clause.core in
   let variable index =
@@ -127,9 +152,15 @@ let read_solution clause size term =
   in
   let value = Eval.eval core (List.init size variable) term in
   if leaves_calls clause size value then
-    clause.found <-
+    let exact () =
       mentioned_members core clause.functions clause.found
         (Eval.quote core size value)
+    in
+    match Term.attempt core ~steps:exact_steps exact with
+    | Some found -> clause.found <- found
+    | None -> (
+        try collect_reachable clause value
+        with Value_graph.Unread -> clause.found <- exact ())
 
 (* Collect the same heads as [mentioned_members] after instantiation.
    Like [Unify.instantiate_solved], evaluate a solved application as a
@@ -175,6 +206,7 @@ let inspect_clause ?projection scan core first_member functions count found
       dense = Reachability.instance_scan ();
       read_instance = false;
       found;
+      graph = Null;
     }
   in
   visit clause count term;
