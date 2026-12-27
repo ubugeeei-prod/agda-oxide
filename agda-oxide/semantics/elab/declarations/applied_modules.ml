@@ -133,6 +133,8 @@ let elaborate_application ~(apply_arguments @ local portable) ~namespace
     written;
     projected =
       lazy (Applied_arguments.projection_arguments e ctx prefix values);
+    elaborated =
+      lazy (Applied_arguments.elaborated_arguments e ctx prefix given);
     quote_member =
       Applied_arguments.member_quotation e ctx ~complete:(supplied = count);
     datatype_copies = Hashtbl.create 4;
@@ -179,3 +181,4 @@ let (apply @ portable) ~(apply_arguments @ local portable) ?namespace
 
 (* The library exposes only this module. *)
 let named_steps, named_type = Applied_arguments.(named_steps, named_type)
+let readback_steps, read_type = Applied_arguments.(readback_steps, read_type)

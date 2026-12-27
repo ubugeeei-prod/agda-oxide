@@ -200,3 +200,37 @@ let projection_arguments e ctx prefix values =
     && List.for_all Fun.id ctx.bound
   then collect [] values
   else None
+
+(* The steps for reading back one type of a copied module. A type at its
+   arguments is evaluated again at every use, so it only replaces one that is
+   out of reach. *)
+let readback_steps = unfolded_steps
+
+(* The enclosing variables and the arguments as they were elaborated. A type
+   that takes too long to read back can keep them. *)
+let elaborated_arguments e (ctx : Session.ctx) prefix given =
+  if not (List.for_all Fun.id ctx.bound) then None
+  else
+    let enclosing = min prefix ctx.level in
+    let given =
+      List.map (Unify.instantiate_solved e.Session.core ctx.level) given
+    in
+    if List.exists (Session.term_has_meta e) given then None
+    else
+      Some
+        (Array.append
+           (Array.init enclosing (fun slot -> Term.Var (ctx.level - 1 - slot)))
+           (Array.of_list given))
+
+(* Read back the type of a member with [read]. When that takes too long, keep
+   its [declared] type at [arguments], of which it takes [count]. *)
+let read_type core arguments ~count ~declared read =
+  match Term.attempt core ~steps:readback_steps read with
+  | Some type_ -> type_
+  | None -> (
+      let specialized =
+        Option.bind (Lazy.force arguments) (fun arguments ->
+            Member_signatures.specialized core ~shift:true arguments count
+              declared)
+      in
+      match specialized with Some type_ -> type_ | None -> read ())

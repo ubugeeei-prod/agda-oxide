@@ -377,6 +377,15 @@ let instantiate_prefix e ctx prefix type_value =
       done;
       !type_
 
+let reference_steps = 65_536
+
+(* What [read] returns. When that takes long, the [name] of a value that holds
+   no metavariable says the same. *)
+let read_or_name e name value read =
+  match Term.attempt e.core ~steps:reference_steps read with
+  | Some term -> term
+  | None -> if Value_graph.may_hold_meta e.core value then read () else name
+
 let reference_with_type e ctx id prefix type_value =
   let prefix = min prefix ctx.Context.level in
   let term = ref (Term.Def id) in
@@ -391,9 +400,12 @@ let reference_with_type e ctx id prefix type_value =
         (* Expose captured metavariables before the signature abstracts them.
            A reference to the wrapper alone would retain the frozen metas. *)
         let value = eval e ctx !term in
-        if e.core.call_inference = Term.Unique then
-          Eval.quote_for_split e.core ctx.level value
-        else quote e ctx value
+        let read () =
+          if e.core.call_inference = Term.Unique then
+            Eval.quote_for_split e.core ctx.level value
+          else quote e ctx value
+        in
+        read_or_name e !term value read
     | _ -> !term
   in
   (term, type_)

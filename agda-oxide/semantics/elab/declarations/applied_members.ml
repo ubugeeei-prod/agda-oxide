@@ -24,6 +24,8 @@ type application = {
       (** arguments to keep as syntax in the types of the copies *)
   projected : Term.term array option Lazy.t;
       (** arguments that only select enclosing variables *)
+  elaborated : Term.term array option Lazy.t;
+      (** the enclosing variables and all arguments, as elaborated *)
   quote_member : Term.value -> Term.term;
   datatype_copies : (int, Session.entity option) Hashtbl.t;
       (** One copy of a datatype serves its name and its constructors. *)
@@ -143,7 +145,11 @@ let specialized_type application member =
     when e.shadowing && Option.is_some member.site
          && e.core.call_inference = Term.Unique ->
       Eval.quote_for_split e.core ctx.level member.type_
-  | None -> application.quote_member member.type_
+  | None ->
+      Applied_arguments.read_type e.core application.elaborated
+        ~count:member.consumed
+        ~declared:(Term.global e.core member.id).Term.type_ (fun () ->
+          application.quote_member member.type_)
 
 let member_type application member =
   match instance_type application member with
@@ -364,11 +370,13 @@ let copy_name_in_scope application owner depth name entity =
   | _ -> copy entity
 
 let copy_scope application =
-  let { e; ctx; contents; filtered; section; values; _ } = application in
+  let { e; ctx; contents; filtered; section; values; elaborated; _ } =
+    application
+  in
   Copies.copy_in_scope
     ~section:
       (Applied_sections.copy_sections e ctx contents ~prefix:section.prefix
-         values)
+         ~elaborated values)
     ~independent:(Parameters.independent_section e contents)
     (copy_name_in_scope application)
     filtered

@@ -37,7 +37,7 @@ let enclosing_sections (e : Session.state) (contents : Session.entity Scope.t) =
 (* Only submodules declared within the copied section share its arguments.
    The new section identity distinguishes a copy from its source when it
    is applied again. *)
-let copy_sections (e : Session.state) ctx contents ~prefix values =
+let copy_sections (e : Session.state) ctx contents ~prefix ~elaborated values =
   match enclosing_sections e contents with
   | None -> Fun.id
   | Some source ->
@@ -55,7 +55,7 @@ let copy_sections (e : Session.state) ctx contents ~prefix values =
            a large proof in the applied arguments. Keep its family
            under the original prefix, as in copied member signatures. *)
         let core = e.core in
-        let signature =
+        let read () =
           if
             prefix > 0 && prefix = telescope.prefix && supplied > 0
             && supplied < telescope.arity
@@ -67,6 +67,10 @@ let copy_sections (e : Session.state) ctx contents ~prefix values =
                 || core.scope.reading_endpoint || Eval.rewriting_active core)
           then Eval.quote_signature core ctx.level remaining
           else Session.quote e ctx remaining
+        in
+        let signature =
+          Applied_arguments.read_type core elaborated ~count:(prefix + supplied)
+            ~declared:telescope.closed_type read
         in
         {
           Scope.closed_type = Context.close ctx signature;

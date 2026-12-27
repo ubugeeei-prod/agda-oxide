@@ -84,6 +84,41 @@ example Q f x = rec %s f x
         (match read (tree 17) with
         | _ -> false
         | exception Term.Resource_exhausted Term.Steps -> true));
+  it "should keep a declared type only when reading it back runs out" (fun () ->
+      let st = Term.create () in
+      let x = Term.explicit "x" in
+      let set = Term.Sort (Term.Universe (Term.Def Term.level_zero)) in
+      let id name =
+        Term.add_global st ~name ~type_:set ~type_value:(Eval.eval st [] set)
+          Term.Axiom
+      in
+      let family = Term.Def (id "family") and argument = Term.Def (id "a") in
+      let body index = Term.App (family, Term.Var index) in
+      (* The member takes [x] from the module and one more parameter. *)
+      let declared = Term.Pi (x, set, Term.Pi (x, set, body 1)) in
+      let kept = Term.Pi (x, set, Term.App (family, argument)) in
+      let attempts = ref 0 in
+      let read steps arguments =
+        attempts := 0;
+        Applied_modules.read_type st
+          (lazy arguments)
+          ~count:1 ~declared
+          (fun () ->
+            incr attempts;
+            Term.charge st steps;
+            set)
+      in
+      let limit = Applied_modules.readback_steps in
+      Test.assert_eq ~expected:set (read limit (Some [| argument |]));
+      Test.assert_eq ~expected:kept (read (limit + 1) (Some [| argument |]));
+      Test.equal_int ~expected:1 !attempts;
+      (* A variable argument crosses the binder of the other parameter. *)
+      Test.assert_eq
+        ~expected:(Term.Pi (x, set, body 1))
+        (read (limit + 1) (Some [| Term.Var 0 |]));
+      (* Without arguments that can be kept, the type is read back anyway. *)
+      Test.assert_eq ~expected:set (read (limit + 1) None);
+      Test.equal_int ~expected:2 !attempts);
   Applied_sections_test.register it;
   it "should check erased modules and aliases under fatal warnings" (fun () ->
       let options = "{-# OPTIONS --safe --erasure -Werror #-}\n" in
