@@ -1,5 +1,7 @@
 # Work, allocation and timing measurements
 
+[Keep the name of a call with a large image](history/2026_12_28_named_large_images/README.md): `UF/Classifiers-Old` and `UF/index` of TypeTopology check, and the additional projects reach 6,659 of 6,739.
+
 [Complete the copies of a module at once](history/2026_12_27_complete_module_copies/README.md): `Locales/index` and `DedekindReals/index` of TypeTopology check, and the additional projects reach 6,657 of 6,739.
 
 [Keep the names in a local type that is too large to evaluate](history/2026_12_27_large_local_types/README.md): `DomainTheory/Examples/Ordinals` of TypeTopology and three modules that import it check, and the additional projects reach 6,655 of 6,739.
