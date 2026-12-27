@@ -194,6 +194,41 @@ let assign st level meta spine value =
       st.depth <- depth;
       false
 
+(* The completed definition that a call applies. A call of a local definition
+   leads there through its images. *)
+let rec completed_call st images value =
+  let completed id = id >= 0 && id < st.Term.scope.completed_globals in
+  Term.tick st;
+  match value with
+  | Term.VCall (id, arguments, _) when completed id -> Some (id, arguments)
+  | Term.VPending { callee; arguments; _ } when completed callee ->
+      Some (callee, arguments)
+  | Term.VCall (_, _, image) when images > 0 ->
+      completed_call st (images - 1) image
+  | Term.VPending _ when images > 0 ->
+      completed_call st (images - 1) (Eval.call_image st value)
+  | _ -> None
+
+(* Writing out the image of a call can take far longer than anything else in
+   the declaration. Stop after [image_steps] and keep the name of a call on
+   either side of the equation. Decision 3878. *)
+let image_steps = 1 lsl 20
+
+let assign_or_name st level meta spine value left right =
+  let assign () = assign st level meta spine value in
+  let named = function
+    | Term.VCall _ as call -> (
+        match completed_call st 16 call with
+        | Some (id, arguments) ->
+            assign_named st level meta spine id arguments (fun arity body ->
+                install st meta arity body)
+        | None -> false)
+    | _ -> false
+  in
+  match Term.attempt st ~steps:image_steps assign with
+  | Some assigned -> assigned
+  | None -> named left || named right || assign ()
+
 let narrow :
     'a.
     Term.t ->
@@ -452,7 +487,7 @@ let waits_on_guard st (equation : Term.postponed) =
 
 let rec solve (engine : Spines.engine) st level meta spine value left right =
   if
-    (not (assign st level meta spine value))
+    (not (assign_or_name st level meta spine value left right))
     && not
          (restrict_datatype_arguments st level meta spine value
          && assign st level meta spine value)

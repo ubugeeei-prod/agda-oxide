@@ -76,6 +76,19 @@ module Store where
   scan false (kept ∷ _) = false
   scan allow (waiting ∷ _) = false
 
+  _++_ : List Slot → List Slot → List Slot
+  [] ++ ys = ys
+  (x ∷ xs) ++ ys = x ∷ (xs ++ ys)
+
+  -- A later scan continues behind the prefix that an earlier one accepted.
+  continue : ∀ allow xs {ys} → scan allow xs ≡ true →
+             scan allow (xs ++ ys) ≡ scan allow ys
+  continue allow [] ok = refl
+  continue allow (solved ∷ xs) ok = continue allow xs ok
+  continue true (kept ∷ xs) ok = continue true xs ok
+  continue false (kept ∷ _) ()
+  continue allow (waiting ∷ _) ()
+
   settled : List Slot → List Slot → Bool
   settled prefix recent = scan false recent ∧ scan true prefix
 

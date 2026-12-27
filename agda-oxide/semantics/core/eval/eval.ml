@@ -349,6 +349,10 @@ let resolve_call st value =
       Term.VCall (id, spine, image_of image)
   | _ -> value
 
+let call_image st = function
+  | Term.VPending pending -> Application.reduct engine st pending
+  | value -> value
+
 let reapply st id spine = Application.reapply engine st id spine
 
 let case_body st body env arguments =

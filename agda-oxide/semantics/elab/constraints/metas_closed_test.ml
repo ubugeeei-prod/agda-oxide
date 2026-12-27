@@ -50,6 +50,26 @@ let register it =
         Test.assert_eq ~expected:false (closed ())
       in
       List.iter check modes);
+  it "should not visit the settled metavariables again" (fun () ->
+      let st = Term.create () in
+      let count = 6400 in
+      for _ = 1 to count do
+        Unify.set_solution st (Term.fresh_meta st) Term.set_zero
+      done;
+      st.scope.completed_metas <- count;
+      let steps () =
+        let before = st.fuel in
+        Test.assert_eq ~expected:true (Instances.Witness.stable_prefix st);
+        before - st.fuel
+      in
+      Test.assert_eq ~expected:100 (steps ());
+      Test.assert_eq ~expected:0 (steps ());
+      (* Taking back a solution reopens the prefix from there. *)
+      let last = count - 1 in
+      Term.retract st [ (last, None) ] ~count;
+      Test.assert_eq ~expected:false (Instances.Witness.stable_prefix st);
+      Unify.set_solution st last Term.set_zero;
+      Test.assert_eq ~expected:0 (steps ()));
   it "should check the store before opening methods over a shared structure"
     (fun () ->
       let check eval_mode =

@@ -168,16 +168,19 @@ let permits_overlap st level goal remaining = function
 
 (* Check the entire older prefix before pruning a call. A completed
    definition cannot acquire a later meta, and a frozen parameter cannot
-   wake an equation during an instance trial. *)
+   wake an equation during an instance trial. Every meta of the settled
+   prefix is solved or frozen. *)
 let stable_prefix (core : Term.t) =
-  let rec scan i =
-    if i < 0 then true
-    else (
-      if i land 63 = 0 then Term.tick core;
-      (Term.meta_solved core i || Term.meta_frozen core i) && scan (i - 1))
-  in
   let count = core.scope.completed_metas in
-  count <= Term.meta_count core && count <= 1 lsl 20 && scan (count - 1)
+  let rec scan i =
+    i >= count
+    ||
+    (if i land 63 = 0 then Term.tick core;
+     (Term.meta_solved core i || Term.meta_frozen core i) && scan (i + 1))
+  in
+  count <= Term.meta_count core
+  && count <= 1 lsl 20
+  && scan (Metas.Dependencies.settle core count)
 
 (* Consult only the arguments of a completed call when none of them can
    reach an open meta or a later definition. Otherwise read the actual

@@ -1,4 +1,4 @@
-let closed = Metas_closed.closed
+let closed, settle = Metas_closed.(closed, settle)
 
 (* No trial, rewriting, or line under construction changes what a value of
    the store means here. *)

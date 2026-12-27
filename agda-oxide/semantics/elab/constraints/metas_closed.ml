@@ -167,32 +167,37 @@ and closure walk depth (captured : Term.closure) =
   in
   term walk depth (slots + 1) captured.body
 
+(* Extend the settled prefix up to [limit] and return where it ends.
+   Repeated checks continue there instead of rescanning every older meta. *)
+let settle (core : Term.t) limit =
+  let scope = core.scope in
+  let rec extend i =
+    if i >= limit then i
+    else (
+      if i land 63 = 0 then Term.tick core;
+      match core.metas.(i) with
+      | { solution = None; frozen = true; _ } ->
+          scope.settled_open <- i :: scope.settled_open;
+          scope.settled_metas <- i + 1;
+          extend (i + 1)
+      | { solution = Some _; frozen = false; _ } ->
+          scope.settled_metas <- i + 1;
+          extend (i + 1)
+      | _ -> i)
+  in
+  extend scope.settled_metas
+
 (* At group completion all older metas were solved or frozen. A
    parameter is stable only while both frozen and kept. Reject a
-   subsequent assignment to such a parameter even if it looks solved.
-   Repeated checks extend the settled prefix instead of rescanning it. *)
+   subsequent assignment to such a parameter even if it looks solved. *)
 let stable_prefix (core : Term.t) pending limit =
   let scope = core.scope in
-  let rec settle i =
-    i >= limit
-    ||
-    (if i land 63 = 0 then Term.tick core;
-     match core.metas.(i) with
-     | { solution = None; frozen = true; _ } ->
-         scope.settled_open <- i :: scope.settled_open;
-         scope.settled_metas <- i + 1;
-         settle (i + 1)
-     | { solution = Some _; frozen = false; _ } ->
-         scope.settled_metas <- i + 1;
-         settle (i + 1)
-     | _ -> false)
-  in
   let still_open i =
     match core.metas.(i) with
     | { solution = None; frozen = true; _ } -> not (pending i)
     | _ -> false
   in
-  settle scope.settled_metas
+  settle core limit >= limit
   && List.for_all (fun i -> i >= limit || still_open i) scope.settled_open
 
 let max_metas = 1 lsl 20

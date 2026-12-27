@@ -159,6 +159,66 @@ module OpaqueIndex (F : ℕ → Set) (make : {n : ℕ} → ℕ → F n)
       f : T _ c
       f = witness c
 
+-- A solution can keep the name of a completed call when its image takes too
+-- long to write out. A definition fills the holes of its body with its
+-- argument, and a pattern renames the variables of the solution.
+module NamedCalls where
+  data Body : Set where
+    hole : Body
+    node : Body → Body → Body
+
+  data Image : Set where
+    var  : ℕ → Image
+    node : Image → Image → Image
+
+  data Term : Set where
+    var  : ℕ → Term
+    node : Term → Term → Term
+    call : Body → Term → Term
+
+  fill : Body → Image → Image
+  fill hole x = x
+  fill (node a b) x = node (fill a x) (fill b x)
+
+  value : Term → Image
+  value (var i) = var i
+  value (node a b) = node (value a) (value b)
+  value (call body a) = fill body (value a)
+
+  rename-image : (ℕ → ℕ) → Image → Image
+  rename-image ρ (var i) = var (ρ i)
+  rename-image ρ (node a b) = node (rename-image ρ a) (rename-image ρ b)
+
+  rename : (ℕ → ℕ) → Term → Term
+  rename ρ (var i) = var (ρ i)
+  rename ρ (node a b) = node (rename ρ a) (rename ρ b)
+  rename ρ (call body a) = call body (rename ρ a)
+
+  fill-rename : ∀ ρ body x →
+    fill body (rename-image ρ x) ≡ rename-image ρ (fill body x)
+  fill-rename ρ hole x = refl
+  fill-rename ρ (node a b) x
+    rewrite fill-rename ρ a x | fill-rename ρ b x = refl
+
+  value-rename : ∀ ρ t → value (rename ρ t) ≡ rename-image ρ (value t)
+  value-rename ρ (var i) = refl
+  value-rename ρ (node a b) rewrite value-rename ρ a | value-rename ρ b = refl
+  value-rename ρ (call body a) rewrite value-rename ρ a =
+    fill-rename ρ body (value a)
+
+  -- The written image if the bounded attempt finished, otherwise the name.
+  solution : Maybe Term → Term → Term
+  solution (just written) name = written
+  solution nothing name = name
+
+  -- Either way the solution reads as the renamed image of the call.
+  same-image : ∀ ρ t attempt →
+    (∀ {written} → attempt ≡ just written →
+      value written ≡ rename-image ρ (value t)) →
+    value (solution attempt (rename ρ t)) ≡ rename-image ρ (value t)
+  same-image ρ t (just written) correct = correct refl
+  same-image ρ t nothing correct = value-rename ρ t
+
 -- The index n occurs in the partial application (map n f), but applying
 -- it to x reveals that its image depends only on f and x.
 module MapImage where

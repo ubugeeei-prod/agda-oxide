@@ -145,6 +145,70 @@ let register it =
         | _ -> fail "missing argument"
       in
       List.iter check modes);
+  it "should name a call whose image takes too long to write out" (fun () ->
+      let set, eval, function_of =
+        Unify_fixture_test.(set, eval, function_of)
+      in
+      let binder = Term.explicit "x" in
+      let check eval_mode =
+        let st, _ = session eval_mode in
+        let define name body =
+          function_of st name
+            (Term.Pi (binder, set, set))
+            (Term.Bind (Term.Body body))
+        in
+        let apply id argument = Term.App (Term.Def id, argument) in
+        let proof = define "proof" (Term.Var 0) in
+        let axiom name type_ =
+          Term.add_global st ~name ~type_ ~type_value:(eval st [] type_)
+            Term.Axiom
+        in
+        let arrow a b = Term.Pi (binder, a, b) in
+        let join = axiom "join" (arrow set (arrow set set)) in
+        let f = axiom "f" (arrow set set) and g = axiom "g" (arrow set set) in
+        st.scope.completed_globals <- Term.global_count st;
+        let local = define "local" (Term.Var 0) in
+        (* No two of the 2^n leaves are equal, so nothing can be shared. *)
+        let rec leaves n =
+          if n = 0 then define "leaf" (Term.Var 0)
+          else
+            let next = leaves (n - 1) in
+            define "leaves"
+              (Term.App
+                 ( apply join (apply next (apply f (Term.Var 0))),
+                   apply next (apply g (Term.Var 0)) ))
+        in
+        let image n =
+          Term.VLam
+            ( binder,
+              {
+                Term.env = [ { Term.operand_raw = x } ];
+                body =
+                  Term.App
+                    (apply join (Term.Var 1), apply (leaves n) (Term.Var 0));
+              } )
+        in
+        let spine = Term.spine_of [ x ] in
+        let solution image call =
+          let meta = Term.fresh_meta st in
+          assert_eq ~expected:true
+            (Unify.Metavariables.assign_or_name st 2 meta spine image call x);
+          match st.metas.(meta).solution with
+          | Some (Term.VLam (_, { Term.body; _ })) -> body
+          | _ -> fail "missing solution"
+        in
+        let named = Term.App (Term.Def proof, Term.Var 0) in
+        let large = image 24 in
+        let call = Term.VCall (proof, spine, large) in
+        assert_eq ~expected:named (solution large call);
+        assert_eq ~expected:named
+          (solution large (Term.VCall (local, spine, call)));
+        let small = image 2 in
+        require
+          (solution small (Term.VCall (proof, spine, small)) <> named)
+          "named a call with a small image"
+      in
+      List.iter check modes);
   it "should count the expansion at its exact limit" (fun () ->
       let fits = Unify.Solutions.expands_within in
       (* Six variables, two children and the application itself. *)
