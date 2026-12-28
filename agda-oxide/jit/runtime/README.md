@@ -59,15 +59,35 @@ let prepare_batch checked ~entry ~native =
 
 On `Ok code`, use `Nat_jit.call code n` or
 `Nat_jit.batch code inputs`. The handle owns its plan and keeps no
-executable mapping. Each batch reuses private registers and arena storage. Query `Nat_jit.kind checked ~entry`
-to distinguish a natural result from a Boolean encoded as 0 or 1.
+executable mapping. Each batch reuses private registers and arena storage.
+Query `Nat_jit.kind checked ~entry` to distinguish a natural result from
+a Boolean encoded as 0 or 1.
 `Nat_jit.code_size code` reports zero generated machine-code bytes.
 
-The `native` argument remains available to existing callers. Both settings
-use the portable plan. An unsupported program, overflow or exhausted budget
-returns an error. A failed batch exposes no prefix
-of its results. No result from either path is fed back as evidence
-to the [checker](../../semantics/core/README.md#evaluator-modes).
+The default path specializes eligible loops in OxCaml. The existing
+`~native:false` request runs the original evaluator without shortcuts.
+An unsupported program, overflow or exhausted budget returns an error.
+A failed batch exposes no prefix of its results. Execution never supplies
+evidence to the [checker](../../semantics/core/README.md#evaluator-modes).
+
+### Summarizing a loop at entry
+
+[`Nat_jit_fold`](nat_jit_fold.ml) checks the countdown, index,
+accumulator, temporaries and backedge against the live register file.
+Only a zero starting index and a recognized, effect-free step qualify.
+The summary covers at most the remaining fuel and always leaves a live
+iteration. That iteration writes the temporaries and can still overflow
+at zero fuel. The zero arm, nested loops and continuation run normally.
+
+Sums of indices, constant increments, remainders and descending arithmetic
+progressions take constant work for the prefix. Products still check each
+multiplication. Any other shape uses the original loop.
+
+For a loop batch with at least 32 inputs, 128 slots point into the batch's
+successful prefix. Reuse requires an equal input at the stored position.
+The table dies with the batch and never holds a failed result. See the
+[measurements](../../../.x/bench/history/2026_12_28_unary_execution/README.md)
+for the cost on distinct inputs and unrecognized loops.
 
 ## Running a checked entry
 

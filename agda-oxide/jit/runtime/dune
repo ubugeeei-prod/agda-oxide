@@ -25,6 +25,7 @@
   nonempty.agda
   nat_jit.agda
   nat_jit_plan.agda
+  nat_jit_fold.agda
   nat_jit_emit.agda
   nat_jit_budget.agda
   nat_jit_stride.agda
@@ -44,8 +45,8 @@
 (library
  (name nat_jit)
  (public_name agx-jit.runtime.natural)
- (modules nat_jit nat_jit_plan)
- (private_modules nat_jit_plan)
+ (modules nat_jit nat_jit_plan nat_jit_fold)
+ (private_modules nat_jit_plan nat_jit_fold)
  (modes native)
  (libraries
   agx-semantics.scalar
@@ -101,6 +102,7 @@
   nat_jit_block_test
   nat_jit_support_test
   nat_jit_plan_test
+  nat_jit_fold_test
   nat_jit_stride_test
   nat_jit_division_test
   nat_jit_signature_test

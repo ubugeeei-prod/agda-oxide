@@ -44,5 +44,6 @@ reference. This mode skips object emission and the comparison backend.
 
 ## Recorded runs
 
+- [Separating unary execution and object emission](../history/2026_12_28_unary_execution/README.md)
 - [2026-12-14 at `cdb7030d`](../history/2026_12_14_natural_suite/README.md)
 - [Front ends at `01ae97e23`](../history/2026_12_14_erased_front_end/README.md)

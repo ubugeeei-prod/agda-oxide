@@ -94,8 +94,9 @@ val prepare :
   entry:int ->
   (t, Scalar.error) result
 (** Lower a checked, explicit Nat → Nat or Nat → Bool function once through
-    [front_end]. The [native] preference is retained for callers. Both settings
-    currently select the portable plan. *)
+    [front_end]. The default specializes eligible loop prefixes at entry.
+    Passing [~native:false] selects the unmodified plan evaluator. Both execute
+    in OxCaml and return the same errors. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument, in a fresh arena when the
@@ -105,8 +106,9 @@ val call : t -> int -> (int, Scalar.error) result
 
 val batch : t -> int array -> (int array, Scalar.error) result
 (** Apply a prepared program to 1 to 4,096 natural inputs in order. Return fresh
-    storage on success. Failure publishes no partial results. Keep the inputs
-    unchanged during the call. *)
+    storage on success. A batch may reuse an earlier success at the same input.
+    Failure publishes no partial results. Keep the inputs unchanged during the
+    call. *)
 
 val code_size : t -> int
 (** Bytes of executable memory owned by this handle. Currently always zero. *)

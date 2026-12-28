@@ -370,6 +370,7 @@ let run () =
 let () =
   run ();
   Nat_jit_plan_test.run ();
+  Nat_jit_fold_test.run ();
   Nat_jit_stride_test.run ();
   Nat_jit_division_test.run ();
   Nat_jit_signature_test.run ();

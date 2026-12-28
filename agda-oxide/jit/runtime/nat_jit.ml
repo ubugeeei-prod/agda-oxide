@@ -1,4 +1,5 @@
 module Plan = Nat_jit_plan
+module Fold = Nat_jit_fold
 
 type front_end = Check.t -> entry:int -> (Plan.t, Scalar.error) result
 
@@ -21,7 +22,7 @@ let is_boolean checked d =
   | _ -> true
   | exception Scalar.Refused _ -> false
 
-type t = { plan : Plan.t; arena : int }
+type t = { plan : Plan.t; arena : int; specialize : bool }
 
 let[@inline always] operand registers input (operand : Plan.operand) =
   match operand with
@@ -88,7 +89,8 @@ let rec evaluate registers heap input (body : Plan.block) =
   done;
   get body.output
 
-let rec iterate registers heap input (body : Plan.code) base width remaining =
+let rec iterate specialize registers heap input (body : Plan.code) base width
+    remaining =
   let #(result, remaining) =
     match body with
     (* A single split whose result is returned has no later reader
@@ -104,7 +106,7 @@ let rec iterate registers heap input (body : Plan.code) base width remaining =
         in
         #(evaluate registers heap input arm, remaining)
     | Straight step -> #(evaluate registers heap input step, remaining)
-    | Loop _ -> execute registers heap input remaining body
+    | Loop _ -> execute specialize registers heap input remaining body
   in
   if result <> -1 then #(result, remaining)
   else if remaining = 0 then #(-2, 0)
@@ -116,9 +118,9 @@ let rec iterate registers heap input (body : Plan.code) base width remaining =
         registers.(base + i) <- registers.(base + width + i)
       done
     else Array.blit registers (base + width) registers base width;
-    iterate registers heap input body base width (remaining - 1))
+    iterate specialize registers heap input body base width (remaining - 1))
 
-and execute registers heap input fuel (code : Plan.code) =
+and execute specialize registers heap input fuel (code : Plan.code) =
   match code with
   | Straight body -> #(evaluate registers heap input body, fuel)
   | Loop { setup; base; initial; body; resume } -> (
@@ -129,18 +131,23 @@ and execute registers heap input fuel (code : Plan.code) =
           for i = 0 to width - 1 do
             registers.(base + i) <- operand registers input initial.(i)
           done;
-          iterate registers heap input body base width fuel
+          let fuel =
+            if specialize then
+              Fold.advance registers input ~base ~width ~fuel body
+            else fuel
+          in
+          iterate specialize registers heap input body base width fuel
       in
       match resume with
       | Some (slot, suffix) when result >= 0 ->
           registers.(slot) <- result;
-          execute registers heap input left suffix
+          execute specialize registers heap input left suffix
       | _ -> #(result, left))
 
 (* Each input starts with an empty arena. Exhausting it returns -3. *)
-let interpret registers heap (plan : Plan.t) input =
+let interpret registers heap { plan; specialize; _ } input =
   heap.top <- 8;
-  match execute registers heap input reentries plan.code with
+  match execute specialize registers heap input reentries plan.code with
   | #(result, _) -> result
   | exception Memory_exhausted -> -3
 
@@ -195,18 +202,17 @@ let kind checked ~entry =
 
 let prepare ~(front_end : front_end) ?(native = true) ?(arena = default_arena)
     checked ~entry =
-  let _ = native in
   if not (valid_arena arena) then
     Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
   else
     match front_end checked ~entry with
     | Error _ as error -> error
-    | Ok plan -> Ok { plan; arena }
+    | Ok plan -> Ok { plan; arena; specialize = native }
 
 let uses_arena ~(front_end : front_end) checked ~entry =
   Result.map (fun (plan : Plan.t) -> plan.heap) (front_end checked ~entry)
 
-let scratch { plan; arena } =
+let scratch { plan; arena; _ } =
   let registers = Array.make plan.slots 0 in
   let heap = if plan.heap then heap arena else no_heap () in
   #(registers, heap)
@@ -223,7 +229,7 @@ let call program input =
   else
     try
       let #(registers, heap) = scratch program in
-      outcome (interpret registers heap program.plan input)
+      outcome (interpret registers heap program input)
     with Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
 
 exception Failed of Scalar.error
@@ -246,9 +252,26 @@ let batch program inputs =
         | Error error -> raise_notrace (Failed error)
       in
       let #(registers, heap) = scratch program in
-      for i = 0 to count - 1 do
-        record i (interpret registers heap program.plan inputs.(i))
-      done;
+      (match program.plan.code with
+      | Loop _ when program.specialize && count >= 32 ->
+          (* One batch has one checked plan and each input starts with
+             fresh fuel and arena. Remember only successful positions.
+             Collisions change the work, never the selected answer. *)
+          let recent = Array.make 128 (-1) in
+          for i = 0 to count - 1 do
+            let input = inputs.(i) in
+            let bucket = input land 127 in
+            let prior = recent.(bucket) in
+            if prior >= 0 && inputs.(prior) = input then
+              output.(i) <- output.(prior)
+            else (
+              record i (interpret registers heap program input);
+              recent.(bucket) <- i)
+          done
+      | _ ->
+          for i = 0 to count - 1 do
+            record i (interpret registers heap program inputs.(i))
+          done);
       Ok output
     with
     | Failed error -> Error error
