@@ -238,9 +238,31 @@ let check () =
       Printf.printf "%s,%d\n" program.name (Array.fold_left max 0 expected))
     programs
 
+(* A process counter can measure setup alone or setup plus N checked batches.
+   Neither experiment requests an object or runs the comparison backend. *)
+let work name batches =
+  if batches < 0 || batches > 1024 then invalid_arg "expected 0 to 1024 batches";
+  let selected =
+    List.filter (fun p -> name = "all" || p.name = name) programs
+  in
+  if selected = [] then invalid_arg "unknown natural program";
+  List.iter
+    (fun program ->
+      let checked, entry, inputs, expected = prepare program in
+      let code = Result.get_ok (Nat_jit.prepare ~front_end checked ~entry) in
+      for _ = 1 to batches do
+        run program code inputs expected
+      done;
+      Printf.printf "%s,%d,%d\n" program.name batches
+        (Array.fold_left max 0 expected))
+    selected
+
 let () =
   match List.tl (Array.to_list Sys.argv) with
   | [ "--check" ] -> check ()
+  | [ "--work"; name; batches ] -> work name (int_of_string batches)
   | [] -> measure 15
   | [ "--rounds"; n ] -> measure (int_of_string n)
-  | _ -> invalid_arg "usage: natural [--check | --rounds N]"
+  | _ ->
+      invalid_arg
+        "usage: natural [--check | --rounds N | --work PROGRAM BATCHES]"

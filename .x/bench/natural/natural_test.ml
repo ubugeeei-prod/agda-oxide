@@ -23,4 +23,13 @@ let () =
             "digit_sum";
             "runtime_division";
           ]
-        names)
+        names);
+  it "should isolate preparation and repeated checked batches" (fun () ->
+      List.iter
+        (fun n ->
+          let result = Exec.run [ Sys.argv.(1); "--work"; "factorial"; n ] in
+          require (result.status = Exec.Exited 0) result.stderr;
+          assert_eq
+            ~expected:("factorial," ^ n ^ ",2432902008176640000\n")
+            result.stdout)
+        [ "0"; "2" ])

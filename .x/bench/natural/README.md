@@ -36,6 +36,12 @@ time per input, the native body size and the size of the equivalent
 host object. Record each run under `history/` with its commit, and
 compare runs only on the same host.
 
+For process counters use `--work PROGRAM BATCHES`. Give a program from
+the table or `all` and 0 to 1,024 batches. Zero includes startup, checking,
+reference construction and one default preparation per program. A positive
+count adds that many batches of 4,096 inputs, each checked against the
+reference. This mode skips object emission and the comparison backend.
+
 ## Recorded runs
 
 - [2026-12-14 at `cdb7030d`](../history/2026_12_14_natural_suite/README.md)
