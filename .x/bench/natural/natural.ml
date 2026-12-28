@@ -196,7 +196,9 @@ let report program backend samples ~object_bytes =
 let measure_program ~rounds program =
   let ((checked, entry, _, _) as prepared) = prepare program in
   let object_bytes =
-    match Lower_unary.object_code ~front_end ~max_bytes:max_int checked ~entry with
+    match
+      Lower_unary.object_code ~front_end ~max_bytes:max_int checked ~entry
+    with
     | Ok bytes -> String.length bytes
     | Error _ -> failwith (program.name ^ ": no object")
   in

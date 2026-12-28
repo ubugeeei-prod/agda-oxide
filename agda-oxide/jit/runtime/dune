@@ -48,10 +48,7 @@
  (modules nat_jit nat_jit_plan nat_jit_fold)
  (private_modules nat_jit_plan nat_jit_fold)
  (modes native)
- (libraries
-  agx-semantics.scalar
-  agx-semantics.check
-  agx-semantics.term)
+ (libraries agx-semantics.scalar agx-semantics.check agx-semantics.term)
  (ocamlopt_flags
   (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
 
