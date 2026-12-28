@@ -57,13 +57,14 @@ two consumers of generated code. Track their acceptance separately.
 #### RuntimeJIT
 
 - [x] Execute [checked unary entries](jit/runtime/README.md#compiling-a-natural-function-at-runtime)
-  through a reusable native handle or the portable version of the same plan.
+  through a reusable plan independent of the AOT backend.
   The separate scalar path interprets Boolean residuals.
 - [x] Compare [retired instructions](../.x/bench/history/2026_12_15_runtime_jit_calls/README.md)
   for preparation, first calls, batches and retained handles across branch
   distributions. Check outputs and failure cases against portable execution.
 - [x] Exercise old and new unary handles after editing a checked helper
   without changing its entry number.
+- [ ] Materialize unary machine code independently of the AOT backend.
 - [ ] For general publication, validate checked dependencies, guards,
   layouts and ABI together. Pin the originating environment while an
   entry is live and test publication across revisions.

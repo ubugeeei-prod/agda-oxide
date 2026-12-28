@@ -1,13 +1,13 @@
 (** The erased front end of the unary compiler (decision 1354).
 
     It lowers the lifted erased IR of {!Erase} to the plan that {!Nat_jit}
-    evaluates and emits. Straight code, records, arena cells, self tail loops
-    and primitive recursions with one seed, whose other parameters stay fixed or
+    evaluates. Straight code, records, arena cells, self tail loops and
+    primitive recursions with one seed, whose other parameters stay fixed or
     move by fixed strides, or with seeds for zero and one are lowered. Closures,
     strings, characters, floats, machine words, foreign code, lazy records and
     other recursion are refused by name; nothing is replaced by a stub. Callers
-    pass {!front_end} to {!Nat_jit.prepare}, {!Nat_jit.object_code},
-    {!Nat_jit.dump} and {!Nat_jit.uses_arena}. *)
+    pass {!front_end} to {!Nat_jit.prepare} or {!Nat_jit.uses_arena}. The same
+    front end can feed the unary object emitter in the AOT package. *)
 
 val front_end : Nat_jit.front_end
 (** Lower a checked, explicit Nat → Nat or Nat → Bool entry. Closed unary

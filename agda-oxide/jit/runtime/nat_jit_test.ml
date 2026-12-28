@@ -1,5 +1,4 @@
 module Support = Nat_jit_support_test
-module Erased = Nat_erased
 
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
@@ -38,45 +37,6 @@ let run () =
       check_handles [| 2; 11 |] edited;
       check_handles [| 1; 10 |] original);
   Nat_jit_block_test.register it;
-  it "should enforce the exact unary object budget" (fun () ->
-      let checked = check (main "x") in
-      let entry = Check.Hir.global_count checked - 1 in
-      let emit max_bytes = NatJit.object_code ~max_bytes checked ~entry in
-      let length = String.length (Result.get_ok (emit max_int)) in
-      require (length > 0 && Result.is_ok (emit length)) "object at limit";
-      assert_eq
-        ~expected:(Error (Scalar.Limit "native object byte budget exhausted"))
-        (emit (length - 1)));
-  it "should report the object ABI from one lowering" (fun () ->
-      let arena = 128 in
-      let verify body expected_arena =
-        let checked = check body in
-        let entry = Check.Hir.global_count checked - 1 in
-        let calls = ref 0 in
-        let front_end checked ~entry =
-          incr calls;
-          Erased.front_end checked ~entry
-        in
-        let object_ =
-          Result.get_ok
-            (NatJit.object_file ~front_end ~arena ~max_bytes:max_int checked
-               ~entry)
-        in
-        assert_eq ~expected:1 !calls;
-        assert_eq ~expected:expected_arena object_.arena;
-        assert_eq ~expected:(Ok object_.bytes)
-          (NatJit.object_code ~arena ~max_bytes:max_int checked ~entry)
-      in
-      verify (main "x") 0;
-      verify
-        ({|data Box : Set where
-  box : N.Nat → Box
-
-unbox : Box → N.Nat
-unbox (box n) = n
-|}
-       ^ main "unbox (box x)")
-        arena);
   it "should evaluate one compiled expression at many distinct inputs"
     (fun () ->
       let body =

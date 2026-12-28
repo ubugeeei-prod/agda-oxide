@@ -1,8 +1,7 @@
 @@ portable
 
 type t
-(** One immutable unary program. The native mapping, when present, stays live
-    for the lifetime of the handle. *)
+(** A prepared unary plan. Each call owns its scratch registers and arena. *)
 
 type kind = Natural | Boolean
 
@@ -17,12 +16,18 @@ val default_arena : int
 val maximum_arena : int
 (** The largest arena, 1 GiB. An arena is a power of two of at least 16 bytes. *)
 
+val valid_arena : int -> bool
+(** Whether the byte capacity satisfies the shared execution and object ABI. *)
+
 (** {1 Front ends} *)
 
 (** The plan a front end produces: registers, checked arithmetic, splits, arena
-    cells and tail loops with their shared fuel. The portable evaluator and the
-    Cranelift emitter run the same plan whichever front end built it. *)
+    cells and tail loops with their shared fuel. The runtime and object emitter
+    consume the same plan. *)
 module Plan : sig
+  val reentries : int
+  (** Maximum shared loop reentries for one input. *)
+
   type operand = Input | Literal of int | Register of int
 
   (** [Plus] and [Times] are checked. [Minus] truncates at zero. [Difference],
@@ -89,9 +94,8 @@ val prepare :
   entry:int ->
   (t, Scalar.error) result
 (** Lower a checked, explicit Nat → Nat or Nat → Bool function once through
-    [front_end]. Use the portable evaluator if executable mappings are
-    unavailable or [native] is false. Lowering and compilation failures are
-    errors. *)
+    [front_end]. The [native] preference is retained for callers. Both settings
+    currently select the portable plan. *)
 
 val call : t -> int -> (int, Scalar.error) result
 (** Evaluate at a nonnegative runtime argument, in a fresh arena when the
@@ -104,40 +108,5 @@ val batch : t -> int array -> (int array, Scalar.error) result
     storage on success. Failure publishes no partial results. Keep the inputs
     unchanged during the call. *)
 
-type object_file = { bytes : string; arena : int }
-
-val object_file :
-  front_end:front_end ->
-  ?arena:int ->
-  max_bytes:int ->
-  Check.t ->
-  entry:int ->
-  (object_file, Scalar.error) result
-(** Emit a host object and its arena requirement from one lowered plan. [arena]
-    is the requested capacity for [agx_entry_data], or zero for [agx_entry_nat]. *)
-
-val object_code :
-  front_end:front_end ->
-  ?arena:int ->
-  max_bytes:int ->
-  Check.t ->
-  entry:int ->
-  (string, Scalar.error) result
-(** Emit the same computation as a host object without creating an executable
-    mapping. [agx_entry_nat] takes one I64 and returns an I64. A program that
-    allocates exports [agx_entry_data] instead, which also takes an 8-byte
-    aligned arena of [arena] bytes. An invalid input or an overflowing
-    intermediate on the selected path returns -1. Exceeding the recursion budget
-    returns -2, and exhausting the arena returns -3. *)
-
-val dump :
-  front_end:front_end ->
-  ?arena:int ->
-  max_bytes:int ->
-  Check.t ->
-  entry:int ->
-  (string, Scalar.error) result
-(** Verify and render the unary object computation, including its input guard. *)
-
 val code_size : t -> int
-(** Native body bytes, or zero for the portable evaluator. *)
+(** Bytes of executable memory owned by this handle. Currently always zero. *)

@@ -1,6 +1,6 @@
 {-# OPTIONS --safe --without-K #-}
 
-module nat_jit_block where
+module unary_block where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)

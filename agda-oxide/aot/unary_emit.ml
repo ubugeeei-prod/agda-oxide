@@ -1,5 +1,5 @@
-module Plan = Nat_jit_plan
-module Block = Nat_jit_block
+module Plan = Nat_jit.Plan
+module Block = Unary_block
 
 let binary, compare, iconst = Cranelift.(binary, compare, iconst)
 
@@ -208,7 +208,7 @@ let rec emit_code (func : Block.func) ~failed ~fuel block (code : Plan.code) =
             | None -> result);
           emit_code func ~failed:zero ~fuel:(Some fuel) success suffix)
 
-let emit ~check_input ~arena finish (plan : Plan.t) =
+let emit ~arena finish (plan : Plan.t) =
   let builder = Cranelift.create ~max_words:16_384 () in
   (* Only a plan that allocates or loads takes the arena as its second
      argument, so every other plan emits the same code as before. *)
@@ -217,10 +217,7 @@ let emit ~check_input ~arena finish (plan : Plan.t) =
   let block, arguments = Cranelift.block entry ~parameters in
   (* This value dominates every block and also serves the object input guard. *)
   let limit = iconst block max_int in
-  let failed =
-    if check_input then compare block Unsigned_less limit arguments.(0)
-    else iconst block 0
-  in
+  let failed = compare block Unsigned_less limit arguments.(0) in
   let top = iconst block 8 in
   let memory = iconst block 0 in
   let func : Block.func =

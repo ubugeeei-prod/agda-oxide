@@ -1,4 +1,5 @@
 module Support = Nat_jit_support_test
+module Programs = Unary_programs_test
 
 let describe, assert_eq, require = Test.(describe, assert_eq, require)
 
@@ -137,26 +138,7 @@ shape (N.suc (N.suc k)) = box k 3
               ~entry:(Check.Hir.global_count (check (main "x")) - 1)))
         "accepted an arena that is not a power of two");
   it "should carry 63 loop words alongside fuel and the arena top" (fun () ->
-      let fields = List.init 61 (fun i -> "a" ^ string_of_int i) in
-      let formals = String.concat " " fields in
-      let types = String.concat "" (List.map (fun _ -> "N.Nat → ") fields) in
-      let arguments = String.concat " " ("7" :: List.init 60 (fun _ -> "0")) in
-      let body =
-        Printf.sprintf
-          {|data Box : Set where
-  box : N.Nat → Box
-
-unbox : Box → N.Nat
-unbox (box n) = n
-
-loop : N.Nat → %sBox → N.Nat
-loop N.zero %s b = N._+_ a0 (unbox b)
-loop (N.suc k) %s b = loop k %s (box (N.suc k))
-|}
-          types formals formals formals
-        ^ main ("loop x " ^ arguments ^ " (box 0)")
-      in
-      let checked = check body in
+      let checked = Programs.arena_loop () in
       let entry = Check.Hir.global_count checked - 1 in
       let run native =
         let code =
@@ -164,36 +146,12 @@ loop (N.suc k) %s b = loop k %s (box (N.suc k))
         in
         assert_eq ~expected:(Ok [| 7; 8; 8 |]) (NatJit.batch code [| 0; 1; 4 |]);
         assert_eq ~expected:(Error (Scalar.Limit "natural arena exhausted"))
-          (NatJit.call code 20);
-        NatJit.code_size code > 0
+          (NatJit.call code 20)
       in
-      assert_eq ~expected:false (run false);
-      let identity = Result.get_ok (prepare true (main "x")) in
-      assert_eq ~expected:(NatJit.code_size identity > 0) (run true);
-      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
-      require (Result.is_ok object_code) "could not emit the wide-loop object");
+      run false;
+      run true);
   it "should compile eight wide loops with one shared fuel budget" (fun () ->
-      let fields = List.init 62 (fun i -> "a" ^ string_of_int i) in
-      let arguments = String.concat " " ("x" :: List.init 61 (fun _ -> "0")) in
-      let state = ref ("state " ^ arguments) in
-      for _ = 1 to 8 do
-        state := "keep x (" ^ !state ^ ")"
-      done;
-      let body =
-        Printf.sprintf
-          {|record State : Set where
-  constructor state
-  field %s : N.Nat
-
-keep : N.Nat → State → State
-keep N.zero r = r
-keep (N.suc k) r = keep k r
-
-|}
-          (String.concat " " fields)
-        ^ main ("State.a0 (" ^ !state ^ ")")
-      in
-      let checked = check body in
+      let checked = Programs.wide_loops () in
       let entry = Check.Hir.global_count checked - 1 in
       let run native =
         let code =
@@ -209,44 +167,12 @@ keep (N.suc k) r = keep k r
         assert_eq ~expected:(Ok inputs) (NatJit.batch code inputs);
         assert_eq
           ~expected:(Error (Scalar.Limit "natural recursion budget exhausted"))
-          (NatJit.batch code [| 0; 513 |]);
-        NatJit.code_size code > 0
+          (NatJit.batch code [| 0; 513 |])
       in
-      assert_eq ~expected:false (run false);
-      let identity = Result.get_ok (prepare true (main "x")) in
-      assert_eq ~expected:(NatJit.code_size identity > 0) (run true);
-      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
-      require (Result.is_ok object_code) "could not emit the eight-loop object");
-  it "should emit a wide branch schedule with the object input guard" (fun () ->
-      let fields = List.init 28 (fun i -> "f" ^ string_of_int i) in
-      let pack first =
-        "pack " ^ String.concat " " (first :: List.init 27 (fun _ -> "0"))
-      in
-      let state = ref "a" in
-      for _ = 1 to 7 do
-        state := "choose n false (" ^ !state ^ ") b"
-      done;
-      let checked =
-        check
-          (Printf.sprintf
-             {|open import Agda.Builtin.Bool using (Bool; false; true)
-
-record State : Set where
-  constructor pack
-  field %s : N.Nat
-
-choose : N.Nat → Bool → State → State → State
-choose N.zero q a b = a
-choose (N.suc k) false a b = choose k true b a
-choose (N.suc k) true a b = choose k false a b
-
-walk : N.Nat → State → State → State
-walk n a b = %s
-
-|}
-             (String.concat " " fields) !state
-          ^ main ("State.f0 (walk x (" ^ pack "x" ^ ") (" ^ pack "42" ^ "))"))
-      in
+      run false;
+      run true);
+  it "should execute a wide branch schedule under one shared budget" (fun () ->
+      let checked = Programs.wide_branch () in
       let entry = Check.Hir.global_count checked - 1 in
       List.iter
         (fun native ->
@@ -258,39 +184,9 @@ walk n a b = %s
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
             (NatJit.batch code [| 0; 586 |]))
-        [ false; true ];
-      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
-      require (Result.is_ok object_code) "could not emit the guarded object");
+        [ false; true ]);
   it "should select all 63 state words across eight tail loops" (fun () ->
-      let fields = List.init 30 (fun i -> "f" ^ string_of_int i) in
-      let pack first =
-        "pack " ^ String.concat " " (first :: List.init 29 (fun _ -> "0"))
-      in
-      let state = ref "a" in
-      for _ = 1 to 8 do
-        state := "choose n false 0 (" ^ !state ^ ") b"
-      done;
-      let checked =
-        check
-          (Printf.sprintf
-             {|open import Agda.Builtin.Bool using (Bool; false; true)
-
-record State : Set where
-  constructor pack
-  field %s : N.Nat
-
-choose : N.Nat → Bool → N.Nat → State → State → State
-choose N.zero q count a b = a
-choose (N.suc k) false count a b = choose k true (N.suc count) b a
-choose (N.suc k) true count a b = choose k false count a b
-
-walk : N.Nat → State → State → State
-walk n a b = %s
-
-|}
-             (String.concat " " fields) !state
-          ^ main ("State.f0 (walk x (" ^ pack "x" ^ ") (" ^ pack "42" ^ "))"))
-      in
+      let checked = Programs.full_state () in
       let entry = Check.Hir.global_count checked - 1 in
       List.iter
         (fun native ->
@@ -310,6 +206,4 @@ walk n a b = %s
             ~expected:
               (Error (Scalar.Limit "natural recursion budget exhausted"))
             (NatJit.batch code [| 0; 513 |]))
-        [ false; true ];
-      let object_code = NatJit.object_code ~max_bytes:max_int checked ~entry in
-      require (Result.is_ok object_code) "could not emit the full-width object")
+        [ false; true ])

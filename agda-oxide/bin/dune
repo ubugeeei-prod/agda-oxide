@@ -35,6 +35,7 @@
   agx-semantics.owning_library
   agx-semantics.dump
   agx-aot.lower
+  agx-aot.lower_unary
   agx-erase
   agx-js.emit
   agx-wasm.emit

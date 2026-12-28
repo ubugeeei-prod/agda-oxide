@@ -97,6 +97,12 @@ Every emitted natural intermediate must fit in the host's nonnegative OCaml
 [Lowering model](lower.agda) · [Natural witnesses](lower_nat.agda)
 
 The lowering passes build functions through the shared `agx-cranelift` library.
+For unary functions link `agx-aot.lower_unary` and pass
+`~front_end:Nat_erased.front_end` to [`Lower_unary`](lower_unary.mli).
+The previous `Nat_jit.object_file`, `object_code` and `dump` entry points now
+live here with the same arguments. Every object and dump checks the input
+word before running the plan. The runtime takes its inputs from checked
+OCaml integers and does not link this library.
 `Clif_dump.render` accepts a checked Agda entry and applies the caller's output
 budget to the verified dump. [Cranelift builder and object emitter](../../lib/cranelift/README.md)
 

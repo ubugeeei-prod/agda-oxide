@@ -13,16 +13,16 @@ source → check and elaborate → checked module → select entry
              ├─ ordinary evaluator                  ├─ scalar or Boolean residual
              ├─ installed type selector             └─ erased unary plan
              └─ experimental EvalJIT                     ├─ portable evaluation
-                (private driver)                         ├─ native handle
+                (private driver)                         ├─ prepared batch
                                                          └─ AOT object or CLIF dump
 ```
 
 The [installed evaluator](../semantics/core/README.md#evaluator-modes)
 defaults to `reference`. Its `native` mode can generate a selector for
 Boolean type families. That mode does not load the experimental compiler.
-The separate `run --nat` path can generate a native program with
-[Cranelift](../../lib/cranelift/README.md). [AOT](../aot/README.md)
-can consume the same unary plan when an object is requested.
+The separate `run --nat` path executes a prepared unary plan in OxCaml.
+[AOT](../aot/README.md) consumes the same plan for an object or CLIF dump.
+Only that direction crosses the package boundary.
 
 ## Link the libraries you use
 
@@ -34,12 +34,13 @@ module in the second column in OxCaml source.
 | --- | --- | --- |
 | `agx-jit.eval` | [`Eval_jit`](eval/eval_jit.mli) | A checker experiment preparing, interpreting or emitting a guarded reduction |
 | `agx-jit.runtime` | [`Runtime_jit`](runtime/runtime_jit.mli) | A checked scalar entry, Boolean residual or nonempty vector projection |
-| `agx-jit.runtime.natural` | [`Nat_jit`](runtime/nat_jit.mli) | A consumer of unary plans, native handles, batches or objects |
+| `agx-jit.runtime.natural` | [`Nat_jit`](runtime/nat_jit.mli) | A consumer of unary plans, prepared handles and batches |
 | `agx-jit.runtime.erased` | [`Nat_erased`](runtime/nat_erased.mli) | The front end from checked entries through erased IR to unary plans |
 
 For example, link both unary libraries when calling
-`Nat_jit.prepare ~front_end:Nat_erased.front_end`. The scalar library
-and EvalJIT each build independently of the Cranelift bridge. The
+`Nat_jit.prepare ~front_end:Nat_erased.front_end`. All four libraries build
+independently of the Rust bridge. The combined CLI links the AOT package
+for its build and dump commands. The
 [semantics libraries](../semantics/README.md) provide terms, evaluator
 operations and checked snapshots. They have no dependency on this
 package. The [migration record](../../.x/decisions/1394_jit_package.md)
@@ -50,9 +51,9 @@ maps earlier public names to these entry points.
 | Decision | [EvalJIT](eval/README.md#execution-path) | [RuntimeJIT](runtime/README.md#execution-paths) |
 | --- | --- | --- |
 | What authorizes execution? | A valid site in the current checker and guards on live operands | A checked snapshot, an admitted entry and validated input representation |
-| What can be reused? | A bounded plan and code for matching instruction schedules | A residual or executable handle for one checked computation |
+| What can be reused? | A bounded plan and code for matching instruction schedules | A residual or prepared handle for one checked computation |
 | What changes on an edit? | Discard stale observations and recheck solution identity, scope and reduction permissions | Prepare a new handle for changed code. Existing handles keep their own computation. |
-| How does fallback work? | Resume the reference operation at the first unfinished step | Use portable execution when requested or when native mappings are unavailable. Preserve admission and execution errors. |
+| How does fallback work? | Resume the reference operation at the first unfinished step | Use the plan evaluator for a portable request. Preserve admission and execution errors. |
 | What must agree? | Reduction result, blockers, depth, fuel and failures | Tagged result, representation, overflow and resource outcomes |
 
 Keep reductions that work unconditionally in the ordinary evaluator.

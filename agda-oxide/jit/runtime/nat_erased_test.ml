@@ -132,21 +132,13 @@ let run () =
              (Scalar.Unsupported_entry
                 "expected an explicit Nat → Nat or Nat → Bool entry"))
         (Result.map ignore (NatJit.prepare ~front_end checked ~entry)));
-  it "should emit a verified object for an accepted plan" (fun () ->
+  it "should report the arena requirement of a counter" (fun () ->
       let checked, entry =
         check
           ("count : N.Nat → N.Nat → N.Nat\n\
             count acc N.zero = acc\n\
             count acc (N.suc n) = count (N.suc acc) n\n" ^ main "count 1 x")
       in
-      require
-        (Result.is_ok
-           (NatJit.object_code ~front_end ~max_bytes:max_int checked ~entry))
-        "object";
-      require
-        (Result.is_ok
-           (NatJit.dump ~front_end ~max_bytes:max_int checked ~entry))
-        "dump";
       assert_eq ~expected:(Ok false)
         (NatJit.uses_arena ~front_end checked ~entry))
 

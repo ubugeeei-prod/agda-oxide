@@ -6,13 +6,12 @@ selects a path according to the inputs.
 | Command | Implementation | What the caller gets |
 | --- | --- | --- |
 | `run`, `run --arg`, optional `--vector` with `--arg` | [`Runtime_jit.run` or `Runtime_jit.specialize`](runtime_jit.mli) | A scalar or the selected result of a Boolean residual. |
-| `run --nat` | [`Nat_erased.front_end`](nat_erased.mli) → [`Nat_jit.prepare` and `batch`](nat_jit.mli) | Results from one native or portable handle for the batch. |
-| `build --nat`, `build object --nat`, `dump clif --nat` | The same unary plan through `object_code` or `dump` | An [AOT artifact](../../aot/README.md) or a diagnostic dump. |
+| `run --nat` | [`Nat_erased.front_end`](nat_erased.mli) → [`Nat_jit.prepare` and `batch`](nat_jit.mli) | Results from one prepared handle for the batch. |
+| `build --nat`, `build object --nat`, `dump clif --nat` | The same plan through [`Lower_unary`](../../aot/lower_unary.mli) | An [AOT artifact](../../aot/README.md) or a diagnostic dump. |
 
-Among the `run` commands, only the native path of `run --nat` generates
-executable user code. Use `Nat_jit.code_size` to distinguish it from
-portable execution. Compare against `~native:false` on the same checked
-inputs. Account for preparation separately from repeated calls and
+Unary execution uses the plan produced from the current checked entry.
+Object generation and CLIF rendering belong to the AOT package.
+Account for preparation separately from repeated calls and
 keep [checker costs](../README.md) separate.
 
 ## Execution paths
@@ -51,7 +50,7 @@ Link `agx-jit.runtime.erased` and `agx-jit.runtime.natural`. The
 [erased front end](nat_erased.mli) lowers the entry and reachable
 helpers to a [unary plan](nat_jit.mli). Its registers hold words.
 Instructions express checked arithmetic, splits, loops and arena
-operations. Both execution backends consume this representation.
+operations. Execution and object generation consume this representation.
 
 ```ocaml
 let prepare_batch checked ~entry ~native =
@@ -59,16 +58,14 @@ let prepare_batch checked ~entry ~native =
 ```
 
 On `Ok code`, use `Nat_jit.call code n` or
-`Nat_jit.batch code inputs`. The handle owns its executable mapping
-when one is present. Portable execution interprets the plan and can
-reuse registers within a batch. Query `Nat_jit.kind checked ~entry`
+`Nat_jit.batch code inputs`. The handle owns its plan and keeps no
+executable mapping. Each batch reuses private registers and arena storage. Query `Nat_jit.kind checked ~entry`
 to distinguish a natural result from a Boolean encoded as 0 or 1.
-`Nat_jit.code_size code` reports zero on the portable path.
+`Nat_jit.code_size code` reports zero generated machine-code bytes.
 
-Setting `native` to false explicitly selects portable execution.
-When native mappings are unavailable, preparation can also return a
-portable handle. An unsupported program, compilation failure, overflow
-or exhausted budget returns an error. A failed batch exposes no prefix
+The `native` argument remains available to existing callers. Both settings
+use the portable plan. An unsupported program, overflow or exhausted budget
+returns an error. A failed batch exposes no prefix
 of its results. No result from either path is fed back as evidence
 to the [checker](../../semantics/core/README.md#evaluator-modes).
 
@@ -334,8 +331,9 @@ Both print 0, 7, 402 and 123405. The call
 arguments split on `n ∸ j` and divide the remaining distance. Only
 the selected sum can overflow. Division takes no recursion steps.
 
-Any argument may be a runtime value. A literal `m` compiles to a
-multiplication by a precomputed reciprocal. Native code divides by
+Any argument may be a runtime value. The runtime uses integer division.
+In AOT objects a literal `m` compiles to a multiplication by a precomputed
+reciprocal. Object code divides by
 a runtime `m + 1` from a corrected floating estimate, without a trap
 site. A program may contain at most eight such divisions. A quotient
 and a remainder of the same operands count separately.
@@ -369,13 +367,9 @@ registers within a batch. A failed batch returns only the error.
 The [case measurements](../../../.x/bench/history/2026_12_14_natural_cases/README.md)
 compare one batch with repeated use of a prepared function.
 
-`Nat_jit.prepare` uses Cranelift on supported hosts. If executable mappings
-are unavailable, or the caller passes `~native:false`, the same operations
-run through a portable evaluator. `Nat_jit.code_size` reports the generated
-byte count, or zero on that fallback. Both paths take the same input and
-return the same scalar errors. The [failure model](nat_jit.agda) shows how
+The [failure model](nat_jit.agda) shows how
 one overflow flag represents the first failed bound check.
-The [retired instruction measurements](../../../.x/bench/history/2026_12_15_runtime_jit_calls/README.md)
+The historical [retired instruction measurements](../../../.x/bench/history/2026_12_15_runtime_jit_calls/README.md)
 separate preparation, first use and reuse. The same batch size can favor
 different backends depending on which branch executes. The earlier
 [CPU timings](../../../.x/bench/history/2026_12_14_unary_jit/README.md)
@@ -736,7 +730,8 @@ backends use ([decision 1354](../../../.x/decisions/1354_native_erased_front_end
 It replaced the front end that read checked HIR, after emitting
 byte-identical objects for every recorded program. The command line uses it
 for `--nat` in `run`, `build`, `build object` and `dump clif`. A library
-caller passes `Nat_erased.front_end` to `Nat_jit.prepare`.
+caller passes `Nat_erased.front_end` to `Nat_jit.prepare` for execution or
+`Lower_unary.object_file` for a host object.
 
 It inlines straight code, flattens records into words, allocates data
 cells in the arena and turns each definition whose body contains `Again`

@@ -3,6 +3,7 @@
  (modules natural)
  (modes native)
  (libraries
+  agx-aot.lower_unary
   agx-jit.runtime.natural
   agx-jit.runtime.erased
   agx-semantics.check

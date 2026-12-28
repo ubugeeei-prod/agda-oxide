@@ -123,13 +123,7 @@ shift d a (N.suc k) = N.suc (shift d (N._+_ a d) k)
           assert_eq ~expected:exhausted (NatJit.call code max_int)));
   it "should check source products inside a fold with a bounded distance"
     (fun () ->
-      let body =
-        {|series : N.Nat → N.Nat → N.Nat → N.Nat
-series a d N.zero = 0
-series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._+_ a d) d k)
-|}
-        ^ main "series 0 x 2"
-      in
+      let body = Unary_programs_test.bounded_distance () in
       both body (fun code ->
           assert_eq ~expected:(Ok 81) (NatJit.call code 9);
           (* Both terminal sums fit. The source product overflows the
@@ -138,20 +132,7 @@ series a d (N.suc k) = N._+_ (N._*_ a d) (series (N._+_ a d) d k)
             (fun d ->
               assert_eq ~expected:(Error Scalar.out_of_range)
                 (NatJit.call code d))
-            [ 1 lsl 31; 1 lsl 32 ]);
-      let checked = check body in
-      let entry = Check.Hir.global_count checked - 1 in
-      let text =
-        Result.get_ok (NatJit.dump ~max_bytes:max_int checked ~entry)
-      in
-      let count op =
-        String.split_on_char ' ' text
-        |> List.filter (String.starts_with ~prefix:op)
-        |> List.length
-      in
-      (* One high half in setup and one in source arithmetic. *)
-      assert_eq ~expected:2 (count "umulhi");
-      assert_eq ~expected:3 (count "imul"));
+            [ 1 lsl 31; 1 lsl 32 ]));
   it "should recover both directions from the same fixed parameter" (fun () ->
       both
         ({|series : N.Nat → N.Nat → N.Nat → N.Nat → N.Nat → N.Nat
@@ -423,9 +404,31 @@ move a (N.suc k) = N.suc (move (N.suc a) k)
                       assert_eq ~expected (NatJit.call code n))
                     cases))
             [ reused; checked ];
-          let size body =
-            NatJit.code_size (Result.get_ok (prepare true body))
+          (* Count checked additions in the lowered program. This property
+             holds even when the execution path owns no machine code. *)
+          let additions body =
+            let module Plan = Nat_jit.Plan in
+            let rec block (b : Plan.block) =
+              Array.fold_left
+                (fun n -> function
+                  | Plan.Binary { op = Plus; _ } -> n + 1
+                  | Split { zero; successor; _ } ->
+                      n + block zero + block successor
+                  | _ -> n)
+                0 b.steps
+            in
+            let rec code (c : Plan.code) =
+              match c with
+              | Straight b -> block b
+              | Loop { setup; body; resume; _ } -> (
+                  block setup + code body
+                  + match resume with None -> 0 | Some (_, next) -> code next)
+            in
+            let checked = check body in
+            let entry = Check.Hir.global_count checked - 1 in
+            code (Result.get_ok (Nat_erased.front_end checked ~entry)).code
           in
-          if size checked > 0 then
-            require (size reused < size checked) "kept the successor check")
+          require
+            (additions reused < additions checked)
+            "kept the successor check")
         successor_pairs)

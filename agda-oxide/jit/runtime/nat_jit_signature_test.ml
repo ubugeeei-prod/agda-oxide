@@ -159,84 +159,18 @@ main n = even n
       require (Result.is_error (NatJit.kind other ~entry)) "accepted Nat → T";
       require (Result.is_error (NatJit.prepare other ~entry)) "prepared Nat → T");
   it "should admit transparent aliases in unary entry signatures" (fun () ->
-      let aliases = {|Word : Set
-Word = N.Nat
-
-Result : Set
-Result = Word
-|} in
       let check_entry body expected_kind expected =
-        let checked = check (aliases ^ body) in
+        let checked = check body in
         let entry = Check.Hir.global_count checked - 1 in
         assert_eq ~expected:(Ok expected_kind) (NatJit.kind checked ~entry);
         List.iter
           (fun native ->
             let code = Result.get_ok (NatJit.prepare ~native checked ~entry) in
             assert_eq ~expected:(Ok expected) (NatJit.batch code [| 0; 2; 7 |]))
-          [ false; true ];
-        require
-          (Result.is_ok (NatJit.object_code ~max_bytes:max_int checked ~entry))
-          "could not emit the aliased entry as an object"
+          [ false; true ]
       in
-      check_entry {|main : Word → Result
-main n = N.suc n
-|} NatJit.Natural
-        [| 1; 3; 8 |];
-      check_entry
-        {|open import Agda.Builtin.Bool using (Bool; false; true)
-
-Flag : Set
-Flag = Bool
-
-main : Word → Flag
-main N.zero = false
-main (N.suc _) = true
-|}
-        NatJit.Boolean [| 0; 1; 1 |];
-      check_entry
-        {|Operation : Set
-Operation = Word → Result
-
-Entry : Set
-Entry = Operation
-
-main : Entry
-main n = N.suc (N.suc n)
-|}
-        NatJit.Natural [| 2; 4; 9 |];
-      check_entry
-        {|open import Agda.Builtin.Bool using (Bool; false; true)
-
-Flag : Set
-Flag = Bool
-
-Operation : Set
-Operation = Word → Flag
-
-main : Operation
-main N.zero = false
-main (N.suc _) = true
-|}
-        NatJit.Boolean [| 0; 1; 1 |];
-      check_entry
-        {|Ty : Set → Set
-Ty A = A
-
-main : Ty N.Nat → Ty Word
-main n = N.suc n
-|}
-        NatJit.Natural [| 1; 3; 8 |];
-      check_entry
-        {|open import Agda.Builtin.Bool using (Bool; false; true)
-
-Unary : Set → Set → Set
-Unary A B = A → B
-
-main : Unary Word Bool
-main N.zero = false
-main (N.suc _) = true
-|}
-        NatJit.Boolean [| 0; 1; 1 |]);
+      Unary_programs_test.iter_aliases ~natural:NatJit.Natural
+        ~boolean:NatJit.Boolean check_entry);
   it "should preserve opaque unary entry types" (fun () ->
       let checked =
         check

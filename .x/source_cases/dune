@@ -24,3 +24,9 @@
  (public_name agx-source-cases.scalar_programs)
  (modules scalar_programs_test)
  (libraries agx-text-source agx-semantics.check agx-test))
+
+(library
+ (name unary_programs_test)
+ (public_name agx-source-cases.unary_programs)
+ (modules unary_programs_test)
+ (libraries agx-text-source agx-semantics.check agx-test))

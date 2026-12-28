@@ -30,9 +30,9 @@ dune build --root . --profile release .x/bench/natural/natural.exe
 
 `--check` compares both backends with every reference and prints the
 largest expected result of each program. The default run alternates
-the native and portable backends in each round. For each backend it
+the default and explicitly portable paths in each round. For each path it
 reports the median CPU time of one preparation and of one batch, the
-time per input, the native body size and the size of the equivalent
+time per input, the generated body size and the size of the equivalent
 host object. Record each run under `history/` with its commit, and
 compare runs only on the same host.
 

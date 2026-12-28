@@ -69,6 +69,7 @@ let dump_lossless ~max_bytes ~max_dump_bytes
 
 module HirDump = Hir_dump
 module ClifDump = Clif_dump
+module LowerUnary = Lower_unary
 module NatJit = Nat_jit
 module NatErased = Nat_erased
 
@@ -85,7 +86,7 @@ let dump_ir (sources : CliCheck.sources)
   | Clif ->
       with_native_entry sources input
         (if unary then
-           NatJit.dump ~front_end:NatErased.front_end ~arena
+           LowerUnary.dump ~front_end:NatErased.front_end ~arena
              ~max_bytes:max_dump_bytes
          else ClifDump.render ~max_bytes:max_dump_bytes)
 
@@ -215,7 +216,7 @@ let host_object ~unary ~arena checked ~entry =
   if unary then
     let* kind = NatJit.kind checked ~entry in
     let+ object_ =
-      NatJit.object_file ~front_end:NatErased.front_end ~arena ~max_bytes
+      LowerUnary.object_file ~front_end:NatErased.front_end ~arena ~max_bytes
         checked ~entry
     in
     let result_kind =

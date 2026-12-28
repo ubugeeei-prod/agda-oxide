@@ -50,11 +50,8 @@ let run () =
           List.iter
             (fun n -> assert_eq ~expected:(Ok n) (NatJit.call code n))
             [ 0; 9; 10; 12345; max_int - 1; max_int ]);
-      (* A host that maps the identity also maps constant division. *)
-      let size body = NatJit.code_size (Result.get_ok (prepare true body)) in
-      require
-        (size body > 0 = (size (main "x") > 0))
-        "division fell back to the portable evaluator");
+      let code = Result.get_ok (prepare true body) in
+      assert_eq ~expected:0 (NatJit.code_size code));
   it "should check the sum only on the selected division arm" (fun () ->
       let near = max_int - 3 in
       let run body inputs =

@@ -1,4 +1,4 @@
-module Plan = Nat_jit_plan
+module Plan = Nat_jit.Plan
 
 let binary, compare, iconst = Cranelift.(binary, compare, iconst)
 

@@ -1,4 +1,3 @@
-module Emit = Nat_jit_emit
 module Plan = Nat_jit_plan
 
 type front_end = Check.t -> entry:int -> (Plan.t, Scalar.error) result
@@ -22,10 +21,7 @@ let is_boolean checked d =
   | _ -> true
   | exception Scalar.Refused _ -> false
 
-type t =
-  | Native of Cranelift.unary
-  | Native_arena of Cranelift.unary * int
-  | Portable of Plan.t * int
+type t = { plan : Plan.t; arena : int }
 
 let[@inline always] operand registers input (operand : Plan.operand) =
   match operand with
@@ -34,7 +30,7 @@ let[@inline always] operand registers input (operand : Plan.operand) =
   | Register i -> registers.(i)
 
 (* The portable arena. [top] is the next free byte offset, starting after
-   the scratch word, and every access masks its offset like native code. *)
+   the scratch word, and every access masks its offset as in the object ABI. *)
 type heap = { mutable top : int; words : int array; mask : int }
 
 exception Memory_exhausted
@@ -191,86 +187,33 @@ let entry_result checked ~entry =
       | Ok _ -> unsupported_entry_type ()
       | Error `Exhausted -> raise (Scalar.Refused Scalar.Resource_limit))
 
-(* The front end reports its own refusals. The emitter can still refuse a
-   plan or exhaust a budget. *)
-let with_plan ~(front_end : front_end) checked ~entry use =
-  match front_end checked ~entry with
-  | Error error -> Error error
-  | Ok plan -> (
-      try use plan with
-      | Scalar.Refused (Scalar.Unsupported reason) ->
-          Error (Scalar.Unsupported_entry reason)
-      | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
-      | Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
-      | Cranelift.Error reason -> Error (Scalar.Backend_error reason))
-
 let kind checked ~entry =
   try Ok (entry_result checked ~entry) with
   | Scalar.Refused (Scalar.Unsupported reason) ->
       Error (Scalar.Unsupported_entry reason)
   | Scalar.Refused Scalar.Resource_limit -> Error Scalar.visit_limit
 
-let prepare ~front_end ?(native = true) ?(arena = default_arena) checked ~entry
-    =
+let prepare ~(front_end : front_end) ?(native = true) ?(arena = default_arena)
+    checked ~entry =
+  let _ = native in
   if not (valid_arena arena) then
     Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
   else
-    with_plan ~front_end checked ~entry (fun plan ->
-        let map builder ~entry =
-          if plan.heap then
-            Option.map
-              (fun code -> Native_arena (code, arena))
-              (Cranelift.arena_unary builder ~entry ~bytes:arena)
-          else
-            Option.map
-              (fun code -> Native code)
-              (Cranelift.unary builder ~entry)
-        in
-        match
-          if native then Emit.emit ~check_input:false ~arena map plan else None
-        with
-        | None -> Ok (Portable (plan, arena))
-        | Some code -> Ok code)
+    match front_end checked ~entry with
+    | Error _ as error -> error
+    | Ok plan -> Ok { plan; arena }
 
-let artifact plain arena_finish message result ~front_end
-    ?(arena = default_arena) ~max_bytes checked ~entry =
-  if not (valid_arena arena) then
-    Error (Scalar.Limit "expected a power-of-two arena from 16 bytes to 1 GiB")
-  else
-    with_plan ~front_end checked ~entry (fun plan ->
-        let finish builder ~entry =
-          if plan.heap then arena_finish builder ~entry ~bytes:arena
-          else plain builder ~entry
-        in
-        let bytes = Emit.emit ~check_input:true ~arena finish plan in
-        if String.length bytes > max_bytes then Error (Scalar.Limit message)
-        else Ok (result ~arena:(if plan.heap then arena else 0) bytes))
+let uses_arena ~(front_end : front_end) checked ~entry =
+  Result.map (fun (plan : Plan.t) -> plan.heap) (front_end checked ~entry)
 
-type object_file = { bytes : string; arena : int }
+let scratch { plan; arena } =
+  let registers = Array.make plan.slots 0 in
+  let heap = if plan.heap then heap arena else no_heap () in
+  #(registers, heap)
 
-let object_artifact result =
-  artifact Cranelift.unary_object Cranelift.arena_object
-    "native object byte budget exhausted" result
-
-let object_file = object_artifact (fun ~arena bytes -> { bytes; arena })
-let bytes_only ~arena:_ bytes = bytes
-let object_code = object_artifact bytes_only
-
-let dump =
-  artifact Cranelift.unary_dump Cranelift.arena_dump
-    "CLIF dump byte budget exhausted" bytes_only
-
-let uses_arena ~front_end checked ~entry =
-  with_plan ~front_end checked ~entry (fun plan -> Ok plan.heap)
-
-let arena_buffer bytes =
-  Bigarray.Array1.create Bigarray.char Bigarray.c_layout bytes
-
-(* -2 is the step budget, -3 the arena and -4 a refused arena call. *)
 let outcome result =
   if result = -2 then Error exhausted
   else if result = -3 then Error arena_exhausted
-  else if result = -4 then Error (Scalar.Backend_error "arena call refused")
   else if result < 0 then Error Scalar.out_of_range
   else Ok result
 
@@ -279,14 +222,8 @@ let call program input =
     Error (Scalar.Unsupported_entry "expected a natural argument")
   else
     try
-      outcome
-        (match program with
-        | Portable (plan, bytes) ->
-            let heap = if plan.heap then heap bytes else no_heap () in
-            interpret (Array.make plan.slots 0) heap plan input
-        | Native code -> Cranelift.invoke_unary code input
-        | Native_arena (code, bytes) ->
-            Cranelift.invoke_arena code input (arena_buffer bytes))
+      let #(registers, heap) = scratch program in
+      outcome (interpret registers heap program.plan input)
     with Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
 
 exception Failed of Scalar.error
@@ -308,27 +245,13 @@ let batch program inputs =
         | Ok value -> output.(i) <- value
         | Error error -> raise_notrace (Failed error)
       in
-      (match program with
-      | Native code ->
-          for i = 0 to count - 1 do
-            record i (Cranelift.invoke_unary code inputs.(i))
-          done
-      | Native_arena (code, bytes) ->
-          let buffer = arena_buffer bytes in
-          for i = 0 to count - 1 do
-            record i (Cranelift.invoke_arena code inputs.(i) buffer)
-          done
-      | Portable (plan, bytes) ->
-          let registers = Array.make plan.slots 0 in
-          let heap = if plan.heap then heap bytes else no_heap () in
-          for i = 0 to count - 1 do
-            record i (interpret registers heap plan inputs.(i))
-          done);
+      let #(registers, heap) = scratch program in
+      for i = 0 to count - 1 do
+        record i (interpret registers heap program.plan inputs.(i))
+      done;
       Ok output
     with
     | Failed error -> Error error
     | Term.Resource_exhausted Term.Literal -> Error Scalar.out_of_range
 
-let code_size = function
-  | Native code | Native_arena (code, _) -> Cranelift.code_size code
-  | Portable _ -> 0
+let code_size (_ : t) = 0

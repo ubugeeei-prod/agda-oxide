@@ -87,6 +87,31 @@
  (deps lower_nat.agda))
 
 (library
+ (name lower_unary)
+ (public_name agx-aot.lower_unary)
+ (modules lower_unary unary_emit unary_block)
+ (private_modules unary_emit unary_block)
+ (modes native)
+ (libraries
+  agx-cranelift
+  agx-jit.runtime.natural
+  agx-semantics.scalar
+  agx-semantics.term)
+ (ocamlopt_flags
+  (:standard -O3 -zero-alloc-check all -alert @unsafe_multidomain)))
+
+(test
+ (name lower_unary_test)
+ (modules lower_unary_test)
+ (libraries
+  agx-aot.lower_unary
+  agx-jit.runtime.erased
+  agx-source-cases.unary_programs
+  agx-semantics.check
+  agx-semantics.scalar
+  agx-test))
+
+(library
  (name lower)
  (public_name agx-aot.lower)
  (modules lower)
@@ -140,7 +165,10 @@
   lower.agda
   lower_bool.agda
   lower_entry.agda
-  lower_nat.agda))
+  lower_nat.agda
+  lower_unary.agda
+  unary_block.agda
+  unary_emit.agda))
 
 (install
  (section share)
