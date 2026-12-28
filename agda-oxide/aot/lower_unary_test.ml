@@ -6,7 +6,7 @@ let describe, assert_eq, require = Test.(describe, assert_eq, require)
 let check, main = Programs.(check, main)
 let front_end = Erased.front_end
 
-let () =
+let run () =
   describe "lower_unary" @@ fun it ->
   it "should enforce the exact unary object budget" (fun () ->
       let checked = check (main "x") in
@@ -50,22 +50,6 @@ unbox (box n) = n
 |}
        ^ main "unbox (box x)")
         arena);
-  it "should emit wide loop and branch schedules with the input guard"
-    (fun () ->
-      List.iter
-        (fun source ->
-          let checked = source () in
-          let entry = Check.Hir.global_count checked - 1 in
-          require
-            (Result.is_ok
-               (Lower.object_code ~front_end ~max_bytes:max_int checked ~entry))
-            "wide object")
-        [
-          Programs.arena_loop;
-          Programs.wide_loops;
-          Programs.wide_branch;
-          Programs.full_state;
-        ]);
   it "should accept aliases of the two unary signatures" (fun () ->
       Programs.iter_aliases ~natural:() ~boolean:() (fun body () _ ->
           let checked = check body in
@@ -98,19 +82,9 @@ unbox (box n) = n
       require
         (Result.is_error
            (Lower.dump ~front_end ~arena:1000 ~max_bytes:max_int checked ~entry))
-        "invalid arena");
-  it "should retain the high half only for checked products" (fun () ->
-      let body = Programs.bounded_distance () in
-      let checked = check body in
-      let entry = Check.Hir.global_count checked - 1 in
-      let text =
-        Result.get_ok (Lower.dump ~front_end ~max_bytes:max_int checked ~entry)
-      in
-      let count op =
-        String.split_on_char ' ' text
-        |> List.filter (String.starts_with ~prefix:op)
-        |> List.length
-      in
-      (* One high half in setup and one in source arithmetic. *)
-      assert_eq ~expected:2 (count "umulhi");
-      assert_eq ~expected:3 (count "imul"))
+        "invalid arena")
+
+let () =
+  run ();
+  Unary_emit_test.run ();
+  Unary_block_test.run ()

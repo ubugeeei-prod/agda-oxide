@@ -102,7 +102,7 @@
 
 (test
  (name lower_unary_test)
- (modules lower_unary_test)
+ (modules lower_unary_test unary_emit_test unary_block_test)
  (libraries
   agx-aot.lower_unary
   agx-jit.runtime.erased

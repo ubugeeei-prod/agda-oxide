@@ -127,7 +127,15 @@
 (test
  (name jit_trial_test)
  (modules jit_trial_test)
- (libraries agx-dev.jit_trial agx-test))
+ ; Check the link closure of all four JIT libraries together.
+ (forbidden_libraries agx-cranelift)
+ (libraries
+  agx-dev.jit_trial
+  agx-jit.eval
+  agx-jit.runtime
+  agx-jit.runtime.natural
+  agx-jit.runtime.erased
+  agx-test))
 
 (executable
  (name bench)
