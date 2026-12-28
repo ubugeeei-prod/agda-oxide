@@ -1,6 +1,6 @@
 module Support = Nat_jit_support_test
 
-let describe, assert_eq, require = Test.(describe, assert_eq, require)
+let describe, assert_eq = Test.(describe, assert_eq)
 
 module NatJit = Support.NatJit
 

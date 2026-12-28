@@ -1,7 +1,7 @@
 module Support = Nat_erased_support_test
 module NatJit = Nat_jit
 
-let describe, assert_eq, require = Test.(describe, assert_eq, require)
+let describe, assert_eq = Test.(describe, assert_eq)
 
 let run () =
   describe "nat_erased" @@ fun it ->
